@@ -220,6 +220,7 @@ src-tauri/
 │   ├── settings.rs             # settings.json read/write (hotkeys, vaultPath, launchAtLogin, installerSourceDir)
 │   ├── vault.rs                # Native vault I/O: list/read/write/status/watch
 │   ├── terminal.rs             # ConPTY PowerShell shells (up to 5)
+│   ├── claude_talk.rs          # Reads the messages about posts in Claude sessions for The Signal's rules import
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
 │   ├── portal/reader.rs        # Reads the user's own X and LinkedIn posts for The Signal (read_x.js, read_linkedin.js)
 │   ├── portal/webview2.rs      # WebView2 page capture, tab-shortcut forwarding, memory level for Portal apps

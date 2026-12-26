@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
-import { Plus, RadioTower, RefreshCw } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+import { Import, Plus, RadioTower, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
@@ -11,6 +12,7 @@ import { useShortcut } from "@/hooks/useShortcut";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
+import { changeNote } from "@/lib/noteFiles";
 import { createNote, formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { SectionTitle, VaultProblem } from "@/modules/jobs/shared";
 import { openLink, useOpenNote } from "@/modules/jobs/ui";
@@ -18,12 +20,14 @@ import { useStored } from "@/modules/jobs/stored";
 import { useNoteActions } from "@/modules/jobs/useNoteActions";
 import { DraftBox } from "./DraftBox";
 import { draftPosts, type DraftRequest } from "./draftPosts";
+import { ImportRulesDialog } from "./ImportRulesDialog";
 import { LessonsCard, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
 import { composeUrl, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
+import { addRules } from "./rules";
 import { SentPrompt } from "./SentPrompt";
 import { SignInToSync } from "./SignInToSync";
 import { syncPosts } from "./syncPosts";
@@ -56,6 +60,7 @@ export default function PostsPage() {
   const [tab, setTab] = useState<PostStatus>("draft");
   const [editing, setEditing] = useStored<string | null>("luma-posts-editing", null);
   const [sent, setSent] = useStored<string[]>("luma-posts-sent", []);
+  const [importing, setImporting] = useState(false);
   const drafting = useIsMutating({ mutationKey: DRAFTING }) > 0;
   const draft = useMutation({ mutationKey: DRAFTING, mutationFn: (request: DraftRequest) => run("Could not draft posts", () => draftPosts(request)) });
 
@@ -74,6 +79,12 @@ export default function PostsPage() {
     },
   });
   const signedOut = sync.data?.signedOut ?? [];
+
+  const saveRules = async (rules: string[]) => {
+    const saved = await run("Could not save the rules", () => changeNote(lessonsPath(folder), (raw) => addRules(raw, rules)));
+    if (saved) undoable([saved], `${rules.length} ${rules.length === 1 ? "rule" : "rules"} added`, "Every new draft follows them.");
+    return !!saved;
+  };
 
   useShortcut("signal.new", () => setEditing("new"), ready);
 
@@ -156,6 +167,7 @@ export default function PostsPage() {
         {ready && (
           <div className="flex items-center gap-2">
             {isDesktop() && <IconButton icon={RefreshCw} label="Sync posts" hint="Reads your own X and LinkedIn pages" spinning={syncing} disabled={syncing} onClick={() => sync.mutate()} />}
+            <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />
             <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />
           </div>
         )}
@@ -229,9 +241,12 @@ export default function PostsPage() {
             </section>
           )}
           <Results posts={posts} />
-          {posts.length > 0 && <LessonsCard learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />}
+          {(posts.length > 0 || lessons.rules.length > 0) && <LessonsCard rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />}
         </>
       )}
+      <AnimatePresence>
+        {importing && ready && lessons.read && <ImportRulesDialog paths={paths} folder={folder} known={lessons.rules} onAdd={saveRules} onClose={() => setImporting(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

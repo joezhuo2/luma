@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window permissions. No shell, fs, or dialog plugin access for the webview: the sidecar is spawned from Rust (on the first /api/* request, through sidecar_ensure, which takes no arguments), and the vault is only reachable through the vault commands, which confine every path to the folder the user picked (src-tauri/src/vault.rs). Portal webviews load remote https sites; this capability has no remote entry, so those pages cannot call any command (src-tauri/src/portal.rs). The Terminal tab can run anything the user types: the terminal commands drive up to five shells spawned from Rust (src-tauri/src/terminal.rs). The Nebula tab runs coding agents in folders the user picks: Rust spawns DeepSeek Harness (node) and the claude CLI with argument lists built from validated enums, ids, and paths; API keys and MCP server env values stay in Rust and are never returned to the webview (src-tauri/src/harness/). Notifications: the webview may check and request notification permission and show toasts; it decides what to show and when (src/lib/notifications.ts).",
+  "description": "Main window permissions. No shell, fs, or dialog plugin access for the webview: the sidecar is spawned from Rust (on the first /api/* request, through sidecar_ensure, which takes no arguments), and the vault is only reachable through the vault commands, which confine every path to the folder the user picked (src-tauri/src/vault.rs). Portal webviews load remote https sites; this capability has no remote entry, so those pages cannot call any command (src-tauri/src/portal.rs). The Terminal tab can run anything the user types: the terminal commands drive up to five shells spawned from Rust (src-tauri/src/terminal.rs). The Nebula tab runs coding agents in folders the user picks: Rust spawns DeepSeek Harness (node) and the claude CLI with argument lists built from validated enums, ids, and paths; API keys and MCP server env values stay in Rust and are never returned to the webview (src-tauri/src/harness/). The Signal's rules import: claude_projects lists the Claude session folders by name, and claude_talk returns only the messages about posts from the session folders it is given (src-tauri/src/claude_talk.rs). Notifications: the webview may check and request notification permission and show toasts; it decides what to show and when (src/lib/notifications.ts).",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -53,6 +53,8 @@
     "allow-portal-rebuild",
     "allow-portal-unload",
     "allow-posts-read",
+    "allow-claude-projects",
+    "allow-claude-talk",
     "allow-harness-env-status",
     "allow-harness-install-runtime",
     "allow-harness-get-config",

@@ -249,12 +249,13 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header with icon-only Sync posts and Write a post, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Page | Header with icon-only Sync posts, Import rules and Write a post, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
+| Import rules dialog | Notes, Claude sessions, files, paste, then the rules to keep | `src/modules/posts/ImportRulesDialog.tsx` | file |
 | Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |
 | Post card and editor | Text, count, queue, send, results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
 | "Did you post it?" | Asks after Send | `src/modules/posts/SentPrompt.tsx` | file |
-| Results and lessons | Medians, best and worst, lessons | `src/modules/posts/Insights.tsx` | `Results`, `LessonsCard` |
+| Results and lessons | Medians, best and worst, your rules, lessons | `src/modules/posts/Insights.tsx` | `Results`, `LessonsCard` |
 
 ## 9. The Atmosphere (weather)
 

@@ -334,6 +334,8 @@ A trade journal built from your Wealthsimple order emails.
 - Edit with a character count (280 on X, 3,000 on LinkedIn), queue for a time, or drop.
 - **Send** copies the text and opens the X or LinkedIn composer, then asks whether you posted it. Luma never posts for you.
 - **Sync posts** (desktop app) opens your own X and LinkedIn pages out of sight, signed in through The Portal, and reads your posts with their numbers. Known posts are updated, a draft you posted becomes posted, and the rest are added, with one Undo. Reposts and replies are left out. Both sites forbid automated reading in their terms, and a change to their pages can break it.
+- **Import rules** takes what you already learned about posting from vault notes, Claude sessions on this PC (desktop app), text files or pasted text. The AI you picked sums it up as short rules, and you tick the ones to keep. From sessions it only reads messages about posts. Without an AI it takes bullet lines as they are, and skips sessions. Chats that live online, such as Cowork's, are not on the PC: copy the ready question, ask it there and paste the answer.
+- Rules live under **Rules** in `_lessons.md`. Change or remove them there; Luma never rewrites them.
 - A reminder appears when a queued post is due.
 - Add views, likes and comments after 2 days to see medians and your best and worst posts. Lessons in `_lessons.md` update themselves, at most once an hour.
 - Key: `N` writes a post.

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Sync posts** in The Signal. One button reads your own posts from X and LinkedIn, with views, likes and comments, and brings your post notes up to date. Sign in to both in The Portal first.
+- **Import rules** in The Signal. Bring in what you learned about posting from vault notes, Claude sessions on this PC, files or pasted text. You pick which rules to keep, and every new draft follows them.
 - **Mark all as read** in The Courier. New mail has a small dot until you press it. It clears the dots and counts in Luma; Gmail and Outlook stay as they are.
 
 ### Changed

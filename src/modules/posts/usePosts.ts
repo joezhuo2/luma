@@ -12,6 +12,7 @@ import { errorText } from "@/modules/observatory/errorText";
 import { learnDelay, lessonsNote, LESSONS_FILE, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";
 import { postFrom, type Post } from "./model";
 import { learnInput, parseLessons } from "./postsAi";
+import { readRules } from "./rules";
 
 type Listed = Pick<VaultNote, "path" | "mtime" | "frontmatter">;
 
@@ -67,7 +68,7 @@ export const lessonsPath = (folder: string) => `${folder}/${LESSONS_FILE}`;
 
 export function useLessons(folder: string, enabled: boolean) {
   const query = useQuery({ queryKey: ["vault", "lessons", folder], queryFn: async () => (await readNoteOrNull(lessonsPath(folder)))?.content ?? null, enabled });
-  return useMemo(() => ({ ...readLessons(query.data ?? null), read: query.isSuccess }), [query.data, query.isSuccess]);
+  return useMemo(() => ({ ...readLessons(query.data ?? null), rules: readRules(query.data ?? null), read: query.isSuccess }), [query.data, query.isSuccess]);
 }
 
 const DIRTY_KEY = "luma-posts-to-learn";
@@ -101,8 +102,8 @@ export function useLearning({ posts, folder, guides, ready, onLearned }: { posts
         const rejected = rejectedText(posts);
         if (ai && (rated.length >= MIN_RATED || rejected)) {
           try {
-            const before = readLessons((await readNoteOrNull(lessonsPath(folder)))?.content ?? null).learned;
-            learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: before, notes: await readGuides(guides) })));
+            const before = (await readNoteOrNull(lessonsPath(folder)))?.content ?? null;
+            learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: readLessons(before).learned, rules: readRules(before), notes: await readGuides(guides) })));
           } catch (err) {
             error = errorText(err);
           }

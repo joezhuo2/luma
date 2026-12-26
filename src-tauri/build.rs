@@ -45,6 +45,8 @@ fn main() {
     "portal_unload",
     "portal_prune",
     "posts_read",
+    "claude_projects",
+    "claude_talk",
     "harness_env_status",
     "harness_install_runtime",
     "harness_get_config",
