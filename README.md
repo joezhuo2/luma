@@ -4,7 +4,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-2286%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-2470%20passing-brightgreen)
 ![Version](https://img.shields.io/badge/version-0.22.1-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
