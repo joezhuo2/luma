@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.22.4] - 2026-12-26 - The Import rules window fits again.
+
+### Fixed
+
+- **Import rules** in The Signal stays inside its window. Long note names no longer push it wide, and it scrolls instead of covering its buttons.
+- Refresh and sync buttons turn at a normal speed, once a second.
+- With blur turned off, the page no longer shows through open windows.
+- Course notes in the Observatory folder are no longer picked for Import rules by themselves.
+
+### Changed
+
+- The note list in Import rules shows the name first, then its folder.
+
 ## [v0.22.3] - 2026-12-26 - One button for today's posts and comments.
 
 ### Added
