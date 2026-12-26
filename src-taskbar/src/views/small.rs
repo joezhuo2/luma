@@ -17,14 +17,20 @@ pub fn sky(icon: &str) -> char {
   }
 }
 
-fn head(u: &Ui, r: Rect, title: &str, more: &str) -> Rect {
+pub fn head(u: &Ui, r: Rect, title: &str, more: &str) -> Rect {
   let at = rect(r.x, r.y, r.w, 24.0);
   u.text(title, at, TITLE, u.t.text);
   u.text(more, at, SMALL.end(), u.t.soft);
   rect(r.x, r.y + 24.0 + S12, r.w, (r.h - 24.0 - S12).max(0.0))
 }
 
-const HEAD: f32 = 24.0 + S12;
+pub const HEAD: f32 = 24.0 + S12;
+
+pub fn fact(u: &Ui, cell: Rect, value: &str, name: &str, ink: Color) {
+  u.card(cell);
+  u.text(value, rect(cell.x, cell.y + 10.0, cell.w, 18.0), STRONG.mid(), ink);
+  u.text(name, rect(cell.x, cell.y + 30.0, cell.w, 16.0), SMALL.mid(), u.t.soft);
+}
 
 pub fn weather(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let r = r.pad(PAD);
@@ -48,9 +54,7 @@ pub fn weather(u: &mut Ui, a: &App, r: Rect) -> f32 {
   if !facts.is_empty() {
     let at = c.take(TALL_ROW);
     for (cell, (v, name)) in at.columns(facts.len(), S8).iter().zip(&facts) {
-      u.card(*cell);
-      u.text(v, rect(cell.x, cell.y + 10.0, cell.w, 18.0), STRONG.mid(), u.t.text);
-      u.text(name, rect(cell.x, cell.y + 30.0, cell.w, 16.0), SMALL.mid(), u.t.soft);
+      fact(u, *cell, v, name, u.t.text);
     }
   }
   if let Some(x) = &w.alert {

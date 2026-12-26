@@ -111,21 +111,33 @@ pub struct Gpu {
   frame: std::cell::Cell<u64>,
 }
 
-pub struct Surface {
+struct Buffer {
   chain: IDXGISwapChain1,
-  _target: IDCompositionTarget,
-  _visual: IDCompositionVisual,
+  visual: IDCompositionVisual,
   back: Option<ID2D1Bitmap1>,
-  pub w: u32,
-  pub h: u32,
+  w: u32,
+  h: u32,
+}
+
+pub struct Surface {
+  _target: IDCompositionTarget,
+  main: Buffer,
+  small: Option<(Buffer, Option<(i32, i32)>)>,
+}
+
+impl Surface {
+  pub fn has_small(&self) -> bool {
+    self.small.as_ref().is_some_and(|s| s.1.is_some())
+  }
 }
 
 fn make_d3d() -> Result<ID3D11Device> {
   let mut last = windows::core::Error::empty();
   let order = if std::env::var_os("LUMA_BAR_SOFTWARE").is_some() { [D3D_DRIVER_TYPE_WARP, D3D_DRIVER_TYPE_HARDWARE] } else { [D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP] };
+  let how = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
   for driver in order {
     let mut device = None;
-    let made = unsafe { D3D11CreateDevice(None, driver, HMODULE::default(), D3D11_CREATE_DEVICE_BGRA_SUPPORT, None, D3D11_SDK_VERSION, Some(&mut device), None, None) };
+    let made = unsafe { D3D11CreateDevice(None, driver, HMODULE::default(), how, None, D3D11_SDK_VERSION, Some(&mut device), None, None) };
     match (made, device) {
       (Ok(()), Some(d)) => return Ok(d),
       (Err(e), _) => last = e,
@@ -222,13 +234,14 @@ impl Gpu {
     self.lens.draw(from, shape, radius, look, &to.view, (to.w, to.h));
   }
 
-  pub fn surface(&self, window: HWND, w: u32, h: u32) -> Result<Surface> {
+  fn buffer(&self, w: u32, h: u32) -> Result<Buffer> {
+    let (w, h) = (w.max(1), h.max(1));
     unsafe {
       let adapter = self.d3d.cast::<IDXGIDevice>()?.GetAdapter()?;
       let factory: IDXGIFactory2 = adapter.GetParent()?;
       let desc = DXGI_SWAP_CHAIN_DESC1 {
-        Width: w.max(1),
-        Height: h.max(1),
+        Width: w,
+        Height: h,
         Format: DXGI_FORMAT_B8G8R8A8_UNORM,
         SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
         BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
@@ -239,16 +252,65 @@ impl Gpu {
         ..Default::default()
       };
       let chain = factory.CreateSwapChainForComposition(&self.d3d, &desc, None)?;
-      let target = self.comp.CreateTargetForHwnd(window, false)?;
       let visual = self.comp.CreateVisual()?;
       visual.SetContent(&chain)?;
-      target.SetRoot(&visual)?;
-      self.comp.Commit()?;
-      Ok(Surface { chain, _target: target, _visual: visual, back: None, w: w.max(1), h: h.max(1) })
+      Ok(Buffer { chain, visual, back: None, w, h })
     }
   }
 
+  pub fn surface(&self, window: HWND, w: u32, h: u32) -> Result<Surface> {
+    unsafe {
+      let main = self.buffer(w, h)?;
+      let target = self.comp.CreateTargetForHwnd(window, false)?;
+      target.SetRoot(&main.visual)?;
+      self.comp.Commit()?;
+      Ok(Surface { _target: target, main, small: None })
+    }
+  }
+
+  pub fn small(&self, s: &mut Surface, scale: f32, r: Rect, draw: impl FnOnce(&mut Canvas)) -> Result<()> {
+    let (x, y) = ((r.x * scale).floor(), (r.y * scale).floor());
+    let (w, h) = (((r.r() * scale).ceil() - x) as u32, ((r.b() * scale).ceil() - y) as u32);
+    if s.small.as_ref().is_none_or(|(b, _)| (b.w, b.h) != (w, h)) {
+      self.hide_small(s)?;
+      s.small = Some((self.buffer(w, h)?, None));
+    }
+    let Some((b, at)) = &mut s.small else { return Ok(()) };
+    self.show(b, at.is_some() as u32, scale, |c| c.moved(-x / scale, -y / scale, draw))?;
+    let now = Some((x as i32, y as i32));
+    if *at != now {
+      unsafe {
+        b.visual.SetOffsetX2(x)?;
+        b.visual.SetOffsetY2(y)?;
+        if at.is_none() {
+          s.main.visual.AddVisual(&b.visual, true, None)?;
+        }
+        self.comp.Commit()?;
+      }
+      *at = now;
+    }
+    Ok(())
+  }
+
+  pub fn hide_small(&self, s: &mut Surface) -> Result<()> {
+    if let Some((b, at)) = &mut s.small {
+      if at.take().is_some() {
+        unsafe {
+          s.main.visual.RemoveVisual(&b.visual)?;
+          self.comp.Commit()?;
+        }
+      }
+    }
+    Ok(())
+  }
+
   pub fn paint(&self, s: &mut Surface, scale: f32, draw: impl FnOnce(&mut Canvas)) -> Result<()> {
+    self.show(&mut s.main, 1, scale, draw)?;
+    self.tidy();
+    Ok(())
+  }
+
+  fn show(&self, s: &mut Buffer, wait: u32, scale: f32, draw: impl FnOnce(&mut Canvas)) -> Result<()> {
     unsafe {
       if s.back.is_none() {
         let buffer: IDXGISurface = s.chain.GetBuffer(0)?;
@@ -261,9 +323,7 @@ impl Gpu {
       let done = self.dc.EndDraw(None, None);
       self.dc.SetTarget(None);
       done?;
-      s.chain.Present(1, DXGI_PRESENT(0)).ok()?;
-      self.tidy();
-      Ok(())
+      s.chain.Present(wait, DXGI_PRESENT(0)).ok()
     }
   }
 

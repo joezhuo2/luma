@@ -11,17 +11,17 @@ import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { createVaultNote, fetchRawNote, saveVaultNote, useVaultNotes, useVaultStatus, vaultErrorCode } from "@/hooks/useVault";
 import { useWeather, weatherAlerts } from "@/hooks/useWeather";
 import { appUi } from "@/lib/appUi";
-import { todaysOpenTasks } from "@/lib/capacity";
 import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
 import { MOODS, dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/dailyNote";
 import { fetchInbox } from "@/lib/github";
 import { isActiveOn } from "@/lib/habits";
 import { installedModuleList, installedModules, useInstalledModules } from "@/lib/installedModules";
+import { useReadAt } from "@/lib/ledgerRead";
+import { useLedgerSettings } from "@/lib/ledgerSettings";
 import { db } from "@/lib/localDb";
 import { mailWasConnected } from "@/lib/mail";
 import { isDesktop, usesSidecar } from "@/lib/platform";
 import { quickTask } from "@/lib/quickCommand";
-import { awakeTasks } from "@/lib/snooze";
 import { readDrafts, writeDraft } from "@/lib/todayDraft";
 import { toLocalDateStr } from "@/lib/utils";
 import { listNotesNative } from "@/lib/vaultNative";
@@ -33,7 +33,7 @@ import { recordReview, type Grade } from "@/modules/observatory/srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "@/modules/observatory/useObservatory";
 import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
-import { eventRange, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, weatherPart } from "./today";
+import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
 import type { ReviewGrade, Today, TodayAction, TodayStudy } from "./todayTypes";
 
 const OFF: Today = { at: 0, weather: null, github: null, events: [], orbit: null, ledger: null, mail: [], money: null, study: null, gap: null, tasks: null, packages: [], pages: [] };
@@ -92,7 +92,7 @@ export function useToday(on: boolean): Today {
   const now = useMinute(on);
   const today = toLocalDateStr(new Date(now));
   const { uninstalled } = useInstalledModules();
-  const has = (id: TabId) => on && !uninstalled.includes(id);
+  const has = useCallback((id: TabId) => on && !uninstalled.includes(id), [on, uninstalled]);
 
   const allTasks = useTasks();
   const transactions = useTransactions();
@@ -135,6 +135,8 @@ export function useToday(on: boolean): Today {
   const moodValue = mood ? MOODS.indexOf(mood) + 1 : null;
 
   const trades = useTrades(has("trades") && (!usesSidecar() || mailWasConnected())).data;
+  const ledger = useLedgerSettings();
+  const readAt = useReadAt();
 
   const mailOn = has("mail");
   const mailStatus = useMailStatus(mailOn && (!usesSidecar() || mailWasConnected()));
@@ -155,28 +157,32 @@ export function useToday(on: boolean): Today {
     [weather, today, now],
   );
 
-  const built: Omit<Today, "at"> | null = on
-    ? {
-        weather: has("weather") ? weatherData : null,
-        github: github.data && isDesktop() ? githubPart(github.data) : null,
-        events: eventsPart(events ?? [], tasks ?? [], now),
-        orbit: orbitOn && habits ? orbitPart(habits.habits.filter((h) => isActiveOn(h, today)), habits.checks, moodValue, today) : null,
-        ledger: has("trades") && trades ? ledgerPart(trades.events, trades.fx, now) : null,
-        mail: mailOn && digest ? mailPart(digest.items, now) : [],
-        money: has("financials") && finance ? moneyPart(finance.accounts, transactions, categories, now) : null,
-        study,
-        gap: (calendarOn || tasks) && !loadingEvents ? gapPart(events ?? [], tasks ?? [], capacityWindow(settings), now) : null,
-        tasks: tasks ? { today: todaysOpenTasks(tasks, today).length, all: awakeTasks(tasks, today).filter((t) => !t.completed).length } : null,
-        packages: installedModuleList().map((m) => m.id),
-        pages: pagesPart(
-          visibleTabIds().map((id) => ({ id, label: moduleById[id].label })),
-          tasks ?? [],
-          archiveOn && notes ? notes : [],
-        ),
-      }
-    : null;
+  const built = useMemo<Omit<Today, "at"> | null>(
+    () =>
+      on
+        ? {
+            weather: has("weather") ? weatherData : null,
+            github: github.data && isDesktop() ? githubPart(github.data) : null,
+            events: eventsPart(events ?? [], tasks ?? [], now),
+            orbit: orbitOn && habits ? orbitPart(habits.habits.filter((h) => isActiveOn(h, today)), habits.checks, moodValue, today) : null,
+            ledger: has("trades") && trades ? ledgerPart(trades.events, trades.fx, now, ledger, readAt) : null,
+            mail: mailOn && digest ? mailPart(digest.items, now) : [],
+            money: has("financials") && finance ? moneyPart(finance.accounts, transactions, categories, now) : null,
+            study,
+            gap: (calendarOn || tasks) && !loadingEvents ? gapPart(events ?? [], tasks ?? [], capacityWindow(settings), now) : null,
+            tasks: tasks ? tasksPart(tasks, now) : null,
+            packages: installedModuleList().map((m) => m.id),
+            pages: pagesPart(
+              visibleTabIds().map((id) => ({ id, label: moduleById[id].label })),
+              tasks ?? [],
+              archiveOn && notes ? notes : [],
+            ),
+          }
+        : null,
+    [on, has, now, today, weatherData, github.data, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailOn, digest, finance, transactions, categories, study, calendarOn, loadingEvents, settings, archiveOn, notes],
+  );
 
-  const signature = built ? `${Math.floor(now / 3_600_000)}${JSON.stringify(built)}` : "";
+  const signature = useMemo(() => (built ? `${Math.floor(now / 3_600_000)}${JSON.stringify(built)}` : ""), [built, now]);
   const last = useRef<{ signature: string; value: Today }>({ signature: "", value: OFF });
   if (last.current.signature !== signature) {
     last.current = { signature, value: built ? { at: Date.now(), ...built } : OFF };
@@ -207,7 +213,7 @@ async function saveMood(value: number) {
 
 export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
   const queryClient = useQueryClient();
-  const { addTask } = useAppActions();
+  const { addTask, completeTask } = useAppActions();
   const tasks = useTasks();
   const taskCategories = useTaskCategories();
   const loading = useAppLoading();
@@ -233,6 +239,11 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
       }
       case "task":
         return add(action.title.trim(), toLocalDateStr(), action.notes ? { notes: action.notes } : {});
+      case "task-done": {
+        const task = dueTasks(tasks, toLocalDateStr()).find((t) => t.id === action.id);
+        if (!task) throw new Error("That task is already done or gone");
+        return completeTask(task);
+      }
       case "mood":
         await saveMood(action.value);
         return queryClient.invalidateQueries({ queryKey: ["vault"] });

@@ -21,18 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Sleep and energy** on weekly and monthly reviews: nights estimated from PC use, next to mood, trading and focus. (#261)
 - **Trading rules check for options.** The Ledger and the taskbar warn about one trade too many, a trade after your losing limit, too much money at risk, or a late entry. Limits are in **Settings → The Ledger**. (#255)
 - **Mark all as read** in The Ledger. New fills have a small dot until you press it. (#249)
-- **Cards for every icon in the taskbar's Luma pill.** Mail, tasks, trades, money, study and Orbit open a small card, without opening the app. (#262)
+- **Cards for every icon in the taskbar's Luma pill.** Mail, tasks, trades, money, study and Orbit open a small card, without opening the app. The trades icon counts fills you have not read. (#262)
 
 ### Changed
 
 - **Luma starts with about a third less code.** Background work, the search bar and rarely used dialogs load after the first paint.
 - **Checks and releases run faster.** The app and the taskbar build side by side, and a change without desktop code skips both.
+- **The taskbar uses much less CPU while music plays**, and a little less memory.
 
 ### Fixed
 
 - **Agent sounds are Luma's own again.** v0.22.0 played the Windows notification sound when Claude or Nova finished or needed you. The old tones are back, and a finished timer or conversion no longer plays two sounds at once.
 - **Links to GitHub, mail and calendar open again** in the desktop app.
 - **The Today card picks up changes made to the note elsewhere**, and keeps what you have not saved.
+- **Screen time no longer counts hours the PC was asleep.**
+- **Long budget names in the taskbar** no longer run over the percentage.
 
 ## [v0.22.0] - 2026-12-25 - A taskbar of Luma's own replaces the dynamic island.
 

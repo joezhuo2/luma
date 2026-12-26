@@ -412,6 +412,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | What the pill shows | One thing at a time, the most urgent first | `src-taskbar/src/pill.rs` | `pick`, `mode` |
 | Luma's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luma`, `badge` |
 | Main panel, Now tab | Music, next events, timer | `src-taskbar/src/views/home.rs` | `draw`, `media` |
+| Luma cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luma.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
 | Luma tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luma.rs` | `draw` |
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
 | Convert, Stash, System, Stocks, Focus and Notes tabs | One function each | `src-taskbar/src/views/tabs.rs` | `convert`, `stash`, `system`, `stocks`, `focus`, `notes` |

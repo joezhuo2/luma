@@ -295,15 +295,71 @@ pub fn start(tell: impl Fn(Told) + Send + 'static) -> Sender<Ask> {
   tx
 }
 
-pub fn chime(bad: bool) {
-  use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC, SND_NODEFAULT};
-  let name = if bad { windows::core::w!("SystemExclamation") } else { windows::core::w!("SystemNotification") };
-  let _ = unsafe { PlaySoundW(name, None, SND_ALIAS | SND_ASYNC | SND_NODEFAULT) };
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Chime {
+  Done,
+  Error,
+  Asks,
+}
+
+fn tones(chime: Chime) -> Vec<u8> {
+  const RATE: f32 = 44100.0;
+  const STEP: f32 = 0.14;
+  const LAST: f32 = 0.26;
+  let notes: &[f32] = match chime {
+    Chime::Done => &[659.25, 880.0],
+    Chime::Asks => &[880.0, 698.46, 880.0],
+    Chime::Error => &[392.0, 261.63],
+  };
+  let mut out = vec![0f32; ((STEP * (notes.len() - 1) as f32 + LAST) * RATE) as usize];
+  for (i, f) in notes.iter().enumerate() {
+    let from = (i as f32 * STEP * RATE) as usize;
+    for (n, o) in out[from..].iter_mut().take((LAST * RATE) as usize).enumerate() {
+      let t = n as f32 / RATE;
+      let loud = if t < 0.02 { 0.001 * 140f32.powf(t / 0.02) } else { 0.14 * (1.0 / 140f32).powf(((t - 0.02) / 0.22).min(1.0)) };
+      let wave = (std::f32::consts::TAU * f * t).sin();
+      *o += loud * if chime == Chime::Error { wave.asin() * std::f32::consts::FRAC_2_PI } else { wave };
+    }
+  }
+  let bytes = out.len() as u32 * 2;
+  let mut wav = Vec::with_capacity(44 + bytes as usize);
+  wav.extend(b"RIFF");
+  wav.extend((36 + bytes).to_le_bytes());
+  wav.extend(b"WAVEfmt ");
+  wav.extend(16u32.to_le_bytes());
+  wav.extend(1u16.to_le_bytes());
+  wav.extend(1u16.to_le_bytes());
+  wav.extend((RATE as u32).to_le_bytes());
+  wav.extend((RATE as u32 * 2).to_le_bytes());
+  wav.extend(2u16.to_le_bytes());
+  wav.extend(16u16.to_le_bytes());
+  wav.extend(b"data");
+  wav.extend(bytes.to_le_bytes());
+  wav.extend(out.iter().flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()));
+  wav
+}
+
+pub fn chime(chime: Chime) {
+  static TONES: [std::sync::OnceLock<Vec<u8>>; 3] = [const { std::sync::OnceLock::new() }; 3];
+  let wav = TONES[chime as usize].get_or_init(|| tones(chime));
+  let _ = unsafe { PlaySoundW(PCWSTR(wav.as_ptr().cast()), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT) };
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn each_chime_is_its_own_quiet_wav() {
+    let all = [Chime::Done, Chime::Error, Chime::Asks].map(tones);
+    for w in &all {
+      assert_eq!((&w[..4], &w[8..12]), (&b"RIFF"[..], &b"WAVE"[..]));
+      assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()) as usize, w.len() - 44);
+      let peak = w[44..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]).unsigned_abs()).max().unwrap();
+      assert!((3000..12000).contains(&peak), "{peak}");
+    }
+    assert!(all[0] != all[1] && all[2].len() > all[0].len());
+  }
 
   #[test]
   fn the_wave_falls_to_nothing_in_silence() {
