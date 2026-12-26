@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Changed
+
+- Claude features use Opus 5.6 and Sonnet 5.6 in place of the 5.5 models, and Sonnet 5.6 is the default. A 5.5 model you picked yourself stays until you change it.
+
+### Fixed
+
+- The Nebula prices Opus 5.6 and Sonnet 5.6 correctly in its cost totals.
+
 ## [v0.22.4] - 2026-12-26 - Use your Claude subscription for every AI feature.
 
 ### Added

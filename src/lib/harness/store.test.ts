@@ -36,10 +36,10 @@ describe("harness store", () => {
   it("keeps token totals per day and project", () => {
     const p = harness.addProject("app", "C:/p");
     const chat = harness.createChat(p.id);
-    harness.addTokens(chat.id, { "claude-opus-5-5": { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, estimated: false } });
+    harness.addTokens(chat.id, { "claude-opus-5-6": { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, estimated: false } });
     const days = Object.values(harness.getState().dailyTokens);
     expect(days).toHaveLength(1);
-    expect(days[0][p.id]["claude-opus-5-5"].input).toBe(10);
+    expect(days[0][p.id]["claude-opus-5-6"].input).toBe(10);
   });
 
   it("titles a chat from its first user message", () => {

@@ -27,9 +27,9 @@ export function addDaily(daily: DailyTokens, day: string, projectId: string, led
 const PRICES: [RegExp, { input: number; output: number; cacheRead: number }][] = [
   [/(fable|mythos)-5[-.]2/, { input: 8, output: 40, cacheRead: 0.2 }],
   [/fable|mythos/, { input: 10, output: 50, cacheRead: 1 }],
-  [/opus-5[-.]5/, { input: 4, output: 20, cacheRead: 0.2 }],
+  [/opus-5[-.][56]/, { input: 4, output: 20, cacheRead: 0.2 }],
   [/opus/, { input: 5, output: 25, cacheRead: 0.5 }],
-  [/sonnet-5[-.]5/, { input: 2, output: 10, cacheRead: 0.1 }],
+  [/sonnet-5[-.][56]/, { input: 2, output: 10, cacheRead: 0.1 }],
   [/sonnet-5/, { input: 2, output: 10, cacheRead: 0.2 }],
   [/sonnet/, { input: 3, output: 15, cacheRead: 0.3 }],
   [/haiku-5/, { input: 0.1, output: 0.5, cacheRead: 0.01 }],

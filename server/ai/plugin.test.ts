@@ -46,7 +46,7 @@ describe("ai middleware", () => {
 
   it("reports status and saves config without ever returning a key", async () => {
     const status = await (await realFetch(`${base}/status`, { headers })).text();
-    expect(JSON.parse(status).claude).toEqual({ configured: true, hasKey: true, subscription: false, model: "claude-sonnet-5-5" });
+    expect(JSON.parse(status).claude).toEqual({ configured: true, hasKey: true, subscription: false, model: "claude-sonnet-5-6" });
     expect(status).not.toContain("sk-ant-secret-key-1");
 
     expect((await post("/config", { nim: { baseUrl: "javascript:alert(1)" } })).status).toBe(400);

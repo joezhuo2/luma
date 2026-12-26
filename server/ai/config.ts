@@ -17,7 +17,7 @@ type EnvName = { [P in AiProvider]: (typeof ENV_NAMES)[P][keyof (typeof ENV_NAME
 export type AiEnv = Partial<Record<EnvName, string>>;
 
 export const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }> = {
-  claude: { baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-5-5" },
+  claude: { baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-5-6" },
   nim: { baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
   omniroute: { baseUrl: "http://localhost:20128/v1", model: "auto/coding" },
 };
