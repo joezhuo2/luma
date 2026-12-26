@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.22.2] - 2026-12-26 - Sync your posts, clear your mail, and a job hunt that keeps itself up to date.
+
+### Added
+
+- **Sync posts** in The Signal. One button reads your own posts from X and LinkedIn, with views, likes and comments, and brings your post notes up to date. Sign in to both in The Portal first.
+- **Mark all as read** in The Courier. New mail has a small dot until you press it. It clears the dots and counts in Luma; Gmail and Outlook stay as they are.
+
+### Changed
+
+- **The Voyage updates itself.** Job mails now add applications and move their status without asking, with one Undo. It only asks when a mail could be about several roles at the same company.
+- **The box to log or ask looks like the rest of Luma**, in both themes, inside the app and over other apps.
+- **The Signal's buttons are icons** with tooltips.
+- The taskbar's mail icon counts mail you have not marked as read.
+
 ## [v0.22.1] - 2026-12-26 - One box to log or ask anything, a job hunt page, a post studio and days that write themselves.
 
 ### Added

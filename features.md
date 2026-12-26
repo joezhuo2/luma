@@ -249,6 +249,7 @@ The consent flow carries a random `state` nonce that is verified on callback and
 Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 
 - **Four cards.** Bills & payments, Job applications, Orders & deliveries and Security alerts. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
+- **New mail** has a small dot. **Mark all as read** clears the dots and the counts on The Pulse and the taskbar, in Luma only.
 - **All mail.** A search bar and a card with every cached email, newest first. Typing filters by sender, subject and preview.
 - **Job applications** move through Applied, Interview, Offer and Rejected. One with no email for a week shows **Follow up** and reminds you once.
 - **Bills** can be logged in The Vault, and remind you the day before they are due and on the day.
@@ -319,7 +320,7 @@ A trade journal built from your Wealthsimple order emails.
 - **Needs you** comes first: no answer for 7 days, a next step due, a reply you owe, a call coming up or one to write down.
 - Tracker grouped by status with counts and search. Add, edit, open in The Archive, or delete with Undo (desktop app).
 - **Import CSV** previews what it will add, never adds the same company and role twice, and keeps your own newer edits. Skipped rows stay out unless you ask for them.
-- Job mails in The Courier become one-click suggestions: track a new application or move its status.
+- Job mails in The Courier update this page when you open it: a new company is added, and a status moves on, with one Undo for the lot. Unsure mails are left out, a company you deleted is not added again, and Luma asks only when a mail could be about several roles.
 - **Prep** writes call notes from the application, its mails and vault notes about the company, and saves them in the note.
 - After a call, type or say what happened. The AI turns it into bullets, a next step and a date to check before saving; without an AI it is logged as written.
 - Keys: `N` adds an application, `/` searches.
@@ -332,6 +333,7 @@ A trade journal built from your Wealthsimple order emails.
 - Five drafts from your last 7 days on GitHub, your idea, your lessons and your best and worst posts. Numbers that are not in the facts are flagged.
 - Edit with a character count (280 on X, 3,000 on LinkedIn), queue for a time, or drop.
 - **Send** copies the text and opens the X or LinkedIn composer, then asks whether you posted it. Luma never posts for you.
+- **Sync posts** (desktop app) opens your own X and LinkedIn pages out of sight, signed in through The Portal, and reads your posts with their numbers. Known posts are updated, a draft you posted becomes posted, and the rest are added, with one Undo. Reposts and replies are left out. Both sites forbid automated reading in their terms, and a change to their pages can break it.
 - A reminder appears when a queued post is due.
 - Add views, likes and comments after 2 days to see medians and your best and worst posts. Lessons in `_lessons.md` update themselves, at most once an hour.
 - Key: `N` writes a post.

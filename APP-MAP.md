@@ -167,7 +167,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 +----------------------------------------------+
 ```
 
-Refresh in the header is an icon-only `IconButton` with a themed tooltip. Every card scrolls and lazy-loads rows 30 at a time (`LazyList`).
+Mark all as read and Refresh in the header are icon-only `IconButton`s with a themed tooltip. New mail has an `UnreadDot`. Every card scrolls and lazy-loads rows 30 at a time (`LazyList`).
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Refresh in the header is an icon-only `IconButton` with a themed tooltip. Every 
 |---|---|---|---|
 | Page | Header, add, import, layout | `src/modules/jobs/JobsPage.tsx` | `JobsPage` |
 | Needs you | Due follow-ups, replies and calls | `src/modules/jobs/NeedsYou.tsx` | file |
-| Mail suggestions | One-click updates from job mails | `src/modules/jobs/MailSuggestions.tsx` | file |
+| Which role is this about? | Job mails that fit several roles; the rest update by themselves | `src/modules/jobs/MailSuggestions.tsx`, `useMailUpdates.ts` | file |
 | Tracker | Groups by status, search | `src/modules/jobs/JobTracker.tsx` | file |
 | Application | Contact, log, prep, after-call box | `src/modules/jobs/JobDetail.tsx`, `Prep.tsx`, `Debrief.tsx` | file |
 | Dialogs | Add or edit, CSV import | `src/modules/jobs/JobDialog.tsx`, `ImportDialog.tsx` | file |
@@ -249,7 +249,8 @@ Refresh in the header is an icon-only `IconButton` with a themed tooltip. Every 
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Page | Header with icon-only Sync posts and Write a post, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
 | Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |
 | Post card and editor | Text, count, queue, send, results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
 | "Did you post it?" | Asks after Send | `src/modules/posts/SentPrompt.tsx` | file |

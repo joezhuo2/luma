@@ -221,6 +221,7 @@ src-tauri/
 │   ├── vault.rs                # Native vault I/O: list/read/write/status/watch
 │   ├── terminal.rs             # ConPTY PowerShell shells (up to 5)
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
+│   ├── portal/reader.rs        # Reads the user's own X and LinkedIn posts for The Signal (read_x.js, read_linkedin.js)
 │   ├── portal/webview2.rs      # WebView2 page capture, tab-shortcut forwarding, memory level for Portal apps
 │   ├── taskbar/                # Starts and stops the taskbar, the local link to it, Claude Code hook listener, stock quotes
 │   ├── converter/              # File converter: job queue, commands, Explorer menu entry, drag catch, and the ffmpeg-based engine (Windows only)
