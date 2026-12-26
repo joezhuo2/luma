@@ -61,7 +61,7 @@ parts! {
   Page { id: String, name: String, kind: String }
   Due { id: String, title: String, detail: String, overdue: bool }
   Tasks { today: i64, all: i64, items: Vec<Due> }
-  Today { at: i64, weather: Option<Weather>, github: Option<Github>, events: Vec<Event>, orbit: Option<Orbit>, ledger: Option<Ledger>, mail: Vec<Mail>, money: Option<Money>, study: Option<Study>, gap: Option<Gap>, tasks: Option<Tasks>, packages: Option<Vec<String>>, pages: Vec<Page> }
+  Today { at: i64, weather: Option<Weather>, github: Option<Github>, events: Vec<Event>, orbit: Option<Orbit>, ledger: Option<Ledger>, mail: Vec<Mail>, money: Option<Money>, study: Option<Study>, gap: Option<Gap>, tasks: Option<Tasks>, packages: Option<Vec<String>>, pages: Vec<Page>, repos: Vec<String> }
 
   Stocks { tickers: Vec<String>, pinned_ticker: Option<String>, quote_range: Option<String> }
   Quote { symbol: String, range: String, price: f64, change_pct: f64, currency: Option<String>, points: Vec<f64>, at: i64 }

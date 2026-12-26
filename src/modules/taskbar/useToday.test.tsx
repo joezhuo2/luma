@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
 
-const h = vi.hoisted(() => ({ addTask: vi.fn(), completeTask: vi.fn(), fetchInbox: vi.fn(), tasks: [] as Task[] }));
+const h = vi.hoisted(() => ({ addTask: vi.fn(), completeTask: vi.fn(), fetchInbox: vi.fn(), fetchRepos: vi.fn(), tasks: [] as Task[], desktop: false }));
 
 vi.mock("@/contexts/AppContext", () => {
   const none: never[] = [];
@@ -20,7 +20,8 @@ vi.mock("@/contexts/AppContext", () => {
 });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/hooks/useWeather", async (load) => ({ ...(await load<typeof import("@/hooks/useWeather")>()), useWeather: () => ({ data: undefined }) }));
-vi.mock("@/lib/github", () => ({ fetchInbox: h.fetchInbox }));
+vi.mock("@/lib/github", () => ({ fetchInbox: h.fetchInbox, fetchRepos: h.fetchRepos }));
+vi.mock("@/lib/platform", async (load) => ({ ...(await load<typeof import("@/lib/platform")>()), isDesktop: () => h.desktop }));
 
 const { useToday, useTodayActions } = await import("./useToday");
 
@@ -46,6 +47,16 @@ describe("useToday", () => {
     expect(first.pages.length).toBeGreaterThan(0);
     expect(first.tasks).toEqual({ today: 0, all: 0, items: [] });
     expect(first.packages).toContain("mail");
+  });
+
+  it("sends your repositories, even when the inbox cannot be read", async () => {
+    h.desktop = true;
+    h.fetchInbox.mockRejectedValue(new Error("rate limit"));
+    h.fetchRepos.mockResolvedValue(["me/luma", "me/nova"]);
+    const { result } = renderHook(() => useToday(true), { wrapper });
+    await waitFor(() => expect(result.current.repos).toEqual(["me/luma", "me/nova"]));
+    expect(result.current.github).toBeNull();
+    h.desktop = false;
   });
 
   it("rejects with a readable message when a task is not saved", async () => {

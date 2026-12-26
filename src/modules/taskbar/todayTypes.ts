@@ -98,6 +98,7 @@ export interface Today {
   tasks: TodayTasks | null;
   packages: string[];
   pages: TodayPage[];
+  repos: string[];
 }
 
 export type ReviewGrade = "again" | "hard" | "good" | "easy";

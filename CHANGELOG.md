@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings → The Signal: how many posts **Draft a bunch** writes, from 1 to 10. The default stays 5.
 - **Cash flow and spending charts** on the taskbar's Vault card, side by side. Hover a day or a category for its numbers. They cover the past 7 days, or the period you pick in Settings → The Vault.
 - **Switch windows of one app** in the taskbar: Alt and the key left of 1 moves between the windows of the app in front, with the same switcher as Alt+Tab. Its switch is in Settings → Taskbar.
+- **Quick links in Start**: `gh luma` opens your repository, `yt lofi` searches YouTube, and `maps`, `wiki`, `npm`, `mdn` and others work the same way.
 
 ### Changed
 

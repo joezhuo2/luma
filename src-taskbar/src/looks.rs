@@ -736,6 +736,18 @@ fn windows_own_volume_network_and_battery_icons_stay_out_of_the_tray() {
 }
 
 #[test]
+fn a_quick_link_is_the_first_row_and_knows_your_repositories() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  a.show(Panel::Start, 1, "start", None);
+  a.set_text(Field::Start, "gh luma");
+  assert_eq!(a.hits[0].detail, "Search GitHub");
+  a.on_state("today", &json!({ "at": 1, "repos": ["me/luma"] }));
+  assert_eq!((a.hits[0].title.as_str(), &a.hits[0].act), ("me/luma", &Act::Url("https://github.com/me/luma".into())));
+  save_a_look(&a, "start-link");
+}
+
+#[test]
 fn a_right_click_menu_opens_over_the_app_search_and_leaves_it_open() {
   let dir = tempfile::tempdir().unwrap();
   let gpu = Gpu::new().unwrap();

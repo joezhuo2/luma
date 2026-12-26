@@ -781,7 +781,7 @@ impl App {
   fn search(&mut self) {
     let find = self.text(Field::Start).to_string();
     let files = if self.found.0 == find.trim() { &self.found.1[..] } else { &[] };
-    self.hits = search::look(&find, &search::Shelf { apps: &self.installed, games: &self.games, used: &self.saved.used, files, settings: &self.settings, pages: &self.today_data.pages, luma: self.luma_up });
+    self.hits = search::look(&find, &search::Shelf { apps: &self.installed, games: &self.games, used: &self.saved.used, files, settings: &self.settings, pages: &self.today_data.pages, repos: &self.today_data.repos, luma: self.luma_up });
   }
 
   pub fn clips_shown(&self) -> Vec<&clip::Clip> {

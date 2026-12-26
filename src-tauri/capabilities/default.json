@@ -34,6 +34,7 @@
     "allow-convert-to-pdf",
     "allow-github-inbox",
     "allow-github-activity",
+    "allow-github-repos",
     "allow-terminal-list",
     "allow-terminal-open",
     "allow-terminal-attach",

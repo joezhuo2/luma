@@ -36,6 +36,11 @@ export function parseInbox(raw: unknown): GitHubInbox {
 
 export const fetchInbox = async () => parseInbox(await invoke("github_inbox"));
 
+export async function fetchRepos(): Promise<string[]> {
+  const raw = await invoke("github_repos");
+  return Array.isArray(raw) ? raw.map((r: { nameWithOwner?: unknown } | null) => r?.nameWithOwner).filter((name) => typeof name === "string") : [];
+}
+
 export const itemRef = (item: GitHubItem) => `${item.repo}#${item.number}`;
 
 // shortcut: matches on folder name only, so two owners' repos with one name collide; read the git remote if that bites
