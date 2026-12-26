@@ -253,6 +253,15 @@ pub async fn taskbar_set(app: AppHandle, changes: Map<String, Value>) -> Result<
 }
 
 #[tauri::command]
+pub async fn taskbar_times(app: AppHandle) -> Result<Value, String> {
+  let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("taskbar");
+  let read = |name: &str| -> Value {
+    std::fs::read(dir.join(name)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))
+  };
+  Ok(json!({ "apps": read("screen-time.json"), "active": read("active-times.json") }))
+}
+
+#[tauri::command]
 pub async fn taskbar_share(key: String, value: Value) -> Result<(), String> {
   if !matches!(key.as_str(), "snapshot" | "today") {
     return Err(format!("\"{key}\" is not shared from here"));
