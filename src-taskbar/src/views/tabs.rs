@@ -377,9 +377,7 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     }
     if !s.disks.is_empty() {
       section(u, &mut c, "Disks");
-      for (i, d) in s.disks.iter().enumerate() {
-        disk(u, &mut c, i, d);
-      }
+      space::card(u, a, &mut c, &s.disks);
     }
     if let Some(p) = &a.battery {
       section(u, &mut c, "Battery");

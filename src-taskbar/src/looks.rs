@@ -162,6 +162,35 @@ fn card_state(a: &mut App, state: &str) {
 
 const STATES: [&str; 7] = ["empty", "private", "closed", "never", "loading", "ticked", "answer"];
 
+const DISKS: [&str; 7] = ["open", "scanning", "first", "delete", "bin", "none", "private"];
+
+fn disk_state(a: &mut App, state: &str, long: bool) {
+  use sys::caches::Kind;
+  let home = if long { "C:\\Users\\Me\\Documents\\a folder with a very long name that never seems to stop\\and another one inside it" } else { "C:\\Users\\Me\\Documents" };
+  let folder = |n: &str, gb: u64, stays| sys::space::Folder { path: format!("{home}\\{n}"), size: gb << 30, git: n == "luma", stays };
+  let mut folders = vec![folder("wsl\\disk", 160, Some("")), folder("Videos\\2025", 45, None), folder("luma", 20, None), folder("Games\\Big\\data", 12, None)];
+  folders.insert(1, sys::space::Folder { path: "C:\\$Recycle.Bin".into(), size: 50 << 30, git: false, stays: Some("") });
+  let cache = |i: usize| {
+    let (n, kind) = [("app\\target", Kind::Rust), ("web\\node_modules", Kind::Node), ("npm-cache", Kind::Npm), ("Temp", Kind::Temp)][i % 4];
+    sys::space::Cache { path: format!("{home}\\p{i}\\{n}"), size: (9 << 30) / (i as u64 + 1), touched: a.now - if i < 5 { 40 * 86400 } else { i as i64 * 4000 }, kind, stays: i == 1 }
+  };
+  let caches = (0..if long { 260 } else { 11 }).map(cache).collect();
+  a.stats.iter_mut().for_each(|s| s.gpus = vec![]);
+  a.battery = None;
+  a.space.open = true;
+  a.space.found = Some(sys::space::Found { at: a.now - 700, folders, caches });
+  let f = a.space.found.as_mut().unwrap();
+  match state {
+    "scanning" => a.space.scan = Some((190 << 30, 210_400)),
+    "first" => (a.space.scan, a.space.found) = (Some((12 << 30, 4_100)), None),
+    "delete" => (f.folders, a.space.asking) = (vec![], Some(f.caches[0].path.clone())),
+    "bin" => a.space.asking = Some(f.folders[3].path.clone()),
+    "none" => (f.folders, f.caches) = (vec![], vec![]),
+    "private" => a.cfg.private = true,
+    _ => {}
+  }
+}
+
 fn panels() -> Vec<(String, Panel, Tab)> {
   let mut all: Vec<_> = TABS.iter().map(|(t, _, n)| (format!("home-{}", n.to_lowercase()), Panel::Home, *t)).collect();
   all.extend([Panel::Start, Panel::Clips, Panel::Quick, Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Financials, Panel::Observatory, Panel::Orbit, Panel::Weather, Panel::Calendar, Panel::Github, Panel::Time, Panel::Limits, Panel::Wallpaper, Panel::Switcher, Panel::Menu, Panel::Preview, Panel::Shot, Panel::Overflow].map(|p| (format!("{p:?}").to_lowercase(), p, Tab::Now)));
@@ -252,6 +281,16 @@ fn save_every_look() {
         let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
         pictures::save_png(&out.join(file), &i).unwrap();
       }
+      for state in DISKS {
+        let file = format!("{theme}-{kind}-home-system-disks-{state}.png");
+        if file.contains(&only) {
+          let mut a = demo(dir.path(), kind == "small");
+          (a.tab, a.open) = (Tab::System, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
+          disk_state(&mut a, state, kind == "small");
+          let (_, i) = picture(&gpu, &a, t, size, scale, light, |p| _ = p.memory.scrolls.insert("home:System/list".into(), crate::ui::Scroll { to: 150.0, full: 5000.0, ..Default::default() }));
+          pictures::save_png(&out.join(file), &i).unwrap();
+        }
+      }
       for (state, panel) in STATES.iter().flat_map(|s| CARDS.map(|p| (s, p))) {
         let file = format!("{theme}-{kind}-{}-{state}.png", format!("{panel:?}").to_lowercase());
         if file.contains(&only) {
@@ -328,6 +367,26 @@ fn every_panel_draws_and_stays_inside() {
       assert_eq!(field.is_some(), panel == Panel::Start);
     }
   }
+}
+
+#[test]
+fn the_cleanup_question_comes_into_view_and_private_mode_offers_none() {
+  use crate::space::Do;
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let show = |state: &str| {
+    let mut a = demo(dir.path(), true);
+    (a.tab, a.open) = (Tab::System, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
+    disk_state(&mut a, state, true);
+    picture(&gpu, &a, Theme::new(true, false, hex(0x4f8cff)), (1366, 768), 1.5, false, |_| {}).0
+  };
+  let p = show("bin");
+  let yes = p.memory.hits.iter().find(|h| matches!(&h.act, Act::Space(Do::Clean(p)) if p.kind.is_none())).unwrap();
+  let view = p.memory.scrolls["home:System/list"].at;
+  assert!(yes.at.h > 25.0 && yes.at.y >= view.y && yes.at.b() <= view.b(), "{:?} is outside {view:?}", yes.at);
+  let asks = |p: &Pane| p.memory.hits.iter().filter(|h| matches!(h.act, Act::Space(Do::Ask(_) | Do::Clean(_)))).count();
+  assert!(asks(&p) > 0);
+  assert_eq!(asks(&show("private")), 0);
 }
 
 #[test]

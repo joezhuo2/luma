@@ -5,6 +5,7 @@ pub mod luma;
 pub mod over;
 pub mod quick;
 pub mod small;
+pub mod space;
 pub mod start;
 pub mod tabs;
 

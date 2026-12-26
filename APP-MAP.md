@@ -425,6 +425,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Luma tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luma.rs` | `draw` |
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
 | Convert, Stash, System, Startup apps, Stocks, Focus and Notes tabs | One function each; in System an app opens into its processes | `src-taskbar/src/views/tabs.rs` (startup entries: `sys/startup.rs`) | `convert`, `stash`, `system`, `startup`, `stocks`, `focus`, `notes` |
+| Disks card in the System tab | Each disk, and when opened the scan, largest folders, build caches and the cleanup question | `src-taskbar/src/views/space.rs`, `src-taskbar/src/space.rs` (scan: `sys/space.rs`; what counts as a cache and what is never removed: `sys/caches.rs`; deleting: `sys/clean.rs`) | `card`, `inside`, `confirm` |
 | Start | Apps, search, sums, short commands | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
 | Clipboard history | Search, filters, pinned | `src-taskbar/src/views/clips.rs` | `draw` |
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |

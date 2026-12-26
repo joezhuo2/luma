@@ -20,6 +20,7 @@ mod pill;
 mod run;
 mod search;
 mod store;
+mod space;
 mod sums;
 mod sys;
 mod theme;

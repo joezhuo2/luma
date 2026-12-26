@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Replies** tab in The Signal: who commented on your X and LinkedIn posts and has no answer yet. **Draft responses** writes one for each. Sync brings them in.
 - Settings → The Signal: how many posts **Draft a bunch** writes, from 1 to 10. The default stays 5.
 - **Cash flow and spending charts** on the taskbar's Vault card, side by side. Hover a day or a category for its numbers. They cover the past 7 days, or the period you pick in Settings → The Vault.
+- **Disk space** in the taskbar's System tab: open the Disks card to see the largest folders and old build caches. Clean one up after a question that shows its path and size: caches are deleted for good, other folders go to the Recycle Bin.
 
 ### Changed
 

@@ -111,6 +111,7 @@ pub struct Memory {
   pub caret_on: bool,
   pub place: String,
   pub again: bool,
+  pub shown: Option<String>,
   pub thumbs: Vec<(isize, Rect, f32)>,
 }
 
