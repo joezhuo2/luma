@@ -47,7 +47,7 @@ Do all of this without asking first. The user reads the result, then asks questi
 3. Look back at the last few days: what was posted or skipped, how it did against earlier posts, and why that may be.
 4. Decide for X and for LinkedIn on their own whether today is a good day to post. Use the priorities, the rules, the pace this week, yesterday, holidays, the time of day and whether there is something real to say. Decide the same for comments.
 5. If nothing is worth doing, say to skip today, why, and the next good day. Then go to step 10.
-6. For each site that gets a post, save 2 drafts with different openings.
+6. For each site that gets a post, save 2 drafts with different openings. With each, suggest one image or demo video the user can make: what to open or record, which part to show, and how long. Prefer something that proves the point of the post. Say none when the text is stronger alone.
 7. Draft answers for the people who are waiting.
 8. Find 2 recent posts on X and 2 on LinkedIn worth a comment. Give the link, why it fits, and 2 short options for each. Skip a post when the question is already answered in it, and never suggest the same post twice.
 9. Name up to 3 people worth following or adding, with a short note for each.
@@ -66,11 +66,12 @@ status: draft
 idea: up to 8 words
 opening: list
 drafted_by: assistant
+media: "The image or recording to make, in one or two sentences"
 ---
 The post text and nothing else.
 \`\`\`
 
-\`platform\` is \`x\` (${POST_LIMIT.x} characters) or \`linkedin\` (${POST_LIMIT.linkedin}). \`opening\` is list, comparison, question, puzzle, story, mechanism, analogy or other.
+\`platform\` is \`x\` (${POST_LIMIT.x} characters) or \`linkedin\` (${POST_LIMIT.linkedin}). \`opening\` is list, comparison, question, puzzle, story, mechanism, analogy or other. Keep the quotes around \`media\`, and leave the line out when there is none.
 `;
 
 const OWN_LOGIN = "Remove-Item Env:ANTHROPIC_API_KEY,Env:ANTHROPIC_AUTH_TOKEN,Env:ANTHROPIC_BASE_URL -ErrorAction Ignore";

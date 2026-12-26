@@ -39,7 +39,7 @@ describe("routine", () => {
 
   it("shows a draft format The Signal can read", () => {
     const example = /```\n([\s\S]+?)```/.exec(routineNote("Posts"))![1];
-    expect(postFrom("Posts/2026-12-26-a.md", example)).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant" });
+    expect(postFrom("Posts/2026-12-26-a.md", example)).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences" });
   });
 
   it("makes the note once, keeps the user's own steps, and goes back to an open run", async () => {

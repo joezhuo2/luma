@@ -112,6 +112,12 @@ describe("The Signal", () => {
     await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).body).toBe("Hello there\n"));
   });
 
+  it("shows the suggested image or video on a draft", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\nmedia: \"Record the batching diagram: 15 seconds\"\n---\nHello world\n");
+    render();
+    expect(await screen.findByText("Add: Record the batching diagram: 15 seconds")).toBeInTheDocument();
+  });
+
   it("shows the newest run and the priorities from their notes", async () => {
     vault.files.set("Posts/_log.md", "## 2026-12-26\nSkip today, it is a holiday.\n\n## 2026-12-25\nOlder entry\n");
     vault.files.set("Posts/_priorities.md", "---\ntype: post-priorities\n---\n- Goal: meet engineers\n");

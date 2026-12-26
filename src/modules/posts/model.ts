@@ -36,6 +36,7 @@ export interface PostFields {
   opening: Opening;
   drafted_by: string;
   rewritten_from: string;
+  media: string;
   check: string[];
 }
 
@@ -59,6 +60,7 @@ export const EMPTY_POST: PostFields = {
   opening: "other",
   drafted_by: "",
   rewritten_from: "",
+  media: "",
   check: [],
 };
 
@@ -102,6 +104,7 @@ export function postFrom(path: string, raw: string): Post | null {
     idea: plain(data.idea),
     opening: toOpening(data.opening),
     drafted_by: plain(data.drafted_by),
+    media: plain(data.media),
     rewritten_from: typeof data.rewritten_from === "string" ? data.rewritten_from : "",
     check: Array.isArray(data.check) ? data.check.map(plain).filter(Boolean) : [],
   };
