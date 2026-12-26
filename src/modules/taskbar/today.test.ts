@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Task } from "@/contexts/AppContext";
+import type { FinancialCategory, Task, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { MailItem } from "@/lib/mail";
 import type { TradeEvent } from "@/lib/trades";
-import { LIMITS, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherIcon } from "./today";
+import { LIMITS, eventsPart, gapPart, githubPart, hexColor, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherIcon } from "./today";
 
 const now = new Date(2026, 11, 10, 10, 0).getTime();
 const task = (over: Partial<Task>): Task => ({ id: "t", name: "Task", startDate: "2026-12-10", startTime: "09:00", endDate: "2026-12-10", endTime: "17:00", priority: "medium", categoryId: "", completed: false, ...over });
@@ -77,8 +77,21 @@ describe("today parts", () => {
     expect(list.map((m) => [m.id, m.kind, m.unread])).toEqual([["c", "delivery", true], ["a", "interview", true], ["b", "followup", false]]);
   });
 
-  it("is null with no cards or budgets", () => {
-    expect(moneyPart([], [], [], now)).toBeNull();
+  it("is null with nothing in The Vault", () => {
+    expect(moneyPart([], [], [], now, { period: "7d", cadPerUsd: 1.4 })).toBeNull();
+  });
+
+  it("sums cash flow and spending over the period picked", () => {
+    const tx = (date: string, amount: number, type: Transaction["type"] = "expense", categoryId = "food") => ({ id: date, name: "x", date, amount, type, categoryId }) as Transaction;
+    const list = [tx("2026-12-10", 5), tx("2026-12-04", 7, "expense", "gone"), tx("2026-12-05", 50, "income"), tx("2026-12-03", 100), tx("2026-12-11", 100)];
+    const cats = [{ id: "food", name: "Food", color: "hsl(25 95% 53%)" }] as FinancialCategory[];
+    const week = moneyPart([], list, cats, now, { period: "7d", cadPerUsd: 1.4 })!;
+    expect(week.period).toBe("Past 7 days");
+    expect(week.flow).toHaveLength(7);
+    expect(week.flow[0]).toEqual({ day: "Fri, Dec 4", income: 0, spent: 7 });
+    expect(week.spending).toEqual([{ name: "Uncategorised", value: 7, color: hexColor("hsl(217 33% 40%)") }, { name: "Food", value: 5, color: "#f97415" }]);
+    expect(moneyPart([], list, cats, now, { period: "3m", cadPerUsd: 1.4 })!.flow.map((f) => [f.day, f.spent])).toEqual([["Oct", 0], ["Nov", 0], ["Dec", 112]]);
+    expect([hexColor("#abc"), hexColor("#A1b2c3"), hexColor("red")]).toEqual(["#aabbcc", "#A1b2c3", "#808080"]);
   });
 
   it("caps pages and round-trips quiz ids", () => {

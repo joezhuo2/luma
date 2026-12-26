@@ -679,10 +679,12 @@ A taskbar of Luma's own that replaces the Windows one (Windows 11, off by defaul
 
 **Hiding.** The bar moves away for fullscreen apps. With **Hide while apps are open** it also hides while any window is open on that screen; point at the edge to show it. An empty desktop always shows it.
 
+**The Vault card** opens from the Vault icon and shows cash flow and spending side by side, above the card payments and budgets. Hover a day or a category for its numbers. It covers the past 7 days; **Settings → The Vault → Taskbar charts** changes that to 30 days, this month or 3 months. US dollars are converted to Canadian. Private mode hides the charts. **The Ledger card** lists only the fills of today.
+
 **Main panel tabs**
 
 - **Now.** Music with seek and controls, the next events and the timer.
-- **Luma.** Today's result and fills, mail that needs you, card payments and budgets, habits and mood, the next exam and a review card, and a task that fits the free time before the next event.
+- **Luma.** Today's result and today's fills, mail that needs you, card payments and budgets, habits and mood, the next exam and a review card, and a task that fits the free time before the next event.
 - **Agents.** Claude Code sessions and Nova chats, with **Allow** and **Deny**, answers to questions, messages that wait for the next step, and file drop. A chat that Nova and the Claude Code hooks both report shows once. Hooks hold a question for 30 seconds, and only while the taskbar runs; then Claude's own prompt takes over. Nova chats need the status channel, off by default in Nova's settings.
 - **Convert.** See [Converter](#converter).
 - **System.** Usage, temperatures, disks, network and battery, and the top apps. An app with several processes counts everything it started and opens into the list. End asks first, for the whole app or one process. Windows' and Luma's own processes are refused.

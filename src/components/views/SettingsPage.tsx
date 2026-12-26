@@ -61,7 +61,7 @@ import { MAX_MAIL_AUTO_FETCH_MINUTES, mailAutoFetchSettings, useMailAutoFetchMin
 import { ThemedCombobox, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { secondZone, useSecondZone } from "@/lib/homeExtras";
 import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
-import { useVaultSettings, vaultSettings } from "@/lib/vaultSettings";
+import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/vaultSettings";
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
 import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
@@ -1472,6 +1472,11 @@ export default function SettingsPage() {
 
         {has("financials") && (
           <Section id="financials" icon={Wallet} title="The Vault">
+            {desktop && (
+              <Row title="Taskbar charts" description="How far back cash flow and spending go on the taskbar's Vault card.">
+                <ThemedSelect aria-label="Taskbar charts" className="w-40" value={vault.cardPeriod} options={[...CARD_PERIODS]} onChange={(v) => vaultSettings.setCardPeriod(v as CardPeriod)} />
+              </Row>
+            )}
             <Row title="AI categories" description="Picks a category for mail and bank imports that your rules and past transactions don't match. Only the transaction names and your category names are sent to this provider. None turns it off. Default None.">
               <AiProviderSelect value={vault.aiProvider} onChange={vaultSettings.setAiProvider} label="Vault AI provider" />
             </Row>

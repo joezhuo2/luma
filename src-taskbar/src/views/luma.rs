@@ -1,5 +1,6 @@
 use super::small::{fact, head, HEAD};
 use super::*;
+use crate::anim::QUICK;
 use crate::app::rule_text;
 use crate::data::*;
 use crate::when;
@@ -20,7 +21,7 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
   u.scroll("list", r, |u, r| {
     let mut c = Col::new(r);
     stale(u, a, &mut c);
-    if let Some(l) = &d.ledger {
+    if let Some(l) = d.ledger.as_ref().filter(|l| l.pl.is_some() || !fills_today(a, l).is_empty()) {
       section(u, &mut c, "Ledger");
       result(u, a, &mut c, l);
       fills(u, a, &mut c, l, 3);
@@ -73,8 +74,12 @@ fn result(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger) {
   }
 }
 
+pub fn fills_today<'l>(a: &App, l: &'l Ledger) -> Vec<&'l Fill> {
+  l.fills.iter().filter(|f| when::local(f.at / 1000).day == a.today).collect()
+}
+
 fn fills(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger, most: usize) {
-  for (i, f) in l.fills.iter().take(most).enumerate() {
+  for (i, f) in fills_today(a, l).into_iter().take(most).enumerate() {
     let at = c.take(ROW);
     let text = if a.cfg.private { "Order filled" } else { &f.text };
     row(u, a, &format!("fill{i}"), at, Front::Icon('\u{E9D9}', u.t.text), text, &when::ago(f.at / 1000, a.now), Act::OpenLuma("trades"));
@@ -117,6 +122,97 @@ fn money(u: &mut Ui, a: &App, c: &mut Col, m: &Money, cards: usize, budgets: usi
     u.text(&if a.cfg.private { "•••".into() } else { format!("{:.0}%", k.used * 100.0) }, line, SMALL.end(), ink);
     let part = if a.cfg.private { 0.0 } else { k.used as f32 };
     u.meter(&format!("budget{i}"), rect(line.x, line.b() + S4, line.w, 4.0), part, ink);
+  }
+}
+
+fn chart_card(u: &mut Ui, at: Rect, title: &str, sum: &str, ink: Color) -> Rect {
+  u.card(at);
+  let inner = at.pad(S12);
+  let line = rect(inner.x, inner.y, inner.w, 16.0);
+  let wide = u.width(sum, SMALL).ceil() + S4;
+  u.text(title, line.before(wide), SMALL, u.t.soft);
+  u.text(sum, line, SMALL.end(), ink);
+  rect(inner.x, line.b() + S12, inner.w, inner.b() - line.b() - S12)
+}
+
+fn charts(u: &mut Ui, a: &App, c: &mut Col, m: &Money) {
+  section(u, c, &m.period);
+  if a.cfg.private {
+    let at = c.take(20.0);
+    u.text("Charts are hidden in privacy mode", at, SMALL, u.t.soft);
+    return;
+  }
+  let at = c.take(148.0).columns(2, S8);
+  cash_flow(u, a, at[0], m);
+  spending(u, a, at[1], m);
+}
+
+fn cash_flow(u: &mut Ui, a: &App, at: Rect, m: &Money) {
+  let net: f64 = m.flow.iter().map(|f| f.income - f.spent).sum();
+  let area = chart_card(u, at, "Cash flow", &a.gain(net, &m.currency), if net < 0.0 { u.t.bad } else { u.t.good });
+  let area = area.pad2(S4, S4);
+  let grown = u.spring_from("flow~in", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
+  let lines = [
+    (m.flow.iter().map(|f| f.income as f32).collect::<Vec<_>>(), u.t.good, 1.5, 0.16),
+    (m.flow.iter().map(|f| f.spent as f32).collect(), u.t.bad, 1.5, 0.16),
+    (m.flow.iter().map(|f| (f.income - f.spent) as f32).collect(), u.t.text.fade(0.5), 1.0, 0.0),
+  ];
+  let all = || lines.iter().flat_map(|l| l.0.iter().copied());
+  let (lo, hi) = (all().fold(0.0, f32::min), all().fold(1.0, f32::max));
+  let y = |v: f32| area.b() - (v - lo) / (hi - lo) * area.h;
+  u.c.line((area.x, y(0.0)), (area.r(), y(0.0)), 1.0, u.t.line);
+  for (values, ink, width, fill) in &lines {
+    let mut points: Vec<f32> = values.iter().map(|v| v * grown).collect();
+    if points.len() == 1 {
+      points.push(points[0]);
+    }
+    u.c.curve(area, &points, (lo, hi), *width, *fill, *ink);
+  }
+  let step = area.w / (m.flow.len().max(2) - 1) as f32;
+  for (i, f) in m.flow.iter().enumerate() {
+    let k = format!("flow{i}");
+    let x = if m.flow.len() == 1 { area.mid().0 } else { area.x + step * i as f32 };
+    let on = u.hot(&k);
+    let glow = u.spring(&format!("{k}~on"), on as u8 as f32, QUICK).clamp(0.0, 1.0);
+    if glow > 0.01 {
+      u.c.line((x, area.y), (x, area.b()), 1.0, u.t.text.fade(0.3 * glow));
+      for (values, ink, ..) in &lines {
+        u.c.dot((x, y(values[i])), 3.0, ink.fade(glow));
+      }
+    }
+    let name = format!("{}\nIncome\t{}\nExpenses\t{}\nNet\t{}", f.day, a.money(f.income, &m.currency), a.money(f.spent, &m.currency), a.gain(f.income - f.spent, &m.currency));
+    let zone = if m.flow.len() == 1 { area } else { rect(x - step / 2.0, area.y, step, area.h) };
+    u.hit(&k, zone, Act::None, Role::Still, &name).tip = true;
+  }
+}
+
+fn spending(u: &mut Ui, a: &App, at: Rect, m: &Money) {
+  let all: f64 = m.spending.iter().map(|s| s.value).sum();
+  let area = chart_card(u, at, "Spending", &a.money(all, &m.currency), u.t.text);
+  let mid = area.mid();
+  let size = area.w.min(area.h) / 2.0;
+  let (width, radius) = (12.0, size - 8.0);
+  u.c.ring(mid, radius, width, 0.0, u.t.field, u.t.field);
+  if all <= 0.0 {
+    return;
+  }
+  let grown = u.spring_from("spent~in", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
+  let any = (0..m.spending.len()).any(|i| u.hot(&format!("spent{i}")));
+  let gap = if m.spending.len() > 1 { 1.5 / (std::f32::consts::TAU * radius) } else { 0.0 };
+  let mut from = 0.0;
+  for (i, s) in m.spending.iter().enumerate() {
+    let k = format!("spent{i}");
+    let part = s.value / all;
+    let to = from + part as f32;
+    let up = u.spring(&format!("{k}~on"), u.hot(&k) as u8 as f32, QUICK).clamp(0.0, 1.0);
+    let dim = u.spring(&format!("{k}~dim"), if any && !u.hot(&k) { 0.45 } else { 1.0 }, QUICK).clamp(0.0, 1.0);
+    let ink = u32::from_str_radix(s.color.trim_start_matches('#'), 16).map_or(u.t.soft, crate::theme::hex);
+    u.c.arc(mid, radius, width + up * 4.0, from * grown, (to - gap).max(from + 0.004) * grown, false, ink.fade(dim));
+    let name = format!("{}\nSpent\t{}\nShare\t{:.0}%", s.name, a.money(s.value, &m.currency), part * 100.0);
+    let arc = Arc { at: (mid.0 + u.off.0, mid.1 + u.off.1), inner: radius - width, outer: radius + width, from, to };
+    let hit = u.hit(&k, rect(mid.0 - size, mid.1 - size, size * 2.0, size * 2.0), Act::None, Role::Still, &name);
+    (hit.tip, hit.arc) = (true, Some(arc));
+    from = to;
   }
 }
 
@@ -230,12 +326,18 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
         Some(t) => tasks(u, a, &mut c, t),
       },
       Panel::Trades => match &d.ledger {
-        Some(l) if l.pl.is_some() || !l.fills.is_empty() || l.rules.as_ref().is_some_and(|x| x.trades > 0 || !x.alerts.is_empty()) => trades(u, a, &mut c, l),
+        Some(l) if l.pl.is_some() || !fills_today(a, l).is_empty() || l.rules.as_ref().is_some_and(|x| x.trades > 0 || !x.alerts.is_empty()) => trades(u, a, &mut c, l),
+        Some(l) if !l.fills.is_empty() => nothing(u, &mut c, '\u{E9D9}', "No trades today", "Older fills are in Ledger."),
         _ => nothing(u, &mut c, '\u{E9D9}', "No trades yet", "Fills from your broker's mail show here."),
       },
-      Panel::Financials => match d.money.as_ref().filter(|m| !m.cards.is_empty() || !m.budgets.is_empty()) {
-        Some(m) => money(u, a, &mut c, m, 20, 20),
-        None => nothing(u, &mut c, '\u{E8C7}', "Nothing due", "Card payments and budgets from Vault show here."),
+      Panel::Financials => match d.money.as_ref().filter(|m| !m.flow.is_empty() || !m.cards.is_empty() || !m.budgets.is_empty()) {
+        Some(m) => {
+          if !m.flow.is_empty() {
+            charts(u, a, &mut c, m);
+          }
+          money(u, a, &mut c, m, 20, 20);
+        }
+        None => nothing(u, &mut c, '\u{E8C7}', "Nothing in Vault yet", "Cash flow, spending, card payments and budgets show here."),
       },
       Panel::Observatory => match d.study.as_ref().filter(|s| s.exam.is_some() || s.due > 0 || s.quiz.is_some()) {
         Some(s) => study(u, a, &mut c, s),
@@ -316,7 +418,7 @@ fn trades(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger) {
       u.text(text, rect(at.x + S12 + 20.0 + S12, at.y + S12, w, h - S12 * 2.0), f, u.t.text);
     }
   }
-  if !l.fills.is_empty() {
+  if !fills_today(a, l).is_empty() {
     section(u, c, "Fills");
     fills(u, a, c, l, 20);
   }

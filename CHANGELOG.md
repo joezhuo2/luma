@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The chat offers a rule when you correct its writing. Save it and every later draft follows it.
 - **Replies** tab in The Signal: who commented on your X and LinkedIn posts and has no answer yet. **Draft responses** writes one for each. Sync brings them in.
 - Settings → The Signal: how many posts **Draft a bunch** writes, from 1 to 10. The default stays 5.
+- **Cash flow and spending charts** on the taskbar's Vault card, side by side. Hover a day or a category for its numbers. They cover the past 7 days, or the period you pick in Settings → The Vault.
 
 ### Changed
 
 - X and LinkedIn are separate in The Signal. A switch at the top changes the whole page.
+- The taskbar's Ledger card and Luma tab list only today's fills.
 
 ## [v0.22.5] - 2026-12-26 - Startup apps, your comments, and LinkedIn sync.
 

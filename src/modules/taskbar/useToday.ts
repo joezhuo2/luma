@@ -34,6 +34,8 @@ import { recordReview, type Grade } from "@/modules/observatory/srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "@/modules/observatory/useObservatory";
 import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
+import { useUsdCad } from "@/lib/fx";
+import { useVaultSettings } from "@/lib/vaultSettings";
 import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
 import type { ReviewGrade, Today, TodayAction, TodayStudy } from "./todayTypes";
 
@@ -148,6 +150,8 @@ export function useToday(on: boolean): Today {
   const subscribe = useCallback((changed: () => void) => queryClient.getQueryCache().subscribe(changed), [queryClient]);
   const finance = useSyncExternalStore(subscribe, () => queryClient.getQueryData<FinanceData>(FINANCE_QUERY_KEY));
   const settings = useCapacitySettings();
+  const { cardPeriod } = useVaultSettings();
+  const cadPerUsd = useUsdCad();
   const study = useStudy(studyOn && vaultReady, notes, now);
 
   const tasks = has("tasks") ? allTasks : undefined;
@@ -169,7 +173,7 @@ export function useToday(on: boolean): Today {
             orbit: orbitOn && habits ? orbitPart(habits.habits.filter((h) => isActiveOn(h, today)), habits.checks, moodValue, today) : null,
             ledger: has("trades") && trades ? ledgerPart(trades.events, trades.fx, now, ledger, readAt) : null,
             mail: mailOn && digest ? mailPart(digest.items, now, mailReadAt) : [],
-            money: has("financials") && finance ? moneyPart(finance.accounts, transactions, categories, now) : null,
+            money: has("financials") && finance ? moneyPart(finance.accounts, transactions, categories, now, { period: cardPeriod, cadPerUsd }) : null,
             study,
             gap: (calendarOn || tasks) && !loadingEvents ? gapPart(events ?? [], tasks ?? [], capacityWindow(settings), now) : null,
             tasks: tasks ? tasksPart(tasks, now) : null,
@@ -181,7 +185,7 @@ export function useToday(on: boolean): Today {
             ),
           }
         : null,
-    [on, has, now, today, weatherData, github.data, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, study, calendarOn, loadingEvents, settings, archiveOn, notes],
+    [on, has, now, today, weatherData, github.data, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, cardPeriod, cadPerUsd, study, calendarOn, loadingEvents, settings, archiveOn, notes],
   );
 
   const signature = useMemo(() => (built ? `${Math.floor(now / 3_600_000)}${JSON.stringify(built)}` : ""), [built, now]);

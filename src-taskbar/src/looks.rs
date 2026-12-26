@@ -82,7 +82,7 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
     "github": { "unread": 3, "today": 5, "days": (0..182).map(|i| (i * 7 % 11) as i64 - 3).map(|v| v.max(0)).collect::<Vec<_>>(), "items": [{ "title": name("Crash on start"), "repo": "acme/app", "url": "https://github.com", "kind": "issue" }] },
     "ledger": { "pl": 212.4, "currency": "USD", "symbols": [{ "symbol": "NVDA", "pl": 98.1 }], "fills": [{ "id": "f1", "text": name("Bought 10 NVDA"), "at": now - 60_000 }], "unread": 1, "rules": { "trades": 3, "maxTrades": 2, "losses": 1, "alerts": [{ "id": "trades:1", "text": name("3 trades today, your limit is 2") }, { "id": "loss:1", "text": "You traded again after a loss" }] } },
     "mail": [{ "id": "m1", "title": name("Interview with Acme"), "detail": "Reply by Friday", "kind": "interview", "at": now, "unread": true }],
-    "money": { "currency": "CAD", "cards": [{ "name": name("Visa"), "amount": 412.2, "due": day(2) }], "budgets": [{ "name": name("Food"), "used": 0.84 }, { "name": "Fun", "used": 1.1 }] },
+    "money": { "currency": "CAD", "period": "Past 7 days", "flow": (0..7).map(|i| json!({ "day": format!("Dec {}", 20 + i), "income": if i == 2 { 640.0 } else { 0.0 }, "spent": (i * 53 % 170) as f64 })).collect::<Vec<_>>(), "spending": [{ "name": name("Food"), "value": 212.4, "color": "#f97316" }, { "name": "Transport", "value": 96.0, "color": "#6366f1" }, { "name": "Fun", "value": 41.5, "color": "#ec4899" }], "cards": [{ "name": name("Visa"), "amount": 412.2, "due": day(2) }], "budgets": [{ "name": name("Food"), "used": 0.84 }, { "name": "Fun", "used": 1.1 }] },
     "study": { "exam": { "name": name("MATH 119 final"), "at": day(3) }, "due": 12, "quiz": { "id": "q", "front": "What does the chain rule say?", "back": "d/dx f(g(x)) = f'(g(x)) g'(x)" } },
     "orbit": { "mood": 4, "habits": [{ "id": "h1", "name": name("Read"), "done": true, "streak": 6 }, { "id": "h2", "name": "Gym", "done": false, "streak": 0 }] },
     "gap": { "until": now + 5_400_000, "task": { "id": "t", "title": name("Finish the lab"), "minutes": 45 } }
@@ -171,8 +171,12 @@ fn panels() -> Vec<(String, Panel, Tab)> {
 const RINGS: [&str; 7] = ["cpu", "ram", "igpu", "gpu", "disk", "network", "limits"];
 
 fn hover(p: &mut Pane, ring: &str) {
-  p.memory.hot = Some(format!("bar/{ring}"));
-  p.tip = Some(crate::pane::Tip { key: format!("bar/{ring}"), text: "\n".into(), at: rect(700.0, p.size().1 - 40.0, 30.0, 40.0), since: std::time::Instant::now(), left: None });
+  hover_on(p, format!("bar/{ring}"));
+}
+
+fn hover_on(p: &mut Pane, key: String) {
+  p.memory.hot = Some(key.clone());
+  p.tip = Some(crate::pane::Tip { key, text: "\n".into(), at: rect(700.0, p.size().1 - 40.0, 30.0, 40.0), since: std::time::Instant::now(), left: None });
   p.tip_shown = true;
 }
 
@@ -435,6 +439,51 @@ fn a_broken_rule_is_told_once_even_after_a_restart() {
   a.cfg.pill.money = false;
   a.on_state("today", &state(&["d"]));
   assert!(a.moments.is_empty());
+}
+
+#[test]
+fn a_slice_is_hit_only_on_its_part_of_the_ring() {
+  let quarter = crate::ui::Arc { at: (50.0, 50.0), inner: 20.0, outer: 40.0, from: 0.0, to: 0.25 };
+  assert!(quarter.has((71.0, 29.0)));
+  assert!(!quarter.has((50.0, 50.0)) && !quarter.has((29.0, 29.0)) && !quarter.has((71.0, 71.0)) && !quarter.has((95.0, 5.0)));
+  assert!(crate::ui::Arc { from: 0.75, to: 1.0, ..quarter }.has((29.0, 29.0)));
+}
+
+#[test]
+fn the_vault_charts_tell_the_day_and_the_category_under_the_pointer() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let mut a = demo(dir.path(), false);
+  a.open = Some(Open { panel: Panel::Financials, screen: 1, from: "pill".into(), at: None });
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  let (p, _) = picture(&gpu, &a, t, (1920, 1080), 1.25, false, |_| {});
+  let hit = |k: &str| p.memory.hits.iter().find(|h| h.key.ends_with(k)).unwrap_or_else(|| panic!("{k}"));
+  assert_eq!(p.under(hit("/flow2").at.mid()).unwrap().key, hit("/flow2").key);
+  for k in ["/spent0", "/spent1", "/spent2"] {
+    let x = hit(k).arc.unwrap();
+    let (turn, r) = ((x.from + x.to) / 2.0 * std::f32::consts::TAU, (x.inner + x.outer) / 2.0);
+    assert_eq!(p.under((x.at.0 + turn.sin() * r, x.at.1 - turn.cos() * r)).unwrap().key, hit(k).key);
+    assert!(p.under(x.at).is_none_or(|h| h.key != hit(k).key));
+  }
+  for (k, has) in [("/flow2", ["Dec 22", "Income\t$640.00", "Expenses\t$106.00"]), ("/spent0", ["Food", "Spent\t$212.40", "Share\t61%"])] {
+    let key = hit(k).key.clone();
+    let (p, i) = picture(&gpu, &a, t, (1920, 1080), 1.25, false, |p| hover_on(p, key));
+    let text = &p.tip.as_ref().unwrap().text;
+    assert!(has.iter().all(|x| text.contains(x)), "{text:?}");
+    if let Some(out) = std::env::var_os("LUMA_LOOKS") {
+      pictures::save_png(&std::path::Path::new(&out).join(format!("tip-{}.png", &k[1..])), &i).unwrap();
+    }
+  }
+}
+
+#[test]
+fn only_the_fills_of_today_are_listed() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  let at = |days: i64| (a.today.plus(days).start() + 36_000) * 1000;
+  a.today_data = crate::data::read(&json!({ "at": at(0), "ledger": { "fills": [{ "id": "now", "at": at(0) }, { "id": "before", "at": at(-1) }] } }));
+  let l = a.today_data.ledger.as_ref().unwrap();
+  assert_eq!(crate::views::luma::fills_today(&a, l).iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["now"]);
 }
 
 #[test]

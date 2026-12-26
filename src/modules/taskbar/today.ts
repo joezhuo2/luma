@@ -3,7 +3,8 @@ import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { WeatherData } from "@/hooks/useWeather";
 import { skyWeather } from "@/lib/atmosphereScene";
 import { busyIntervals, mergeIntervals, suggestNextTask, todaysOpenTasks, type CapacityWindow } from "@/lib/capacity";
-import { accountBalances, budgetLines, cardPayments, type Account } from "@/lib/finance";
+import { accountBalances, budgetLines, cardPayments, cashFlow, periodStart, since, spendingSlices, UNCATEGORISED, type Account } from "@/lib/finance";
+import { inBase } from "@/lib/fx";
 import type { GitHubInbox } from "@/lib/github";
 import { currentStreak, indexChecks, isDueOn, restDays, type Habit, type HabitCheck } from "@/lib/habits";
 import { PRIORITY_RANK } from "@/lib/homeTasks";
@@ -16,6 +17,7 @@ import { buildLedger, inUsd, ledgerFills, pnlByTicker, usdPerCad } from "@/lib/t
 import { checkRules, type TradeRules } from "@/lib/tradeRules";
 import { instrumentLabel, type FxConversion, type TradeEvent } from "@/lib/trades";
 import { addDays, isTaskOverdue, taskFallsOnDate, toLocalDateStr } from "@/lib/utils";
+import { CARD_PERIODS, type CardPeriod } from "@/lib/vaultSettings";
 import type { TodayEvent, TodayGap, TodayGithub, TodayLedger, TodayMail, TodayMoney, TodayOrbit, TodayPage, TodayTasks, TodayWeather, WeatherIcon } from "./todayTypes";
 
 export const LIMITS = { items: 8, events: 300, fills: 20, mail: 20, github: 20, habits: 30, pages: 300, tasks: 100, hours: 24 };
@@ -194,7 +196,42 @@ export function mailPart(items: MailItem[], now: number, readAt: number): TodayM
   return all.sort((a, b) => b.at - a.at).slice(0, LIMITS.mail);
 }
 
-export function moneyPart(accounts: Account[], transactions: Transaction[], categories: FinancialCategory[], now: number): TodayMoney | null {
+const MAX_SLICES = 7;
+
+export function hexColor(color: string): string {
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(color.trim());
+  if (short) return `#${short.slice(1).map((c) => c + c).join("")}`;
+  if (/^#[0-9a-f]{6}$/i.test(color.trim())) return color.trim();
+  const m = /^hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%/i.exec(color.trim());
+  if (!m) return "#808080";
+  const [h, s, l] = [Number(m[1]), Number(m[2]) / 100, Number(m[3]) / 100];
+  const part = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return `#${[0, 8, 4].map((n) => part(n).toString(16).padStart(2, "0")).join("")}`;
+}
+
+const cardStart = (period: CardPeriod, today: string) => (period === "7d" ? addDays(today, -6) : period === "30d" ? addDays(today, -29) : periodStart(period, today)!);
+
+function moneyCharts(transactions: Transaction[], categories: FinancialCategory[], today: string, period: CardPeriod): Pick<TodayMoney, "period" | "flow" | "spending"> {
+  const label = CARD_PERIODS.find((p) => p.value === period)!.label;
+  if (!transactions.length) return { period: label, flow: [], spending: [] };
+  const start = cardStart(period, today);
+  const seen = since(transactions, start).filter((t) => t.date <= today);
+  const flow = cashFlow(seen, start, today).map((row, i) => ({
+    day: /^\d/.test(row.label) ? new Date(`${addDays(start, i)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : row.label,
+    income: row.income,
+    spent: row.expense,
+  }));
+  const slices = spendingSlices(seen, categories).filter((s) => s.value > 0);
+  const rest = slices.slice(MAX_SLICES).reduce((sum, s) => sum + s.value, 0);
+  const spending = slices.slice(0, MAX_SLICES).map((s) => ({ name: s.name, value: s.value, color: hexColor(s.color) }));
+  if (rest > 0) spending.push({ name: "Everything else", value: Math.round(rest * 100) / 100, color: hexColor(UNCATEGORISED.color) });
+  return { period: label, flow, spending };
+}
+
+export function moneyPart(accounts: Account[], transactions: Transaction[], categories: FinancialCategory[], now: number, own: { period: CardPeriod; cadPerUsd: number }): TodayMoney | null {
   const today = toLocalDateStr(new Date(now));
   const balances = accountBalances(accounts, transactions);
   const cards = cardPayments(accounts, today)
@@ -206,7 +243,8 @@ export function moneyPart(accounts: Account[], transactions: Transaction[], cate
   const budgets = budgetLines(transactions, categories, today.slice(0, 7))
     .sort((a, b) => b.ratio - a.ratio)
     .map((l) => ({ name: l.name, used: l.ratio }));
-  return cards.length || budgets.length ? { cards, budgets, currency: "CAD" } : null;
+  const charts = moneyCharts(inBase(transactions, own.cadPerUsd), categories, today, own.period);
+  return cards.length || budgets.length || charts.flow.length ? { cards, budgets, currency: "CAD", ...charts } : null;
 }
 
 export function gapPart(events: CalendarEvent[], tasks: Task[], window: CapacityWindow, now: number): TodayGap | null {

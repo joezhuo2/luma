@@ -56,6 +56,9 @@ export interface TodayMoney {
   cards: { name: string; amount: number | null; due: number }[];
   budgets: { name: string; used: number }[];
   currency: string;
+  period: string;
+  flow: { day: string; income: number; spent: number }[];
+  spending: { name: string; value: number; color: string }[];
 }
 
 export interface TodayStudy {

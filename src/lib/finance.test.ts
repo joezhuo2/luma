@@ -54,6 +54,7 @@ describe("charts", () => {
     expect(days.map((d) => d.label)).toEqual(["11-01", "11-02", "11-03"]);
     expect(days[1]).toEqual({ label: "11-02", income: 9, expense: 4, net: 5 });
     expect(cashFlow(list, "2026-09-01", "2026-11-03").map((m) => [m.label, m.expense])).toEqual([["Sep", 1], ["Oct", 0], ["Nov", 4]]);
+    expect(cashFlow([], "2026-10-30", "2026-11-05").map((d) => d.label)).toEqual(["10-30", "10-31", "11-01", "11-02", "11-03", "11-04", "11-05"]);
     expect(cashFlow(list, null, "2027-01-03").map((m) => m.label)).toEqual(["Sep 26", "Oct 26", "Nov 26", "Dec 26", "Jan 27"]);
     expect(cashFlow([], null, "2026-11-03")).toHaveLength(1);
   });

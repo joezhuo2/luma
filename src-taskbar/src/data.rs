@@ -51,7 +51,9 @@ parts! {
   Mail { id: String, title: String, detail: String, kind: String, at: i64, unread: bool }
   Card { name: String, amount: Option<f64>, due: i64 }
   Budget { name: String, used: f64 }
-  Money { cards: Vec<Card>, budgets: Vec<Budget>, currency: String }
+  Flow { day: String, income: f64, spent: f64 }
+  Share { name: String, value: f64, color: String }
+  Money { cards: Vec<Card>, budgets: Vec<Budget>, currency: String, period: String, flow: Vec<Flow>, spending: Vec<Share> }
   Exam { name: String, at: i64 }
   Quiz { id: String, front: String, back: String }
   Study { exam: Option<Exam>, due: i64, quiz: Option<Quiz> }
