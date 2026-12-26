@@ -249,12 +249,15 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header with icon-only Run today, Sync, Import rules and Write a post, tabs by status plus Comments | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
-| Sync button | Widens while it runs and shows how many posts and comments it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
+| Page | Header with the X / LinkedIn switch (filters everything but Last run, Priorities and Lessons) and icon-only Run today, Sync, Import rules and Write a post; tabs by status plus Comments and Replies | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Sync button | Widens while it runs and shows how many posts, comments and replies it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
 | Comments tab | Comments you posted, newest first, with a link | `src/modules/posts/CommentCard.tsx` (note: `comments.ts`) | `CommentCard` |
+| Chat card | Past chats, messages, what each answer saved, rule offers, the attached post; sits above Draft a bunch | `src/modules/posts/SignalChat.tsx` (state: `chatStore.ts`, prompt and changes: `chatAi.ts`, rows: `src/modules/observatory/ChatRow.tsx`) | `SignalChat`, `Turn`, `Saved`, `Past` |
+| Replies tab | Who commented on your posts, with a drafted response under each; Draft responses button | `src/modules/posts/AnswerCard.tsx` (note: `replies.ts`, actions: `useAnswers.ts`) | `ReplyCard` |
+| Drafted comments | At the top of the Comments tab, and under Dropped | `src/modules/posts/AnswerCard.tsx` | `AnswerCard` |
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
 | Import rules dialog | Notes, Claude sessions, files, paste, then the rules to keep | `src/modules/posts/ImportRulesDialog.tsx` | file |
-| Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |
+| Draft box | Idea, and the number of drafts set in Settings | `src/modules/posts/DraftBox.tsx` | file |
 | Post card and editor | Text, count, queue, send, results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
 | "Did you post it?" | Asks after Send | `src/modules/posts/SentPrompt.tsx` | file |
 | Last run and priorities | Newest day of the log, priorities note | `src/modules/posts/RoutineCards.tsx` | `RoutineCards` |

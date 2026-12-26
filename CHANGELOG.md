@@ -5,6 +5,20 @@ All notable changes to Luma (formerly Crystal OS) are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Chat** in The Signal, above Draft a bunch: ask how your posts did, or for new posts, comments and responses. What it writes lands in your lists and is linked under its answer. It can rewrite, queue or drop drafts, and every change has an Undo. Chats are saved, and past ones can be searched, pinned, renamed and deleted.
+- **Ask about this** on every post, comment and reply attaches it to your next question in the chat.
+- The chat offers a rule when you correct its writing. Save it and every later draft follows it.
+- **Replies** tab in The Signal: who commented on your X and LinkedIn posts and has no answer yet. **Draft responses** writes one for each. Sync brings them in.
+- Settings → The Signal: how many posts **Draft a bunch** writes, from 1 to 10. The default stays 5.
+
+### Changed
+
+- X and LinkedIn are separate in The Signal. A switch at the top changes the whole page.
+
 ## [v0.22.5] - 2026-12-26 - Startup apps, your comments, and LinkedIn sync.
 
 ### Added

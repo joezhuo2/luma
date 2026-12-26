@@ -99,7 +99,7 @@ src/
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
 │   │   └── FinanceCharts.tsx   # Cash flow, spending donut and savings trend as plain SVG
 │   ├── jobs/                   # The Voyage: application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
-│   ├── posts/                  # The Signal: post notes, drafts, queue and reminder, results and lessons
+│   ├── posts/                  # The Signal: post notes, drafts, chat, replies, queue and reminder, results and lessons
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
