@@ -23,25 +23,27 @@ export default function OneBoxDialog() {
   return (
     <AnimatePresence>
       {open && (
-        <ModalDialog onClose={close} locked={busy} className="max-w-2xl bg-[#0b1020]">
-          <DialogPrimitive.Title className="sr-only">Log or ask</DialogPrimitive.Title>
-          <OneBox
-            state={state}
-            start={open.text}
-            mode={open.mode}
-            onRun={(next) => void run(next, setState)}
-            onUndo={() => void undo(setState)}
-            onStop={() => {
-              stop();
-              setState(null);
-            }}
-            onOpen={(target) => {
-              close();
-              void openSource(target);
-            }}
-            onClose={close}
-          />
-        </ModalDialog>
+        <div key="box" className="search-overlay">
+          <ModalDialog onClose={close} locked={busy} scrim="search" panel="search-overlay-panel" place="items-start pt-[18vh]" className="max-w-[640px] overflow-hidden rounded-xl">
+            <DialogPrimitive.Title className="sr-only">Log or ask</DialogPrimitive.Title>
+            <OneBox
+              state={state}
+              start={open.text}
+              mode={open.mode}
+              onRun={(next) => void run(next, setState)}
+              onUndo={() => void undo(setState)}
+              onStop={() => {
+                stop();
+                setState(null);
+              }}
+              onOpen={(target) => {
+                close();
+                void openSource(target);
+              }}
+              onClose={close}
+            />
+          </ModalDialog>
+        </div>
       )}
     </AnimatePresence>
   );

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const SCRIMS = {
   background: { className: "", style: { background: "hsl(var(--background) / 0.8)" } },
   blur: { className: "bg-black/60 backdrop-blur-sm", style: undefined },
+  search: { className: "search-overlay-backdrop", style: undefined },
 };
 
 interface ModalDialogProps {
@@ -16,11 +17,13 @@ interface ModalDialogProps {
   scrim?: keyof typeof SCRIMS;
   motion?: MotionProps;
   described?: boolean;
+  panel?: string;
+  place?: string;
   className?: string;
   children: ReactNode;
 }
 
-export function ModalDialog({ onClose, locked, scrim = "blur", motion = modalMotion, described, className, children }: ModalDialogProps) {
+export function ModalDialog({ onClose, locked, scrim = "blur", motion = modalMotion, described, panel = "glass-card", place = "items-center", className, children }: ModalDialogProps) {
   const { className: scrimClass, style: scrimStyle } = SCRIMS[scrim];
   const [opener] = useState(() => document.activeElement);
   const dismiss = () => {
@@ -39,7 +42,7 @@ export function ModalDialog({ onClose, locked, scrim = "blur", motion = modalMot
           onClick={dismiss}
         />
       </DialogPrimitive.Overlay>
-      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className={cn("pointer-events-none fixed inset-0 z-50 flex justify-center p-4", place)}>
         <DialogPrimitive.Content
           asChild
           aria-modal="true"
@@ -59,7 +62,7 @@ export function ModalDialog({ onClose, locked, scrim = "blur", motion = modalMot
           }}
           onInteractOutside={(e) => e.preventDefault()}
         >
-          <m.div {...motion} className={cn("glass-card pointer-events-auto w-full outline-none", className)}>
+          <m.div {...motion} className={cn(panel, "pointer-events-auto w-full outline-none", className)}>
             {children}
           </m.div>
         </DialogPrimitive.Content>

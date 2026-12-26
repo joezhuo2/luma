@@ -26,8 +26,10 @@ function write(key: string, value: string) {
   }
 }
 
+export const readTheme = (): Theme => (read(THEME_KEY) === "orbit" ? "orbit" : "default");
+
 function load(): ThemeSettings {
-  return { theme: read(THEME_KEY) === "orbit" ? "orbit" : "default", fluxLines: read(FLUX_LINES_KEY) !== "0" };
+  return { theme: readTheme(), fluxLines: read(FLUX_LINES_KEY) !== "0" };
 }
 
 let state: ThemeSettings = load();
