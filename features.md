@@ -574,6 +574,7 @@ Dedicated sidebar page for every preference: hotkeys, launch at login, notificat
 - **In-app shortcuts** lists every single-key shortcut by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it, a Reset per row and a **Reset all**.
 - Shortcuts are single keys and are ignored while you type or a dialog is open; rebinds are saved in localStorage (`luma-keymap`).
 - Click a section's header to fold it away (remembered on this device); switches and sliders glide instead of snapping.
+- **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in a Terminal tab. At most two requests run at once, with no tools, settings, history or file mentions. An area's own API key still wins.
 - **Diagnostics** copies recent errors (unhandled rejections, uncaught errors, failed Supabase saves) with the app version for a bug report; on desktop they are also logged to `diagnostics.log`.
 - The page sits on a rose-and-indigo black hole tearing a star apart, with dark rose glass panels, pink highlights in place of the green accent (menus and switches too), a rose sidebar and Crystal logo, and a matching search bar.
 
