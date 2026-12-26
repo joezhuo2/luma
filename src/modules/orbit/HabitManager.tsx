@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, Bell, BellRing, CalendarDays, GripVertical, Plus } from "lucide-react";
+import { Archive, Bell, BellRing, CalendarDays, GripVertical, Plus, Zap } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +13,8 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useHabitActions, useHabitsData } from "@/hooks/useHabits";
+import { AutoPicker } from "@/modules/orbit/AutoPicker";
+import { autoHabits, autoHint, useAutoHabits } from "@/lib/autoHabits";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { NumberInput } from "@/components/ui/number-input";
 import { HABIT_COLORS, HABIT_NAME_MAX, HABIT_UNIT_MAX, type Habit } from "@/lib/habits";
@@ -201,6 +203,8 @@ function HabitRow({
   const [picking, setPicking] = useState(false);
   const [reminding, setReminding] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  const [automating, setAutomating] = useState(false);
+  const rule = useAutoHabits().rules[habit.id];
   const reminder = useHabitReminders()[habit.id];
   useEffect(() => setName(habit.name), [habit.name]);
 
@@ -275,6 +279,17 @@ function HabitRow({
             {reminder ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
           </button>
         </GlassTip>
+        <GlassTip label="Ticks itself" hint={autoHint(rule)} tone="orbit">
+          <button
+            type="button"
+            className="orbit-icon-button"
+            aria-label={`Ticks itself: ${habit.name}`}
+            aria-expanded={automating}
+            onClick={() => setAutomating((a) => !a)}
+          >
+            <Zap className={`w-3.5 h-3.5 ${rule ? "fill-current" : ""}`} />
+          </button>
+        </GlassTip>
         <GlassTip label="Remove" hint="Its history stays in past reviews" tone="orbit">
           <button type="button" className="orbit-icon-button orbit-habit-archive" onClick={onArchive} aria-label={`Remove ${habit.name}`}>
             <Archive className="w-3.5 h-3.5" />
@@ -296,12 +311,17 @@ function HabitRow({
           <ReminderPicker habit={habit} />
         </div>
       )}
+      {automating && (
+        <div className="mt-2.5 pl-7">
+          <AutoPicker habit={habit} />
+        </div>
+      )}
     </li>
   );
 }
 
 /**
- * Add, rename, recolour, reorder, set reminders for and remove habits. Removing archives: the
+ * Add, rename, recolour, reorder, set reminders and self-ticking for, and remove habits. Removing archives: the
  * habit leaves the Today card, and its check-offs still count in reviews of
  * the periods it was active in.
  */
@@ -444,7 +464,10 @@ export function HabitManager({ open, onOpenChange }: { open: boolean; onOpenChan
             <AlertDialogAction
               className="orbit-button orbit-button-danger"
               onClick={() => {
-                if (archiving) void archiveHabit(archiving.id);
+                if (archiving) {
+                  autoHabits.setRule(archiving.id, null);
+                  void archiveHabit(archiving.id);
+                }
                 setArchiving(null);
               }}
             >

@@ -1,7 +1,8 @@
-# Lint, typecheck, test and compile on every pull request and push to main.
-# The web checks run on Linux, where npm ci takes a fraction of the time. The
-# desktop shell (ConPTY terminal, Portal webviews, signtool) only builds on
-# Windows.
+# Lint, typecheck, build, test and compile on every pull request and push to
+# main. The web checks run on Linux, where npm ci takes a fraction of the time.
+# The desktop shell (ConPTY terminal, Portal webviews, signtool) and the taskbar
+# only build on Windows, each on its own runner. A pull request that touches
+# neither skips both; main always runs everything, and a release waits for that.
 name: CI
 
 on:
@@ -16,7 +17,30 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      rust: ${{ steps.files.outputs.rust }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          rust=true
+          if [ -n "$PR" ]; then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
+            grep -qE '^(src-tauri/|src-taskbar/|\.github/workflows/)' <<< "$files" || rust=false
+          fi
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -28,7 +52,7 @@ jobs:
           node-version: 24
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: Lint
         run: npm run lint
@@ -36,12 +60,12 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests
-        run: npm test
+      - name: Web build
+        run: npm run build
 
-  desktop:
-    runs-on: windows-latest
-    timeout-minutes: 30
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -50,29 +74,51 @@ jobs:
           node-version: 24
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
 
-      # tauri::generate_context! embeds frontendDist (../dist), so the web build
-      # has to exist before cargo can compile the app.
-      - name: Web build
-        run: npm run build
+      - name: Unit tests
+        run: npm test
+
+  desktop:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            src-tauri
-            src-taskbar
+          workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: cargo check
-        working-directory: src-tauri
-        run: cargo check --locked
+      # tauri::generate_context! needs frontendDist (../dist) to exist. The real
+      # web build is checked in `check`.
+      - name: Stand-in web build
+        shell: bash
+        run: mkdir -p dist && echo '<!doctype html>' | tee dist/index.html > dist/lite.html
 
+      # Compiles the library and the program too, so no separate cargo check.
       - name: cargo test
         working-directory: src-tauri
-        run: cargo test --locked --no-default-features
+        run: cargo test --locked
+
+  taskbar:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-taskbar
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Taskbar tests
         working-directory: src-taskbar
@@ -93,7 +139,7 @@ jobs:
           node-version: 24
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
 
       # Uses the Edge preinstalled on the runner (channel "msedge"), so no
       # Playwright browser download.

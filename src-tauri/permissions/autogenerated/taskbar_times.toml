@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-taskbar-times"
+description = "Enables the taskbar_times command without any pre-configured scope."
+commands.allow = ["taskbar_times"]
+
+[[permission]]
+identifier = "deny-taskbar-times"
+description = "Denies the taskbar_times command without any pre-configured scope."
+commands.deny = ["taskbar_times"]

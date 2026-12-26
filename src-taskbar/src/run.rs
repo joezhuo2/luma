@@ -1394,14 +1394,19 @@ impl Host {
 
   fn frame(&mut self) -> bool {
     let mut moving = false;
+    let mut waving = false;
     let mut lost = self.gpu.lost();
     for p in &mut self.panes {
-      if p.dirty && unsafe { IsWindowVisible(p.show).as_bool() } {
-        if !p.draw(&self.gpu, &self.a, self.theme, self.reduced) {
-          lost = true;
-        }
+      if (p.dirty || p.waving) && unsafe { IsWindowVisible(p.show).as_bool() } {
+        let fine = if p.dirty {
+          moving = true;
+          p.draw(&self.gpu, &self.a, self.theme, self.reduced)
+        } else {
+          waving = true;
+          p.wave(&self.gpu, &self.a, self.theme, self.reduced)
+        };
+        lost |= !fine;
         self.frames += 1;
-        moving = true;
       }
     }
     if lost {
@@ -1420,7 +1425,10 @@ impl Host {
       let front = self.panes.iter().map(|p| (p.input, p.place, p.scale(), &p.memory));
       uia::keep(front);
     }
-    moving
+    if moving {
+      self.rested = false;
+    }
+    moving || waving
   }
 
   pub fn run(mut self) {
@@ -1449,8 +1457,13 @@ impl Host {
           }
           continue;
         }
+        let wave = matches!(m, Msg::Sound(audio::Told::Wave(_)));
         if self.a.on(m) {
-          self.all_dirty();
+          if wave {
+            self.panes.iter_mut().for_each(|p| p.waving |= p.memory.waves || p.memory.wave_apart);
+          } else {
+            self.all_dirty();
+          }
         }
       }
       while !self.a.wants.is_empty() {
@@ -1466,11 +1479,11 @@ impl Host {
       let drew = self.frame();
       worst = worst.max(began.elapsed());
       if drew {
-        self.rested = false;
         continue;
       }
       if !self.rested {
         self.rested = true;
+        self.a.rest();
         self.gpu.rest();
       }
       let ms = wait.map_or(INFINITE_WAIT, |d| (d.as_millis() as u32).saturating_add(1));

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { AnimatePresence, m } from "framer-motion";
 import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { useAppActivity } from "@/lib/appActivity";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { isDesktop, openExternal } from "@/lib/platform";
@@ -22,6 +24,25 @@ export function EmailLink({ url }: { url?: string }) {
     >
       <ExternalLink className="w-3.5 h-3.5" aria-hidden />
     </a>
+  );
+}
+
+export function UnreadDot({ unread }: { unread: boolean }) {
+  const { still } = useAppActivity();
+  return (
+    <AnimatePresence initial={false}>
+      {unread && (
+        <m.span
+          role="img"
+          aria-label="New fill"
+          className="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-primary"
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0 }}
+          transition={{ duration: still ? 0 : 0.2, ease: "easeOut" }}
+        />
+      )}
+    </AnimatePresence>
   );
 }
 

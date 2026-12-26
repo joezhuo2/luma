@@ -1,9 +1,10 @@
 import { memo, useState } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { Check, Minus, Plus, Settings2 } from "lucide-react";
+import { Check, Minus, Plus, Settings2, Zap } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { HabitManager } from "@/modules/orbit/HabitManager";
 import { HabitsError, useHabitActions, useHabitsData } from "@/hooks/useHabits";
+import { autoWhy, useAutoHabits } from "@/lib/autoHabits";
 import {
   TIP_NAMES_SHOWN,
   WEEKDAY_LABELS,
@@ -78,6 +79,7 @@ const GridCell = memo(function GridCell({ cell, size }: { cell: HabitDay | null;
 export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today: string }) {
   const query = useHabitsData();
   const { setToday, setAmount } = useHabitActions();
+  const { decided } = useAutoHabits();
   const [managing, setManaging] = useState(false);
 
   const habits = query.data?.habits ?? [];
@@ -140,6 +142,7 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
               active.map((h) => {
                 const days = index.get(h.id) ?? new Set<string>();
                 const done = days.has(today);
+                const why = done ? autoWhy(decided, h.id, today) : undefined;
                 const streak = currentStreak(days, today, restDays(h, days, today));
                 const resting = !done && !due.includes(h);
                 const amount = h.target ? (checks.find((c) => c.habitId === h.id && c.day === today)?.amount ?? 0) : 0;
@@ -156,6 +159,7 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
                     key={h.id}
                     label={h.name}
                     hint={`${streak ? `Streak: ${streakLabel(streak)}` : "No streak yet"} · ${status}`}
+                    detail={why && <span className="glass-tooltip-hint">Ticked itself: {why}</span>}
                     tone="orbit"
                   >
                     <button
@@ -180,6 +184,12 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
                         <span className="orbit-habit-dot" style={{ background: h.color }} aria-hidden="true" />
                       )}
                       <span className="truncate">{h.name}</span>
+                      {why && (
+                        <>
+                          <Zap className="w-2.5 h-2.5 shrink-0 opacity-70" aria-hidden="true" />
+                          <span className="sr-only">, ticked itself: {why}</span>
+                        </>
+                      )}
                       {!!h.target && (
                         <span className="tabular-nums opacity-80">
                           <AnimatedNumber value={amount} format={(n) => String(+n.toFixed(2))} />/{h.target}

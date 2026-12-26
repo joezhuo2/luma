@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, PenLine, Settings2 } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { HabitsToday } from "@/modules/orbit/HabitsToday";
+import { MoodPicker } from "@/modules/orbit/MoodPicker";
 import { MoodSettings } from "@/modules/orbit/MoodSettings";
+import { SleptFields } from "@/modules/orbit/SleptFields";
+import { usePcTimes } from "@/modules/orbit/sources";
 import { useHabitsData } from "@/hooks/useHabits";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useCreateNote, useRawNote, useSaveNote, useVaultNotes, vaultErrorCode } from "@/hooks/useVault";
-import { EMPTY_ENTRY, MOODS, dailyNotePath, mergeToday, parseToday, pickDailyFolder, type TodayEntry } from "@/lib/dailyNote";
+import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/dailyNote";
 import { isActiveOn } from "@/lib/habits";
 import { useIsInstalled } from "@/lib/installedModules";
-import { useOrbitStore } from "@/lib/orbitStore";
+import { estimateSlept } from "@/lib/sleep";
 import { readDrafts, writeDraft } from "@/lib/todayDraft";
 import { toLocalDateStr } from "@/lib/utils";
 
@@ -38,7 +41,8 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
   const create = useCreateNote();
   const pending = save.isPending || create.isPending;
 
-  const { moodLabels, moodTags } = useOrbitStore();
+  const times = usePcTimes().data;
+  const estimate = useMemo(() => estimateSlept(times, day), [times, day]);
   const [moodSettings, setMoodSettings] = useState(false);
   const trading = useIsInstalled("trades");
   const habits = (useHabitsData().data?.habits ?? []).filter((h) => isActiveOn(h, day));
@@ -46,8 +50,12 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
   const [entry, setEntry] = useState<TodayEntry>(EMPTY_ENTRY);
   const [dirty, setDirty] = useState(false);
 
+  const slept = entry.slept !== undefined ? entry.slept : estimate;
+  const base = useRef<TodayEntry>(EMPTY_ENTRY);
+
   // A new day starts from its unsaved draft, or blank.
   useEffect(() => {
+    base.current = EMPTY_ENTRY;
     const draft = path ? readDrafts()[day] : undefined;
     const restore = draft?.path === path;
     setEntry(restore ? draft.entry : EMPTY_ENTRY);
@@ -60,8 +68,20 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
 
   // Fill the form from the note, but never over something being typed.
   useEffect(() => {
-    if (raw.data && !dirty) setEntry(parseToday(raw.data.content));
+    if (!raw.data) return;
+    const note = parseToday(raw.data.content);
+    const was = base.current;
+    base.current = note;
+    // The draft of a day just opened is restored in this same pass, before `dirty` shows it.
+    const unsaved = dirty || readDrafts()[day]?.path === path;
+    setEntry((cur) => (unsaved ? rebaseEntry(cur, was, note) : note));
   }, [raw.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Written elsewhere (Obsidian, the command box, the day's draft): read it again.
+  const listed = notes.data?.notes.find((n) => n.path === path)?.mtime;
+  useEffect(() => {
+    if (listed && (missing || (raw.data && listed > raw.data.mtime))) void raw.refetch();
+  }, [listed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const focusRef = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -98,12 +118,12 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
     if (!path) return;
     if (raw.data) {
       save.mutate(
-        { path, content: mergeToday(raw.data.content, entry), expectedMtime: raw.data.mtime },
+        { path, content: mergeToday(raw.data.content, { ...entry, slept }), expectedMtime: raw.data.mtime },
         { onSuccess: (res) => onSaved(res.path), onError: onFailed },
       );
     } else if (missing) {
       create.mutate(
-        { path, content: mergeToday(null, entry), overwrite: false },
+        { path, content: mergeToday(null, { ...entry, slept }), overwrite: false },
         { onSuccess: (res) => onSaved(res.path), onError: onFailed },
       );
     }
@@ -159,42 +179,14 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
                 disabled={!ready}
               />
             </label>
-            <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Mood">
-              <span className="text-xs text-muted-foreground mr-1">Mood</span>
-              {MOODS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={entry.mood === m}
-                  onClick={() => edit({ mood: entry.mood === m ? null : m })}
-                  className={`orbit-chip ${entry.mood === m ? "orbit-chip-on" : ""}`}
-                  disabled={!ready}
-                >
-                  {moodLabels[m]}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Mood tags">
-              <span className="text-xs text-muted-foreground mr-1">Tags</span>
-              {[...new Set([...moodTags, ...(entry.moodTags ?? [])])].map((tag) => {
-                const on = !!entry.moodTags?.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() =>
-                      edit({ moodTags: on ? (entry.moodTags ?? []).filter((t) => t !== tag) : [...(entry.moodTags ?? []), tag] })
-                    }
-                    className={`orbit-chip text-[11px] ${on ? "orbit-chip-on" : ""}`}
-                    disabled={!ready}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
+            <MoodPicker
+              mood={entry.mood}
+              tags={entry.moodTags}
+              onMood={(mood) => edit({ mood })}
+              onTags={(moodTags) => edit({ moodTags })}
+              disabled={!ready}
+            />
+            <SleptFields day={day} value={slept} onChange={(next) => edit({ slept: next })} disabled={!ready} />
             <label className="grid gap-1">
               <span className="text-xs text-muted-foreground">Mood note (optional)</span>
               <input

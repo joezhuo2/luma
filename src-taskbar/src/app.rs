@@ -6,6 +6,7 @@ use crate::edit::Edit;
 use crate::keys::Pressed;
 use crate::link::{Event, Link};
 use crate::store::{file_name, Saved};
+use crate::sys::audio::Chime;
 use crate::sys::{apps, audio, clip, find, light, load, media, net, notes, pictures, settings, stats, timing, tray, wallpaper, warnings, windows as win};
 use crate::{search, when};
 use serde_json::{json, Value};
@@ -571,9 +572,9 @@ impl App {
     }
   }
 
-  fn ring(&self, bad: bool) {
+  fn ring(&self, chime: Chime) {
     if self.cfg.sounds {
-      crate::sys::audio::chime(bad);
+      crate::sys::audio::chime(chime);
     }
   }
 
@@ -1348,6 +1349,12 @@ impl App {
           self.luma_action(json!({ "type": "quick-add", "text": t, "day": day }), Asked::Clear(Field::QuickAdd));
         }
       }
+      Act::TaskDone(id) => {
+        let key = format!("task:{id}");
+        if self.sending.insert(key.clone()) && !self.call("action", json!({ "action": { "type": "task-done", "id": id } }), Asked::Tell(String::new())) {
+          self.sending.remove(&key);
+        }
+      }
       Act::Reveal(on) => self.shown_quiz = on,
       Act::SwitchTo(i) => {
         let id = self.switcher().get(i).map(|w| w.id);
@@ -1812,6 +1819,14 @@ impl App {
     changed
   }
 
+  pub fn rest(&mut self) {
+    let used = self.is_open(Panel::Shot) || self.moments.iter().any(|m| m.key == "shot");
+    if let Some(s) = self.shot.as_mut().filter(|s| !used && s.image.w > 1) {
+      s.lines.clear();
+      s.image = Rc::new(Image::new(1, 1, vec![0; 4]).unwrap());
+    }
+  }
+
   fn on_shot(&mut self, names: &[String]) -> bool {
     let Some(name) = names.iter().rfind(|n| n.to_lowercase().ends_with(".png")) else { return false };
     let path = shots_dir().join(name);
@@ -1916,7 +1931,7 @@ impl App {
     }
   }
 
-  fn on_state(&mut self, key: &str, v: &Value) {
+  pub fn on_state(&mut self, key: &str, v: &Value) {
     match key {
       "snapshot" => {
         let was = self.luma.pomodoro.clone();
@@ -1925,7 +1940,6 @@ impl App {
         if self.cfg.pill.focus && !was.phase.is_empty() && was.phase != p.phase && was.running {
           let done = was.phase == "focus";
           let text = if done { "Focus done" } else { "Break over" };
-          self.ring(false);
           self.moment(Moment { key: "timer".into(), icon: '\u{E916}', picture: None, text: text.into(), detail: if done { "Time for a break".into() } else { "Back to work".into() }, act: Act::Many(vec![Act::Tab(Tab::Focus), Act::Open(Panel::Home)]), button: None, mood: Mood::Good, until: Instant::now() + LONG });
         }
       }
@@ -1935,7 +1949,6 @@ impl App {
         if was.phase == "running" && self.converter.phase != "running" && self.cfg.pill.converter {
           if let Some(r) = self.converter.result.clone() {
             let bad = r.error.is_some() || !r.failed.is_empty();
-            self.ring(bad);
             self.moment(Moment { key: "converted".into(), icon: if bad { '\u{E783}' } else { '\u{E73E}' }, picture: None, text: r.message, detail: r.error.unwrap_or_default(), act: Act::Many(vec![Act::Tab(Tab::Convert), Act::Open(Panel::Home)]), button: r.outputs.first().map(|o| ("Show".into(), Act::Call("converter_reveal", json!({ "path": o })))), mood: if bad { Mood::Bad } else { Mood::Good }, until: Instant::now() + LONG });
           }
         }
@@ -1958,6 +1971,7 @@ impl App {
       }
       "today" => {
         self.today_data = read(v);
+        self.sending.retain(|s| !s.starts_with("task:"));
         self.remember("today", v.clone());
         self.on_today();
         self.search();
@@ -2008,10 +2022,28 @@ impl App {
     for m in &self.today_data.mail {
       self.seen.insert(m.id.clone());
     }
+    self.on_rules();
+  }
+
+  fn on_rules(&mut self) {
+    let alerts = self.today_data.ledger.iter().flat_map(|l| &l.rules).flat_map(|r| &r.alerts);
+    let new: Vec<Alert> = alerts.filter(|x| self.cfg.pill.money && !self.saved.told.contains(&x.id)).take(4).cloned().collect();
+    if new.is_empty() {
+      return;
+    }
+    for (i, x) in new.into_iter().enumerate().rev() {
+      let text = rule_text(self.cfg.private, &x.text).to_string();
+      self.moment(Moment { key: format!("rule:{}", x.id), icon: '\u{E7BA}', picture: None, text, detail: "Trading rules".into(), act: Act::Open(Panel::Trades), button: None, mood: Mood::Warn, until: Instant::now() + LONG * (i as u32 + 1) });
+      self.saved.told.push(x.id);
+    }
+    let old = self.saved.told.len().saturating_sub(100);
+    self.saved.told.drain(..old);
+    self.save_state();
   }
 
   fn on_claude(&mut self, new: Claude) {
     let mut told = vec![];
+    let mut rings = vec![];
     for s in &new.sessions {
       let Some(was) = self.claude.sessions.iter().find(|o| o.id == s.id) else { continue };
       if was.status == s.status || !self.cfg.pill.claude {
@@ -2021,7 +2053,7 @@ impl App {
       match s.status.as_str() {
         "done" => told.push((s.id.clone(), '\u{E73E}', name, "Claude finished".to_string(), Mood::Good)),
         "error" => told.push((s.id.clone(), '\u{E783}', name, s.error.clone().unwrap_or("Claude stopped with an error".into()), Mood::Bad)),
-        "approval" => self.ring(true),
+        "approval" => rings.push(Chime::Asks),
         _ => {}
       }
     }
@@ -2029,8 +2061,11 @@ impl App {
     self.answers.retain(|(r, _), _| r.parse::<u64>().is_err() || open.contains(r));
     self.sending.retain(|r| r.parse::<u64>().is_err() || open.contains(r));
     self.claude = new;
+    rings.extend(told.iter().map(|t| if t.4 == Mood::Bad { Chime::Error } else { Chime::Done }));
+    if let Some(chime) = rings.into_iter().max() {
+      self.ring(chime);
+    }
     for (id, icon, text, detail, mood) in told {
-      self.ring(mood == Mood::Bad);
       self.moment(Moment { key: format!("claude:{id}"), icon, picture: None, text, detail, act: Act::Many(vec![Act::ClaudePick(id), Act::Tab(Tab::Agents), Act::Open(Panel::Home)]), button: None, mood, until: Instant::now() + LONG });
     }
   }
@@ -2074,7 +2109,7 @@ impl App {
     if c.id.is_empty() {
       return;
     }
-    let both = !c.session.is_empty() && self.claude.sessions.iter().any(|s| s.id == c.session);
+    let both = self.cfg.pill.claude && !c.session.is_empty() && self.claude.sessions.iter().any(|s| s.id == c.session);
     let was = self.chats.iter().position(|o| o.id == c.id);
     let old = was.map(|i| self.chats[i].status.clone()).unwrap_or_default();
     if self.cfg.pill.nova && !both && old != c.status {
@@ -2084,10 +2119,10 @@ impl App {
         _ => None,
       };
       if c.status == "needs_permission" {
-        self.ring(true);
+        self.ring(Chime::Asks);
       }
       if let Some((icon, detail, mood)) = told {
-        self.ring(mood == Mood::Bad);
+        self.ring(if mood == Mood::Bad { Chime::Error } else { Chime::Done });
         self.moment(Moment { key: format!("nova:{}", c.id), icon, picture: None, text: c.title.clone(), detail: detail.into(), act: Act::NovaOpen(c.id.clone()), button: None, mood, until: Instant::now() + LONG });
       }
     }
@@ -2138,6 +2173,10 @@ impl App {
     self.clock.save(now);
     self.clips.save();
   }
+}
+
+pub fn rule_text(private: bool, text: &str) -> &str {
+  if private { "A trading rule was broken" } else { text }
 }
 
 fn limit_key(l: &Limit) -> String {

@@ -9,6 +9,7 @@
  * does not read the field it changes.
  */
 
+import type { BoxMode } from "@/lib/oneBox";
 import { useSyncExternalStore } from "react";
 import type { Task, Transaction } from "@/contexts/AppContext";
 
@@ -20,6 +21,8 @@ export interface AppUiState {
   /** Vault note the Archive page should open. */
   selectedNotePath: string | null;
   showQuickAdd: boolean;
+  /** The one box, open inside the app with this text and side. */
+  oneBox: { mode: BoxMode; text: string } | null;
   /** Seeds the Quick Add dialog, e.g. with whatever was typed in the palette. */
   quickAddDraft: string;
   /** Requests that the Horizon open its "New Event" form. */
@@ -45,6 +48,7 @@ const initialState: AppUiState = {
   editingTransaction: null,
   selectedNotePath: null,
   showQuickAdd: false,
+  oneBox: null,
   quickAddDraft: "",
   showEventForm: false,
   newEventSlot: null,
@@ -81,6 +85,7 @@ export const appUi = {
   setSelectedNotePath: (path: string | null) => set("selectedNotePath", path),
   setShowQuickAdd: (show: boolean) => set("showQuickAdd", show),
   setQuickAddDraft: (text: string) => set("quickAddDraft", text),
+  setOneBox: (box: AppUiState["oneBox"]) => set("oneBox", box),
   setShowEventForm: (show: boolean) => set("showEventForm", show),
   setNewEventSlot: (slot: AppUiState["newEventSlot"]) => set("newEventSlot", slot),
   setOpenEvent: (target: AppUiState["openEvent"]) => set("openEvent", target),

@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.22.1] - 2026-12-26 - One box to log or ask anything, a job hunt page, a post studio and days that write themselves.
+
+### Added
+
+- **One box to log anything.** Press `Alt+Shift+C`, or use the search bar, and type or say "gym, bench 115 3x6, tired, follow up with Wafer Monday". Luma files it as a habit, a mood, a note and a task, with one Undo. Speech is written out on your computer. (#251)
+- **Ask your life.** The same box answers one question across notes, daily notes, trades, mail, calendar, tasks and GitHub, with sources you can click. Pick an AI in **Settings → The assistant**. (#257)
+- **The Voyage, a job hunt page.** Who you spoke to, who owes a reply, prep before calls, and notes after them from a minute of talking. Imports a CSV tracker and suggests updates from job mails. (#258)
+- **The Signal, a post studio.** Drafts X and LinkedIn posts from what you did, queues them, opens the composer when you press Send, and learns from results and dropped drafts. (#259)
+- **The Orbit drafts your daily note** each evening, or the next morning, from commits, releases, trades, calendar, tasks and screen time. You fix it and tap a mood. (#252)
+- **Habits can tick themselves** when an application is sent, on the first PC use by a set time, on a commit, or after some focus. (#253)
+- **Finished**, a list on each review of what shipped, merged, closed and was handed in. (#254)
+- **Sleep and energy** on weekly and monthly reviews: nights estimated from PC use, next to mood, trading and focus. (#261)
+- **Trading rules check for options.** The Ledger and the taskbar warn about one trade too many, a trade after your losing limit, too much money at risk, or a late entry. Limits are in **Settings → The Ledger**. (#255)
+- **Mark all as read** in The Ledger. New fills have a small dot until you press it. (#249)
+- **Cards for every icon in the taskbar's Luma pill.** Mail, tasks, trades, money, study and Orbit open a small card, without opening the app. The trades icon counts fills you have not read. (#262)
+
+### Changed
+
+- **Luma starts with about a third less code.** Background work, the search bar and rarely used dialogs load after the first paint.
+- **Checks and releases run faster.** The app and the taskbar build side by side, and a change without desktop code skips both.
+- **The taskbar uses much less CPU while music plays**, and a little less memory.
+
+### Fixed
+
+- **Agent sounds are Luma's own again.** v0.22.0 played the Windows notification sound when Claude or Nova finished or needed you. The old tones are back, and a finished timer or conversion no longer plays two sounds at once.
+- **Links to GitHub, mail and calendar open again** in the desktop app.
+- **The Today card picks up changes made to the note elsewhere**, and keeps what you have not saved.
+- **Screen time no longer counts hours the PC was asleep.**
+- **Long budget names in the taskbar** no longer run over the percentage.
+
 ## [v0.22.0] - 2026-12-25 - A taskbar of Luma's own replaces the dynamic island.
 
 ### Added

@@ -8,7 +8,7 @@
     "notification:default",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://accounts.google.com/*" }]
+      "allow": [{ "url": "https://*" }]
     },
     "allow-get-global-shortcut",
     "allow-set-global-shortcut",
@@ -33,6 +33,7 @@
     "allow-watch-vault",
     "allow-convert-to-pdf",
     "allow-github-inbox",
+    "allow-github-activity",
     "allow-terminal-list",
     "allow-terminal-open",
     "allow-terminal-attach",
@@ -87,6 +88,7 @@
     "allow-taskbar-info",
     "allow-taskbar-set",
     "allow-taskbar-share",
+    "allow-taskbar-times",
     "allow-taskbar-reply",
     "allow-taskbar-claude-hooks-installed",
     "allow-taskbar-claude-hooks",

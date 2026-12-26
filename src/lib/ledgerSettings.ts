@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { AiChoice, AiProvider } from "./ai";
+import type { TradeRules } from "./tradeRules";
 
 export const LEDGER_SETTINGS_KEY = "luma-ledger";
 
@@ -11,13 +12,32 @@ export interface LedgerSettings {
   benchmark: string;
   aiProvider: AiChoice;
   aiModel: string;
+  rules: TradeRules;
 }
 
-export const DEFAULT_LEDGER_SETTINGS: LedgerSettings = { unit: "dollars", accountSize: null, benchmark: "SPY", aiProvider: "none", aiModel: "" };
+const DEFAULT_RULES: TradeRules = { on: true, maxTrades: 2, maxLosses: 1, riskPct: 1, stopPct: 20, lastEntry: "11:00" };
+
+export const DEFAULT_LEDGER_SETTINGS: LedgerSettings = { unit: "dollars", accountSize: null, benchmark: "SPY", aiProvider: "none", aiModel: "", rules: DEFAULT_RULES };
 
 const AI_CHOICES: readonly AiChoice[] = ["none", "claude", "nim", "omniroute"];
 const cleanProvider = (v: unknown): AiChoice => (AI_CHOICES.includes(v as AiChoice) ? (v as AiChoice) : "none");
 const cleanModel = (v: unknown) => (typeof v === "string" && /^[\w.:/-]{0,120}$/.test(v.trim()) ? v.trim() : "");
+
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const count = (v: unknown, fallback: number) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 99 ? (v as number) : fallback);
+const percent = (v: unknown, fallback: number) => (typeof v === "number" && v > 0 && v <= 100 ? v : fallback);
+
+function cleanRules(raw: unknown, base = DEFAULT_RULES): TradeRules {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    on: typeof r.on === "boolean" ? r.on : base.on,
+    maxTrades: count(r.maxTrades, base.maxTrades),
+    maxLosses: count(r.maxLosses, base.maxLosses),
+    riskPct: percent(r.riskPct, base.riskPct),
+    stopPct: percent(r.stopPct, base.stopPct),
+    lastEntry: r.lastEntry === null ? null : typeof r.lastEntry === "string" && CLOCK.test(r.lastEntry) ? r.lastEntry : base.lastEntry,
+  };
+}
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
 
@@ -41,6 +61,7 @@ export function parseLedgerSettings(raw: string | null): LedgerSettings {
     benchmark: (typeof s.benchmark === "string" && cleanBenchmark(s.benchmark)) || DEFAULT_LEDGER_SETTINGS.benchmark,
     aiProvider: cleanProvider(s.aiProvider),
     aiModel: cleanModel(s.aiModel),
+    rules: cleanRules(s.rules),
   };
 }
 
@@ -79,6 +100,10 @@ export const ledgerSettings = {
   setAccountSize: (accountSize: number | null) => set({ accountSize: accountSize !== null && accountSize > 0 && Number.isFinite(accountSize) ? accountSize : null }),
   setAiProvider: (aiProvider: AiChoice) => set({ aiProvider: cleanProvider(aiProvider) }),
   setAiModel: (aiModel: string) => set({ aiModel: cleanModel(aiModel) }),
+  setRules(patch: Partial<TradeRules>) {
+    const rules = cleanRules({ ...state.rules, ...patch }, state.rules);
+    if ((Object.keys(rules) as (keyof TradeRules)[]).some((k) => rules[k] !== state.rules[k])) set({ rules });
+  },
   setBenchmark(raw: string): boolean {
     const symbol = cleanBenchmark(raw);
     if (!symbol) return false;

@@ -35,8 +35,12 @@ import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { FocusBars, FocusMonthBars, MoneyBars, TaskOrbit } from "@/modules/orbit/OrbitCharts";
 import { FocusPie } from "@/modules/orbit/FocusPie";
 import { MoodCard } from "@/modules/orbit/MoodCard";
+import { DayDraftCard } from "@/modules/orbit/DayDraftCard";
+import { FinishedCard } from "@/modules/orbit/FinishedCard";
+import { SleepCard } from "@/modules/orbit/SleepCard";
 import { StudyCard } from "@/modules/orbit/StudyCard";
-import { useStudyMarkdown, withStudy } from "@/modules/orbit/useOrbitStudy";
+import { useFinishedMarkdown } from "@/modules/orbit/useFinished";
+import { useStudyMarkdown, withSection } from "@/modules/orbit/useOrbitStudy";
 import { useIsInstalled } from "@/lib/installedModules";
 import { TodayCard } from "@/modules/orbit/TodayCard";
 import { OrbitHistoryError, useNow, useOrbitReview, type OrbitReviewResult } from "@/hooks/useOrbitReview";
@@ -533,13 +537,14 @@ function ReflectionCard({ review, habitNote }: { review: Review; habitNote: stri
   const [confirm, setConfirm] = useState(false);
   const create = useCreateNote();
   const study = useStudyMarkdown(review.period, useIsInstalled("observatory"));
+  const finished = useFinishedMarkdown(review.period, review);
   const path = exportPath(review.period);
   const kind = review.period.kind;
 
   const write = (overwrite: boolean) => {
     const reflection: Reflection = { prompt, note, habitNote };
     create.mutate(
-      { path, content: withStudy(toMarkdown(review, reflection), study.markdown), overwrite },
+      { path, content: withSection(withSection(toMarkdown(review, reflection), finished.markdown), study.markdown), overwrite },
       {
         onSuccess: (res) => {
           setConfirm(false);
@@ -589,7 +594,7 @@ function ReflectionCard({ review, habitNote }: { review: Review; habitNote: stri
         placeholder={prompt ? `${promptLabel(prompt, kind)}…` : "A small note…"}
         className="orbit-textarea flex-1 min-h-[72px]"
       />
-      <button type="button" className="orbit-button mt-3" onClick={() => write(false)} disabled={create.isPending}>
+      <button type="button" className="orbit-button mt-3" onClick={() => write(false)} disabled={create.isPending || finished.loading}>
         {create.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
         Export to vault
       </button>
@@ -865,7 +870,10 @@ export default function OrbitPage() {
         </div>
       </header>
 
-      <TodayCard focusOnMount={landing === "today"} kind={target.kind === "weekly" ? "weekly" : "monthly"} />
+      <div>
+        <DayDraftCard />
+        <TodayCard focusOnMount={landing === "today"} kind={target.kind === "weekly" ? "weekly" : "monthly"} />
+      </div>
 
       <div className="orbit-view space-y-4" data-fade={fade ?? undefined}>
         {historyError && <HistoryBanner error={historyError} />}
@@ -883,10 +891,12 @@ export default function OrbitPage() {
             <div className="grid gap-4 md:grid-cols-3">
               <TasksCard review={review} />
               <FocusCard review={review} />
+              <FinishedCard key={`${review.period.kind}-${review.period.key}`} review={review} />
               <MoneyCard review={review} />
               <TrendsCard review={review} />
               {review.insights.length > 0 && <InsightsCard review={review} />}
               <MoodCard review={review} />
+              <SleepCard review={review} />
               {studyInstalled && <StudyCard review={review} />}
               <VaultCard review={review} unavailable={vaultUnavailable} />
               {review.estimates.length > 0 && <EstimatesCard review={review} />}

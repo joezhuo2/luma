@@ -45,6 +45,8 @@ const KEYMAP_GROUP_MODULE: Record<KeymapCategory, TabId | undefined> = {
   nebula: "nebula",
   terminal: "terminal",
   orbit: "orbit",
+  voyage: "jobs",
+  signal: "posts",
 };
 
 const KEYMAP_CATEGORIES = (Object.keys(KEYMAP_CATEGORY_LABELS) as KeymapCategory[]).filter((category) =>
@@ -66,20 +68,21 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionEntry[] = [
   { id: "taskbar", title: "Taskbar", hint: "Rings, hiding, keys, pill, stocks, Claude hooks", keywords: ["taskbar", "island", "pill", "dock", "start menu", "alt tab", "win key", "auto hide", "cpu ring", "ram ring", "gpu", "network", "temperature", "ai limits", "nova", "focus timer", "tray icons", "clipboard history", "screenshots", "screen time", "microphone", "camera", "music", "notifications", "sounds", "watchlist", "stocks", "claude code hooks", "session tracking"], desktopOnly: true },
   { id: "converter", title: "Converter", hint: "Output, presets, Explorer menu, tools", keywords: ["converter", "convert", "file converter", "presets", "quick key", "explorer menu", "context menu", "right-click", "output folder", "replace original", "hardware encoding", "parallel", "ffmpeg", "libreoffice", "ghostscript", "whisper", "rembg", "install tools", "import presets", "export presets"], desktopOnly: true },
   { id: "ai", title: "AI", hint: "Claude, NVIDIA NIM and OmniRoute keys and models", keywords: ["claude", "anthropic", "nvidia", "nim", "omniroute", "api key", "model", "base url", "endpoint", "llm", "ai", "provider"] },
+  { id: "assistant", title: "The assistant", hint: "AI that sorts, answers and drafts", keywords: ["assistant", "log anything", "one box", "ask", "voice", "microphone", "day draft", "posts", "ai provider", "model"] },
   { id: "vault", title: "Vault", hint: "Obsidian vault folder", keywords: ["obsidian", "vault folder", "notes", "archive"], desktopOnly: true, module: "archive", orModule: "observatory" },
   { id: "nebula", title: "The Nebula", hint: "API keys, models, projects folder", keywords: ["nvidia", "nim", "omniroute", "api key", "model", "claude", "projects folder", "coding agent", "mcp"], desktopOnly: true, module: "nebula" },
   { id: "engine", title: "The Engine", hint: "Work day hours", keywords: ["tasks", "work day starts", "work day ends", "capacity", "fits today", "focus sounds", "ambient", "noise", "rain", "pomodoro"], module: "tasks" },
   { id: "notifications", title: "Notifications", hint: "Do Not Disturb, reminders", keywords: ["do not disturb", "dnd", "scheduled do not disturb", "quiet hours", "quiet from", "quiet until", "task due times", "task reminders", "deadline", "calendar reminders", "remind before events", "pulse", "leave by", "travel time", "pomodoro", "portal messages", "orbit reviews", "budget alerts", "bill reminders", "habit reminders","startup", "test", "what's new", "changelog", "release notes"] },
-  { id: "orbit", title: "The Orbit", hint: "Auto-export reviews", keywords: ["auto-export reviews", "weekly", "monthly", "yearly", "review"], module: "orbit" },
+  { id: "orbit", title: "The Orbit", hint: "Auto-export reviews, draft my day", keywords: ["auto-export reviews", "draft my day", "daily note", "weekly", "monthly", "yearly", "review"], module: "orbit" },
   { id: "financials", title: "The Vault", hint: "AI categories for mail and bank imports", keywords: ["vault", "money", "finance", "transactions", "categories", "auto categorize", "ai provider", "model", "mail imports", "bank imports"], module: "financials" },
-  { id: "ledger", title: "The Ledger", hint: "Show results in dollars or R, account size", keywords: ["trades", "ledger", "show results in", "r multiple", "risk", "account size", "dollars", "benchmark", "stats"], module: "trades" },
+  { id: "ledger", title: "The Ledger", hint: "Dollars or R, account size, trading rules", keywords: ["trades", "ledger", "trading rules", "trades a day", "stop after losses", "stop distance", "last entry time", "show results in", "r multiple", "risk", "account size", "dollars", "benchmark", "stats"], module: "trades" },
   { id: "observatory", title: "The Observatory", hint: "Topics folder, review, focus, reminder", keywords: ["study", "topics", "courses", "flashcards", "fsrs", "focus", "pomodoro", "auto start", "auto stop", "idle", "review reminder", "sort pdfs", "ai", "claude", "deep sky", "drafting", "ask", "chat", "saved ai chats", "topic map", "chat storage"], module: "observatory" },
   { id: "mail", title: "The Courier", hint: "Mail sorting provider, model and cache", keywords: ["mail", "cache", "fetch window", "retention", "email", "gmail", "bills", "job applications", "orders", "security alerts", "ai provider", "model", "api key override"], module: "mail" },
   { id: "atmosphere", title: "The Atmosphere", hint: "Weather effects, aurora, background", keywords: ["weather effects", "aurora", "background image", "image blur", "sky"], module: "weather" },
   { id: "theme", title: "Theme", hint: "Default or Orbit, Flux Lines background", keywords: ["appearance", "default theme", "orbit theme", "black and white", "monochrome", "flux lines", "animated background", "dark", "colours", "colors"] },
   { id: "backgrounds", title: "Backgrounds", hint: "Page and Home box images, blur, opacity", keywords: ["background image", "backdrop", "wallpaper", "blur", "opacity", "home widgets", "home box", "horizon", "engine", "orbit", "portal", "archive", "observatory"] },
   { id: "privacy", title: "Privacy", hint: "Privacy mode", keywords: ["privacy mode", "blur", "hide money", "amounts", "screen share", "archive notes"] },
-  { id: "performance", title: "Performance", hint: "Performance mode", keywords: ["performance mode", "animations", "transitions", "backdrops", "backdrop frame rate", "blur", "reduce blur", "reduced blur", "card glow", "cursor glow", "smooth scrolling", "scroll", "background refresh", "button borders", "command box", "polling", "cache", "lazy load", "portal unload delay", "speed"] },
+  { id: "performance", title: "Performance", hint: "Performance mode", keywords: ["performance mode", "animations", "transitions", "backdrops", "backdrop frame rate", "blur", "reduce blur", "reduced blur", "card glow", "cursor glow", "smooth scrolling", "scroll", "background refresh", "button borders", "command box", "log box", "polling", "cache", "lazy load", "portal unload delay", "speed"] },
   { id: "install", title: "Install & update", hint: "Version, updates", keywords: ["update", "version", "installer", "upgrade"], desktopOnly: true },
   { id: "diagnostics", title: "Diagnostics", hint: "Error report", keywords: ["error report", "copy diagnostics", "debug", "bug"] },
 ];

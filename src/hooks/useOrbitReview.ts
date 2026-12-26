@@ -105,14 +105,16 @@ async function fetchHistory(from: string, to: string): Promise<History> {
   };
 }
 
+/** Completions and focus runs of a range of days, shared by the reviews, the day draft and the habits that tick themselves. */
+export const historyQuery = (from: string, to: string) => ({
+  queryKey: [...ORBIT_QUERY_KEY, "history", from, to],
+  queryFn: () => fetchHistory(from, to),
+  staleTime: 60 * 1000,
+  retry: (count: number, error: Error) => !(error instanceof OrbitHistoryError && error.missingTables) && count < 2,
+});
+
 function useHistory(from: string, to: string, enabled = true) {
-  return useQuery<History, Error>({
-    queryKey: [...ORBIT_QUERY_KEY, "history", from, to],
-    queryFn: () => fetchHistory(from, to),
-    staleTime: 60 * 1000,
-    retry: (count, error) => !(error instanceof OrbitHistoryError && error.missingTables) && count < 2,
-    enabled,
-  });
+  return useQuery<History, Error>({ ...historyQuery(from, to), enabled });
 }
 
 /** Every note in the vault, for counting new ones. Fails quietly when no vault is set up. */

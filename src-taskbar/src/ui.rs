@@ -79,6 +79,10 @@ pub struct Scroll {
 #[derive(Default)]
 pub struct Memory {
   pub anims: Anims,
+  pub live: Anims,
+  pub waves: bool,
+  pub wave_at: Option<Rect>,
+  pub wave_apart: bool,
   pub hits: Vec<Hit>,
   pub scrolls: HashMap<String, Scroll>,
   pub mouse: Option<(f32, f32)>,
@@ -256,6 +260,17 @@ impl<'a, 'c> Ui<'a, 'c> {
     self.feel(k, r, ROUND, true);
     self.c.fill(at, 11.0, self.t.press.toward(self.t.accent, p.clamp(0.0, 1.0)));
     self.c.dot((at.x + 11.0 + p * 18.0, at.y + 11.0), 8.0, if on { self.t.on_accent } else { self.t.text });
+    self.hit(k, r, act, Role::Toggle(on), name);
+  }
+
+  pub fn tick(&mut self, k: &str, r: Rect, on: bool, name: &str, act: Act) {
+    let at = r.boxed(20.0, 20.0);
+    let p = self.spring(&format!("{k}~tick"), on as u8 as f32, SOFT).clamp(0.0, 1.0);
+    self.feel(k, r.boxed(BUTTON, BUTTON), BUTTON / 2.0, true);
+    let glow = self.spring(&format!("{k}~hot"), self.hot(k) as u8 as f32, QUICK).clamp(0.0, 1.0);
+    self.c.outline(at, 10.0, 1.5, self.t.soft.fade(1.0 - p));
+    self.c.fill(at, 10.0, self.t.accent.fade(p));
+    self.icon('\u{E73E}', at, 11.0, self.t.soft.fade(glow).toward(self.t.on_accent, p));
     self.hit(k, r, act, Role::Toggle(on), name);
   }
 

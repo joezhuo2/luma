@@ -3,7 +3,7 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { m } from "framer-motion";
 import { toast } from "sonner";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, FileUp, Mail, NotebookPen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, FileUp, Mail, NotebookPen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { LedgerSkeleton, SkeletonLines } from "@/components/ui/dashboard-skeletons";
@@ -29,17 +29,19 @@ import { buildLedger, filterPositions, fxSummary, inUsd, tagStats, tradeStats, u
 import { tradeMatcher } from "@/lib/tradeSearch";
 import { missedPosition, rMultiple, statRows } from "@/lib/tradeStats";
 import { useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
+import { isUnreadFill, ledgerRead, readCutoff, useReadAt } from "@/lib/ledgerRead";
 import { toLocalDateStr } from "@/lib/utils";
 import type { TabId } from "@/modules/registry";
 import { CumulativeChart, PnlCalendar, TickerBars } from "./TradesCharts";
 import { PositionDialog } from "./PositionDialog";
 import { TradeDialog, type TradeDraft } from "./TradeDialog";
-import { DataTable, EmailLink, Empty, Td, Th } from "./shared";
+import { DataTable, EmailLink, Empty, Td, Th, UnreadDot } from "./shared";
 import { AcbSection, DividendsTable } from "./LedgerSections";
 import { ContributionRoom } from "./ContributionRoom";
 import { LedgerSearch } from "./LedgerSearch";
 import { LedgerStats } from "./LedgerStats";
 import { MissedTrades } from "./MissedTrades";
+import { RulesCard } from "./RulesCard";
 import { dateTime, pnlClass, qtyLabel, rLabel, shortDate } from "./format";
 
 type Section = "closed" | "open" | "missed" | "orders" | "tags" | "fx" | "dividends" | "acb" | "room";
@@ -151,12 +153,13 @@ function TagChips({ tags }: { tags: string[] }) {
   );
 }
 
-function PositionName({ p, onOpen, journal }: { p: Position; onOpen: (p: Position) => void; journal?: TradeJournal }) {
+function PositionName({ p, onOpen, journal, cutoff }: { p: Position; onOpen: (p: Position) => void; journal?: TradeJournal; cutoff: number }) {
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" onClick={() => onOpen(p)} className="font-medium text-left hover:text-primary focus-visible:outline-none focus-visible:underline">
         {instrumentLabel(p)}
       </button>
+      <UnreadDot unread={p.events.some((e) => isUnreadFill(e, cutoff))} />
       {journal && <NotebookPen className="w-3 h-3 text-primary shrink-0" aria-label="Has journal notes" />}
     </div>
   );
@@ -194,7 +197,7 @@ function JournalCells({ journal }: { journal?: TradeJournal }) {
   );
 }
 
-function ClosedTable({ rows, journal, unit, onOpen, onAddMissing }: { rows: Position[]; journal: Record<string, TradeJournal>; unit: ResultUnit; onOpen: (p: Position) => void; onAddMissing: (p: Position) => void }) {
+function ClosedTable({ rows, cutoff, journal, unit, onOpen, onAddMissing }: { rows: Position[]; cutoff: number; journal: Record<string, TradeJournal>; unit: ResultUnit; onOpen: (p: Position) => void; onAddMissing: (p: Position) => void }) {
   const [sort, setSort] = useState<{ key: "date" | "pnl"; dir: 1 | -1 }>({ key: "date", dir: -1 });
   const sorted = useMemo(() => {
     const value = (p: Position) => (sort.key === "pnl" ? (unit === "r" ? (rMultiple(p, journal[p.id]) ?? -Infinity) : p.realizedPnl) : (p.closedAt ?? p.openedAt));
@@ -240,7 +243,7 @@ function ClosedTable({ rows, journal, unit, onOpen, onAddMissing }: { rows: Posi
         return (
           <tr key={p.id} onClick={() => onOpen(p)} className="border-t border-border/40 hover:bg-primary/5 transition-colors cursor-pointer">
             <Td>
-              <PositionName p={p} onOpen={onOpen} journal={j} />
+              <PositionName p={p} onOpen={onOpen} journal={j} cutoff={cutoff} />
             </Td>
             <Td hide className="text-muted-foreground">{p.account}</Td>
             <Td>
@@ -303,7 +306,7 @@ function ClosedTable({ rows, journal, unit, onOpen, onAddMissing }: { rows: Posi
   );
 }
 
-function OpenTable({ rows, journal, today, onOpen, searching }: { rows: Position[]; journal: Record<string, TradeJournal>; today: string; onOpen: (p: Position) => void; searching: boolean }) {
+function OpenTable({ rows, cutoff, journal, today, onOpen, searching }: { rows: Position[]; cutoff: number; journal: Record<string, TradeJournal>; today: string; onOpen: (p: Position) => void; searching: boolean }) {
   return (
     <div className="space-y-2">
       {rows.length === 0 ? (
@@ -331,7 +334,7 @@ function OpenTable({ rows, journal, today, onOpen, searching }: { rows: Position
             return (
               <tr key={p.id} onClick={() => onOpen(p)} className="border-t border-border/40 hover:bg-primary/5 transition-colors cursor-pointer">
                 <Td>
-                  <PositionName p={p} onOpen={onOpen} journal={journal[p.id]} />
+                  <PositionName p={p} onOpen={onOpen} journal={journal[p.id]} cutoff={cutoff} />
                 </Td>
                 <Td hide className="text-muted-foreground">{p.account}</Td>
                 <Td right>
@@ -371,7 +374,7 @@ const STATUS_TONE: Record<string, string> = {
   rejected: "bg-red-400/10 text-red-400",
 };
 
-function OrdersTable({ rows, onEdit, onDelete }: { rows: TradeEvent[]; onEdit: (e: TradeEvent) => void; onDelete: (e: TradeEvent) => void }) {
+function OrdersTable({ rows, cutoff, onEdit, onDelete }: { rows: TradeEvent[]; cutoff: number; onEdit: (e: TradeEvent) => void; onDelete: (e: TradeEvent) => void }) {
   const [shown, setShown] = useState(ORDER_PAGE);
   if (!rows.length) return <Empty>No orders yet.</Empty>;
   return (
@@ -399,7 +402,7 @@ function OrdersTable({ rows, onEdit, onDelete }: { rows: TradeEvent[]; onEdit: (
             </Td>
             <Td>
               <span className="capitalize">{e.side}</span>
-              {e.effect && ` to ${e.effect}`} {instrumentLabel(e)}
+              {e.effect && ` to ${e.effect}`} {instrumentLabel(e)} <UnreadDot unread={isUnreadFill(e, cutoff)} />
             </Td>
             <Td hide className="text-muted-foreground">{e.account}</Td>
             <Td right>
@@ -547,6 +550,8 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
     [data.journal, data.missed],
   );
   const { unit } = useLedgerSettings();
+  const cutoff = readCutoff(useReadAt());
+  const hasUnread = useMemo(() => data.events.some((e) => isUnreadFill(e, cutoff)), [data.events, cutoff]);
 
   const tradeFilter: TradeFilter = {
     account: filter.account || undefined,
@@ -692,13 +697,13 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
   const panelView = useMemo(
     () =>
       shownSection === "closed" ? (
-        <ClosedTable rows={closedRows} journal={data.journal} unit={unit} onOpen={openPosition} onAddMissing={addMissing} />
+        <ClosedTable rows={closedRows} cutoff={cutoff} journal={data.journal} unit={unit} onOpen={openPosition} onAddMissing={addMissing} />
       ) : shownSection === "open" ? (
-        <OpenTable rows={openRows} journal={data.journal} today={today} onOpen={openPosition} searching={!!search} />
+        <OpenTable rows={openRows} cutoff={cutoff} journal={data.journal} today={today} onOpen={openPosition} searching={!!search} />
       ) : shownSection === "missed" ? (
         <MissedTrades rows={missedRows} accounts={accounts} suggestions={allTags} setups={setups} unit={unit} searching={!!search} />
       ) : shownSection === "orders" ? (
-        <OrdersTable rows={orders} onEdit={editEvent} onDelete={setDeleting} />
+        <OrdersTable rows={orders} cutoff={cutoff} onEdit={editEvent} onDelete={setDeleting} />
       ) : shownSection === "tags" ? (
         <TagsTable closed={counted} journal={data.journal} />
       ) : shownSection === "dividends" ? (
@@ -710,7 +715,7 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
       ) : (
         <FxTable fx={data.fx} />
       ),
-    [shownSection, closedRows, openRows, orders, counted, dividends, data.events, data.journal, data.fx, today, openPosition, addMissing, editEvent, search, unit, missedRows, accounts, allTags, setups],
+    [shownSection, cutoff, closedRows, openRows, orders, counted, dividends, data.events, data.journal, data.fx, today, openPosition, addMissing, editEvent, search, unit, missedRows, accounts, allTags, setups],
   );
   const hasData = data.events.length > 0 || data.dividends.length > 0 || data.missed.length > 0;
 
@@ -722,6 +727,7 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
           <p className="text-xs text-muted-foreground">{data.lastSync ? `Synced ${relativeDate(data.lastSync, now)}` : "Not synced yet"}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <IconButton icon={CheckCheck} label="Mark all as read" onClick={() => ledgerRead.markAll()} disabled={!hasUnread} />
           <IconButton icon={RefreshCw} label="Sync" spinning={syncing} onClick={() => sync.sync()} disabled={syncing} />
           <IconButton icon={FileUp} label="Import CSV" onClick={() => fileRef.current?.click()} disabled={importCsv.isPending} />
           <input ref={fileRef} type="file" accept=".csv,text/csv" aria-label="Import trades from a CSV file" className="sr-only" tabIndex={-1} onChange={(e) => void onFile(e.target.files?.[0])} />
@@ -805,6 +811,7 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
             <LedgerSearch value={query} onChange={setQuery} />
           </div>
 
+          <RulesCard events={data.events} usdPerCad={rate} />
           {statsView}
           {chartsView}
 

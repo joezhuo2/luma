@@ -62,6 +62,8 @@ src/
 │   ├── ChangelogDialog.tsx     # Fixed-size, scrollable "What's new" popup
 │   ├── ChangelogNotice.tsx     # Opens ChangelogDialog on the first launch after an update
 │   ├── CommandPalette.tsx      # Search, NL commands, vault note results
+│   ├── OneBox.tsx              # Log or ask: the field, voice, results and sources (CommandBox.tsx = its window, OneBoxDialog.tsx = in the app)
+│   ├── BackgroundJobs.tsx      # Work without a page, loaded after the first paint
 │   ├── NotificationScheduler.tsx # Checks task due times and calendar reminders every 30 s while signed in
 │   └── QuickAddDialog.tsx      # Append a capture to a vault note
 ├── modules/                    # One folder per installable section (Settings → Packages)
@@ -96,6 +98,8 @@ src/
 │   │   ├── bankImport.ts       # Bank transactions and balances into The Vault, matched to what is already there
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
 │   │   └── FinanceCharts.tsx   # Cash flow, spending donut and savings trend as plain SVG
+│   ├── jobs/                   # The Voyage: application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
+│   ├── posts/                  # The Signal: post notes, drafts, queue and reminder, results and lessons
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar

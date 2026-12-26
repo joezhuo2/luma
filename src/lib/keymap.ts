@@ -7,9 +7,11 @@ import { GENERAL_KEYS, SEARCH_ACTION_ID } from "@/lib/keymaps/general";
 import { HORIZON_KEYS } from "@/lib/keymaps/horizon";
 import { NEBULA_KEYS } from "@/lib/keymaps/nebula";
 import { ORBIT_KEYS } from "@/lib/keymaps/orbit";
+import { SIGNAL_KEYS } from "@/lib/keymaps/signal";
 import { TERMINAL_KEYS } from "@/lib/keymaps/terminal";
+import { VOYAGE_KEYS } from "@/lib/keymaps/voyage";
 
-export type KeymapCategory = "general" | "engine" | "horizon" | "archive" | "nebula" | "terminal" | "orbit" | "observatory";
+export type KeymapCategory = "general" | "engine" | "horizon" | "archive" | "nebula" | "terminal" | "orbit" | "observatory" | "voyage" | "signal";
 
 export interface KeymapAction {
   id: string;
@@ -27,6 +29,8 @@ export const KEYMAP_CATEGORY_LABELS: Record<KeymapCategory, string> = {
   nebula: "The Nebula",
   terminal: "Terminal",
   orbit: "The Orbit",
+  voyage: "The Voyage",
+  signal: "The Signal",
 };
 
 export const KEYMAP: KeymapAction[] = [
@@ -38,6 +42,8 @@ export const KEYMAP: KeymapAction[] = [
   ...NEBULA_KEYS,
   ...TERMINAL_KEYS,
   ...ORBIT_KEYS,
+  ...VOYAGE_KEYS,
+  ...SIGNAL_KEYS,
 ];
 
 export const KEYMAP_KEY = "luma-keymap";

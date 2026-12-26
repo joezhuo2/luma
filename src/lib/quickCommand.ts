@@ -1,8 +1,3 @@
-/** Sent by the command box with the typed text; the main webview runs it. */
-export const COMMAND_RUN_EVENT = "command://run";
-/** Sent back by the main webview with a `QuickCommandResult`. */
-export const COMMAND_DONE_EVENT = "command://done";
-
 export const MAX_FOCUS_MINUTES = 180;
 
 export type QuickCommand =
@@ -10,11 +5,6 @@ export type QuickCommand =
   | { kind: "note"; text: string }
   | { kind: "focus"; minutes?: number }
   | { kind: "invalid"; reason: string };
-
-export interface QuickCommandResult {
-  ok: boolean;
-  message: string;
-}
 
 const TASK_WORDS = new Set(["task", "todo", "t"]);
 const NOTE_WORDS = new Set(["note", "idea", "n"]);

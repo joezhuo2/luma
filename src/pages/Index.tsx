@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppProvider } from "@/contexts/AppContext";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { recordRecent } from "@/lib/recents";
@@ -7,7 +7,6 @@ import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
 import { SidebarNav, BottomNav, visibleTabIds, type TabId } from "@/components/layout/Navigation";
 import { AnimatePresence } from "framer-motion";
-import CommandPalette from "@/components/CommandPalette";
 import TerminalStatic from "@/components/layout/TerminalStatic";
 import NebulaBackdrop from "@/components/layout/NebulaBackdrop";
 import ObsidianBackdrop from "@/components/layout/ObsidianBackdrop";
@@ -24,18 +23,11 @@ import { useTrayQuickAdd } from "@/hooks/useTrayQuickAdd";
 import { usePrivacyHotkey } from "@/hooks/usePrivacyHotkey";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { useDndHotkey, useHomeHotkey, useOpenTab, usePaletteHotkey } from "@/hooks/useGlobalHotkey";
-import { useQuickCommands } from "@/hooks/useQuickCommands";
 import { inTerminal } from "@/lib/hotkey";
 import { isSearchShortcut } from "@/lib/keymap";
 import { useVaultLiveUpdates } from "@/hooks/useVault";
 import { useAppActivity } from "@/lib/appActivity";
-import { useOrbitStore } from "@/lib/orbitStore";
-import OrbitAutoExport from "@/modules/orbit/OrbitAutoExport";
-import OrbitDailyAutoSave from "@/modules/orbit/OrbitDailyAutoSave";
-import VaultAutomation from "@/modules/financials/VaultAutomation";
 import OrbitReadyNotifier from "@/modules/orbit/OrbitReadyNotifier";
-import NotificationScheduler from "@/components/NotificationScheduler";
-import MailAutoFetch from "@/modules/mail/MailAutoFetch";
 import { TaskbarBridge } from "@/modules/taskbar/TaskbarBridge";
 import { useShortcut } from "@/hooks/useShortcut";
 import { stepTab } from "@/lib/stepTab";
@@ -44,8 +36,12 @@ import { isModuleId } from "@/modules/registry";
 import { LazyTaskForm, LazyTransactionDrawer, lazyViews as views, preloadViews, recordVisit } from "@/lib/viewLoader";
 import { markFadeUnits } from "@/lib/viewFade";
 
+const BackgroundJobs = lazy(() => import("@/components/BackgroundJobs"));
+const CommandPalette = lazy(() => import("@/components/CommandPalette"));
+const OneBoxDialog = lazy(() => import("@/components/OneBoxDialog"));
+
 /** Tabs with a page backdrop of their own. */
-const BACKDROP_TABS: ReadonlySet<TabId> = new Set(["home", "settings", "terminal", "portal", "fun", "nebula", "weather", "archive", "calendar", "tasks", "orbit", "observatory"]);
+const BACKDROP_TABS: ReadonlySet<TabId> = new Set(["home", "settings", "terminal", "portal", "fun", "nebula", "weather", "archive", "calendar", "tasks", "orbit", "observatory", "jobs", "posts"]);
 
 /**
  * How many page backdrops stay mounted. Only the current one, so a hidden
@@ -103,12 +99,14 @@ function backdrop(tab: TabId, nebulaTheme: ReturnType<typeof useHarness>["theme"
     case "archive":
       return <ObsidianBackdrop />;
     case "calendar":
+    case "jobs":
       return <ImageBackdrop image="horizon" />;
     case "tasks":
       return <ImageBackdrop image="engine" />;
     case "orbit":
       return <ImageBackdrop image="orbit" />;
     case "observatory":
+    case "posts":
       return <ImageBackdrop image="observatory" />;
     case "home":
       return <ImageBackdrop image="home" />;
@@ -157,9 +155,12 @@ function VaultLiveUpdates() {
   return null;
 }
 
-function QuickCommands() {
-  useQuickCommands();
-  return null;
+/** Loaded the first time the box is opened, and kept from then on so its undo still works. */
+function OneBoxOverlay() {
+  const open = useAppUi((s) => !!s.oneBox);
+  const [used, setUsed] = useState(false);
+  if (open && !used) setUsed(true);
+  return used ? <OneBoxDialog /> : null;
 }
 
 const GlobalOverlays = memo(function GlobalOverlays() {
@@ -170,22 +171,21 @@ const GlobalOverlays = memo(function GlobalOverlays() {
   });
   const { uninstalled } = useInstalledModules();
   const has = (id: TabId) => !uninstalled.includes(id);
-  const { autoExport, autoSaveDaily } = useOrbitStore();
   return (
     <>
       {has("archive") && <VaultLiveUpdates />}
-      <QuickCommands />
-      {autoExport && has("orbit") && <OrbitAutoExport />}
-      {autoSaveDaily && has("orbit") && <OrbitDailyAutoSave />}
-      {has("financials") && <VaultAutomation />}
-      <NotificationScheduler />
-      {has("mail") && <MailAutoFetch />}
+      <Suspense fallback={null}>
+        <BackgroundJobs />
+      </Suspense>
       <TaskbarBridge />
       <Suspense fallback={null}>
         <TaskFormOverlay />
         <TransactionFormOverlay />
       </Suspense>
       <QuickAddDialog />
+      <Suspense fallback={null}>
+        <OneBoxOverlay />
+      </Suspense>
     </>
   );
 });
@@ -288,10 +288,12 @@ const Index = () => {
   useEffect(() => {
     const orbit = !monochrome;
     document.body.classList.toggle("portal-theme", orbit && (viewTab === "portal" || viewTab === "fun"));
-    document.body.classList.toggle("horizon-theme", orbit && viewTab === "calendar");
+    document.body.classList.toggle("horizon-theme", orbit && (viewTab === "calendar" || viewTab === "jobs"));
+    document.body.classList.toggle("voyage-theme", orbit && viewTab === "jobs");
+    document.body.classList.toggle("signal-theme", orbit && viewTab === "posts");
     document.body.classList.toggle("engine-theme", orbit && viewTab === "tasks");
     document.body.classList.toggle("orbit-theme", orbit && viewTab === "orbit");
-    document.body.classList.toggle("observatory-theme", orbit && viewTab === "observatory");
+    document.body.classList.toggle("observatory-theme", orbit && (viewTab === "observatory" || viewTab === "posts"));
     document.body.classList.toggle("obsidian-theme", orbit && viewTab === "archive");
     document.body.classList.toggle("settings-theme", orbit && viewTab === "settings");
   }, [viewTab, monochrome]);
@@ -335,7 +337,11 @@ const Index = () => {
                         ? "home-root"
                         : viewTab === "settings"
                           ? "settings-root"
-                          : "mesh-gradient-bg";
+                          : viewTab === "jobs"
+                            ? "horizon-root voyage-root"
+                            : viewTab === "posts"
+                              ? "observatory-root signal-root"
+                              : "mesh-gradient-bg";
   // The Nebula page, sidebar, and backdrop read their colours from these.
   const rootStyle =
     viewTab === "nebula"
@@ -362,7 +368,9 @@ const Index = () => {
         <GlobalOverlays />
         {!uninstalled.includes("orbit") && <OrbitReadyNotifier onOpen={openOrbit} />}
         {/* Inside the page root, so the page's theme reaches it. */}
-        <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={setActiveTab} />
+        <Suspense fallback={null}>
+          <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={setActiveTab} />
+        </Suspense>
       </div>
     </AppProvider>
   );

@@ -119,6 +119,7 @@ pub fn run() {
       vault::watch_vault,
       convert::convert_to_pdf,
       github::github_inbox,
+      github::github_activity,
       terminal::terminal_list,
       terminal::terminal_open,
       terminal::terminal_attach,
@@ -179,6 +180,7 @@ pub fn run() {
       taskbar::taskbar_info,
       taskbar::taskbar_set,
       taskbar::taskbar_share,
+      taskbar::taskbar_times,
       taskbar::taskbar_reply,
       taskbar::claude::taskbar_claude_hooks_installed,
       taskbar::claude::taskbar_claude_hooks,
@@ -197,7 +199,7 @@ pub fn run() {
       hotkey::init(_app.handle());
       vault::init(_app.handle());
       autostart::init(_app.handle());
-      portal::allow_main_geolocation(_app.handle());
+      portal::allow_own_requests(_app.handle(), "main");
       converter::init(_app.handle());
       #[cfg(windows)]
       converter::entry::hold(converter::entry::paths_from_args(&std::env::args().collect::<Vec<_>>()));

@@ -39,6 +39,8 @@ export interface TodayLedger {
   currency: string;
   symbols: { symbol: string; pl: number }[];
   fills: { id: string; text: string; at: number }[];
+  unread: number;
+  rules: { trades: number; maxTrades: number; losses: number; alerts: { id: string; text: string }[] } | null;
 }
 
 export interface TodayMail {
@@ -66,6 +68,12 @@ export interface TodayGap {
   task: { id: string; title: string; minutes: number } | null;
 }
 
+export interface TodayTasks {
+  today: number;
+  all: number;
+  items: { id: string; title: string; detail: string; overdue: boolean }[];
+}
+
 export interface TodayPage {
   id: string;
   name: string;
@@ -83,7 +91,7 @@ export interface Today {
   money: TodayMoney | null;
   study: TodayStudy | null;
   gap: TodayGap | null;
-  tasks: { today: number; all: number } | null;
+  tasks: TodayTasks | null;
   packages: string[];
   pages: TodayPage[];
 }
@@ -93,6 +101,7 @@ export type ReviewGrade = "again" | "hard" | "good" | "easy";
 export type TodayAction =
   | { type: "quick-add"; text: string; day?: string | null }
   | { type: "task"; title: string; notes: string }
+  | { type: "task-done"; id: string }
   | { type: "mood"; value: number }
   | { type: "habit"; id: string; done: boolean }
   | { type: "review"; id: string; grade: ReviewGrade }

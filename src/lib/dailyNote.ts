@@ -8,6 +8,7 @@
 
 import { upsertFrontmatterTags } from "@/lib/vaultCore";
 import { LEGACY_TODAY_MARK } from "@/lib/legacy";
+import { formatSlept, parseSlept, type Slept } from "@/lib/sleep";
 
 export const MOODS = ["rough", "low", "okay", "good", "great"] as const;
 export type Mood = (typeof MOODS)[number];
@@ -28,6 +29,8 @@ export interface TodayEntry {
   tradingNotes?: string;
   /** Keyed by habit name, so the note reads on its own in Obsidian. */
   habitNotes?: Record<string, string>;
+  /** The night before; null when cleared by hand. */
+  slept?: Slept | null;
 }
 
 export const DAILY_TAG = "daily";
@@ -58,15 +61,22 @@ export function dailyNotePath(folder: string, day: string): string {
   return folder ? `${folder}/${day}.md` : `${day}.md`;
 }
 
+/** Unsaved changes on top of a newer note: `cur` keeps the fields that differ from the note it started from (`was`), the rest come from `note`. */
+export function rebaseEntry(cur: TodayEntry, was: TodayEntry, note: TodayEntry): TodayEntry {
+  const kept = Object.entries(cur).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(was[key as keyof TodayEntry]));
+  return { ...note, ...Object.fromEntries(kept) };
+}
+
 /** One line per field, so the block stays readable and parseable. */
 const oneLine = (text: string) => text.replace(/\s*\r?\n\s*/g, " ").trim();
 
-function renderBlock({ focus, mood, reflection, moodTags, moodNote, tradingNotes, habitNotes }: TodayEntry): string {
+function renderBlock({ focus, mood, reflection, moodTags, moodNote, tradingNotes, habitNotes, slept }: TodayEntry): string {
   const lines = [OPEN];
   if (oneLine(focus)) lines.push(`**Focus:** ${oneLine(focus)}`);
   if (mood) lines.push(`**Mood:** ${mood}`);
   if (moodTags?.length) lines.push(`**Mood tags:** ${moodTags.join(", ")}`);
   if (oneLine(moodNote ?? "")) lines.push(`**Mood note:** ${oneLine(moodNote ?? "")}`);
+  if (slept) lines.push(`**Slept:** ${formatSlept(slept)}`);
   if (oneLine(reflection)) lines.push(`**Reflection:** ${oneLine(reflection)}`);
   for (const [name, note] of Object.entries(habitNotes ?? {})) {
     if (oneLine(note)) lines.push(`**Habit note — ${oneLine(name)}:** ${oneLine(note)}`);
@@ -101,12 +111,14 @@ export function parseToday(raw: string): TodayEntry {
   const mood = field("Mood") as Mood;
   const moodTags = field("Mood tags").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
   const moodNote = field("Mood note");
+  const slept = parseSlept(field("Slept"));
   return {
     focus: field("Focus"),
     mood: MOODS.includes(mood) ? mood : null,
     reflection: field("Reflection"),
     ...(moodTags.length ? { moodTags } : {}),
     ...(moodNote ? { moodNote } : {}),
+    ...(slept ? { slept } : {}),
     ...(tradingNotes ? { tradingNotes } : {}),
     ...(Object.keys(habitNotes).length ? { habitNotes } : {}),
   };

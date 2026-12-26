@@ -124,6 +124,11 @@ export function useVaultNotes(params: VaultQuery = {}, enabled = true) {
   });
 }
 
+/** Every note, outside React. */
+export async function fetchVaultNotes(): Promise<CoreVaultNote[]> {
+  return isDesktop() ? listNotesNative() : (await request<VaultNotesResponse>(`${API_BASE}/notes?limit=10000`)).notes;
+}
+
 /** A single note including its body. */
 export function useVaultNote(notePath: string | null) {
   return useQuery<VaultNoteDetail>({

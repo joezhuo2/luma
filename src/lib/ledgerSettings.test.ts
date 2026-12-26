@@ -35,6 +35,16 @@ describe("ledger settings", () => {
     expect(parseLedgerSettings(JSON.stringify({ unit: "r", accountSize: 5000, benchmark: "^gspc" }))).toEqual({ ...DEFAULT_LEDGER_SETTINGS, unit: "r", accountSize: 5000, benchmark: "^GSPC" });
   });
 
+  it("stores the trading rules and replaces only the values that are broken", () => {
+    ledgerSettings.setRules({ maxTrades: 3, lastEntry: null });
+    ledgerSettings.setRules({ maxTrades: 0, riskPct: NaN, lastEntry: "25:00" });
+    ledgerSettings._reset();
+    expect(ledgerSettings.getState().rules).toEqual({ ...DEFAULT_LEDGER_SETTINGS.rules, maxTrades: 3, lastEntry: null });
+    for (const rules of [undefined, null, "on", [], { on: 1, maxTrades: 1.5, maxLosses: -1, riskPct: 101, stopPct: "20", lastEntry: 11 }])
+      expect(parseLedgerSettings(JSON.stringify({ rules })).rules).toEqual(DEFAULT_LEDGER_SETTINGS.rules);
+    expect(parseLedgerSettings(JSON.stringify({ rules: { on: false, stopPct: 35, maxLosses: "x" } })).rules).toEqual({ ...DEFAULT_LEDGER_SETTINGS.rules, on: false, stopPct: 35 });
+  });
+
   it("keeps AI off by default and stores the Ledger provider and model", () => {
     expect(ledgerAi()).toBeNull();
     ledgerSettings.setAiProvider("claude");
