@@ -222,7 +222,7 @@ mod tests {
   #[test]
   fn names_a_worktree_after_its_project() {
     assert_eq!(project_name("C:\\code\\nova\\.claude\\worktrees\\rocket-goal"), Some("nova"));
-    assert_eq!(project_name("/home/j/code/llmie/"), Some("llmie"));
+    assert_eq!(project_name("/home/j/code/engine/"), Some("engine"));
     assert_eq!(project_name("/"), None);
   }
 

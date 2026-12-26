@@ -1,12 +1,12 @@
 # Island converter: Crystal Converter inside Luma
 
-Date: 2026-12-19. Status: approved by Joe on 2026-12-19, with option B.
+Date: 2026-12-19. Status: approved on 2026-12-19, with option B.
 
 ## Intent
 
-Joe's standalone tray app, Crystal Converter (`joezhuo2/crystal-converter`, v0.1.9, Rust + egui), converts and edits files from a radial wheel. Luma already has an always-on-top dynamic island. Joe wants the converter's whole feature set inside Luma, started by dragging a file onto the island pill, so one app does both jobs. The look must be Luma's, not the converter's.
+The standalone tray app, Crystal Converter (`joezhuo2/crystal-converter`, v0.1.9, Rust + egui), converts and edits files from a radial wheel. Luma already has an always-on-top dynamic island. Joe wants the converter's whole feature set inside Luma, started by dragging a file onto the island pill, so one app does both jobs. The look must be Luma's, not the converter's.
 
-## What Joe decided
+## What was decided
 
 - Dragging a file onto the collapsed pill expands the island and switches to a new **Convert** tab.
 - The file is dropped into a drop box inside that tab; the user then picks what to do (convert or edit, target format, options) and starts the job.
@@ -73,7 +73,7 @@ One feature that does not carry over as-is (Claude's call): **dragging an image 
 2. **Depend on the `crystal-converter` crate from git.** It has a `lib.rs`, but the crate pulls `eframe`, `tiny-skia` and `tray-icon`; it would need feature-gating in the other repo first, and a `Cargo.lock` change that cannot be produced on this PC (Rust does not build here and CI runs `cargo check --locked`). Rejected.
 3. **Ship `crystal-converter.exe` as a sidecar.** It has no headless mode, so its wheel and circle would still show. Rejected: works against "do not use its UI".
 
-Joe handed over the how; approach 1 is Claude's pick.
+Approach 1 was picked.
 
 ## Design
 
@@ -108,7 +108,7 @@ Three states in the same 440x400 panel:
 
 Format lists scroll inside the panel with the island's themed scrollbar. Loading states use `Skeleton`.
 
-### Picking: Joe chose B
+### Picking: B was chosen
 
 - **A. One pick, then it runs.** Clicking a tile starts that one conversion or edit at once, like a wheel slice. Combinations (720p + Mute) need a preset.
 - **B. Build the job, then Start (chosen).** Choose a target format and any number of edits, with tiles in the same group exclusive (8 MB or 25 MB, not both); the estimate updates; a Start button runs it as one job. The engine's `Preset` already holds every field at once, so the tab merges the chosen tiles into one preset. A preset tile fills in its own choices.
@@ -169,7 +169,7 @@ The island window cannot read the main window's stores, so converter config is r
 
 - Rust cannot be compiled on this PC and CI runs `cargo check --locked`: the port must add no crates that change `Cargo.lock` if avoidable, and the first real build is CI. Rust unit tests are never run.
 - `npx vite build` fails locally; checks are lint, typecheck and Vitest with `.vitest-noswc/all.config.ts`.
-- No visual checks or Playwright by Claude. Joe checks the look.
+- No visual checks or Playwright by agents. The maintainer checks the look.
 - Island styles must live in `src/theme.css` or `src/modules/island/island.css` (the island loads `lite.html`).
 - No explanatory code comments.
 - Every extra webview window must pass `window::MAIN_BROWSER_ARGS`; the drop-catch window is native for that reason.
@@ -178,7 +178,7 @@ The island window cannot read the main window's stores, so converter config is r
 
 - Vitest: tab switch rule on drag-enter, target/edit list rendering per file type, pill segment states (running, done, failed, queue count), reduced-motion path, Settings block, preset import validation errors.
 - The ported Rust keeps its unit tests, uncompiled (known quirk).
-- Joe checks in the real app: drag onto pill, each stage's look and animation, the check morph, Explorer menu, hotkeys, preset keys, a long video encode, a failed job.
+- Check in the real app: drag onto pill, each stage's look and animation, the check morph, Explorer menu, hotkeys, preset keys, a long video encode, a failed job.
 
 ## Left to the builder
 
