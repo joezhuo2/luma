@@ -581,9 +581,9 @@ mod tests {
     let env = build_env(
       vec![("Path".into(), r"C:\old".into())],
       vec![var("Path", r"C:\Windows;C:\Program Files\nodejs;", false)],
-      vec![var("Path", r"C:\Users\joe\bin", false)],
+      vec![var("Path", r"C:\Users\me\bin", false)],
     );
-    assert_eq!(get(&env, "PATH"), Some(r"C:\Windows;C:\Program Files\nodejs;C:\Users\joe\bin"));
+    assert_eq!(get(&env, "PATH"), Some(r"C:\Windows;C:\Program Files\nodejs;C:\Users\me\bin"));
   }
 
   #[test]
@@ -602,18 +602,18 @@ mod tests {
   #[test]
   fn expands_expand_sz_values() {
     let env = build_env(
-      vec![("USERPROFILE".into(), r"C:\Users\joe".into())],
+      vec![("USERPROFILE".into(), r"C:\Users\me".into())],
       vec![],
       vec![var("Path", r"%USERPROFILE%\AppData\Local\Programs;%NOPE%", true), var("Lit", "%USERPROFILE%", false)],
     );
-    assert_eq!(get(&env, "PATH"), Some(r"C:\Users\joe\AppData\Local\Programs;%NOPE%"));
+    assert_eq!(get(&env, "PATH"), Some(r"C:\Users\me\AppData\Local\Programs;%NOPE%"));
     assert_eq!(get(&env, "Lit"), Some("%USERPROFILE%"));
   }
 
   #[test]
   fn keeps_session_specific_variables() {
-    let env = build_env(vec![("USERNAME".into(), "joe".into())], vec![var("USERNAME", "SYSTEM", false)], vec![]);
-    assert_eq!(get(&env, "USERNAME"), Some("joe"));
+    let env = build_env(vec![("USERNAME".into(), "me".into())], vec![var("USERNAME", "SYSTEM", false)], vec![]);
+    assert_eq!(get(&env, "USERNAME"), Some("me"));
   }
 
   #[test]

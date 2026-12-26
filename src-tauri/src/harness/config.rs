@@ -323,8 +323,8 @@ mod tests {
   #[test]
   fn generated_files_parse_and_keep_windows_paths() {
     let dir = tempfile::tempdir().unwrap();
-    let config = NebulaConfig { projects_root: "C:/Users/Joe/Documents/Projects".into(), ..Default::default() };
-    let skills = vec![forward_slashes(Path::new(r"C:\Users\Joe\.claude\skills\"))];
+    let config = NebulaConfig { projects_root: "C:/Users/me/Documents/Projects".into(), ..Default::default() };
+    let skills = vec![forward_slashes(Path::new(r"C:\Users\me\.claude\skills\"))];
     write_dsh_files(dir.path(), &config, &MasterEnv::new(), &skills).unwrap();
 
     let settings: Value = serde_json::from_str(&std::fs::read_to_string(dir.path().join("settings.yaml")).unwrap()).unwrap();
@@ -334,7 +334,7 @@ mod tests {
     assert_eq!(nim[2]["reasoningEfforts"]["xhigh"], "high");
 
     let patch: Value = serde_json::from_str(&std::fs::read_to_string(dir.path().join("cordis.patch.yml")).unwrap()).unwrap();
-    assert_eq!(patch[0]["config"]["customSkillDirs"][0], "C:/Users/Joe/.claude/skills");
+    assert_eq!(patch[0]["config"]["customSkillDirs"][0], "C:/Users/me/.claude/skills");
   }
 
   #[test]

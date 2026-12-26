@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-19-island-converter-design.md`
 
-**Reference source:** `C:\Users\Joe\AppData\Local\Temp\crystal-converter-ref` (the converter at v0.1.9; read only).
+**Reference source:** `%TEMP%\crystal-converter-ref` (the converter at v0.1.9; read only).
 
 ## Global Constraints
 

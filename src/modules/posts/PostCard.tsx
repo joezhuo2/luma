@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Clock, ExternalLink, FileText, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, Clock, ExternalLink, FileText, ImagePlay, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -101,6 +101,12 @@ export function PostCard({ post, actions, editing, onEdit, now }: { post: Post; 
       ) : (
         <>
           <PostText text={post.text} />
+          {post.media && (post.status === "draft" || post.status === "queued") && (
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <ImagePlay className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 break-words">Add: {post.media}</span>
+            </p>
+          )}
           {check.length > 0 && (post.status === "draft" || post.status === "queued") && (
             <p className="flex items-start gap-1.5 text-xs text-amber-400">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> Not in your recent work, check before posting: {check.join(", ")}

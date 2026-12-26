@@ -38,9 +38,9 @@ describe("parseTransfer", () => {
   });
 
   it("reads PayPal payouts and money received", () => {
-    const m = { ...msg("You have a new payout!", "service@intl.paypal.com"), text: "Yue Zhuo, view details of the money you received.\nHello, Yue Zhuo\nWFH Tasks has sent you US$65.00.\nNote from WFH Tasks:" };
+    const m = { ...msg("You have a new payout!", "service@intl.paypal.com"), text: "Alex Doe, view details of the money you received.\nHello, Alex Doe\nWFH Tasks has sent you US$65.00.\nNote from WFH Tasks:" };
     expect(parseTransfer("g", m)).toMatchObject({ name: "PayPal from WFH Tasks", amount: 65, type: "income", currency: "USD" });
-    expect(parseTransfer("g", { ...m, fromAddress: "service@paypal.ca", text: "Hello, Yue\nJane Doe sent you $12.50 CAD" })).toEqual(expect.not.objectContaining({ currency: "USD" }));
+    expect(parseTransfer("g", { ...m, fromAddress: "service@paypal.ca", text: "Hello, Alex\nJane Doe sent you $12.50 CAD" })).toEqual(expect.not.objectContaining({ currency: "USD" }));
     expect(parseTransfer("g", { ...m, text: "Jane Doe sent you $9.00 USD" })).toMatchObject({ amount: 9, currency: "USD" });
     expect(parseTransfer("g", { ...m, fromAddress: "scam@evil.com" })).toBeNull();
     expect(parseTransfer("g", { ...m, subject: "Your transfer was successful", text: "You transferred $65.00 to your bank" })).toBeNull();

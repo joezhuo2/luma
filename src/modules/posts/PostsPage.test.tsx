@@ -24,6 +24,7 @@ vi.mock("./usePosts", async (original) => {
 });
 vi.mock("@/lib/noteFiles", async (original) => ({
   ...(await original<typeof import("@/lib/noteFiles")>()),
+  readNoteOrNull: async (path: string) => (vault.files.has(path) ? { content: vault.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = vault.files.get(path) ?? null;
     const after = change(before);
@@ -109,6 +110,21 @@ describe("The Signal", () => {
     expect(await screen.findByLabelText("Post text")).toHaveValue("Hello there");
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).body).toBe("Hello there\n"));
+  });
+
+  it("shows the suggested image or video on a draft", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\nmedia: \"Record the batching diagram: 15 seconds\"\n---\nHello world\n");
+    render();
+    expect(await screen.findByText("Add: Record the batching diagram: 15 seconds")).toBeInTheDocument();
+  });
+
+  it("shows the newest run and the priorities from their notes", async () => {
+    vault.files.set("Posts/_log.md", "## 2026-12-26\nSkip today, it is a holiday.\n\n## 2026-12-25\nOlder entry\n");
+    vault.files.set("Posts/_priorities.md", "---\ntype: post-priorities\n---\n- Goal: meet engineers\n");
+    render();
+    expect(await screen.findByText("Skip today, it is a holiday.")).toBeInTheDocument();
+    expect(await screen.findByText("Goal: meet engineers")).toBeInTheDocument();
+    expect(screen.queryByText("Older entry")).toBeNull();
   });
 
   it("imports pasted rules, keeping the paste and the picks until they are added", async () => {

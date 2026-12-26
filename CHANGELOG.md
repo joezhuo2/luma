@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.22.3] - 2026-12-26 - One button for today's posts and comments.
+
+### Added
+
+- **Run today** in The Signal. It opens Chrome and starts Claude Code in a Terminal tab, on your Claude plan and not an API key. Claude looks back at the last days, decides whether today suits a post or comments, and comes back with drafts, answers and comments, or tells you to skip. Each draft comes with an image or demo video to make for it. Keep asking it questions in the same tab. You post everything yourself.
+- **Last run and Priorities** cards in The Signal, from `_log.md` and `_priorities.md` in your posts folder. The steps Claude follows are in `_routine.md` beside them. Change any of the three.
+
 ## [v0.22.2] - 2026-12-26 - Sync your posts, clear your mail, and a job hunt that keeps itself up to date.
 
 ### Added

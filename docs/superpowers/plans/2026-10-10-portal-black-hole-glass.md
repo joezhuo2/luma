@@ -61,7 +61,7 @@
 - [ ] **Step 1: Copy the image**
 
 ```bash
-cp "C:/Users/Joe/AppData/Local/Temp/claude/C--Users-Joe-Documents-luma/ec2f0337-71ca-4994-97f6-9de8cffb31f9/images/1.webp" src/assets/portal-backdrop.webp
+cp "<folder with the picture>/1.webp" src/assets/portal-backdrop.webp
 ```
 
 - [ ] **Step 2: Register it in `imageBackdrop.ts`**
