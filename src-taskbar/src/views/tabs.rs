@@ -2,6 +2,7 @@ use super::home::pomodoro;
 use super::*;
 use crate::act::{Field, Tab};
 use crate::app::RANGES;
+use crate::canvas::{PIN, PINNED};
 use crate::data::{Chat, Session};
 use crate::store::file_name;
 use crate::when;
@@ -488,7 +489,7 @@ pub fn stocks(u: &mut Ui, a: &App, r: Rect) -> f32 {
         (None, Some(e)) => u.text(e, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL.lines(2), u.t.bad),
         (None, None) => u.text(if a.luma_up { "Loading…" } else { "Open Luma for prices" }, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL, u.t.soft),
       }
-      u.button(&format!("pin{s}"), rect(tail.x, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b(if pinned { '\u{E841}' } else { '\u{E718}' }, if pinned { "Unpin from the pill" } else { "Pin to the pill" }).when(a.luma_up), Act::StockPin(s.clone()));
+      u.button(&format!("pin{s}"), rect(tail.x, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b(if pinned { PINNED } else { PIN }, if pinned { "Unpin from the pill" } else { "Pin to the pill" }).when(a.luma_up), Act::StockPin(s.clone()));
       u.button(&format!("del{s}"), rect(tail.x + BUTTON + S4, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b('\u{E711}', "Remove").when(a.luma_up), Act::StockRemove(s.clone()));
     }
     c.used()

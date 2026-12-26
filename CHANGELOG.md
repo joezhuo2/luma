@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A pinned stock or clip on the taskbar keeps the needle of its pin icon.
 - The Nebula prices Opus 5.6 and Sonnet 5.6 correctly in its cost totals.
 
 ## [v0.22.4] - 2026-12-26 - Use your Claude subscription for every AI feature.
