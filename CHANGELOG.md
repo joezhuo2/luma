@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [v0.22.4] - 2026-12-26 - The Import rules window fits again.
+## [v0.22.4] - 2026-12-26 - Use your Claude subscription for every AI feature.
+
+### Added
+
+- **Claude subscription** in Settings → AI. Everything set to Claude can run on your own Claude plan through Claude Code, with no API key. **Sign in** opens Claude Code's own sign-in in a Terminal tab, and Luma never sees it. Claude gets no tools, and cannot open files named in a mail or note.
 
 ### Fixed
 
 - **Import rules** in The Signal stays inside its window. Long note names no longer push it wide, and it scrolls instead of covering its buttons.
+- The page scrolls on when the mouse is over a card with its own list, such as Priorities and Last run in The Signal.
 - Refresh and sync buttons turn at a normal speed, once a second.
 - With blur turned off, the page no longer shows through open windows.
 - Course notes in the Observatory folder are no longer picked for Import rules by themselves.
