@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.22.6] - 2026-12-26 - Luma becomes Luna, with dictation, screen text and more AI plans.
+
 ### Added
 
 - **Chat** in The Signal, above Draft a bunch: ask how your posts did, or for new posts, comments and responses. What it writes lands in your lists and is linked under its answer. It can rewrite, queue or drop drafts, and every change has an Undo. Chats are saved, and past ones can be searched, pinned, renamed and deleted.
