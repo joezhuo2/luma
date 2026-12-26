@@ -18,7 +18,7 @@ export function LazyList({ rows, className }: { rows: ReactNode[]; className?: s
 
   const shown = typeof IntersectionObserver === "undefined" ? rows : rows.slice(0, count);
   return (
-    <ul ref={box} className={cn("space-y-0.5 overflow-y-auto scrollbar-thin", className)}>
+    <ul ref={box} className={cn("space-y-0.5 overflow-y-auto overscroll-auto scrollbar-thin", className)}>
       {shown}
       {more && <li ref={sentinel} aria-hidden className="h-px" />}
     </ul>

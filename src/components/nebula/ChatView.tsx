@@ -40,7 +40,7 @@ function Collapsible({ icon, label, tone, children }: { icon: React.ReactNode; l
 function Pre({ text }: { text?: string }) {
   if (!text) return null;
   const clean = stripAnsi(text);
-  return <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-relaxed text-white/70 scrollbar-thin">{clean.length > 20000 ? `${clean.slice(0, 20000)}\n…` : clean}</pre>;
+  return <pre className="max-h-72 overflow-auto overscroll-auto whitespace-pre-wrap break-words text-[11px] leading-relaxed text-white/70 scrollbar-thin">{clean.length > 20000 ? `${clean.slice(0, 20000)}\n…` : clean}</pre>;
 }
 
 function BlockView({ chatId, block }: { chatId: string; block: Block }) {

@@ -32,7 +32,7 @@ function NoteCard({ title, detail, text, label, onOpen }: { title: string; detai
         </div>
         <IconButton icon={FileText} label={label} variant="ghost" onClick={onOpen} />
       </div>
-      <div className={`${PROSE} max-h-96 overflow-y-auto break-words scrollbar-thin`}>
+      <div className={`${PROSE} max-h-96 overflow-y-auto overscroll-auto break-words scrollbar-thin`}>
         <Markdown>{text}</Markdown>
       </div>
     </section>
