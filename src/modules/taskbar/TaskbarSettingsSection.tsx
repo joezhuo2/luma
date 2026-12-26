@@ -273,6 +273,14 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
           {(Object.keys(KEY_LABELS) as (keyof typeof KEY_LABELS)[]).map((key) =>
             toggle(KEY_LABELS[key][0], KEY_LABELS[key][1], c.takeover[key], (on) => ({ takeover: { [key]: on } })),
           )}
+          <Row title="Dictation" description="Hold the key, speak, then let go. The words are typed where you are.">
+            <Choice
+              label="Dictation"
+              value={c.dictation}
+              options={[{ value: "off", label: "Off" }, { value: "rightctrl", label: "Hold right Ctrl" }, { value: "rightalt", label: "Hold right Alt" }]}
+              onChange={(dictation) => void changeTaskbar({ dictation })}
+            />
+          </Row>
           {toggle("Middle click closes a window", "Off, it opens a new one.", c.middleCloses, (middleCloses) => ({ middleCloses }))}
           <Heading>In the middle pill</Heading>
           {(Object.keys(PILL_LABELS) as (keyof typeof PILL_LABELS)[]).map((key) =>

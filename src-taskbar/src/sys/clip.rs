@@ -330,9 +330,23 @@ pub fn write_picture(w: HWND, path: &Path) -> bool {
   give(CF_DIB, &dib) || png
 }
 
+fn key(k: VIRTUAL_KEY, up: bool) -> INPUT {
+  INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: crate::keys::OURS, ..Default::default() } } }
+}
+
+fn let_go(keys: &[VIRTUAL_KEY]) -> Vec<INPUT> {
+  keys.iter().filter(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0).map(|k| key(*k, true)).collect()
+}
+
+pub fn type_out(text: &str) {
+  let letter = |c: u16, up: bool| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wScan: c, dwFlags: if up { KEYEVENTF_UNICODE | KEYEVENTF_KEYUP } else { KEYEVENTF_UNICODE }, dwExtraInfo: crate::keys::OURS, ..Default::default() } } };
+  let mut keys = let_go(&[VK_LWIN, VK_RWIN, VK_SHIFT, VK_LMENU, VK_RMENU, VK_LCONTROL, VK_RCONTROL]);
+  keys.extend(text.encode_utf16().flat_map(|c| [letter(c, false), letter(c, true)]));
+  unsafe { SendInput(&keys, size_of::<INPUT>() as i32) };
+}
+
 pub fn paste() {
-  let key = |k: VIRTUAL_KEY, up: bool| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: crate::keys::OURS, ..Default::default() } } };
-  let mut keys: Vec<INPUT> = [VK_LWIN, VK_RWIN, VK_SHIFT, VK_MENU].into_iter().filter(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0).map(|k| key(k, true)).collect();
+  let mut keys = let_go(&[VK_LWIN, VK_RWIN, VK_SHIFT, VK_MENU]);
   keys.extend([key(VK_CONTROL, false), key(VK_V, false), key(VK_V, true), key(VK_CONTROL, true)]);
   unsafe { SendInput(&keys, size_of::<INPUT>() as i32) };
 }

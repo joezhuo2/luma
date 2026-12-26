@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Switch windows of one app** in the taskbar: Alt and the key left of 1 moves between the windows of the app in front, with the same switcher as Alt+Tab. Its switch is in Settings → Taskbar.
 - **Quick links in Start**: `gh luma` opens your repository, `yt lofi` searches YouTube, and `maps`, `wiki`, `npm`, `mdn` and others work the same way.
 - **Copy text from the screen** with Win+Shift+T, or `copy text` in Start: drag over any text, even in a picture or a video, and it is on your clipboard. It is read on your PC. Its switch is in Settings → Taskbar.
+- **Dictation in any app**: hold right Ctrl, speak, and let go. The words are typed where you are, and the taskbar shows when it listens. Speech is written out on your PC. Pick right Alt or turn it off in Settings → Taskbar.
 
 ### Changed
 

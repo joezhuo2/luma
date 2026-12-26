@@ -1,12 +1,12 @@
 use crate::act::{Act, Field, Panel, Tab, TABS};
-use crate::app::{App, Open, Slot, Work};
+use crate::app::{App, Asked, Msg, Open, Slot, Want, Work};
 use crate::canvas::{Gpu, Image};
 use crate::geom::rect;
 use crate::lens::Scene;
 use crate::pane::Pane;
 use crate::sys::{self, pictures, windows as win};
 use crate::theme::{hex, Theme};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::rc::Rc;
 use windows::Win32::Foundation::{HWND, RECT};
 
@@ -830,4 +830,43 @@ fn the_same_app_switcher_shows_only_the_windows_of_the_app_in_front() {
     a.switch_same(1);
     assert!(a.open.is_none() && a.same.is_none(), "{alone}");
   }
+}
+
+#[test]
+fn dictation_tells_where_it_is_and_types_only_in_the_same_window() {
+  use crate::link::Event;
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  a.moments.clear();
+  a.start_talking(7);
+  assert!(!a.talk.1 && a.moments.last().unwrap().text == "Luma is not running");
+  a.moments.clear();
+  let reply = |a: &mut App, asked: Asked, r: Result<Value, String>| {
+    a.calls.insert(900, asked);
+    a.on(Msg::Luma(Event::Reply(900, r)));
+  };
+  a.talk = (3, true, 7);
+  reply(&mut a, Asked::Mic(2), Ok(json!("")));
+  assert!(a.moments.is_empty());
+  reply(&mut a, Asked::Mic(3), Ok(json!("")));
+  assert_eq!(crate::pill::pick(&a).text, "Listening");
+  save_a_look(&a, "dictation-listening");
+  reply(&mut a, Asked::Written(3, 7), Ok(json!(" ")));
+  assert_eq!(a.moments.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(), ["Nothing was heard"]);
+  assert!(!a.wants.iter().any(|w| matches!(w, Want::Type(..))));
+  reply(&mut a, Asked::Written(3, 7), Ok(json!("See you at five.")));
+  assert!(matches!(a.wants.pop(), Some(Want::Type(t, 7)) if t == "See you at five."));
+  a.written("See you at five.", true);
+  assert_eq!(crate::pill::pick(&a).detail, "See you at five.");
+  save_a_look(&a, "dictation-typed");
+  a.cfg.private = true;
+  a.written("See you at five.", true);
+  assert!(a.moments.last().unwrap().detail.is_empty());
+  a.written("See you at five.", false);
+  let m = a.moments.last().unwrap();
+  assert_eq!((m.detail.as_str(), m.mood, &m.act), ("Window changed", crate::app::Mood::Warn, &Act::CopyText("See you at five.".into())));
+  save_a_look(&a, "dictation-moved");
+  a.talk = (4, true, 7);
+  reply(&mut a, Asked::Mic(4), Err("No microphone was found".into()));
+  assert!(!a.talk.1);
 }

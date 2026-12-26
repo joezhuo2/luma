@@ -27,6 +27,25 @@ pub enum Tone {
   Light,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Dictation {
+  Off,
+  #[default]
+  RightCtrl,
+  RightAlt,
+}
+
+impl Dictation {
+  pub fn key(self) -> u16 {
+    match self {
+      Dictation::Off => 0,
+      Dictation::RightCtrl => 0xA3,
+      Dictation::RightAlt => 0xA5,
+    }
+  }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Takeover {
@@ -74,6 +93,7 @@ impl Default for Pill {
 pub struct Config {
   pub enabled: bool,
   pub takeover: Takeover,
+  pub dictation: Dictation,
   pub edge: Edge,
   pub hide: Hide,
   pub floating: bool,
@@ -102,6 +122,7 @@ impl Default for Config {
     Config {
       enabled: false,
       takeover: Takeover::default(),
+      dictation: Dictation::RightCtrl,
       edge: Edge::Bottom,
       hide: Hide::Never,
       floating: true,

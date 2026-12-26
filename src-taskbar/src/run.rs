@@ -361,7 +361,7 @@ impl Host {
         self.a.say('\u{E783}', "The Windows taskbar was kept", "Luma could not start its safety check", app::Mood::Bad);
       }
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text });
+    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, talk: self.a.cfg.dictation.key() });
   }
 
   fn watch_explorer(&mut self) {
@@ -1236,6 +1236,13 @@ impl Host {
           }
           clip::paste();
         });
+      }
+      Want::Type(text, to) => {
+        let there = win::front() == to;
+        self.a.written(&text, there);
+        if there {
+          sys::worker("type", move || clip::type_out(&text));
+        }
       }
       Want::DragOut(files) => {
         self.hold = true;

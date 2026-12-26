@@ -156,7 +156,7 @@ pub fn pick(a: &App) -> Show {
   if let Some(files) = a.dropping {
     return show("drop", '\u{E7B8}', if files { "Drop to keep in Stash" } else { "Drop to keep the text" }, "or open a tab first", Act::None);
   }
-  if let Some(m) = a.moments.iter().rev().find(|m| m.key == "volume" || m.key.starts_with("code:")) {
+  if let Some(m) = a.moments.iter().rev().find(|m| m.key == "volume" || m.key.starts_with("talk") || m.key.starts_with("code:")) {
     return moment(m);
   }
   if let Some(s) = asking(a) {

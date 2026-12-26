@@ -92,6 +92,7 @@ pub enum Want {
   Keyboard,
   LetGo,
   PasteAfter,
+  Type(String, isize),
   SaveShot(bool),
   DragOut(Vec<String>),
   Settings,
@@ -260,6 +261,7 @@ pub struct App {
   pub seen: HashSet<String>,
   pub calls: HashMap<u64, Asked>,
   pub sending: HashSet<String>,
+  pub talk: (u32, bool, isize),
   pub dropping: Option<bool>,
   pub drag_pin: Option<(String, f32)>,
   pub carried: Option<Carried>,
@@ -277,6 +279,8 @@ pub enum Asked {
   Convert,
   Files,
   Clear(Field),
+  Mic(u32),
+  Written(u32, isize),
 }
 
 pub const RANGES: [&str; 6] = ["1d", "5d", "1m", "ytd", "1y", "all"];
@@ -310,7 +314,7 @@ impl App {
       luma_up: false, nova_up: false, luma: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
       chats: vec![], nova_limits: vec![], own_limits: Ok(vec![]), picked_session: None, answers: HashMap::new(), shown_quiz: false,
-      moments: vec![], seen: HashSet::new(), calls: HashMap::new(), sending: HashSet::new(), dropping: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
+      moments: vec![], seen: HashSet::new(), calls: HashMap::new(), sending: HashSet::new(), talk: (0, false, 0), dropping: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
     };
     a.remembered();
     a.read_limits();
@@ -1186,7 +1190,9 @@ impl App {
             self.act(Act::Tab(Tab::Agents));
           }
           "claude" => self.give_session(&s.files),
-          "vault" => self.luma_action(json!({ "type": "note", "file": "", "tags": ["stash"], "text": s.text, "attachments": s.files }), Asked::Tell("Saved to your vault".into())),
+          "vault" => {
+            self.luma_action(json!({ "type": "note", "file": "", "tags": ["stash"], "text": s.text, "attachments": s.files }), Asked::Tell("Saved to your vault".into()));
+          }
           _ => {
             let title = if s.text.is_empty() { s.name() } else { s.text.lines().next().unwrap_or_default().to_string() };
             self.luma_action(json!({ "type": "task", "title": title, "notes": s.files.join("\n") }), Asked::Tell("Task added".into()));
@@ -1292,7 +1298,9 @@ impl App {
       Act::Call(cmd, args) => {
         self.call(cmd, args, Asked::Tell(String::new()));
       }
-      Act::Luma(v) => self.luma_action(v, Asked::Tell(String::new())),
+      Act::Luma(v) => {
+        self.luma_action(v, Asked::Tell(String::new()));
+      }
       Act::OpenLuma(tab) => {
         self.shut();
         if !self.luma_up || !self.call("open_tab", json!({ "tab": tab }), Asked::Quiet) {
@@ -1456,8 +1464,8 @@ impl App {
     }
   }
 
-  pub fn luma_action(&mut self, action: Value, then: Asked) {
-    self.call("action", json!({ "action": action }), then);
+  pub fn luma_action(&mut self, action: Value, then: Asked) -> bool {
+    self.call("action", json!({ "action": action }), then)
   }
 
   fn start_luma(&mut self) {
@@ -1629,12 +1637,47 @@ impl App {
       Pressed::CopyText => self.read_screen(),
       Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
       Pressed::SwitchKey(..) => {}
+      Pressed::Talk => self.start_talking(crate::sys::windows::front()),
+      Pressed::TalkDone => self.stop_talking(true),
+      Pressed::TalkStop => self.stop_talking(false),
       Pressed::SwitchDone => {
         if self.is_open(Panel::Switcher) {
           self.act(Act::SwitchTo(self.pick));
         }
       }
     }
+  }
+
+  pub fn start_talking(&mut self, to: isize) {
+    let turn = self.talk.0 + 1;
+    let on = self.luma_action(json!({ "type": "dictate", "op": "start" }), Asked::Mic(turn));
+    self.talk = (turn, on, to);
+    if on {
+      self.talk_pill("Turning the microphone on", "", Mood::Plain, 60);
+    }
+  }
+
+  fn stop_talking(&mut self, keep: bool) {
+    let (turn, true, to) = self.talk else { return };
+    self.talk.1 = false;
+    self.moments.retain(|m| m.key != "talk");
+    if !keep {
+      self.luma_action(json!({ "type": "dictate", "op": "cancel" }), Asked::Quiet);
+    } else if self.luma_action(json!({ "type": "dictate", "op": "stop" }), Asked::Written(turn, to)) {
+      self.talk_pill("Writing", "", Mood::Plain, 150);
+    }
+  }
+
+  fn talk_pill(&mut self, text: &str, detail: &str, mood: Mood, seconds: u64) {
+    self.moment(Moment { key: "talk".into(), icon: '\u{E720}', picture: None, text: text.into(), detail: detail.into(), act: Act::None, button: None, mood, until: Instant::now() + Duration::from_secs(seconds) });
+  }
+
+  pub fn written(&mut self, text: &str, there: bool) {
+    let head = if there { "Typed" } else { "Not typed" };
+    let detail = if !there { "Window changed" } else if self.cfg.private { "" } else { text };
+    let mood = if there { Mood::Good } else { Mood::Warn };
+    let copy = Act::CopyText(text.into());
+    self.moment(Moment { key: "talk:done".into(), icon: '\u{E720}', picture: None, text: head.into(), detail: detail.into(), act: copy.clone(), button: Some(("Copy".into(), copy)), mood, until: Instant::now() + if there { SHORT } else { LONG } });
   }
 
   fn read_screen(&self) {
@@ -1955,6 +1998,8 @@ impl App {
         self.claude = Default::default();
         self.converter = Default::default();
         self.luma.pomodoro.running = false;
+        self.talk.1 = false;
+        self.moments.retain(|m| m.key != "talk");
         self.calls.clear();
         self.sending.clear();
         self.convert_busy = false;
@@ -2009,6 +2054,28 @@ impl App {
           if !self.is_open(Panel::Home) {
             self.toggle(Panel::Home, "pill");
           }
+        }
+      }
+      (Asked::Mic(turn), Ok(_)) => {
+        if self.talk.0 == turn && self.talk.1 {
+          self.talk_pill("Listening", "Let go to type it", Mood::Good, 300);
+        }
+      }
+      (Asked::Mic(turn), Err(e)) => {
+        if self.talk.0 == turn {
+          self.talk.1 = false;
+          self.moments.retain(|m| m.key != "talk");
+        }
+        self.say('\u{E720}', &capital(&e), "", Mood::Bad);
+      }
+      (Asked::Written(turn, to), r) => {
+        if self.talk.0 == turn {
+          self.moments.retain(|m| m.key != "talk");
+        }
+        match r.map(|v| v.as_str().unwrap_or_default().trim().to_string()) {
+          Ok(t) if t.is_empty() => self.say('\u{E720}', "Nothing was heard", "", Mood::Plain),
+          Ok(t) => self.wants.push(Want::Type(t, to)),
+          Err(e) => self.say('\u{E720}', &capital(&e), "", Mood::Bad),
         }
       }
       (Asked::Clear(f), Ok(_)) => {
