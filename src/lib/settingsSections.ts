@@ -45,6 +45,8 @@ const KEYMAP_GROUP_MODULE: Record<KeymapCategory, TabId | undefined> = {
   nebula: "nebula",
   terminal: "terminal",
   orbit: "orbit",
+  voyage: "jobs",
+  signal: "posts",
 };
 
 const KEYMAP_CATEGORIES = (Object.keys(KEYMAP_CATEGORY_LABELS) as KeymapCategory[]).filter((category) =>

@@ -1,0 +1,123 @@
+import type { GithubActivity, GithubLink } from "@/lib/activity";
+import { parseJsonReply, type AskAiInput } from "@/lib/ai";
+import type { AssistantAi } from "@/lib/assistantSettings";
+import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
+import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, POST_LIMIT, toOpening, type Opening, type Platform, type Post } from "./model";
+import type { Lessons, Rated } from "./lessons";
+
+export const DRAFTS = 5;
+
+export function activityText(a: GithubActivity): string {
+  const links = (title: string, items: GithubLink[]) => (items.length ? [`${title}:`, ...items.slice(0, 25).map((l) => `- ${l.repo}: ${l.title}`)] : []);
+  return [
+    ...a.commits.slice(0, 12).flatMap((r) => [`${r.repo}, ${r.count} commits:`, ...r.titles.slice(0, 20).map((t) => `- ${t}`)]),
+    ...links("Releases", a.releases),
+    ...links("Merged pull requests", a.merged),
+    ...links("Closed issues", a.closed),
+  ].join("\n");
+}
+
+const postLine = (p: Post) =>
+  `${p.date.slice(0, 10)} ${PLATFORM_LABEL[p.platform]}, opens with ${OPENING_LABEL[p.opening].toLowerCase()}, ${p.text.length} characters${p.views === null ? "" : `, ${p.views} views, ${p.likes ?? "?"} likes, ${p.comments ?? "?"} comments`}:\n${p.text.slice(0, 500)}`;
+
+export interface DraftSources {
+  platform: Platform;
+  idea: string;
+  facts: string;
+  lessons: string;
+  numbers: string;
+  best: Rated[];
+  worst: Rated[];
+  notes: { path: string; text: string }[];
+}
+
+const draftSystem = (platform: Platform) =>
+  [
+    `You draft ${PLATFORM_LABEL[platform]} posts for the user, about work they really did.`,
+    DATA_RULE,
+    "Rules for every post:",
+    "- Claim only what <facts> or <idea> says. Never invent a number, a result, a reason or a feeling. A post without a number is fine.",
+    "- First person, casual, plain words, short sentences. No hype, no em dashes, at most one hashtag and usually none.",
+    "- The first line has to work alone: the point or a question, never background.",
+    platform === "x" ? `- Aim for under ${POST_LIMIT.x} characters.` : `- Aim for 400 to 1300 characters, with blank lines between short paragraphs. Never over ${POST_LIMIT.linkedin}.`,
+    `Write ${DRAFTS} drafts about different things or with different openings. Follow <lessons>, <numbers> and the user's own <note>s about what works: lean on what did well, avoid what failed or was dropped.`,
+    `Reply with JSON only: an array of {"idea": string, "opening": ${OPENINGS.map((o) => `"${o}"`).join(" | ")}, "text": string}. idea is a label of up to 8 words.`,
+  ].join("\n");
+
+export function draftInput(ai: AssistantAi, s: DraftSources): AskAiInput {
+  const parts = [
+    s.idea && wrap("idea", s.idea, 4000),
+    wrap("facts", s.facts, 12_000),
+    s.lessons && wrap("lessons", s.lessons, 5000),
+    wrap("numbers", s.numbers, 4000),
+    s.best.length && wrap("posts", `Best:\n${s.best.map(postLine).join("\n\n")}`, 4000),
+    s.worst.length && wrap("posts", `Worst:\n${s.worst.map(postLine).join("\n\n")}`, 4000),
+    ...s.notes.map((n) => wrap("note", `${n.path}\n${n.text}`, 6000)),
+  ].filter(Boolean);
+  return { ...ai, system: draftSystem(s.platform), messages: [{ role: "user", content: `Draft ${DRAFTS} ${PLATFORM_LABEL[s.platform]} posts.\n\n${parts.join("\n\n")}` }], maxTokens: 8000 };
+}
+
+export interface Draft {
+  text: string;
+  idea: string;
+  opening: Opening;
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const noDashes = (text: string) => text.replace(/[ \t]*—[ \t]*/g, ", ");
+
+export function parseDrafts(reply: string, platform: Platform): Draft[] {
+  const parsed = parseJsonReply<unknown>(reply);
+  const list = Array.isArray(parsed) ? parsed : Array.isArray((parsed as Record<string, unknown>)?.drafts) ? ((parsed as Record<string, unknown>).drafts as unknown[]) : [];
+  const seen = new Set<string>();
+  const drafts = list
+    .filter((d): d is Record<string, unknown> => !!d && typeof d === "object")
+    .map((d) => ({ text: noDashes(str(d.text)), idea: noDashes(str(d.idea)).replace(/\s+/g, " ").slice(0, 100), opening: toOpening(d.opening) }))
+    .filter((d) => {
+      const fits = d.text && [...d.text].length <= (platform === "linkedin" ? POST_LIMIT.linkedin : 4000) && !seen.has(d.text);
+      seen.add(d.text);
+      return fits;
+    })
+    .slice(0, DRAFTS);
+  if (!drafts.length) throw new Error("The AI reply had no usable drafts");
+  return drafts;
+}
+
+const NUMBER = /\d+(?:[.,]\d+)*/g;
+const bare = (n: string) => n.replace(/,/g, "");
+
+export function unknownNumbers(text: string, facts: string): string[] {
+  const known = new Set((facts.match(NUMBER) ?? []).map(bare));
+  return [...new Set(text.match(NUMBER) ?? [])].filter((n) => !known.has(bare(n)));
+}
+
+export const stillUnknown = (post: Pick<Post, "text" | "check">) => {
+  const inText = new Set(post.text.match(NUMBER) ?? []);
+  return post.check.filter((n) => inText.has(n));
+};
+
+const LEARN_SYSTEM = [
+  "You study how the user's posts did and write short lessons for the next drafts.",
+  DATA_RULE,
+  "The samples are small: treat patterns as hints, and say so with counts. Compare posts on the same platform. Learn from what failed, what was dropped and how drafts were rewritten. Keep earlier lessons that still hold, remove the ones the numbers now contradict.",
+  'Reply with JSON only: {"works": string[], "fails": string[], "next": string[]}. Up to 5 items each, one sentence per item, naming the evidence. next holds things to test.',
+].join("\n");
+
+export function learnInput(ai: AssistantAi, s: { posts: Rated[]; numbers: string; rejected: string; lessons: string; notes: { path: string; text: string }[] }): AskAiInput {
+  const parts = [
+    wrap("posts", s.posts.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40).map(postLine).join("\n\n"), 24_000),
+    wrap("numbers", s.numbers, 4000),
+    s.rejected && wrap("dropped", s.rejected, 5000),
+    s.lessons && wrap("lessons", s.lessons, 4000),
+    ...s.notes.map((n) => wrap("note", `${n.path}\n${n.text}`, 6000)),
+  ].filter(Boolean);
+  return { ...ai, system: LEARN_SYSTEM, messages: [{ role: "user", content: `Update the lessons.\n\n${parts.join("\n\n")}` }], maxTokens: 3000 };
+}
+
+export function parseLessons(reply: string): Lessons {
+  const v = parseJsonReply<Record<string, unknown> | null>(reply);
+  const list = (x: unknown) => (Array.isArray(x) ? x.map((i) => noDashes(str(i)).replace(/\s+/g, " ").replace(/^[-*•]\s*/, "").slice(0, 300)).filter(Boolean).slice(0, 5) : []);
+  const lessons = { works: list(v?.works), fails: list(v?.fails), next: list(v?.next) };
+  if (!lessons.works.length && !lessons.fails.length && !lessons.next.length) throw new Error("The AI reply had no lessons in it");
+  return lessons;
+}

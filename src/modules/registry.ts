@@ -5,6 +5,8 @@ import calendar from "./calendar/manifest";
 import mail from "./mail/manifest";
 import financials from "./financials/manifest";
 import trades from "./trades/manifest";
+import jobs from "./jobs/manifest";
+import posts from "./posts/manifest";
 import weather from "./weather/manifest";
 import archive from "./archive/manifest";
 import observatory from "./observatory/manifest";
@@ -16,7 +18,7 @@ import settings from "./settings/manifest";
 import type { ModuleManifest } from "./types";
 
 /** Every module, in the default sidebar order. */
-export const MODULES = [home, orbit, tasks, calendar, mail, financials, trades, weather, archive, observatory, nebula, portal, fun, terminal, settings] as const;
+export const MODULES = [home, orbit, tasks, calendar, mail, financials, trades, jobs, posts, weather, archive, observatory, nebula, portal, fun, terminal, settings] as const;
 
 export type TabId = (typeof MODULES)[number]["id"];
 

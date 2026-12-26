@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ApiError } from "@/lib/apiRequest";
+import { splitNote } from "@/lib/frontmatter";
+import type { Post } from "./model";
+
+const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false }));
+
+vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
+vi.mock("./usePosts", async (original) => {
+  const { useQuery } = await import("@tanstack/react-query");
+  const { postFrom } = await import("./model");
+  return {
+    ...(await original<typeof import("./usePosts")>()),
+    usePosts: () => {
+      const q = useQuery({ queryKey: ["vault", "posts"], queryFn: () => [...vault.files].map(([path, raw]) => postFrom(path, raw)) as Post[] });
+      return { posts: q.data ?? [], paths: [], folder: "Posts", guides: [], loading: vault.loading || q.isLoading, error: vault.error };
+    },
+    useLessons: () => ({ learned: "", updated: "", read: true }),
+  };
+});
+vi.mock("@/lib/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/noteFiles")>()),
+  changeNote: async (path: string, change: (raw: string | null) => string) => {
+    const before = vault.files.get(path) ?? null;
+    const after = change(before);
+    vault.files.set(path, after);
+    return { path, before, after };
+  },
+}));
+
+import PostsPage from "./PostsPage";
+
+const render = () =>
+  rtlRender(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <PostsPage />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  );
+
+beforeEach(() => {
+  localStorage.clear();
+  vault.files.clear();
+  vault.error = null;
+  vault.loading = false;
+  vi.restoreAllMocks();
+});
+
+describe("The Signal", () => {
+  it("shows loading, no vault and empty states", async () => {
+    vault.loading = true;
+    const first = render();
+    expect(screen.getByLabelText("Loading posts")).toBeInTheDocument();
+    first.unmount();
+    vault.loading = false;
+    vault.error = new ApiError("No vault", 503);
+    const second = render();
+    expect(await screen.findByText("Connect your vault")).toBeInTheDocument();
+    second.unmount();
+    vault.error = null;
+    render();
+    expect(await screen.findByText("Write your first post")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Draft 5 posts/ })).toBeDisabled();
+  });
+
+  it("sends a post by opening the composer, then marks it posted with its link", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
+    expect(writeText).toHaveBeenCalledWith("Hello world");
+    expect(open).toHaveBeenCalledWith("https://x.com/intent/post?text=Hello%20world", "_blank", "noopener");
+    expect(splitNote(vault.files.get("Posts/a.md")!).data.status).toBe("draft");
+    const ask = await screen.findByRole("form", { name: "Did you post it on X?" });
+    fireEvent.change(within(ask).getByLabelText("Link to the post"), { target: { value: "https://x.com/me/1" } });
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes, posted" }));
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).data).toMatchObject({ status: "posted", url: "https://x.com/me/1" }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: /Did you post it/ })).not.toBeInTheDocument());
+  });
+
+  it("asks for missing results and saves them on Enter", async () => {
+    vault.files.set("Posts/a.md", '---\ntype: post\nstatus: posted\nposted_at: "2026-01-02T10:00"\n---\nOld one\n');
+    render();
+    const fields = await screen.findByRole("group", { name: "Results of Old one" });
+    const views = within(fields).getByLabelText("views");
+    fireEvent.change(views, { target: { value: "lots" } });
+    fireEvent.keyDown(views, { key: "Enter" });
+    expect(await within(fields).findByRole("alert")).toBeInTheDocument();
+    fireEvent.change(views, { target: { value: "1.2k" } });
+    fireEvent.keyDown(views, { key: "Enter" });
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).data.views).toBe(1200));
+    expect(await screen.findByText("Results")).toBeInTheDocument();
+  });
+
+  it("keeps an unsaved edit when the page is left", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    const first = render();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit or queue" }));
+    fireEvent.change(screen.getByLabelText("Post text"), { target: { value: "Hello there" } });
+    first.unmount();
+    render();
+    expect(await screen.findByLabelText("Post text")).toHaveValue("Hello there");
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).body).toBe("Hello there\n"));
+  });
+});
