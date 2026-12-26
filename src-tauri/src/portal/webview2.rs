@@ -7,6 +7,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
   ICoreWebView2Controller, ICoreWebView2_19, ICoreWebView2_8, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG, COREWEBVIEW2_KEY_EVENT_KIND,
   COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
   COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION,
+  COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
   COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PHYSICAL_KEY_STATUS,
 };
 use webview2_com::{
@@ -157,10 +158,11 @@ pub fn forward_shortcuts<R: Runtime>(webview: &Webview<R>) -> Result<(), String>
     .map_err(|e| e.to_string())
 }
 
-/// Answers the page's location request without WebView2's own prompt, which
-/// opens in the window's top-left corner in the system theme. The page asks
-/// the user in its own themed dialog first (WeatherPage.tsx).
-pub fn allow_geolocation<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
+/// Answers location and microphone requests from Luma's own pages without
+/// WebView2's own prompt, which opens in the window's top-left corner in the
+/// system theme. Location is asked for in a themed dialog first
+/// (WeatherPage.tsx); the microphone only starts on its button (voice.ts).
+pub fn allow_own_requests<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
   webview
     .with_webview(move |platform| unsafe {
       let Ok(core) = platform.controller().CoreWebView2() else { return };
@@ -168,14 +170,14 @@ pub fn allow_geolocation<R: Runtime>(webview: &Webview<R>) -> Result<(), String>
         let Some(args) = args else { return Ok(()) };
         let mut kind = Default::default();
         args.PermissionKind(&mut kind)?;
-        if kind == COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION {
+        if kind == COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION || kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE {
           args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?;
         }
         Ok(())
       }));
       let mut token = 0i64;
       if let Err(err) = core.add_PermissionRequested(&handler, &mut token) {
-        log::warn!("[webview] could not answer location requests: {err}");
+        log::warn!("[webview] could not answer permission requests: {err}");
       }
     })
     .map_err(|e| e.to_string())

@@ -530,15 +530,15 @@ fn create<R: Runtime>(app: &AppHandle<R>, id: &str, home: Url, bounds: Bounds, k
 
 /// Lets the main webview's "Use my location" request through without the
 /// system prompt (the page shows its own first). Windows only.
-pub fn allow_main_geolocation<R: Runtime>(app: &AppHandle<R>) {
+pub fn allow_own_requests<R: Runtime>(app: &AppHandle<R>, label: &str) {
   #[cfg(windows)]
-  if let Some(main) = app.get_webview(MAIN) {
-    if let Err(err) = webview2::allow_geolocation(&main) {
-      log::warn!("[webview] could not answer location requests: {err}");
+  if let Some(page) = app.get_webview(label) {
+    if let Err(err) = webview2::allow_own_requests(&page) {
+      log::warn!("[webview] could not answer permission requests: {err}");
     }
   }
   #[cfg(not(windows))]
-  let _ = app;
+  let _ = (app, label);
 }
 
 /// Gives keyboard focus to the app on screen, or to the main webview when no

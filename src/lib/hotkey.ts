@@ -42,8 +42,8 @@ export const HOTKEY_COPY: Record<HotkeyAction, { title: string; description: str
     description: "Turns Do Not Disturb on or off from any app, without showing Luma.",
   },
   command: {
-    title: "Command box",
-    description: "Opens a one-line box over any app, without showing Luma. Type \"task buy milk\", \"focus 25\" or just an idea, then Enter.",
+    title: "Log or ask",
+    description: "Opens a small box over any app. Type or say what happened and Luma files it, or ask a question. \"focus 25\" starts a focus session.",
   },
   convertSelection: {
     title: "Convert the Explorer selection",

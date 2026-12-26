@@ -199,7 +199,7 @@ pub fn run() {
       hotkey::init(_app.handle());
       vault::init(_app.handle());
       autostart::init(_app.handle());
-      portal::allow_main_geolocation(_app.handle());
+      portal::allow_own_requests(_app.handle(), "main");
       converter::init(_app.handle());
       #[cfg(windows)]
       converter::entry::hold(converter::entry::paths_from_args(&std::env::args().collect::<Vec<_>>()));

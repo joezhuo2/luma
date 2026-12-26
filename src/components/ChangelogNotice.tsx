@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { ChangelogDialog } from "@/components/ChangelogDialog";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { changelogSince, takeUpdatedFrom } from "@/lib/changelog";
 import { changelogSettings } from "@/lib/changelogSettings";
+
+const ChangelogDialog = lazy(() => import("@/components/ChangelogDialog").then((m) => ({ default: m.ChangelogDialog })));
 
 declare const __APP_VERSION__: string | undefined;
 
@@ -26,5 +27,9 @@ export function ChangelogNotice() {
   }, [version]);
 
   if (!version || notes === null) return null;
-  return <ChangelogDialog open onOpenChange={(open) => !open && setNotes(null)} version={version} notes={notes} />;
+  return (
+    <Suspense fallback={null}>
+      <ChangelogDialog open onOpenChange={(open) => !open && setNotes(null)} version={version} notes={notes} />
+    </Suspense>
+  );
 }

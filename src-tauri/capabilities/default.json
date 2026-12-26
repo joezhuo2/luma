@@ -8,7 +8,7 @@
     "notification:default",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://accounts.google.com/*" }]
+      "allow": [{ "url": "https://*" }]
     },
     "allow-get-global-shortcut",
     "allow-set-global-shortcut",
