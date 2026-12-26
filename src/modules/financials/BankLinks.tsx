@@ -39,7 +39,7 @@ export function BankLinks() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Disconnect {leaving?.institution}?</AlertDialogTitle>
-            <AlertDialogDescription>Luma loses access to this bank. Its accounts and transactions stay in The Vault.</AlertDialogDescription>
+            <AlertDialogDescription>Luna loses access to this bank. Its accounts and transactions stay in The Vault.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

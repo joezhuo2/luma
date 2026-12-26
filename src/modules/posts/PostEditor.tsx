@@ -11,7 +11,7 @@ import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postLen
 export type PostEdits = Partial<Pick<Post, "text" | "platform" | "opening" | "scheduled">>;
 export type PostForm = Required<PostEdits>;
 
-const editKey = (path: string | null) => `luma-posts-edit:${path ?? "new"}`;
+const editKey = (path: string | null) => `luna-posts-edit:${path ?? "new"}`;
 
 const PLATFORM_OPTIONS = PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }));
 const OPENING_OPTIONS = OPENINGS.map((o) => ({ value: o, label: OPENING_LABEL[o] }));
@@ -28,11 +28,11 @@ export function Counter({ platform, text }: { platform: Platform; text: string }
   );
 }
 
-export function PostEditor({ post, onSave, onClose }: { post?: Post; onSave: (form: PostForm, status: PostFields["status"]) => Promise<boolean>; onClose: () => void }) {
+export function PostEditor({ post, platform = "x", onSave, onClose }: { post?: Post; platform?: Platform; onSave: (form: PostForm, status: PostFields["status"]) => Promise<boolean>; onClose: () => void }) {
   const [edits, setEdits] = useStored<PostEdits>(editKey(post?.path ?? null), {});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const form: PostForm = { text: post?.text ?? "", platform: post?.platform ?? "x", opening: post?.opening ?? "other", scheduled: post?.scheduled ?? "", ...edits };
+  const form: PostForm = { text: post?.text ?? "", platform: post?.platform ?? platform, opening: post?.opening ?? "other", scheduled: post?.scheduled ?? "", ...edits };
   const [day = "", time = ""] = form.scheduled.split("T");
   const set = (patch: PostEdits) => setEdits((now) => ({ ...now, ...patch }));
 

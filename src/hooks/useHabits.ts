@@ -92,7 +92,7 @@ export function useHabitsData() {
 }
 
 function fail(action: string, error: { message: string }, tell = true) {
-  console.error(`[luma] ${action} failed:`, error.message);
+  console.error(`[luna] ${action} failed:`, error.message);
   if (tell) toast.error(`Could not ${action}`, { description: error.message });
 }
 
@@ -116,7 +116,7 @@ export function useHabitActions() {
 
   const refetch = useCallback(() => queryClient.invalidateQueries({ queryKey: HABITS_QUERY_KEY }), [queryClient]);
 
-  /** Tick or untick a habit, today unless a day is given. `why` marks a tick Luma made itself, which fails quietly. */
+  /** Tick or untick a habit, today unless a day is given. `why` marks a tick Luna made itself, which fails quietly. */
   const setToday = useCallback(
     async (habitId: string, done: boolean, day = toLocalDateStr(), why = "") => {
       const undecide = autoHabits.decide(habitId, day, why);

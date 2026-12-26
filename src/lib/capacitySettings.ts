@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { timeToMinutes, type CapacityWindow } from "@/lib/capacity";
 
-export const CAPACITY_SETTINGS_KEY = "luma-capacity";
+export const CAPACITY_SETTINGS_KEY = "luna-capacity";
 
 export interface CapacitySettings {
   /** "HH:MM", when the work window opens. */

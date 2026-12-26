@@ -43,6 +43,11 @@ pub async fn github_inbox() -> Result<serde_json::Value, String> {
   .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub async fn github_repos() -> Result<serde_json::Value, String> {
+  tauri::async_runtime::spawn_blocking(|| gh(&["repo", "list", "--limit=1000", "--json", "nameWithOwner"])).await.map_err(|e| e.to_string())?
+}
+
 fn is_instant(s: &str) -> bool {
   s.len() == 20 && s.bytes().enumerate().all(|(i, b)| match i {
     4 | 7 => b == b'-',

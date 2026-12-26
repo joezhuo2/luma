@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Command, CommandList } from "@/components/ui/command";
 import { pomodoro } from "@/lib/pomodoro";
 
-const LINK = "https://github.com/acme/luma/pull/7";
+const LINK = "https://github.com/acme/luna/pull/7";
 const addTask = vi.fn(async () => "new-id");
 let tasks: { id: string; name: string; completed: boolean; notes?: string }[] = [];
 const openProjectChat = vi.fn();
@@ -15,12 +15,12 @@ vi.mock("@/contexts/AppContext", () => ({
   useTaskCategories: () => [{ id: "c1", name: "Work" }],
 }));
 vi.mock("@/hooks/useHarness", () => ({
-  useNebulaSearchIndex: () => ({ projects: [{ id: "p1", name: "Crystal", path: "C:/code/luma" }] }),
+  useNebulaSearchIndex: () => ({ projects: [{ id: "p1", name: "Crystal", path: "C:/code/luna" }] }),
 }));
 vi.mock("@/lib/harness/store", () => ({ harness: { openProjectChat: (id: string) => openProjectChat(id) } }));
 vi.mock("@/lib/setup", () => ({
   invoke: async () => ({
-    reviews: [{ number: 7, title: "Add the arcade", url: LINK, repository: { nameWithOwner: "acme/luma" }, updatedAt: "2026-11-10T00:00:00Z" }],
+    reviews: [{ number: 7, title: "Add the arcade", url: LINK, repository: { nameWithOwner: "acme/luna" }, updatedAt: "2026-11-10T00:00:00Z" }],
     issues: [],
   }),
 }));
@@ -67,7 +67,7 @@ describe("GitHubCommands", () => {
     renderList();
     fireEvent.click(await screen.findByText("Add the arcade"));
     fireEvent.click(screen.getByText("Create a linked task"));
-    await waitFor(() => expect(addTask).toHaveBeenCalledWith(expect.objectContaining({ name: "Review acme/luma#7: Add the arcade", notes: LINK, categoryId: "c1" })));
+    await waitFor(() => expect(addTask).toHaveBeenCalledWith(expect.objectContaining({ name: "Review acme/luna#7: Add the arcade", notes: LINK, categoryId: "c1" })));
     expect(onClose).toHaveBeenCalled();
   });
 

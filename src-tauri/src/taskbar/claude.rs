@@ -530,7 +530,7 @@ fn hold_kind(event: &HookEvent) -> Option<&'static str> {
 }
 
 fn injection(event_name: &str, messages: &[String]) -> Value {
-  let text = format!("The user sent this from the Luma taskbar while you worked:\n\n{}", messages.join("\n\n"));
+  let text = format!("The user sent this from the Luna taskbar while you worked:\n\n{}", messages.join("\n\n"));
   if event_name == "Stop" {
     json!({ "decision": "block", "reason": text })
   } else {
@@ -542,7 +542,7 @@ fn permission_reply(allow: bool) -> Value {
   let decision = if allow {
     json!({ "behavior": "allow" })
   } else {
-    json!({ "behavior": "deny", "message": "The user denied this from the Luma taskbar." })
+    json!({ "behavior": "deny", "message": "The user denied this from the Luna taskbar." })
   };
   json!({ "hookSpecificOutput": { "hookEventName": "PermissionRequest", "decision": decision } })
 }
@@ -621,7 +621,7 @@ pub(crate) fn config_dir() -> PathBuf {
 
 fn token_in(dir: &std::path::Path) -> Result<String, String> {
   fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-  let path = dir.join("luma-island-token");
+  let path = dir.join("luna-island-token");
   if let Ok(existing) = fs::read_to_string(&path) {
     let existing = existing.trim().to_string();
     if !existing.is_empty() && existing.chars().all(|c| c.is_ascii_hexdigit() || c == '-') {
@@ -696,7 +696,7 @@ fn configure_in(dir: &std::path::Path, install: bool) -> Result<(), String> {
   let token = if install { token_in(dir)? } else { String::new() };
   merge_hooks(&mut settings, &token, install)?;
   fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-  let staging = dir.join("settings.luma.tmp");
+  let staging = dir.join("settings.luna.tmp");
   fs::write(&staging, serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
   fs::rename(&staging, dir.join("settings.json")).map_err(|e| {
     let _ = fs::remove_file(&staging);
@@ -958,7 +958,7 @@ mod tests {
     configure_in(dir.path(), false).unwrap();
     assert!(!installed_in(dir.path()));
     assert_eq!(read_settings(dir.path()).unwrap(), original);
-    assert!(!dir.path().join("settings.luma.tmp").exists());
+    assert!(!dir.path().join("settings.luna.tmp").exists());
   }
 
   #[test]

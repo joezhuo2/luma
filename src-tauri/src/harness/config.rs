@@ -17,7 +17,7 @@ pub const NVIDIA_KEY_REF: &str = "NVIDIA_API_KEY";
 pub const OMNIROUTE_KEY_REF: &str = "OMNIROUTE_API_KEY";
 /// Written when the user has not set an OmniRoute key, so a local OmniRoute
 /// that needs no auth still works. Reported as "not set".
-const OMNIROUTE_PLACEHOLDER: &str = "luma-no-key";
+const OMNIROUTE_PLACEHOLDER: &str = "luna-no-key";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]

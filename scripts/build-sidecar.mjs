@@ -1,5 +1,5 @@
 // Builds the desktop sidecar: server/sidecar.ts -> one self-contained executable
-// at src-tauri/binaries/crystal-api-<target-triple>[.exe], the name Tauri's
+// at src-tauri/binaries/luna-api-<target-triple>[.exe], the name Tauri's
 // `bundle.externalBin` expects.
 //
 // 1. esbuild bundles the server and all its deps into a single CJS file.
@@ -16,8 +16,8 @@ import { targetTriple } from "./target-triple.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "server-dist");
 const binDir = path.join(root, "src-tauri", "binaries");
-const bundle = path.join(outDir, "crystal-api.cjs");
-const blob = path.join(outDir, "crystal-api.blob");
+const bundle = path.join(outDir, "luna-api.cjs");
+const blob = path.join(outDir, "luna-api.blob");
 const seaConfig = path.join(outDir, "sea-config.json");
 
 mkdirSync(outDir, { recursive: true });
@@ -49,7 +49,7 @@ execFileSync(process.execPath, ["--experimental-sea-config", seaConfig], { stdio
 
 const exe = path.join(
   binDir,
-  `crystal-api-${targetTriple()}${process.platform === "win32" ? ".exe" : ""}`,
+  `luna-api-${targetTriple()}${process.platform === "win32" ? ".exe" : ""}`,
 );
 console.log(`[sidecar] injecting into ${path.relative(root, exe)}`);
 copyFileSync(process.execPath, exe);

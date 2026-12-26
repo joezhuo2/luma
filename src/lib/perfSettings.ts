@@ -6,21 +6,21 @@
 
 import { useSyncExternalStore } from "react";
 
-export const PERF_MODE_KEY = "luma-performance-mode";
-export const UNLOAD_DELAY_KEY = "luma-portal-unload-delay";
-export const LAZY_VIEWS_KEY = "luma-perf-lazy-views";
-export const FREE_CACHE_KEY = "luma-perf-free-cache";
-export const CACHE_MINUTES_KEY = "luma-perf-cache-minutes";
-export const REDUCE_TRANSITIONS_KEY = "luma-perf-no-transitions";
-export const STILL_BACKDROPS_KEY = "luma-perf-still-backdrops";
-export const REDUCE_BLUR_KEY = "luma-perf-reduce-blur";
-export const BACKGROUND_REFRESH_KEY = "luma-perf-background-refresh";
-export const BACKDROP_FRAME_SCALE_KEY = "luma-perf-backdrop-frame-scale";
-export const STILL_BUTTONS_KEY = "luma-perf-still-buttons";
-export const UNLOAD_COMMAND_BOX_KEY = "luma-perf-unload-command-box";
-export const NO_CARD_GLOW_KEY = "luma-perf-no-card-glow";
-export const CACHE_CALENDAR_KEY = "luma-perf-cache-calendar";
-export const SMOOTH_SCROLL_KEY = "luma-perf-smooth-scroll";
+export const PERF_MODE_KEY = "luna-performance-mode";
+export const UNLOAD_DELAY_KEY = "luna-portal-unload-delay";
+export const LAZY_VIEWS_KEY = "luna-perf-lazy-views";
+export const FREE_CACHE_KEY = "luna-perf-free-cache";
+export const CACHE_MINUTES_KEY = "luna-perf-cache-minutes";
+export const REDUCE_TRANSITIONS_KEY = "luna-perf-no-transitions";
+export const STILL_BACKDROPS_KEY = "luna-perf-still-backdrops";
+export const REDUCE_BLUR_KEY = "luna-perf-reduce-blur";
+export const BACKGROUND_REFRESH_KEY = "luna-perf-background-refresh";
+export const BACKDROP_FRAME_SCALE_KEY = "luna-perf-backdrop-frame-scale";
+export const STILL_BUTTONS_KEY = "luna-perf-still-buttons";
+export const UNLOAD_COMMAND_BOX_KEY = "luna-perf-unload-command-box";
+export const NO_CARD_GLOW_KEY = "luna-perf-no-card-glow";
+export const CACHE_CALENDAR_KEY = "luna-perf-cache-calendar";
+export const SMOOTH_SCROLL_KEY = "luna-perf-smooth-scroll";
 
 export type BlurLevel = "full" | "reduced" | "off";
 

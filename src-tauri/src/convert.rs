@@ -120,7 +120,7 @@ fn html_to_pdf(dir: &Path, input: &Path, output: &Path) -> Result<(), String> {
 
 fn convert(name: &str, bytes: &[u8]) -> Result<Vec<u8>, String> {
   let (kind, ext) = kind_of(name).ok_or("Only .pptx, .ppt, .docx, .html and .htm files can be converted")?;
-  let dir = std::env::temp_dir().join(format!("luma-convert-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+  let dir = std::env::temp_dir().join(format!("luna-convert-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
   std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
   let input = dir.join(format!("input.{ext}"));
   let output = dir.join("input.pdf");

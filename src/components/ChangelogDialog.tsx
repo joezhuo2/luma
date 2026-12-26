@@ -16,7 +16,7 @@ export function ChangelogDialog({ open, onOpenChange, version, notes }: Changelo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[70vh] max-w-lg flex-col gap-4">
         <DialogHeader>
-          <DialogTitle>What's new in Luma {version}</DialogTitle>
+          <DialogTitle>What's new in Luna {version}</DialogTitle>
           <DialogDescription>Changes since your last update.</DialogDescription>
         </DialogHeader>
         <div className="prose prose-invert prose-sm min-h-0 max-w-none flex-1 overflow-y-auto pr-2 scrollbar-thin prose-headings:tracking-tight prose-a:text-primary">

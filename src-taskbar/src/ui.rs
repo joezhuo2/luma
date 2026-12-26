@@ -51,6 +51,24 @@ pub struct Hit {
   pub on: bool,
   pub slide: Option<Slide>,
   pub drag: Option<Drag>,
+  pub arc: Option<Arc>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Arc {
+  pub at: (f32, f32),
+  pub inner: f32,
+  pub outer: f32,
+  pub from: f32,
+  pub to: f32,
+}
+
+impl Arc {
+  pub fn has(&self, p: (f32, f32)) -> bool {
+    let (x, y) = (p.0 - self.at.0, p.1 - self.at.1);
+    let turn = (x.atan2(-y) / std::f32::consts::TAU).rem_euclid(1.0);
+    (self.inner..=self.outer).contains(&x.hypot(y)) && (self.from..self.to).contains(&turn)
+  }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -93,6 +111,7 @@ pub struct Memory {
   pub caret_on: bool,
   pub place: String,
   pub again: bool,
+  pub shown: Option<String>,
   pub thumbs: Vec<(isize, Rect, f32)>,
 }
 
@@ -188,7 +207,7 @@ impl<'a, 'c> Ui<'a, 'c> {
     let world = at.shift(self.off.0, self.off.1);
     let seen = world.within(self.bounds);
     let on = self.alive && seen.w > 0.0 && seen.h > 0.0;
-    self.m.hits.push(Hit { key, at: seen, act, menu: None, middle: None, role, name: name.into(), tip: false, on, slide: None, drag: None });
+    self.m.hits.push(Hit { key, at: seen, act, menu: None, middle: None, role, name: name.into(), tip: false, on, slide: None, drag: None, arc: None });
     self.m.hits.last_mut().unwrap()
   }
 

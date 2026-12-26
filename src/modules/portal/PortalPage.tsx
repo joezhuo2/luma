@@ -374,7 +374,7 @@ export default function PortalPage() {
         <h3 className="text-lg font-semibold">Embedding needs the desktop app</h3>
         <p className="max-w-md text-sm text-white/55">
           Discord, Instagram and most sites with a sign-in refuse to load inside another web page. Click an app above to
-          open it in a new tab, or use the Luma desktop app to keep them here.
+          open it in a new tab, or use the Luna desktop app to keep them here.
         </p>
       </div>
     );

@@ -17,7 +17,9 @@ vi.mock("@/hooks/useMail", () => ({
 vi.mock("@/lib/ai", async (orig) => ({
   ...(await orig<object>()),
   useAiStatus: () => ({ data: null }),
-  useClaudeLogin: () => ({ data: undefined }),
+  AI_PLANS: ["claude", "codex", "gemini"],
+  useAiPlans: () => ({ data: undefined }),
+  useAccountAction: () => ({ mutate: () => undefined, isPending: false }),
   useSaveAiConfig: () => ({ mutate: () => {}, isPending: false }),
 }));
 
@@ -88,7 +90,7 @@ describe("Jumping to a section from the command palette", () => {
       expect(section("shortcuts").hidden).toBe(true);
       expect(navButton({ name: "Performance" })).toHaveAttribute("aria-current", "page");
       expect(section("performance").hasAttribute("data-flash")).toBe(true);
-      expect(localStorage.getItem("luma-settings-section")).toBe("performance");
+      expect(localStorage.getItem("luna-settings-section")).toBe("performance");
       expect(appUi.getState().settingsSection).toBeNull();
 
       act(() => vi.advanceTimersByTime(2000));

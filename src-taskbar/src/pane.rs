@@ -329,7 +329,7 @@ impl Pane {
     self.panel_at[n] = at;
     let mut m = std::mem::take(&mut self.memory);
     m.place = place.clone();
-    let ground = Hit { key: format!("{place}/ground"), at, act: Act::None, menu: None, middle: None, role: Role::Still, name: String::new(), tip: false, on: open, slide: None, drag: None };
+    let ground = Hit { key: format!("{place}/ground"), at, act: Act::None, menu: None, middle: None, role: Role::Still, name: String::new(), tip: false, on: open, slide: None, drag: None, arc: None };
     m.hits.push(ground);
     let off = (0.0, 0.0);
     let mut used = tall;
@@ -509,7 +509,7 @@ impl Pane {
   }
 
   pub fn under(&self, p: (f32, f32)) -> Option<&Hit> {
-    self.memory.hits.iter().rev().find(|h| h.on && h.at.has(p))
+    self.memory.hits.iter().rev().find(|h| h.on && h.at.has(p) && h.arc.is_none_or(|x| x.has(p)))
   }
 
   fn look_under(&mut self, a: &App) -> bool {

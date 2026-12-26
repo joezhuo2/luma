@@ -38,7 +38,7 @@ function JobRow({ job, onOpen }: { job: Job; onOpen: (job: Job) => void }) {
 }
 
 export function JobTracker({ jobs, query, onQuery, searchRef, onOpen }: { jobs: Job[]; query: string; onQuery: (q: string) => void; searchRef: Ref<HTMLInputElement>; onOpen: (job: Job) => void }) {
-  const [folded, setFolded] = useStored<JobStatus[]>("luma-jobs-folded", ["closed"]);
+  const [folded, setFolded] = useStored<JobStatus[]>("luna-jobs-folded", ["closed"]);
   const search = useDeferredValue(query.trim());
   const groups = useMemo(() => groupJobs(jobs, search), [jobs, search]);
   const searching = !!search;

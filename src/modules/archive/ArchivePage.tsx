@@ -575,7 +575,7 @@ const NoteReader = memo(function NoteReader({
 const DESKTOP_HINTS: Record<string, { title: string; hint: string }> = {
   not_configured: {
     title: "Choose your vault",
-    hint: "Pick the folder that holds your Obsidian vault. Luma only reads and writes notes inside it.",
+    hint: "Pick the folder that holds your Obsidian vault. Luna only reads and writes notes inside it.",
   },
   missing: {
     title: "Vault folder not found",
@@ -583,7 +583,7 @@ const DESKTOP_HINTS: Record<string, { title: string; hint: string }> = {
   },
   permission_denied: {
     title: "Vault folder is not readable",
-    hint: "Luma does not have permission to read this folder. Check its permissions, or choose another folder.",
+    hint: "Luna does not have permission to read this folder. Check its permissions, or choose another folder.",
   },
 };
 

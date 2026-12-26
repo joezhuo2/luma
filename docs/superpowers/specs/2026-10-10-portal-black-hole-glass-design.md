@@ -53,7 +53,7 @@ toasts opened from The Portal match it.
 `src/lib/portalStore.ts` loses everything theme related: `PortalTheme`,
 `PortalThemeInfo`, `PORTAL_THEMES`, `DEFAULT_PORTAL_THEME`,
 `PORTAL_THEME_CLASS`, `THEME_KEY`, the `theme` field of `PortalState`, and
-`setTheme`. The stale `luma-portal-theme` localStorage key is ignored
+`setTheme`. The stale `luna-portal-theme` localStorage key is ignored
 (not migrated, not deleted). `portalStore.test.ts` drops its theme cases.
 
 ### Portal page

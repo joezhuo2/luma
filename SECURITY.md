@@ -2,17 +2,17 @@
 
 ## Supported versions
 
-Only the latest release gets security fixes. Update to the newest version from the [releases page](https://github.com/joezhuo2/luma/releases) before you report a problem.
+Only the latest release gets security fixes. Update to the newest version from the [releases page](https://github.com/joezhuo2/luna/releases) before you report a problem.
 
 ## Report a vulnerability
 
 Do not open a public issue for a security problem.
 
-Report it privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/joezhuo2/luma/security/advisories/new>.
+Report it privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/joezhuo2/luna/security/advisories/new>.
 
 Include:
 
-- the version of Luma and your operating system,
+- the version of Luna and your operating system,
 - the steps to reproduce the problem,
 - what an attacker could read or change.
 
@@ -20,7 +20,7 @@ You can expect a first reply within 7 days. If the report is confirmed, a fix is
 
 ## Scope
 
-Luma runs on your own computer. Reports about these areas are the most useful:
+Luna runs on your own computer. Reports about these areas are the most useful:
 
 - the local API (the sidecar) answering a request that does not carry its access token, or a request from another origin,
 - reading or writing files outside the Obsidian vault or the app's data folder,

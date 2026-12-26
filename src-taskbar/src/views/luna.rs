@@ -1,5 +1,6 @@
 use super::small::{fact, head, HEAD};
 use super::*;
+use crate::anim::QUICK;
 use crate::app::rule_text;
 use crate::data::*;
 use crate::when;
@@ -10,17 +11,17 @@ const MOODS: [&str; 5] = ["Awful", "Bad", "Okay", "Good", "Great"];
 pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let d = &a.today_data;
   if d.at == 0 {
-    return if a.luma_up {
+    return if a.luna_up {
       u.loading(r, 5);
       240.0
     } else {
-      need_luma(u, r, "Luma is not running")
+      need_luna(u, r, "Luna is not running")
     };
   }
   u.scroll("list", r, |u, r| {
     let mut c = Col::new(r);
     stale(u, a, &mut c);
-    if let Some(l) = &d.ledger {
+    if let Some(l) = d.ledger.as_ref().filter(|l| l.pl.is_some() || !fills_today(a, l).is_empty()) {
       section(u, &mut c, "Ledger");
       result(u, a, &mut c, l);
       fills(u, a, &mut c, l, 3);
@@ -30,7 +31,7 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
         section(u, &mut c, "Free time");
         let at = c.take(TALL_ROW);
         let more = g.task.as_ref().map(|t| if t.minutes > 0 { format!("{} fits, about {}", t.title, span(t.minutes * 60)) } else { format!("{} fits", t.title) }).unwrap_or_default();
-        row(u, a, "gap", at, Front::Icon('\u{E823}', u.t.text), &format!("Free until {}", when::soon(g.until / 1000, a.now)), &more, Act::OpenLuma("tasks"));
+        row(u, a, "gap", at, Front::Icon('\u{E823}', u.t.text), &format!("Free until {}", when::soon(g.until / 1000, a.now)), &more, Act::OpenLuna("tasks"));
       }
     }
     if !d.mail.is_empty() {
@@ -55,9 +56,9 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
 }
 
 fn stale(u: &mut Ui, a: &App, c: &mut Col) {
-  if !a.luma_up {
+  if !a.luna_up {
     let at = c.take(ROW);
-    row(u, a, "stale", at, Front::Icon('\u{E946}', u.t.warn), &format!("From {} ago, Luma is closed", when::ago(a.today_data.at / 1000, a.now)), "", Act::OpenLuma(""));
+    row(u, a, "stale", at, Front::Icon('\u{E946}', u.t.warn), &format!("From {} ago, Luna is closed", when::ago(a.today_data.at / 1000, a.now)), "", Act::OpenLuna(""));
   }
 }
 
@@ -69,15 +70,19 @@ fn result(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger) {
     u.text(&a.gain(pl, &l.currency), at.pad2(S16, 0.0), TITLE, ink);
     u.text("Today", at.pad2(S16, 0.0), SMALL.end(), u.t.soft);
     u.feel("pl", at, ROUND, true);
-    u.hit("pl", at, Act::OpenLuma("trades"), Role::Button, "Profit and loss today");
+    u.hit("pl", at, Act::OpenLuna("trades"), Role::Button, "Profit and loss today");
   }
 }
 
+pub fn fills_today<'l>(a: &App, l: &'l Ledger) -> Vec<&'l Fill> {
+  l.fills.iter().filter(|f| when::local(f.at / 1000).day == a.today).collect()
+}
+
 fn fills(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger, most: usize) {
-  for (i, f) in l.fills.iter().take(most).enumerate() {
+  for (i, f) in fills_today(a, l).into_iter().take(most).enumerate() {
     let at = c.take(ROW);
     let text = if a.cfg.private { "Order filled" } else { &f.text };
-    row(u, a, &format!("fill{i}"), at, Front::Icon('\u{E9D9}', u.t.text), text, &when::ago(f.at / 1000, a.now), Act::OpenLuma("trades"));
+    row(u, a, &format!("fill{i}"), at, Front::Icon('\u{E9D9}', u.t.text), text, &when::ago(f.at / 1000, a.now), Act::OpenLuna("trades"));
   }
 }
 
@@ -90,7 +95,7 @@ fn mail(u: &mut Ui, a: &App, c: &mut Col, most: usize) {
       _ => '\u{E715}',
     };
     let (t, s) = if a.cfg.private { ("Hidden in privacy mode", "") } else { (m.title.as_str(), m.detail.as_str()) };
-    row(u, a, &format!("mail{i}"), at, Front::Icon(icon, u.t.text), t, s, Act::OpenLuma("mail"));
+    row(u, a, &format!("mail{i}"), at, Front::Icon(icon, u.t.text), t, s, Act::OpenLuna("mail"));
   }
 }
 
@@ -107,7 +112,7 @@ fn money(u: &mut Ui, a: &App, c: &mut Col, m: &Money, cards: usize, budgets: usi
     let ink = if days <= 3 { u.t.warn } else { u.t.text };
     let sum = k.amount.map(|v| format!("{} · ", a.money(v, &m.currency))).unwrap_or_default();
     let name = if a.cfg.private { "Card" } else { &k.name };
-    row(u, a, &format!("card{i}"), at, Front::Icon('\u{E8C7}', ink), name, &format!("{sum}{due}"), Act::OpenLuma("financials"));
+    row(u, a, &format!("card{i}"), at, Front::Icon('\u{E8C7}', ink), name, &format!("{sum}{due}"), Act::OpenLuna("financials"));
   }
   for (i, k) in m.budgets.iter().take(budgets).enumerate() {
     let at = c.take(36.0);
@@ -120,6 +125,97 @@ fn money(u: &mut Ui, a: &App, c: &mut Col, m: &Money, cards: usize, budgets: usi
   }
 }
 
+fn chart_card(u: &mut Ui, at: Rect, title: &str, sum: &str, ink: Color) -> Rect {
+  u.card(at);
+  let inner = at.pad(S12);
+  let line = rect(inner.x, inner.y, inner.w, 16.0);
+  let wide = u.width(sum, SMALL).ceil() + S4;
+  u.text(title, line.before(wide), SMALL, u.t.soft);
+  u.text(sum, line, SMALL.end(), ink);
+  rect(inner.x, line.b() + S12, inner.w, inner.b() - line.b() - S12)
+}
+
+fn charts(u: &mut Ui, a: &App, c: &mut Col, m: &Money) {
+  section(u, c, &m.period);
+  if a.cfg.private {
+    let at = c.take(20.0);
+    u.text("Charts are hidden in privacy mode", at, SMALL, u.t.soft);
+    return;
+  }
+  let at = c.take(148.0).columns(2, S8);
+  cash_flow(u, a, at[0], m);
+  spending(u, a, at[1], m);
+}
+
+fn cash_flow(u: &mut Ui, a: &App, at: Rect, m: &Money) {
+  let net: f64 = m.flow.iter().map(|f| f.income - f.spent).sum();
+  let area = chart_card(u, at, "Cash flow", &a.gain(net, &m.currency), if net < 0.0 { u.t.bad } else { u.t.good });
+  let area = area.pad2(S4, S4);
+  let grown = u.spring_from("flow~in", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
+  let lines = [
+    (m.flow.iter().map(|f| f.income as f32).collect::<Vec<_>>(), u.t.good, 1.5, 0.16),
+    (m.flow.iter().map(|f| f.spent as f32).collect(), u.t.bad, 1.5, 0.16),
+    (m.flow.iter().map(|f| (f.income - f.spent) as f32).collect(), u.t.text.fade(0.5), 1.0, 0.0),
+  ];
+  let all = || lines.iter().flat_map(|l| l.0.iter().copied());
+  let (lo, hi) = (all().fold(0.0, f32::min), all().fold(1.0, f32::max));
+  let y = |v: f32| area.b() - (v - lo) / (hi - lo) * area.h;
+  u.c.line((area.x, y(0.0)), (area.r(), y(0.0)), 1.0, u.t.line);
+  for (values, ink, width, fill) in &lines {
+    let mut points: Vec<f32> = values.iter().map(|v| v * grown).collect();
+    if points.len() == 1 {
+      points.push(points[0]);
+    }
+    u.c.curve(area, &points, (lo, hi), *width, *fill, *ink);
+  }
+  let step = area.w / (m.flow.len().max(2) - 1) as f32;
+  for (i, f) in m.flow.iter().enumerate() {
+    let k = format!("flow{i}");
+    let x = if m.flow.len() == 1 { area.mid().0 } else { area.x + step * i as f32 };
+    let on = u.hot(&k);
+    let glow = u.spring(&format!("{k}~on"), on as u8 as f32, QUICK).clamp(0.0, 1.0);
+    if glow > 0.01 {
+      u.c.line((x, area.y), (x, area.b()), 1.0, u.t.text.fade(0.3 * glow));
+      for (values, ink, ..) in &lines {
+        u.c.dot((x, y(values[i])), 3.0, ink.fade(glow));
+      }
+    }
+    let name = format!("{}\nIncome\t{}\nExpenses\t{}\nNet\t{}", f.day, a.money(f.income, &m.currency), a.money(f.spent, &m.currency), a.gain(f.income - f.spent, &m.currency));
+    let zone = if m.flow.len() == 1 { area } else { rect(x - step / 2.0, area.y, step, area.h) };
+    u.hit(&k, zone, Act::None, Role::Still, &name).tip = true;
+  }
+}
+
+fn spending(u: &mut Ui, a: &App, at: Rect, m: &Money) {
+  let all: f64 = m.spending.iter().map(|s| s.value).sum();
+  let area = chart_card(u, at, "Spending", &a.money(all, &m.currency), u.t.text);
+  let mid = area.mid();
+  let size = area.w.min(area.h) / 2.0;
+  let (width, radius) = (12.0, size - 8.0);
+  u.c.ring(mid, radius, width, 0.0, u.t.field, u.t.field);
+  if all <= 0.0 {
+    return;
+  }
+  let grown = u.spring_from("spent~in", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
+  let any = (0..m.spending.len()).any(|i| u.hot(&format!("spent{i}")));
+  let gap = if m.spending.len() > 1 { 1.5 / (std::f32::consts::TAU * radius) } else { 0.0 };
+  let mut from = 0.0;
+  for (i, s) in m.spending.iter().enumerate() {
+    let k = format!("spent{i}");
+    let part = s.value / all;
+    let to = from + part as f32;
+    let up = u.spring(&format!("{k}~on"), u.hot(&k) as u8 as f32, QUICK).clamp(0.0, 1.0);
+    let dim = u.spring(&format!("{k}~dim"), if any && !u.hot(&k) { 0.45 } else { 1.0 }, QUICK).clamp(0.0, 1.0);
+    let ink = u32::from_str_radix(s.color.trim_start_matches('#'), 16).map_or(u.t.soft, crate::theme::hex);
+    u.c.arc(mid, radius, width + up * 4.0, from * grown, (to - gap).max(from + 0.004) * grown, false, ink.fade(dim));
+    let name = format!("{}\nSpent\t{}\nShare\t{:.0}%", s.name, a.money(s.value, &m.currency), part * 100.0);
+    let arc = Arc { at: (mid.0 + u.off.0, mid.1 + u.off.1), inner: radius - width, outer: radius + width, from, to };
+    let hit = u.hit(&k, rect(mid.0 - size, mid.1 - size, size * 2.0, size * 2.0), Act::None, Role::Still, &name);
+    (hit.tip, hit.arc) = (true, Some(arc));
+    from = to;
+  }
+}
+
 fn study(u: &mut Ui, a: &App, c: &mut Col, s: &Study) {
   if let Some(e) = &s.exam {
     let days = when::local(e.at / 1000).day.number() - a.today.number();
@@ -129,12 +225,12 @@ fn study(u: &mut Ui, a: &App, c: &mut Col, s: &Study) {
       1 => "tomorrow".into(),
       n => format!("in {n} days"),
     };
-    row(u, a, "exam", at, Front::Icon('\u{E7BE}', if days <= 3 { u.t.warn } else { u.t.text }), &e.name, &format!("{left}, {}", when::soon(e.at / 1000, a.now)), Act::OpenLuma("observatory"));
+    row(u, a, "exam", at, Front::Icon('\u{E7BE}', if days <= 3 { u.t.warn } else { u.t.text }), &e.name, &format!("{left}, {}", when::soon(e.at / 1000, a.now)), Act::OpenLuna("observatory"));
   }
   if s.due > 0 {
     let at = c.take(ROW);
     let n = if s.due == 1 { "1 review due".into() } else { format!("{} reviews due", s.due) };
-    row(u, a, "due", at, Front::Icon('\u{E82D}', u.t.text), &n, "", Act::OpenLuma("observatory"));
+    row(u, a, "due", at, Front::Icon('\u{E82D}', u.t.text), &n, "", Act::OpenLuna("observatory"));
   }
   if let Some(q) = &s.quiz {
     let w = c.r.w - S32;
@@ -150,7 +246,7 @@ fn study(u: &mut Ui, a: &App, c: &mut Col, s: &Study) {
     }
     let foot = rect(inner.x, inner.b() - BUTTON, w, BUTTON);
     if a.shown_quiz {
-      let grade = |g: &str| Act::Many(vec![Act::Luma(json!({ "type": "review", "id": q.id, "grade": g })), Act::Reveal(false)]);
+      let grade = |g: &str| Act::Many(vec![Act::Luna(json!({ "type": "review", "id": q.id, "grade": g })), Act::Reveal(false)]);
       u.line_of_buttons("grade", foot, false, vec![(words("Again"), grade("again")), (words("Hard"), grade("hard")), (words("Good").kind(Kind::Main), grade("good")), (words("Easy"), grade("easy"))]);
     } else {
       u.line_of_buttons("grade", foot, false, vec![(words("Show the answer"), Act::Reveal(true))]);
@@ -164,14 +260,14 @@ fn orbit(u: &mut Ui, a: &App, c: &mut Col, o: &Orbit) {
   let cells = at.after(72.0).columns(5, S8);
   for (i, name) in MOODS.iter().enumerate() {
     let on = o.mood == Some(i as i64 + 1);
-    let s = words(name).kind(if on { Kind::Main } else { Kind::Soft }).when(a.luma_up);
-    u.button(&format!("mood{i}"), cells[i].boxed(cells[i].w, BUTTON), s, Act::Luma(json!({ "type": "mood", "value": i + 1 })));
+    let s = words(name).kind(if on { Kind::Main } else { Kind::Soft }).when(a.luna_up);
+    u.button(&format!("mood{i}"), cells[i].boxed(cells[i].w, BUTTON), s, Act::Luna(json!({ "type": "mood", "value": i + 1 })));
   }
   for (i, h) in o.habits.iter().take(12).enumerate() {
     let at = c.take(ROW);
     let more = if h.streak > 1 { format!("{} days in a row", h.streak) } else { String::new() };
     two_lines(u, at.pad2(S12, 0.0).before(56.0), &h.name, &more);
-    u.switch(&format!("habit{i}"), at.pad2(S12, 0.0), h.done, &h.name, Act::Luma(json!({ "type": "habit", "id": h.id, "done": !h.done })));
+    u.switch(&format!("habit{i}"), at.pad2(S12, 0.0), h.done, &h.name, Act::Luna(json!({ "type": "habit", "id": h.id, "done": !h.done })));
   }
 }
 
@@ -187,11 +283,11 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
     _ => ("Orbit", "orbit"),
   };
   if d.at == 0 {
-    return PAD * 2.0 + if a.luma_up {
+    return PAD * 2.0 + if a.luna_up {
       u.loading(r, 4);
       ROW * 4.0 + S8 * 3.0
     } else {
-      need_luma(u, r, "Luma is not running")
+      need_luna(u, r, "Luna is not running")
     };
   }
   let count = |n: usize, one: &str, many: &str| match n {
@@ -209,7 +305,7 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
   let mut body = head(u, r, title, &more);
   let mut above = 0.0;
   if panel == Panel::Tasks && d.tasks.is_some() {
-    above = u.luma_field(a, body);
+    above = u.luna_field(a, body);
     body = rect(body.x, body.y + above, body.w, (body.h - above).max(0.0));
   }
   let area = rect(body.x, body.y, body.w, (body.h - BUTTON - S16).max(0.0));
@@ -224,18 +320,24 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
       Panel::Mail if d.mail.is_empty() => nothing(u, &mut c, '\u{E715}', "Nothing needs you", "Interviews, offers, follow-ups and parcels show here."),
       Panel::Mail => mail(u, a, &mut c, 20),
       Panel::Tasks => match &d.tasks {
-        None => nothing(u, &mut c, '\u{E73E}', "Tasks are not installed", "Add them back in Luma's settings."),
+        None => nothing(u, &mut c, '\u{E73E}', "Tasks are not installed", "Add them back in Luna's settings."),
         Some(t) if t.items.is_empty() && t.today > 0 => nothing(u, &mut c, '\u{E73E}', &count(t.today as usize, "task for today", "tasks for today"), "Open Tasks to see them."),
         Some(t) if t.items.is_empty() => nothing(u, &mut c, '\u{E73E}', "Nothing left for today", if t.all > 0 { "Your other tasks are for later." } else { "" }),
         Some(t) => tasks(u, a, &mut c, t),
       },
       Panel::Trades => match &d.ledger {
-        Some(l) if l.pl.is_some() || !l.fills.is_empty() || l.rules.as_ref().is_some_and(|x| x.trades > 0 || !x.alerts.is_empty()) => trades(u, a, &mut c, l),
+        Some(l) if l.pl.is_some() || !fills_today(a, l).is_empty() || l.rules.as_ref().is_some_and(|x| x.trades > 0 || !x.alerts.is_empty()) => trades(u, a, &mut c, l),
+        Some(l) if !l.fills.is_empty() => nothing(u, &mut c, '\u{E9D9}', "No trades today", "Older fills are in Ledger."),
         _ => nothing(u, &mut c, '\u{E9D9}', "No trades yet", "Fills from your broker's mail show here."),
       },
-      Panel::Financials => match d.money.as_ref().filter(|m| !m.cards.is_empty() || !m.budgets.is_empty()) {
-        Some(m) => money(u, a, &mut c, m, 20, 20),
-        None => nothing(u, &mut c, '\u{E8C7}', "Nothing due", "Card payments and budgets from Vault show here."),
+      Panel::Financials => match d.money.as_ref().filter(|m| !m.flow.is_empty() || !m.cards.is_empty() || !m.budgets.is_empty()) {
+        Some(m) => {
+          if !m.flow.is_empty() {
+            charts(u, a, &mut c, m);
+          }
+          money(u, a, &mut c, m, 20, 20);
+        }
+        None => nothing(u, &mut c, '\u{E8C7}', "Nothing in Vault yet", "Cash flow, spending, card payments and budgets show here."),
       },
       Panel::Observatory => match d.study.as_ref().filter(|s| s.exam.is_some() || s.due > 0 || s.quiz.is_some()) {
         Some(s) => study(u, a, &mut c, s),
@@ -255,7 +357,7 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
     c.used()
   });
   let foot = rect(body.x, r.b() - BUTTON, body.w, BUTTON);
-  u.line_of_buttons("open", foot, true, vec![(words(&format!("Open {title}")), Act::OpenLuma(tab))]);
+  u.line_of_buttons("open", foot, true, vec![(words(&format!("Open {title}")), Act::OpenLuna(tab))]);
   u.full("list") + above + HEAD + BUTTON + S16 + PAD * 2.0
 }
 
@@ -264,7 +366,7 @@ fn tasks(u: &mut Ui, a: &App, c: &mut Col, t: &Tasks) {
     let at = c.take(if x.detail.is_empty() { ROW } else { TALL_ROW - S8 });
     let k = format!("task{}", x.id);
     let gone = a.sending.contains(&format!("task:{}", x.id));
-    let open = if a.luma_up { Act::Many(vec![Act::Close, Act::Luma(json!({ "type": "open", "kind": "task", "id": x.id }))]) } else { Act::OpenLuma("tasks") };
+    let open = if a.luna_up { Act::Many(vec![Act::Close, Act::Luna(json!({ "type": "open", "kind": "task", "id": x.id }))]) } else { Act::OpenLuna("tasks") };
     if !gone {
       u.feel(&k, at, ROUND, true);
     }
@@ -281,7 +383,7 @@ fn tasks(u: &mut Ui, a: &App, c: &mut Col, t: &Tasks) {
       let name = if x.detail.is_empty() { x.title.clone() } else { format!("{}, {}", x.title, x.detail) };
       u.hit(&k, at, open, Role::Item(false), &name);
     }
-    let act = if gone || !a.luma_up { Act::None } else { Act::TaskDone(x.id.clone()) };
+    let act = if gone || !a.luna_up { Act::None } else { Act::TaskDone(x.id.clone()) };
     u.tick(&format!("{k}~done"), at.left(44.0), gone, &format!("Mark {} as done", x.title), act);
   }
   let left = t.today - t.items.iter().filter(|x| !x.overdue).count() as i64;
@@ -316,7 +418,7 @@ fn trades(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger) {
       u.text(text, rect(at.x + S12 + 20.0 + S12, at.y + S12, w, h - S12 * 2.0), f, u.t.text);
     }
   }
-  if !l.fills.is_empty() {
+  if !fills_today(a, l).is_empty() {
     section(u, c, "Fills");
     fills(u, a, c, l, 20);
   }

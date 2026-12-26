@@ -237,7 +237,7 @@ export interface ObservatorySettings { folder: string }
 export function useObservatorySettings(): ObservatorySettings
 export function setObservatoryFolder(folder: string): void   // trims, strips leading/trailing slashes, empty -> "Observatory"
 ```
-Storage: localStorage key `luma-observatory`, `useSyncExternalStore`, same read/write guards as `backdropSettings.ts`. Later phases add fields to this store.
+Storage: localStorage key `luna-observatory`, `useSyncExternalStore`, same read/write guards as `backdropSettings.ts`. Later phases add fields to this store.
 - Settings section renders on web too (`SettingsSearch.test.tsx` requires it): one `Row` with an `Input` for the folder, committed on blur or Enter.
 
 - [ ] **Step 1:** Write `settings.test.ts`: default folder is `Observatory`; `setObservatoryFolder(" /Study/ ")` stores `Study`; `setObservatoryFolder("")` restores `Observatory`; corrupt stored JSON reads as default.

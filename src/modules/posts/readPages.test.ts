@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Read = { state: string; posts: { id: string; text: string; views: number | null; likes: number | null; comments: number | null; to?: string | null; parent?: string }[] };
-const page = window as unknown as { __lumaRead?: Read; __lumaWant?: string; fetch: unknown };
+type Read = { state: string; posts: { id: string; text: string; views: number | null; likes: number | null; comments: number | null; to?: string | null; from?: string; parent?: string; answered?: boolean }[] };
+const page = window as unknown as { __lunaRead?: Read; __lunaWant?: string; fetch: unknown };
 const load = (name: string) => new Function(readFileSync(`src-tauri/src/portal/${name}.js`, "utf8"))();
 
 const finish = async () => {
-  for (let i = 0; i < 400 && page.__lumaRead!.state === "reading"; i++) await vi.advanceTimersByTimeAsync(250);
-  return page.__lumaRead!;
+  for (let i = 0; i < 400 && page.__lunaRead!.state === "reading"; i++) await vi.advanceTimersByTimeAsync(250);
+  return page.__lunaRead!;
 };
 
 beforeEach(() => {
@@ -17,8 +17,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
-  delete page.__lumaRead;
-  delete page.__lumaWant;
+  delete page.__lunaRead;
+  delete page.__lunaWant;
   document.body.innerHTML = "";
   history.replaceState(null, "", "/");
 });
@@ -68,7 +68,7 @@ describe("reading X", () => {
 describe("reading your comments on X", () => {
   it("opens Replies and keeps what you wrote to others", async () => {
     history.replaceState(null, "", "/home");
-    page.__lumaWant = "comments";
+    page.__lunaWant = "comments";
     const tweet = (id: string, who: string, extra = {}) => ({ rest_id: id, core: { user_results: { result: { core: { screen_name: who } } } }, views: { count: "9" }, legacy: { full_text: `text ${id}`, favorite_count: 1, reply_count: 0, ...extra } });
     const answer = [
       tweet("1", "joe"),
@@ -82,7 +82,24 @@ describe("reading your comments on X", () => {
     home.addEventListener("click", (e) => (e.preventDefault(), history.pushState(null, "", "/Joe")));
     replies.addEventListener("click", (e) => (e.preventDefault(), void window.fetch("https://x.com/i/api/graphql/abc/UserTweetsAndReplies")));
     load("read_x");
-    expect((await finish()).posts).toEqual([{ id: "2", text: "text 2", to: "@Ann", views: 9, likes: 1, comments: 0 }]);
+    expect((await finish()).posts).toEqual([{ id: "2", text: "text 2", to: "@Ann", parent: "status:8", views: 9, likes: 1, comments: 0 }]);
+  });
+
+  it("searches for the replies to you and keeps other people's", async () => {
+    history.replaceState(null, "", "/search?q=to%3Ajoe&f=live");
+    page.__lunaWant = "replies";
+    const tweet = (id: string, who: string, extra = {}) => ({ rest_id: id, core: { user_results: { result: { core: { screen_name: who } } } }, legacy: { full_text: `text ${id}`, favorite_count: 1, reply_count: 0, entities: {}, ...extra } });
+    const answer = [
+      tweet("1", "Ann", { in_reply_to_status_id_str: "90", in_reply_to_screen_name: "Joe", conversation_id_str: "80" }),
+      tweet("2", "joe", { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "joe" }),
+      tweet("3", "bob", { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "ann" }),
+      tweet("4", "bob"),
+    ];
+    page.fetch = vi.fn(async () => ({ url: "https://x.com/i/api/graphql/abc/SearchTimeline", clone: () => ({ text: async () => JSON.stringify(answer) }) }));
+    document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/Joe"></a>';
+    load("read_x");
+    void window.fetch("https://x.com/i/api/graphql/abc/SearchTimeline");
+    expect((await finish()).posts).toEqual([{ id: "1", text: "text 1", to: "@Joe", from: "@Ann", parent: "status:80", views: null, likes: 1, comments: 0 }]);
   });
 });
 
@@ -101,13 +118,13 @@ describe("reading LinkedIn", () => {
     document.querySelector('[data-testid="expandable-text-button"]')!.addEventListener("click", more);
     load("read_linkedin");
     expect(await finish()).toMatchObject({ state: "done", posts: [{ id: "81", text: "Mine\nsecond line", views: 1234, likes: 14, comments: 3 }] });
-    expect(page.__lumaRead!.posts).toHaveLength(1);
+    expect(page.__lunaRead!.posts).toHaveLength(1);
     expect(more).toHaveBeenCalledTimes(1);
   });
 
   it("reads only your own comments", async () => {
     history.replaceState(null, "", "/in/joe-z/recent-activity/comments/");
-    page.__lumaWant = "comments";
+    page.__lunaWant = "comments";
     const comment = (id: string, who: string, text: string, inner = "") => `
       <div componentkey="replaceableComment_urn:li:comment:(urn:li:activity:7400000000000000000,${id})">
         <a href="https://www.linkedin.com/in/${who}/">${who}</a><span data-testid="expandable-text-box">${text}</span><span aria-label="2 reactions">2</span>${inner}
@@ -115,7 +132,58 @@ describe("reading LinkedIn", () => {
     document.body.innerHTML = `<div componentkey="expandedXFeedType_COMMENTS"><a href="/in/ann"><span>Ann Lee</span><span>• 2nd</span></a><span data-testid="expandable-text-box">Her post</span>${comment("91", "ann", "Hers", comment("92", "joe-z", "Nice work"))}</div>`;
     load("read_linkedin");
     expect(await finish()).toMatchObject({ state: "done", posts: [{ id: "92", text: "Nice work", to: "Ann Lee", parent: "activity:7400000000000000000", likes: 2 }] });
-    expect(page.__lumaRead!.posts).toHaveLength(1);
+    expect(page.__lunaRead!.posts).toHaveLength(1);
+  });
+
+  it("opens the comments under your posts and sees which you answered", async () => {
+    history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
+    page.__lunaWant = "replies";
+    const comment = (id: string, who: string, name: string, text: string, inner = "") => `
+      <div componentkey="replaceableComment_urn:li:comment:(urn:li:activity:81,${id})">
+        <a href="/in/${who}/"><img></a><a href="/in/${who}/">${name} • 2nd</a><span data-testid="expandable-text-box">${text}</span>${inner}
+      </div>`;
+    document.body.innerHTML = `
+      <div componentkey="expanded81FeedType_MEMBER">
+        <a href="/in/joe-z"><span>Joe Z</span></a><span data-testid="expandable-text-box">Mine</span>
+        <button aria-label="3 comments">3</button><div id="thread"></div>
+        <a href="https://www.linkedin.com/analytics/post-summary/urn%3Ali%3Aactivity%3A81/">9 impressions</a>
+      </div>`;
+    document.querySelector("button")!.addEventListener("click", () => {
+      document.getElementById("thread")!.innerHTML = comment("91", "ann", "Ann Lee", "How fast?", comment("92", "joe-z", "Joe Z", "Twice as fast")) + comment("93", "bob", "Bob", "Nice");
+    });
+    load("read_linkedin");
+    const read = await finish();
+    expect(read.posts).toMatchObject([
+      { id: "91", from: "Ann Lee", text: "How fast?", parent: "activity:81", answered: true },
+      { id: "93", from: "Bob", text: "Nice", parent: "activity:81", answered: false },
+    ]);
+  });
+
+  it("follows a flat thread by its indent and mentions, and cleans names", async () => {
+    history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
+    page.__lunaWant = "replies";
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { x: Number(this.closest("[data-x]")?.getAttribute("data-x") ?? 0) } as DOMRect;
+    });
+    const comment = (id: string, who: string, name: string, x: number, to = "") => `
+      <div data-x="${x}" componentkey="replaceableComment_urn:li:comment:(ugcPost:81,${id})">
+        <a href="/in/${who}/"><img></a><a href="/in/${who}/"><span>${name}</span></a><a href="/in/joe-z/recent-activity/all/"></a>
+        <span data-testid="expandable-text-box">Text ${id}</span>${to && `<a href="/in/${to}/">${to}</a>`}
+      </div>`;
+    document.body.innerHTML = `
+      <div componentkey="expanded81FeedType_MEMBER">
+        <a href="/in/joe-z"><span>Joe Z</span></a><span data-testid="expandable-text-box">Mine</span>
+        <button aria-label="Comment">5</button><div id="thread"></div>
+        <a href="https://www.linkedin.com/analytics/post-summary/urn%3Ali%3Aactivity%3A81/">9 impressions</a>
+      </div>`;
+    document.querySelector("button")!.addEventListener("click", () => {
+      document.getElementById("thread")!.innerHTML =
+        comment("91", "ann", "Ann Lee Verified Profile 1st</span><span>Ann Lee", 10) + comment("92", "ann", "Ann Lee", 50, "joe-z") + comment("93", "bob", "Bob Premium Profile Following", 10) + comment("94", "joe-z", "Joe Z", 50, "bob") + comment("95", "acme", "Acme</span><span>Acme 45 followers", 10) + comment("96", "joe-z", "Joe Z", 10);
+    });
+    load("read_linkedin");
+    const { posts } = await finish();
+    expect(posts.map((p) => [p.id, p.from, p.answered])).toEqual([["91", "Ann Lee", true], ["92", "Ann Lee", false], ["93", "Bob", true], ["95", "Acme", false]]);
+    vi.mocked(Element.prototype.getBoundingClientRect).mockRestore();
   });
 
   it("reads your posts with their numbers and skips reposts", async () => {

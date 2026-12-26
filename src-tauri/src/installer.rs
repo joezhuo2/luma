@@ -29,10 +29,10 @@ use crate::harness::job::kill_tree;
 
 /// Where releases are published. The download command accepts nothing else, so
 /// a tampered release list cannot point the app at another host.
-const OWNER_REPO: &str = "joezhuo2/luma";
-const RELEASES_URL: &str = "https://api.github.com/repos/joezhuo2/luma/releases?per_page=30";
+const OWNER_REPO: &str = "joezhuo2/luna";
+const RELEASES_URL: &str = "https://api.github.com/repos/joezhuo2/luna/releases?per_page=30";
 /// GitHub rejects requests without one.
-const USER_AGENT: &str = "luma-desktop";
+const USER_AGENT: &str = "luna-desktop";
 
 const LIST_TIMEOUT: Duration = Duration::from_secs(15);
 /// A release installer is ~100 MB, so the ceiling is generous but not absent.
@@ -188,7 +188,7 @@ fn safe_file_name(name: &str) -> String {
     .collect();
   let trimmed = cleaned.trim().trim_matches('.').trim().to_string();
   if trimmed.is_empty() {
-    "luma-setup.exe".to_string()
+    "luna-setup.exe".to_string()
   } else {
     trimmed
   }
@@ -313,7 +313,7 @@ pub struct Status {
   repo: String,
   /// The checkout builds run in, or null when none is set.
   source_dir: Option<String>,
-  /// False when `source_dir` is set but no longer a Luma checkout.
+  /// False when `source_dir` is set but no longer a Luna checkout.
   source_ok: bool,
   building: bool,
   downloading: bool,
@@ -364,7 +364,7 @@ pub async fn installer_pick_source(app: AppHandle, window: Window) -> Result<Opt
   use tauri_plugin_dialog::DialogExt;
   let picked = tauri::async_runtime::spawn_blocking({
     let app = app.clone();
-    move || app.dialog().file().set_title("Choose the Luma source folder").set_parent(&window).blocking_pick_folder()
+    move || app.dialog().file().set_title("Choose the Luna source folder").set_parent(&window).blocking_pick_folder()
   })
   .await
   .map_err(|e| e.to_string())?;
@@ -372,7 +372,7 @@ pub async fn installer_pick_source(app: AppHandle, window: Window) -> Result<Opt
   let Some(picked) = picked else { return Ok(None) };
   let path = picked.into_path().map_err(|e| e.to_string())?;
   if !is_checkout(&path) {
-    return Err("That folder is not a Luma checkout: it has no package.json with a build:desktop script.".to_string());
+    return Err("That folder is not a Luna checkout: it has no package.json with a build:desktop script.".to_string());
   }
   crate::settings::set(&app, SOURCE_KEY, Value::String(path.display().to_string()))?;
   Ok(Some(path.display().to_string()))
@@ -433,7 +433,7 @@ pub async fn installer_build(app: AppHandle, state: State<'_, InstallerState>) -
   }
   let root = source_dir(&app)
     .filter(|dir| is_checkout(dir))
-    .ok_or("No Luma source folder is set. Choose the checkout to build from — a packaged app has no source to build.")?;
+    .ok_or("No Luna source folder is set. Choose the checkout to build from — a packaged app has no source to build.")?;
 
   let result = build_inner(&app, root).await;
   app.state::<InstallerState>().build.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -585,12 +585,12 @@ mod tests {
 
   #[test]
   fn safe_file_name_strips_paths_and_separators() {
-    assert_eq!(safe_file_name("Luma_0.6.6_x64-setup.exe"), "Luma_0.6.6_x64-setup.exe");
+    assert_eq!(safe_file_name("Luna_0.6.6_x64-setup.exe"), "Luna_0.6.6_x64-setup.exe");
     assert_eq!(safe_file_name("../../evil.exe"), "evil.exe");
     assert_eq!(safe_file_name("a\\b\\c.msi"), "c.msi");
     assert_eq!(safe_file_name("bad:name?.exe"), "bad_name_.exe");
-    assert_eq!(safe_file_name("   "), "luma-setup.exe");
-    assert_eq!(safe_file_name("..."), "luma-setup.exe");
+    assert_eq!(safe_file_name("   "), "luna-setup.exe");
+    assert_eq!(safe_file_name("..."), "luna-setup.exe");
   }
 
   #[test]

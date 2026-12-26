@@ -1,7 +1,7 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
-import { Import, Play, Plus, RadioTower } from "lucide-react";
+import { Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
@@ -21,37 +21,45 @@ import { useStored } from "@/modules/jobs/stored";
 import { useNoteActions } from "@/modules/jobs/useNoteActions";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { errorText } from "@/modules/observatory/errorText";
+import { AnswerCard, ReplyCard } from "./AnswerCard";
+import { answerTo, type Applied } from "./chatAi";
+import { signalChat } from "./chatStore";
 import { CommentCard } from "./CommentCard";
 import { DraftBox } from "./DraftBox";
 import { draftPosts, type DraftRequest } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 import { LessonsCard, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
-import { composeUrl, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
+import { composeUrl, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
+import { postOf } from "./replies";
 import { runRoutine } from "./routine";
 import { RoutineCards } from "./RoutineCards";
 import { addRules } from "./rules";
 import { SentPrompt } from "./SentPrompt";
+import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
 import { syncPosts } from "./syncPosts";
-import { lessonsPath, useComments, useLearning, useLessons, usePosts } from "./usePosts";
+import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
+import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 
-type Tab = PostStatus | "comments";
+type Tab = PostStatus | "comments" | "replies";
 
 const TABS: { id: Tab; label: string; empty: string }[] = [
-  { id: "draft", label: "Drafts", empty: "No drafts. Draft a bunch above, or write one yourself." },
+  { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, draft a bunch above, or write one yourself." },
   { id: "queued", label: "Queue", empty: "Nothing queued. Edit a draft and give it a day and time." },
   { id: "posted", label: "Posted", empty: "Nothing posted yet. Send a draft and it lands here." },
-  { id: "comments", label: "Comments", empty: "No comments yet. Sync to bring in the ones you posted on X and LinkedIn." },
+  { id: "comments", label: "Comments", empty: "No comments yet. Sync brings in the ones you posted, and the chat can draft new ones." },
+  { id: "replies", label: "Replies", empty: "Nobody is waiting for an answer. Sync looks for new replies to your posts." },
   { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
 ];
 
 const DRAFTING = ["posts", "draft"];
 const SYNCING = ["posts", "sync"];
+const SPOT_MS = 2500;
 const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
@@ -59,18 +67,24 @@ const byTab = (posts: Post[], tab: Tab) =>
   posts.filter((p) => p.status === tab).sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date) || a.path.localeCompare(b.path)));
 
 export default function PostsPage() {
-  const { posts, paths, folder, guides, loading, error } = usePosts();
+  const { posts, answers, paths, folder, guides, loading, error } = usePosts();
   const ready = !loading && !error;
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const now = useNow();
   const openNote = useOpenNote();
-  const { run, change, refresh, undoable } = useNoteActions(announce);
+  const notes = useNoteActions(announce);
+  const { run, change, refresh, undoable } = notes;
   const lessons = useLessons(folder, ready);
   const { comments, loading: commentsLoading, error: commentsError } = useComments(folder, ready);
+  const { replies, loading: repliesLoading, error: repliesError } = useReplies(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
+  const [platform, setPlatform] = useStored<Platform>("luna-posts-platform", "x");
   const [tab, setTab] = useState<Tab>("draft");
-  const [editing, setEditing] = useStored<string | null>("luma-posts-editing", null);
-  const [sent, setSent] = useStored<string[]>("luma-posts-sent", []);
+  const [spot, setSpot] = useState<string | null>(null);
+  const [front, setFront] = useState<string | null>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
+  const [sent, setSent] = useStored<string[]>("luna-posts-sent", []);
   const [importing, setImporting] = useState(false);
   const drafting = useIsMutating({ mutationKey: DRAFTING }) > 0;
   const draft = useMutation({ mutationKey: DRAFTING, mutationFn: (request: DraftRequest) => run("Could not draft posts", () => draftPosts(request)) });
@@ -81,10 +95,10 @@ export default function PostsPage() {
     mutationFn: () => run("Could not sync your posts", () => syncPosts(folder)),
     onSuccess: (done) => {
       if (!done) return;
-      const { changes, added, updated, comments, signedOut, problems } = done;
+      const { changes, added, updated, comments, replies, signedOut, problems } = done;
       if (problems.length) toast.error("Not everything was synced", { description: problems.join(" ") });
       if (changes.length) {
-        undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`].filter(Boolean).join(", "));
+        undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`, replies && `${replies} ${replies === 1 ? "reply" : "replies"} to answer`].filter(Boolean).join(", "));
         if (added || updated) learning.touch();
       } else if (!problems.length && !signedOut.length) toast.success("Your posts and comments are up to date");
     },
@@ -112,8 +126,16 @@ export default function PostsPage() {
 
   useShortcut("signal.new", () => setEditing("new"), ready);
 
-  const rows = useMemo(() => byTab(posts, tab), [posts, tab]);
-  const missing = useMemo(() => needsResults(posts, now), [posts, now]);
+  const here = useMemo(() => posts.filter((p) => p.platform === platform), [posts, platform]);
+  const rows = useMemo(() => byTab(here, tab), [here, tab]);
+  const missing = useMemo(() => needsResults(here, now), [here, now]);
+  const myComments = useMemo(() => comments.filter((c) => c.platform === platform), [comments, platform]);
+  const waiting = useMemo(() => replies.filter((r) => r.platform === platform && r.state === "open"), [replies, platform]);
+  const loose = useMemo(() => {
+    const open = new Set(waiting.map((r) => r.url));
+    return answers.filter((a) => a.platform === platform && a.status === "draft" && !open.has(a.target));
+  }, [answers, waiting, platform]);
+  const droppedAnswers = useMemo(() => answers.filter((a) => a.platform === platform && a.status === "dropped"), [answers, platform]);
   const rated = useMemo(() => ratedPosts(posts), [posts]);
   const neverLearned = lessons.read && !lessons.updated && rated.length >= MIN_RATED;
   useEffect(() => {
@@ -121,12 +143,54 @@ export default function PostsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [neverLearned]);
 
-  const count = (s: Tab) => (s === "comments" ? comments.length : posts.filter((p) => p.status === s).length);
-  const dueNow = posts.filter((p) => p.status === "queued" && p.scheduled <= localNow(now)).length;
+  const count = (s: Tab) => {
+    if (s === "comments") return myComments.length + loose.length;
+    if (s === "replies") return waiting.length;
+    return here.filter((p) => p.status === s).length + (s === "dropped" ? droppedAnswers.length : 0);
+  };
+  const due = (site: Platform) => posts.filter((p) => p.platform === site && p.status === "queued" && p.scheduled <= localNow(now)).length;
+  const dueNow = due(platform);
 
-  const write = async (platform: Platform, idea: string) => {
+  const answer = useAnswers({ folder, paths, guides, notes, onSent: (path) => setSent((s) => [...s.filter((p) => p !== path), path]), onOpen: openNote });
+
+  const placeOf = (path: string): Tab | null => {
+    const found = [...posts, ...answers].find((p) => p.path === path);
+    if (!found) return null;
+    if (found.kind === "post") return found.status;
+    if (found.status === "dropped") return "dropped";
+    if (found.status === "posted") return null;
+    return replies.some((r) => r.url === found.target && r.state === "open") ? "replies" : "comments";
+  };
+  const show = (path: string) => {
+    const found = [...posts, ...answers].find((p) => p.path === path);
+    const place = placeOf(path);
+    if (!found || !place) return void toast(found ? "That one is posted" : "That draft is not in your vault any more", { description: found ? "Sync brings it into Comments." : path });
+    setPlatform(found.platform);
+    setTab(place);
+    setSpot(path);
+    setFront(path);
+  };
+  useEffect(() => {
+    if (!spot) return;
+    [...(page.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((el) => el.dataset.path === spot)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    const id = window.setTimeout(() => setSpot(null), SPOT_MS);
+    return () => window.clearTimeout(id);
+  }, [spot]);
+
+  const pickTab = (next: Tab) => {
+    setFront(null);
+    setTab(next);
+  };
+
+  const applied = async ({ changes, refs }: Applied) => {
+    await refresh();
+    const made = refs.filter((r) => r.code !== "rule").length;
+    undoable(changes, `${made} ${made === 1 ? "change" : "changes"} saved from the chat`);
+  };
+
+  const write = async (count: number, idea: string) => {
     if (!ai) return false;
-    const made = await draft.mutateAsync({ ai, platform, idea, posts, paths, folder, guides });
+    const made = await draft.mutateAsync({ count, ai, platform, idea, posts, paths, folder, guides });
     if (!made) return false;
     toast.success(`${made} ${made === 1 ? "draft" : "drafts"} ready in The Signal`);
     setTab("draft");
@@ -136,7 +200,10 @@ export default function PostsPage() {
   const saveNew = async (form: PostForm, status: PostStatus) => {
     const fields = { ...EMPTY_POST, platform: form.platform, opening: form.opening, scheduled: form.scheduled, status };
     const path = await run("Could not save the post", () => createNote(folder, postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
-    if (path) setTab(status);
+    if (path) {
+      setPlatform(form.platform);
+      setTab(status);
+    }
     return !!path;
   };
 
@@ -146,6 +213,7 @@ export default function PostsPage() {
       const fields = { platform: form.platform, opening: form.opening, scheduled: form.scheduled, status, ...(rewritten ? { rewritten_from: post.text } : {}) };
       const saved = await change(post.path, (raw) => editPost(raw, fields, form.text), status === "queued" ? `Queued for ${formatWhen(form.scheduled)}` : "Draft saved");
       if (saved && rewritten) learning.touch();
+      if (saved) setPlatform(form.platform);
       return !!saved;
     },
     send: (post) => {
@@ -169,27 +237,50 @@ export default function PostsPage() {
       return !!saved;
     },
     open: (post) => openNote(post.path),
+    ask: askAboutPost,
   };
 
   const answered = (path: string) => setSent((s) => s.filter((p) => p !== path));
   const posted = async (post: Post, url: string) => {
     const saved = await change(post.path, (raw) => editPost(raw, { status: "posted", posted_at: localNow(), url }), "Marked as posted");
-    if (saved) answered(post.path);
+    if (saved) {
+      answered(post.path);
+      if (post.kind === "comment" && replies.some((r) => r.url === post.target)) await answer.mark(post.target, "answered");
+    }
     return !!saved;
   };
-  const asking = sent.flatMap((path) => posts.find((p) => p.path === path && (p.status === "draft" || p.status === "queued")) ?? []);
+  const asking = sent.flatMap((path) => [...posts, ...answers].find((p) => p.path === path && (p.status === "draft" || p.status === "queued")) ?? []);
+
+  const unanswered = waiting.filter((r) => !answerTo(r, answers)).slice(0, MAX_AT_ONCE);
+  const edits = { actions: answer.actions, editing, onEdit: setEditing };
+  const answerCard = (a: Post) => <AnswerCard key={a.path} answer={a} spot={spot === a.path} {...edits} />;
+  const cards = [
+    ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editing === post.path} onEdit={setEditing} now={now} spot={spot === post.path} /> })),
+    ...(tab === "dropped" ? droppedAnswers : tab === "comments" ? loose : []).map((a) => ({ path: a.path, card: answerCard(a) })),
+    ...(tab === "comments" ? myComments : []).map((c) => ({
+      path: "",
+      card: <CommentCard key={`${c.url} ${c.at}`} comment={c} onAsk={() => signalChat.attach(`Your ${PLATFORM_LABEL[c.platform]} comment${c.to ? ` to ${c.to}` : ""}\n${c.text}`)} />,
+    })),
+    ...(tab === "replies" ? waiting : []).map((r) => {
+      const draft = answerTo(r, answers);
+      return { path: draft?.path ?? "", card: <ReplyCard key={r.url} reply={r} answer={draft} post={postOf(r, posts)} spot={!!draft && spot === draft.path} {...edits} /> };
+    }),
+  ]
+    .sort((a, b) => Number(b.path === front) - Number(a.path === front))
+    .map((c) => c.card);
 
   return (
-    <div className="space-y-4">
+    <div ref={page} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold">The Signal</h1>
           <p className="text-xs text-muted-foreground">
-            {!ready ? "Your post studio" : posts.length ? `${count("draft")} drafts, ${count("queued")} queued${dueNow ? `, ${dueNow} due now` : ""}, ${count("posted")} posted` : "Nothing written yet"}
+            {!ready ? "Your post studio" : here.length ? `${count("draft")} drafts, ${count("queued")} queued${dueNow ? `, ${dueNow} due now` : ""}, ${count("posted")} posted` : `Nothing written for ${PLATFORM_LABEL[platform]} yet`}
           </p>
         </div>
         {ready && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <PillTabs<Platform> radio label="Platform" pillId="signal-platform-pill" value={platform} onChange={setPlatform} items={PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p], count: due(p) }))} />
             {isDesktop() && isInstalled("terminal") && <IconButton icon={Play} label="Run today" hint="Claude looks at X and LinkedIn in Chrome, then drafts posts and comments or says to skip" disabled={routine.isPending} onClick={() => routine.mutate()} />}
             {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate()} />}
             <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />
@@ -217,10 +308,11 @@ export default function PostsPage() {
           ))}
           {editing === "new" && (
             <section aria-label="New post" className="glass-card p-5">
-              <PostEditor onSave={saveNew} onClose={() => setEditing(null)} />
+              <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
             </section>
           )}
-          <DraftBox busy={drafting} onDraft={write} />
+          <SignalChat folder={folder} guides={guides} platform={platform} rules={lessons.rules} onApplied={applied} onOpen={show} onRule={(rule) => saveRules([rule])} />
+          <DraftBox platform={platform} busy={drafting} onDraft={write} />
           {missing.length > 0 && (
             <section className="glass-card space-y-3 p-5">
               <SectionTitle>Add results · {missing.length}</SectionTitle>
@@ -241,7 +333,7 @@ export default function PostsPage() {
               />
             </section>
           )}
-          {posts.length === 0 && comments.length === 0 ? (
+          {posts.length + answers.length + comments.length + replies.length === 0 ? (
             <div className="glass-card space-y-3 p-8 text-center">
               <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
               <p className="text-sm font-semibold">Write your first post</p>
@@ -251,20 +343,30 @@ export default function PostsPage() {
             </div>
           ) : (
             <section aria-label="Posts" className="space-y-3">
-              <PillTabs<Tab> label="Posts" pillId="signal-tab-pill" value={tab} onChange={setTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
+              <PillTabs<Tab> label="Posts" pillId="signal-tab-pill" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
               <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card p-4">
-                {tab === "comments" && comments.length ? (
-                  <LazyList key={tab} className="max-h-[44rem] space-y-3" rows={comments.map((c) => <CommentCard key={`${c.url} ${c.at}`} comment={c} />)} />
-                ) : tab === "comments" && commentsLoading ? (
+                {tab === "replies" && unanswered.length > 0 && (
+                  <div className="mb-3 flex items-center justify-end">
+                    <IconButton
+                      icon={answer.busy ? Loader2 : Sparkles}
+                      spinning={answer.busy}
+                      label={answer.busy ? "Drafting responses..." : `Draft ${unanswered.length} ${unanswered.length === 1 ? "response" : "responses"}`}
+                      hint={answer.canDraft ? undefined : "Pick an AI in Settings, The assistant"}
+                      variant="default"
+                      aria-disabled={!answer.canDraft || answer.busy}
+                      className={answer.canDraft && !answer.busy ? "" : "opacity-50"}
+                      onClick={() => answer.draft(platform, unanswered)}
+                    />
+                  </div>
+                )}
+                {(tab === "comments" && commentsLoading) || (tab === "replies" && repliesLoading) ? (
                   <SkeletonLines count={4} />
-                ) : tab === "comments" && commentsError ? (
-                  <p role="alert" className="text-sm text-destructive">Your comments could not be read. {errorText(commentsError)}</p>
-                ) : rows.length ? (
-                  <LazyList
-                    key={tab}
-                    className="max-h-[44rem] space-y-3"
-                    rows={rows.map((post) => <PostCard key={post.path} post={post} actions={actions} editing={editing === post.path} onEdit={setEditing} now={now} />)}
-                  />
+                ) : (tab === "comments" && commentsError) || (tab === "replies" && repliesError) ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {tab === "comments" ? "Your comments" : "The replies to you"} could not be read. {errorText(tab === "comments" ? commentsError : repliesError)}
+                  </p>
+                ) : cards.length ? (
+                  <LazyList key={`${platform} ${tab}`} className="max-h-[44rem] space-y-3" rows={cards} />
                 ) : (
                   <p className="text-sm text-muted-foreground">{TABS.find((t) => t.id === tab)?.empty}</p>
                 )}
@@ -272,7 +374,7 @@ export default function PostsPage() {
             </section>
           )}
           <RoutineCards folder={folder} onOpen={openNote} />
-          <Results posts={posts} />
+          <Results posts={here} />
           {(posts.length > 0 || lessons.rules.length > 0) && <LessonsCard rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />}
         </>
       )}

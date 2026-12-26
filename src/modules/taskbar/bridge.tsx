@@ -5,6 +5,7 @@ import { calendarEventsQuery, calendarWasConnected, useCalendarStatus } from "@/
 import { usePomodoro } from "@/hooks/usePomodoro";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { useVaultNotes, useVaultStatus } from "@/hooks/useVault";
+import { dictate } from "@/lib/dictation";
 import { dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/dailyNote";
 import { db } from "@/lib/localDb";
 import { usesSidecar } from "@/lib/platform";
@@ -15,6 +16,7 @@ import { NativeVaultError, createNoteNative, importVaultFile, listNotesNative, r
 import { TASKBAR_ACTION_EVENT, taskbarApi } from "./api";
 import { attachmentPath, composeNote, focusTasks, parseNoteFile, selectUpcoming } from "./snapshot";
 import { changeTaskbar } from "./store";
+import { pickFolder } from "./tidy";
 import type { NoteAction, Snapshot, TaskbarAction } from "./types";
 import { useMinute, useToday, useTodayActions } from "./useToday";
 
@@ -133,11 +135,15 @@ export default function Bridge() {
         return pomodoro.setTask(action.task);
       case "note-tags":
         return setWantTags(true);
+      case "dictate":
+        return dictate(action.op);
       case "note": {
         const path = await writeNote(action);
         void queryClient.invalidateQueries({ queryKey: ["vault"] });
         return path;
       }
+      case "tidy":
+        return pickFolder(action);
       default:
         return todayAction(action);
     }

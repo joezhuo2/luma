@@ -1,14 +1,80 @@
 ; The updater starts this installer while the app is still exiting. The stock
 ; running-app check then fails with "Failed to kill" on the half-closed
 ; process and leaves the passive window stuck, and it never looks at the
-; crystal-api sidecar, whose running exe cannot be overwritten. So they are
+; luna-api sidecar, whose running exe cannot be overwritten. So they are
 ; ended here first, with the taskbar, retrying until none is left (taskkill exits 128 when
 ; nothing matches). No /T: this installer is a child of the app it replaces.
 ; shortcut: matches by image name, so a dev build running at update time is ended too; match on $INSTDIR if that bites
-!macro LUMA_TASKBAR ARGUMENT
-  ${If} ${FileExists} "$INSTDIR\luma-bar.exe"
-    ExecWait '"$INSTDIR\luma-bar.exe" ${ARGUMENT}'
+!macro LUNA_TASKBAR ARGUMENT
+  ${If} ${FileExists} "$INSTDIR\luna-bar.exe"
+    ExecWait '"$INSTDIR\luna-bar.exe" ${ARGUMENT}'
   ${EndIf}
+!macroend
+
+!macro FIND_LUMA
+  ReadRegStr $R6 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Luma" "InstallLocation"
+  StrCpy $R7 $R6 1
+  ${If} $R7 == '"'
+    StrCpy $R6 $R6 -1 1
+  ${EndIf}
+!macroend
+
+!macro STOP_LUMA
+  !insertmacro FIND_LUMA
+  ${If} $R6 != ""
+  ${AndIf} ${FileExists} "$R6\luma.exe"
+    ${If} ${FileExists} "$R6\luma-bar.exe"
+      ExecWait '"$R6\luma-bar.exe" --quit'
+    ${EndIf}
+    StrCpy $R9 0
+    luma_stop_loop:
+      nsExec::Exec 'taskkill /F /IM luma.exe'
+      Pop $R8
+      nsExec::Exec 'taskkill /F /IM crystal-api.exe'
+      Pop $R7
+      ${If} $R8 != 128
+      ${OrIf} $R7 != 128
+        IntOp $R9 $R9 + 1
+        ${If} $R9 < 40
+          Sleep 500
+          Goto luma_stop_loop
+        ${EndIf}
+      ${EndIf}
+    nsExec::Exec 'taskkill /F /IM luma-bar.exe'
+    Pop $R8
+    ${If} ${FileExists} "$R6\luma-bar.exe"
+      ExecWait '"$R6\luma-bar.exe" --restore'
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro REPLACE_LUMA
+  !insertmacro FIND_LUMA
+  ${If} $R6 != ""
+  ${AndIf} ${FileExists} "$R6\luma.exe"
+  ${AndIf} ${FileExists} "$R6\uninstall.exe"
+    ${If} ${FileExists} "$SMPROGRAMS\Luma.lnk"
+    ${AndIfNot} ${FileExists} "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+      CreateShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+      !insertmacro SetLnkAppUserModelId "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+    ${EndIf}
+    ${If} ${FileExists} "$DESKTOP\Luma.lnk"
+    ${AndIfNot} ${FileExists} "$DESKTOP\${PRODUCTNAME}.lnk"
+      CreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+      !insertmacro SetLnkAppUserModelId "$DESKTOP\${PRODUCTNAME}.lnk"
+    ${EndIf}
+    ExecWait '"$R6\uninstall.exe" /S _?=$R6'
+    Delete "$R6\uninstall.exe"
+    RMDir "$R6"
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  Push $R6
+  Push $R7
+  !insertmacro REPLACE_LUMA
+  Pop $R7
+  Pop $R6
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
@@ -16,14 +82,15 @@
   Push $R7
   Push $R8
   Push $R9
-  !insertmacro LUMA_TASKBAR "--quit"
+  !insertmacro STOP_LUMA
+  !insertmacro LUNA_TASKBAR "--quit"
   StrCpy $R9 0
-  crystal_stop_loop:
+  stop_loop:
     nsExec::Exec 'taskkill /F /IM "${MAINBINARYNAME}.exe"'
     Pop $R8
-    nsExec::Exec 'taskkill /F /IM crystal-api.exe'
+    nsExec::Exec 'taskkill /F /IM luna-api.exe'
     Pop $R7
-    nsExec::Exec 'taskkill /F /IM luma-bar.exe'
+    nsExec::Exec 'taskkill /F /IM luna-bar.exe'
     Pop $R6
     ${If} $R8 != 128
     ${OrIf} $R7 != 128
@@ -31,10 +98,10 @@
       IntOp $R9 $R9 + 1
       ${If} $R9 < 40
         Sleep 500
-        Goto crystal_stop_loop
+        Goto stop_loop
       ${EndIf}
     ${EndIf}
-  !insertmacro LUMA_TASKBAR "--restore"
+  !insertmacro LUNA_TASKBAR "--restore"
   Pop $R9
   Pop $R8
   Pop $R7
@@ -42,8 +109,8 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  !insertmacro LUMA_TASKBAR "--quit"
-  nsExec::Exec 'taskkill /F /IM luma-bar.exe'
+  !insertmacro LUNA_TASKBAR "--quit"
+  nsExec::Exec 'taskkill /F /IM luna-bar.exe'
   Pop $0
-  !insertmacro LUMA_TASKBAR "--restore"
+  !insertmacro LUNA_TASKBAR "--restore"
 !macroend

@@ -17,7 +17,7 @@ const ITEM_LABELS: Record<TaskbarItem, [string, string]> = {
   financials: ["Vault", "Counts card payments due this week."],
   observatory: ["Observatory", "Counts cards to review."],
   orbit: ["Habits", "Counts what is left today."],
-  weather: ["Weather", "In the Luma pill."],
+  weather: ["Weather", "In the Luna pill."],
   cpu: ["CPU ring", "The inner ring is its temperature."],
   ram: ["RAM ring", ""],
   igpu: ["Integrated GPU ring", "Shown only when the PC has one."],
@@ -52,8 +52,10 @@ const PILL_LABELS: Record<keyof TaskbarConfig["pill"], string> = {
 const KEY_LABELS: Record<keyof TaskbarConfig["takeover"], [string, string]> = {
   start: ["Start", "Win"],
   switcher: ["App switcher", "Alt+Tab"],
+  sameApp: ["Windows of the same app", "Alt+` (the key left of 1)"],
   clipboard: ["Clipboard history", "Win+V"],
   quick: ["Quick settings", "Win+A"],
+  copyText: ["Copy text from the screen", "Win+Shift+T"],
 };
 
 const PACES = [
@@ -230,10 +232,10 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
   return (
     <>
       <Row
-        title="Luma taskbar"
-        description={supported ? "Replaces the Windows taskbar. Windows' own comes back when this is off, when Luma quits, and after a crash." : "Needs Windows 11."}
+        title="Luna taskbar"
+        description={supported ? "Replaces the Windows taskbar. Windows' own comes back when this is off, when Luna quits, and after a crash." : "Needs Windows 11."}
       >
-        <Switch checked={c.enabled} disabled={!supported || starting} onCheckedChange={(on) => void enable(on)} aria-label="Luma taskbar" />
+        <Switch checked={c.enabled} disabled={!supported || starting} onCheckedChange={(on) => void enable(on)} aria-label="Luna taskbar" />
       </Row>
       {c.enabled && !running && !starting && (
         <Row title="The taskbar is not running" description="The Windows taskbar is shown instead.">
@@ -271,6 +273,14 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
           {(Object.keys(KEY_LABELS) as (keyof typeof KEY_LABELS)[]).map((key) =>
             toggle(KEY_LABELS[key][0], KEY_LABELS[key][1], c.takeover[key], (on) => ({ takeover: { [key]: on } })),
           )}
+          <Row title="Dictation" description="Hold the key, speak, then let go. The words are typed where you are.">
+            <Choice
+              label="Dictation"
+              value={c.dictation}
+              options={[{ value: "off", label: "Off" }, { value: "rightctrl", label: "Hold right Ctrl" }, { value: "rightalt", label: "Hold right Alt" }]}
+              onChange={(dictation) => void changeTaskbar({ dictation })}
+            />
+          </Row>
           {toggle("Middle click closes a window", "Off, it opens a new one.", c.middleCloses, (middleCloses) => ({ middleCloses }))}
           <Heading>In the middle pill</Heading>
           {(Object.keys(PILL_LABELS) as (keyof typeof PILL_LABELS)[]).map((key) =>
@@ -282,6 +292,18 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
           {toggle("Time per app", "Counted on this PC only.", c.screenTime, (screenTime) => ({ screenTime }))}
           {toggle("Hide money and mail", "", c.private, (hidden) => ({ private: hidden }))}
           {toggle("Sounds", "When Claude or Nova finishes, or needs you.", c.sounds, (sounds) => ({ sounds }))}
+          <Heading>Downloads</Heading>
+          {toggle("Downloads tidy-up", "The pill suggests a folder for each new file. Nothing moves until you press Move.", c.downloads, (downloads) => ({ downloads }))}
+          {c.downloads && (
+            <Row
+              title="What it learned"
+              description={`The folders you picked and the kinds of files it stopped suggesting. Moved files stay where they are.${c.downloadsSince ? ` Last forgotten ${new Date(c.downloadsSince).toLocaleString()}.` : ""}`}
+            >
+              <Button variant="outline" size="sm" onClick={() => void changeTaskbar({ downloadsSince: Date.now() })}>
+                Forget
+              </Button>
+            </Row>
+          )}
           <Heading>Stocks and Claude Code</Heading>
           <StocksRows Row={Row} />
           <HooksRow Row={Row} />

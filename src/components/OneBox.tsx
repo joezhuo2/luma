@@ -4,7 +4,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { VOICE_LABEL, useVoice } from "@/lib/voice";
 import { readMode, type BoxMode, type BoxRun, type BoxState, type BoxTarget } from "@/lib/oneBox";
 
-const DRAFT_KEY = "luma-box-draft";
+const DRAFT_KEY = "luna-box-draft";
 const ICONS: Record<string, React.ElementType> = { habit: Repeat, mood: Smile, task: CheckSquare, job: Briefcase, note: FileText, focus: Timer, failed: CircleAlert };
 const EXAMPLE: Record<BoxMode, string> = {
   log: "gym, bench 115 3x6, tired, follow up with Wafer Monday",

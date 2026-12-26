@@ -63,7 +63,7 @@ const ask = (extra = {}) => chat(subscription, { provider: "claude", system: "Be
 describe("Claude on a subscription", () => {
   it("runs Claude Code with no tools, settings, history or file mentions", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-from-the-shell");
-    vi.stubEnv("CRYSTAL_API_TOKEN", "secret");
+    vi.stubEnv("LUNA_API_TOKEN", "secret");
     expect((await ask({ model: "--resume", effort: "low" })).text).toBe("Hello");
     const [{ args, env, system, stdin, cwd }] = calls;
     expect(args).toEqual(expect.arrayContaining(["--tools=", "--setting-sources=", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--model=--resume", "--effort=low"]));
@@ -102,12 +102,12 @@ describe("Claude on a subscription", () => {
 
   it("reports the sign-in without the account's details", async () => {
     cli.status = JSON.stringify({ loggedIn: true, authMethod: "claude.ai", subscriptionType: "max", email: "me@example.com" });
-    expect(await claudeLogin("claude")).toEqual({ installed: true, signedIn: true, plan: "max" });
+    expect(await claudeLogin({}, "claude")).toEqual({ installed: true, signedIn: true, plan: "max" });
     cli.status = JSON.stringify({ loggedIn: true, authMethod: "api_key" });
-    expect(await claudeLogin("claude")).toEqual({ installed: true, signedIn: false });
+    expect(await claudeLogin({}, "claude")).toEqual({ installed: true, signedIn: false });
     cli.status = "not json";
-    expect(await claudeLogin("claude")).toEqual({ installed: true, signedIn: false });
-    expect(await claudeLogin(null)).toEqual({ installed: false, signedIn: false });
+    expect(await claudeLogin({}, "claude")).toEqual({ installed: true, signedIn: false });
+    expect(await claudeLogin({}, null)).toEqual({ installed: false, signedIn: false });
   });
 
   it("finds the program and keeps a moved Claude folder", () => {

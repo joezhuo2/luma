@@ -22,14 +22,14 @@ pub fn agents(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let sessions = a.shown_sessions();
   let chats = a.other_chats();
   let picked = a.session();
-  let foot = if picked.is_some() && a.luma_up { ROW + S16 } else { 0.0 };
+  let foot = if picked.is_some() && a.luna_up { ROW + S16 } else { 0.0 };
   u.scroll("list", rect(r.x, r.y, r.w, r.h - foot), |u, r| {
     let mut c = Col::new(r);
     if sessions.is_empty() && chats.is_empty() {
       let at = c.take(180.0);
-      if !a.luma_up && !a.nova_up {
-        u.error("open-luma", at, "Open Luma or Nova to see agents", Some(("Open Luma", Act::OpenLuma(""))));
-      } else if a.luma_up && !a.claude.hooks_installed {
+      if !a.luna_up && !a.nova_up {
+        u.error("open-luna", at, "Open Luna or Nova to see agents", Some(("Open Luna", Act::OpenLuna(""))));
+      } else if a.luna_up && !a.claude.hooks_installed {
         u.error("hooks", at, "Claude Code is not connected yet", Some(("Connect it", Act::Call("claude_hooks", json!({ "install": true })))));
       } else {
         u.empty(at, '\u{E99A}', "No agents running", "Claude Code sessions and Nova chats show here.");
@@ -178,8 +178,8 @@ fn questions(u: &mut Ui, a: &App, c: &mut Col, id: &str, qs: &[Question], pick: 
 }
 
 pub fn convert(u: &mut Ui, a: &App, r: Rect) -> f32 {
-  if !a.luma_up {
-    return need_luma(u, r, "Luma does the converting, and it is not running");
+  if !a.luna_up {
+    return need_luna(u, r, "Luna does the converting, and it is not running");
   }
   let foot = if a.inspection.is_some() { BUTTON + S16 } else { 0.0 };
   u.scroll("list", rect(r.x, r.y, r.w, r.h - foot), |u, r| {
@@ -273,7 +273,7 @@ pub fn convert(u: &mut Ui, a: &App, r: Rect) -> f32 {
           None => {
             u.hit(&k, cell, Act::ConvertPick(*index), Role::Toggle(on), name);
           }
-          Some(tool) => u.hit(&k, cell, Act::OpenLuma("settings:converter"), Role::Button, &format!("{name} needs {tool}")).tip = true,
+          Some(tool) => u.hit(&k, cell, Act::OpenLuna("settings:converter"), Role::Button, &format!("{name} needs {tool}")).tip = true,
         }
       }
     }
@@ -377,9 +377,7 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     }
     if !s.disks.is_empty() {
       section(u, &mut c, "Disks");
-      for (i, d) in s.disks.iter().enumerate() {
-        disk(u, &mut c, i, d);
-      }
+      space::card(u, a, &mut c, &s.disks);
     }
     if let Some(p) = &a.battery {
       section(u, &mut c, "Battery");
@@ -514,7 +512,7 @@ pub fn disk(u: &mut Ui, c: &mut Col, i: usize, d: &crate::sys::stats::Disk) {
 pub fn stocks(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let add = rect(r.x, r.y, r.w - BUTTON - S8, ROW);
   u.field(Field::Ticker, add, "Add a ticker, like AAPL", Some('\u{E710}'));
-  u.button("add", rect(r.r() - BUTTON, r.y + 4.0, BUTTON, BUTTON), b('\u{E710}', "Add").kind(Kind::Main).when(a.luma_up && !a.text(Field::Ticker).trim().is_empty()), Act::StockAdd);
+  u.button("add", rect(r.r() - BUTTON, r.y + 4.0, BUTTON, BUTTON), b('\u{E710}', "Add").kind(Kind::Main).when(a.luna_up && !a.text(Field::Ticker).trim().is_empty()), Act::StockAdd);
   let bar = rect(r.x, add.b() + S8, r.w, 36.0);
   let list: Vec<_> = RANGES.into_iter().map(|x| (' ', match x {
     "1d" => "Day",
@@ -557,10 +555,10 @@ pub fn stocks(u: &mut Ui, a: &App, r: Rect) -> f32 {
           u.text(&format!("{:+.2}%", q.change_pct), rect(v.x, v.y + 25.0, v.w, 16.0), SMALL.end(), ink);
         }
         (None, Some(e)) => u.text(e, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL.lines(2), u.t.bad),
-        (None, None) => u.text(if a.luma_up { "Loading…" } else { "Open Luma for prices" }, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL, u.t.soft),
+        (None, None) => u.text(if a.luna_up { "Loading…" } else { "Open Luna for prices" }, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL, u.t.soft),
       }
-      u.button(&format!("pin{s}"), rect(tail.x, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b(if pinned { PINNED } else { PIN }, if pinned { "Unpin from the pill" } else { "Pin to the pill" }).when(a.luma_up), Act::StockPin(s.clone()));
-      u.button(&format!("del{s}"), rect(tail.x + BUTTON + S4, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b('\u{E711}', "Remove").when(a.luma_up), Act::StockRemove(s.clone()));
+      u.button(&format!("pin{s}"), rect(tail.x, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b(if pinned { PINNED } else { PIN }, if pinned { "Unpin from the pill" } else { "Pin to the pill" }).when(a.luna_up), Act::StockPin(s.clone()));
+      u.button(&format!("del{s}"), rect(tail.x + BUTTON + S4, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b('\u{E711}', "Remove").when(a.luna_up), Act::StockRemove(s.clone()));
     }
     c.used()
   });
@@ -574,10 +572,10 @@ pub fn normal(p: &[f64]) -> Vec<f32> {
 }
 
 pub fn focus(u: &mut Ui, a: &App, r: Rect) -> f32 {
-  if !a.luma_up {
-    return need_luma(u, r, "Luma keeps the timer, and it is not running");
+  if !a.luna_up {
+    return need_luna(u, r, "Luna keeps the timer, and it is not running");
   }
-  let p = &a.luma.pomodoro;
+  let p = &a.luna.pomodoro;
   let on_focus = p.phase != "break";
   u.scroll("list", r, |u, r| {
     let mut c = Col::new(r);
@@ -599,34 +597,34 @@ pub fn focus(u: &mut Ui, a: &App, r: Rect) -> f32 {
     for (i, m) in [15, 25, 45, 60, 90].into_iter().enumerate() {
       let on = p.work_duration == m * 60;
       let label = format!("{m} min");
-      u.button(&format!("len{i}"), at[i].boxed(at[i].w, BUTTON), words(&label).kind(if on { Kind::Main } else { Kind::Soft }).when(!p.running || on), Act::Luma(json!({ "type": "pomodoro-duration", "seconds": m * 60 })));
+      u.button(&format!("len{i}"), at[i].boxed(at[i].w, BUTTON), words(&label).kind(if on { Kind::Main } else { Kind::Soft }).when(!p.running || on), Act::Luna(json!({ "type": "pomodoro-duration", "seconds": m * 60 })));
     }
     section(u, &mut c, "Working on");
     let mine = p.task.as_ref().map(|t| t.id.as_str());
-    if a.luma.tasks.is_empty() {
+    if a.luna.tasks.is_empty() {
       paragraph(u, &mut c, "No open tasks.", 1, u.t.soft);
     }
-    for (i, t) in a.luma.tasks.iter().take(12).enumerate() {
+    for (i, t) in a.luna.tasks.iter().take(12).enumerate() {
       let at = c.take(ROW);
       let on = mine == Some(t.id.as_str());
-      let act = Act::Luma(json!({ "type": "pomodoro-task", "task": if on { serde_json::Value::Null } else { json!({ "id": t.id, "title": t.title }) } }));
+      let act = Act::Luna(json!({ "type": "pomodoro-task", "task": if on { serde_json::Value::Null } else { json!({ "id": t.id, "title": t.title }) } }));
       row(u, a, &format!("task{i}"), at, Front::Icon(if on { '\u{E73A}' } else { '\u{E739}' }, if on { u.t.text } else { u.t.soft }), &t.title, "", act);
     }
     section(u, &mut c, "Today");
     let at = c.take(20.0);
-    u.text(&format!("{} focused", span(a.luma.focus_today_seconds)), at, BODY, u.t.text);
-    u.text(&format!("{} sessions", a.luma.focus_today_sessions), at, SMALL.end(), u.t.soft);
+    u.text(&format!("{} focused", span(a.luna.focus_today_seconds)), at, BODY, u.t.text);
+    u.text(&format!("{} sessions", a.luna.focus_today_sessions), at, SMALL.end(), u.t.soft);
     c.used()
   });
   u.full("list")
 }
 
 pub fn notes(u: &mut Ui, a: &App, r: Rect) -> f32 {
-  if !a.luma_up {
-    return need_luma(u, r, "Luma saves notes, and it is not running");
+  if !a.luna_up {
+    return need_luna(u, r, "Luna saves notes, and it is not running");
   }
-  if !a.luma.vault_ready {
-    u.error("vault", rect(r.x, r.y, r.w, 200.0), "No vault is connected", Some(("Connect a vault", Act::OpenLuma("settings:vault"))));
+  if !a.luna.vault_ready {
+    u.error("vault", rect(r.x, r.y, r.w, 200.0), "No vault is connected", Some(("Connect a vault", Act::OpenLuna("settings:vault"))));
     return 200.0;
   }
   let foot = BUTTON + S16;
@@ -636,11 +634,11 @@ pub fn notes(u: &mut Ui, a: &App, r: Rect) -> f32 {
     u.area(Field::NoteText, at, "Write a note");
     let at = c.take(ROW);
     u.field(Field::NoteFile, at, "File name, or leave empty for today", Some('\u{E8A5}'));
-    if !a.luma.note_tags.is_empty() {
+    if !a.luna.note_tags.is_empty() {
       section(u, &mut c, "Tags");
       let mut x = r.x;
       let mut line = c.take(BUTTON);
-      for (i, t) in a.luma.note_tags.iter().take(24).enumerate() {
+      for (i, t) in a.luna.note_tags.iter().take(24).enumerate() {
         let on = a.saved.drafts.tags.contains(t);
         let s = words(t).kind(if on { Kind::Main } else { Kind::Soft });
         let w = u.button_width(&s).min(r.w);

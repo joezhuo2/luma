@@ -74,7 +74,7 @@ export function useCapture(): (text: string, items?: CaptureItem[]) => Promise<C
         moodTags: notes ? moodTags : [],
         jobs: (notes ?? []).flatMap((n) => (n.frontmatter?.type === "job" && typeof n.frontmatter.company === "string" ? [{ path: n.path, company: n.frontmatter.company }] : [])),
       };
-      const plan = picked ? { items: picked, ask: null, rest: "", hint: null } : await readPlan(assistantAi(), text, ctx);
+      const plan = picked ? { items: picked, ask: null, rest: "", hint: null } : await readPlan(assistantAi("capture"), text, ctx);
 
       const undos: (() => Promise<unknown>)[] = [];
       const saved: CaptureItem[] = [];
@@ -97,7 +97,7 @@ export function useCapture(): (text: string, items?: CaptureItem[]) => Promise<C
             if (target) await setAmount(item.id, item.amount === null ? target : (before?.amount ?? 0) + item.amount);
             else await setToday(item.id, true);
             const { data, error } = await db.from("habit_checks").select("amount").eq("habit_id", item.id).eq("day", today);
-            if (error || !data?.length) throw new Error("Luma could not save the habit");
+            if (error || !data?.length) throw new Error("Luna could not save the habit");
             return () => (target ? setAmount(item.id, before?.amount ?? 0) : before ? Promise.resolve() : setToday(item.id, false));
           });
         } else if (item.kind === "task") {
@@ -108,7 +108,7 @@ export function useCapture(): (text: string, items?: CaptureItem[]) => Promise<C
               ...quickTask(item.title, latest.current.categories[0]?.id ?? "", day),
               ...(item.time ? { startTime: item.time, endTime: hourLater(item.time) } : {}),
             });
-            if (!id) throw new Error("Luma could not save the task");
+            if (!id) throw new Error("Luna could not save the task");
             return async () => latest.current.deleteTask(id);
           });
         } else if (item.kind === "job") {

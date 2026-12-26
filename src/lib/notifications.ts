@@ -261,7 +261,7 @@ export function portalAlerts(prev: PortalState, next: PortalState, inApp: string
 
 // ── Delivery ──
 
-const SENT_KEY = "luma-notified";
+const SENT_KEY = "luna-notified";
 /** Sent keys are forgotten after this, keeping the log small. */
 const SENT_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -415,7 +415,7 @@ export function initNotificationBridges(): () => void {
     const inApp = windowFocused && !document.hasFocus() ? next.activeId : null;
     const alerts = portalAlerts(lastPortal, next, inApp);
     lastPortal = next;
-    // While Luma has focus the sidebar badge already says it, and a
+    // While Luna has focus the sidebar badge already says it, and a
     // running focus session mutes the Portal altogether.
     if (alerts.length === 0 || !notifySettings.getState().portal || document.hasFocus()) return;
     if (selectFocusMuted(pomodoro.getState())) return;

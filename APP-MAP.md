@@ -1,4 +1,4 @@
-# Luma app map
+# Luna app map
 
 Which source file draws each visible part of the screen. Tauri + React (Vite, Tailwind, shadcn).
 
@@ -249,12 +249,15 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header with icon-only Run today, Sync, Import rules and Write a post, tabs by status plus Comments | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
-| Sync button | Widens while it runs and shows how many posts and comments it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
+| Page | Header with the X / LinkedIn switch (filters everything but Last run, Priorities and Lessons) and icon-only Run today, Sync, Import rules and Write a post; tabs by status plus Comments and Replies | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Sync button | Widens while it runs and shows how many posts, comments and replies it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
 | Comments tab | Comments you posted, newest first, with a link | `src/modules/posts/CommentCard.tsx` (note: `comments.ts`) | `CommentCard` |
+| Chat card | Past chats, messages, what each answer saved, rule offers, the attached post; sits above Draft a bunch | `src/modules/posts/SignalChat.tsx` (state: `chatStore.ts`, prompt and changes: `chatAi.ts`, rows: `src/modules/observatory/ChatRow.tsx`) | `SignalChat`, `Turn`, `Saved`, `Past` |
+| Replies tab | Who commented on your posts, with a drafted response under each; Draft responses button | `src/modules/posts/AnswerCard.tsx` (note: `replies.ts`, actions: `useAnswers.ts`) | `ReplyCard` |
+| Drafted comments | At the top of the Comments tab, and under Dropped | `src/modules/posts/AnswerCard.tsx` | `AnswerCard` |
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
 | Import rules dialog | Notes, Claude sessions, files, paste, then the rules to keep | `src/modules/posts/ImportRulesDialog.tsx` | file |
-| Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |
+| Draft box | Idea, and the number of drafts set in Settings | `src/modules/posts/DraftBox.tsx` | file |
 | Post card and editor | Text, count, queue, send, results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
 | "Did you post it?" | Asks after Send | `src/modules/posts/SentPrompt.tsx` | file |
 | Last run and priorities | Newest day of the log, priorities note | `src/modules/posts/RoutineCards.tsx` | `RoutineCards` |
@@ -387,11 +390,13 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, converter, ai
 | Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
 | Theme / Backgrounds | Theme, image, blur | `src/components/views/SettingsPage.tsx` | `ThemeSettings`, `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
 | In-app shortcuts | Keymap editor | `src/components/views/SettingsPage.tsx` | `KeymapSettings`, `KeyForm` |
-| AI / API keys | Provider settings | `src/components/views/SettingsPage.tsx` | `AiSettings`, `ClaudeSubscriptionRow`, `CourierAiSettings`, `SetupKeysRow` |
+| AI / API keys | Provider settings | `src/components/views/SettingsPage.tsx` | `AiSettings`, `CourierAiSettings`, `SetupKeysRow` |
+| AI plans and accounts | Claude, Codex and Gemini plans, the accounts of each | `src/components/AiPlans.tsx` | `AiPlans`, `PlanRow` |
+| AI per feature | An AI and model for each assistant feature | `src/components/AssistantFeatures.tsx` | `AssistantFeatures` |
 | Notifications | Reminders, DND | `src/components/views/SettingsPage.tsx` | `EventLeadInput`, `TestNotificationButton` |
 | Install & update | Updater/installers | `src/components/views/InstallerSection.tsx` | file |
 | Category editor | Finance categories; row and new-category colour open the themed picker popover | `src/components/views/CategoryManager.tsx`, `src/components/ui/color-picker.tsx` | `FinancialRow`, `ColorSwatchButton` |
-| Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
+| Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
 | Converter settings | Converter block: output, options, tools, presets | `src/modules/converter/ConverterSettingsSection.tsx`, `src/modules/converter/PresetEditor.tsx` | `ConverterSettingsSection`, `PresetEditor` |
 | Observatory / Nebula blocks | Own settings | `src/modules/observatory/ObservatorySettingsSection.tsx`, `src/components/nebula/NebulaSettingsSection.tsx` | files |
 | Global shortcut dialog | Open-search hotkey | `src/components/HotkeySettingsDialog.tsx` | file |
@@ -406,7 +411,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
                       | click
                       v
  +------------------------------------------------------------+
- | Now  Luma  Agents  Convert  System  Stocks  Focus  Notes  Stash |
+ | Now  Luna  Agents  Convert  System  Stocks  Focus  Notes  Stash |
  | active tab                                                 |
  +------------------------------------------------------------+
 ```
@@ -414,21 +419,25 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Pieces of the bar | Weather, pill, app icons, tray icons, rings, AI plan, status, clock | `src-taskbar/src/views/bar.rs` | `plan`, `draw`, `plan_rings` |
-| What the pill shows | One thing at a time, the most urgent first | `src-taskbar/src/pill.rs` | `pick`, `mode` |
-| Luma's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luma`, `badge` |
+| What the pill shows | One thing at a time, the most urgent first (dictation: `start_talking`, `written` in `src-taskbar/src/app.rs`, `src/lib/dictation.ts`) | `src-taskbar/src/pill.rs` | `pick`, `mode` |
+| Downloads tidy-up in the pill | A new file's name and folder, with Move, another folder, not now, then Undo | `src-taskbar/src/tidy.rs` (drawn by `views/bar.rs`; watching and moving: `sys/downloads.rs`; AI: `src/modules/taskbar/tidy.ts`) | `offer`, `dress_tidy`, `folder_menu` |
+| Luna's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luna`, `badge` |
 | Main panel, Now tab | Music, next events, timer | `src-taskbar/src/views/home.rs` | `draw`, `media` |
-| Luma cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luma.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
-| Luma tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luma.rs` | `draw` |
+| Luna cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luna.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
+| Vault card charts | Cash flow and spending side by side, with a tooltip per day and per category | `src-taskbar/src/views/luna.rs` | `charts`, `cash_flow`, `spending` |
+| Luna tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luna.rs` | `draw` |
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
 | Convert, Stash, System, Startup apps, Stocks, Focus and Notes tabs | One function each; in System an app opens into its processes | `src-taskbar/src/views/tabs.rs` (startup entries: `sys/startup.rs`) | `convert`, `stash`, `system`, `startup`, `stocks`, `focus`, `notes` |
-| Start | Apps, search, sums, short commands | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
+| Start | Apps, search, sums, short commands, quick links | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
+| Disks card in the System tab | Each disk, and when opened the scan, largest folders, build caches and the cleanup question | `src-taskbar/src/views/space.rs`, `src-taskbar/src/space.rs` (scan: `sys/space.rs`; what counts as a cache and what is never removed: `sys/caches.rs`; deleting: `sys/clean.rs`) | `card`, `inside`, `confirm` |
 | Clipboard history | Search, filters, pinned | `src-taskbar/src/views/clips.rs` | `draw` |
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |
 | Small panels | Weather, calendar with quick add, GitHub, screen time, AI limits, wallpaper | `src-taskbar/src/views/small.rs` | `weather`, `calendar`, `github`, `time`, `limits`, `wallpaper` |
-| Alt+Tab, window previews, menus, hidden tray icons, screenshot card | Over the bar | `src-taskbar/src/views/over.rs` | `switcher`, `preview`, `menu`, `overflow`, `shot` |
+| Alt+Tab, the same for one app, window previews, menus, hidden tray icons, screenshot card | Over the bar | `src-taskbar/src/views/over.rs` | `switcher`, `preview`, `menu`, `overflow`, `shot` |
+| Copy text from the screen | All screens dim, the part you drag over stays bright in a white line | `src-taskbar/src/sys/ocr.rs` | `choose`, `paint` |
 | Buttons, fields, lists, tooltips | Shared parts | `src-taskbar/src/ui.rs`, `src-taskbar/src/theme.rs` | `Ui` |
 | Liquid glass | The bent, frosted wallpaper | `src-taskbar/src/lens.rs` | file |
-| Data from Luma | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
+| Data from Luna | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
 
 ## 18. Command palette, log or ask, quick add
 

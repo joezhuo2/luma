@@ -1,5 +1,7 @@
 import { askClaudeCode } from "./claudeCode";
-import { AI_PROVIDERS, AiError, type AiConfig, type AiProvider } from "./config";
+import type { Account, Plan } from "./accounts";
+import { AI_PROVIDERS, AiError, LABELS, type AiConfig, type AiProvider } from "./config";
+import { askPlan } from "./planCli";
 
 export type ChatPart = { type: "text"; text: string } | { type: "image"; mediaType: "image/png" | "image/jpeg"; data: string };
 
@@ -24,9 +26,10 @@ export interface Usage { input: number; output: number }
 
 const MAX_TOKENS = 32000;
 const DEFAULT_TOKENS = 2048;
-const LABELS: Record<AiProvider, string> = { claude: "Claude", nim: "NVIDIA NIM", omniroute: "OmniRoute" };
 const MISSING: Record<AiProvider, string> = {
   claude: "Claude is not set up. Sign in with your subscription or add an API key in Settings → AI.",
+  codex: "",
+  gemini: "",
   nim: "No NVIDIA NIM API key is set. Add one in Settings → AI.",
   omniroute: "No OmniRoute endpoint is set. Add one in Settings → AI.",
 };
@@ -47,7 +50,7 @@ function parsePart(raw: unknown): ChatPart {
 
 export function parseChatInput(body: unknown): Omit<ChatInput, "apiKey"> {
   const b = (body ?? {}) as Record<string, unknown>;
-  if (!AI_PROVIDERS.includes(b.provider as AiProvider)) throw new AiError("provider must be claude, nim or omniroute");
+  if (!AI_PROVIDERS.includes(b.provider as AiProvider)) throw new AiError(`provider must be one of ${AI_PROVIDERS.join(", ")}`);
   if (b.model !== undefined && (typeof b.model !== "string" || (b.model && !/^[\w.:/-]{1,120}$/.test(b.model)))) {
     throw new AiError("That does not look like a model id");
   }
@@ -79,15 +82,20 @@ const claudeContent = (content: ChatMessage["content"]) => (typeof content === "
 
 const textPart = (text: string): ChatPart => ({ type: "text", text });
 
-export function oneTurn(messages: ChatMessage[]): unknown[] {
-  return messages.flatMap((m, i) => {
+function turnParts(messages: ChatMessage[]): ChatPart[][] {
+  return messages.map((m, i) => {
     const parts = (typeof m.content === "string" ? [textPart(m.content)] : m.content).filter((p) => p.type !== "text" || p.text.trim()).map((p) => (p.type === "text" && p.text.trimStart().startsWith("/") ? textPart(`Message: ${p.text}`) : p));
     const label = i === messages.length - 1 ? "Answer this message now:" : m.role === "user" ? "Earlier in this chat the user wrote:" : "Earlier in this chat you answered:";
-    return messageParts(messages.length > 1 ? [textPart(label), ...parts] : parts);
+    return messages.length > 1 ? [textPart(label), ...parts] : parts;
   });
 }
 
-const onSubscription = (ai: AiConfig, input: ChatInput) => input.provider === "claude" && !input.apiKey && Boolean(ai.get("claude").subscription);
+export const oneTurn = (messages: ChatMessage[]): unknown[] => turnParts(messages).flatMap(messageParts);
+
+const planOf = (ai: AiConfig, input: ChatInput): Plan | null =>
+  input.provider === "codex" || input.provider === "gemini" ? input.provider : input.provider === "claude" && !input.apiKey && ai.get("claude").subscription ? "claude" : null;
+
+const AT_LIMIT = /\b(hit|reached|exceeded)\b.{0,60}\blimit\b|\blimit (reached|exceeded)\b|usage limit|rate.?limit|quota|resource.?exhausted|\b429\b/i;
 
 function openAiContent(content: ChatMessage["content"]) {
   if (typeof content === "string") return content;
@@ -120,13 +128,13 @@ function usageOf(raw: unknown): Usage | null {
   return input || output ? { input, output } : null;
 }
 
-async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: AbortSignal): Promise<Response> {
+async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: AbortSignal, account?: Account): Promise<Response> {
   const { provider } = input;
   const config = ai.get(provider);
   const apiKey = input.apiKey || config.apiKey;
   if (!ai.configured(provider, input.apiKey)) throw new AiError(MISSING[provider]);
   const model = input.model || config.model;
-  if (onSubscription(ai, input)) return askClaudeCode({ model, effort: input.effort, system: input.system, content: oneTurn(input.messages) }, signal);
+  if (account) return askClaudeCode({ model, effort: input.effort, system: input.system, content: oneTurn(input.messages) }, signal, ai.accounts.env(account));
   const maxTokens = Math.min(MAX_TOKENS, Math.max(1, input.maxTokens ?? DEFAULT_TOKENS));
 
   const request: { url: string; headers: Record<string, string>; body: unknown } =
@@ -181,10 +189,40 @@ interface SseData {
   choices?: { delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: string }[];
 }
 
-export type StreamEvent = { type: "thinking" | "text"; text: string } | ({ type: "usage" } & Usage) | { type: "done"; truncated: boolean };
+export type StreamEvent = { type: "thinking" | "text"; text: string } | { type: "account"; name: string; limited: string } | ({ type: "usage" } & Usage) | { type: "done"; truncated: boolean };
 
 export async function chatStream(ai: AiConfig, input: ChatInput, emit: (e: StreamEvent) => void, signal?: AbortSignal): Promise<void> {
-  const res = await send(ai, input, true, signal);
+  const plan = planOf(ai, input);
+  if (!plan) return streamOnce(ai, input, emit, signal);
+  const order = ai.accounts.order(plan);
+  let limit: { error: unknown; name: string } | null = null;
+  for (const account of order) {
+    let answering = false;
+    const pass = (e: StreamEvent) => {
+      if (!answering && e.type !== "usage" && e.type !== "done") {
+        answering = true;
+        if (limit) emit({ type: "account", name: account.name, limited: limit.name });
+      }
+      emit(e);
+    };
+    try {
+      if (plan === "claude") return await streamOnce(ai, input, pass, signal, account);
+      const model = input.model || ai.get(plan).model;
+      await askPlan(plan, { ...input, model }, turnParts(input.messages).flat(), ai.accounts.env(account), pass, signal);
+      return emit({ type: "done", truncated: false });
+    } catch (error) {
+      const why = error instanceof Error ? error.message : "";
+      const atLimit = AT_LIMIT.test(why) && !/context|too long/i.test(why);
+      if (atLimit) ai.accounts.markLimited(account);
+      if (answering || signal?.aborted || (!atLimit && !limit)) throw error;
+      if (atLimit) limit ??= { error, name: account.name };
+    }
+  }
+  throw limit!.error;
+}
+
+async function streamOnce(ai: AiConfig, input: ChatInput, emit: (e: StreamEvent) => void, signal?: AbortSignal, account?: Account): Promise<void> {
+  const res = await send(ai, input, true, signal, account);
   if (!res.body) throw new AiError(`${LABELS[input.provider]} sent no reply`, 502);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -242,16 +280,18 @@ export async function chatStream(ai: AiConfig, input: ChatInput, emit: (e: Strea
   emit({ type: "done", truncated });
 }
 
-export async function chat(ai: AiConfig, input: ChatInput): Promise<{ text: string; usage?: Usage }> {
+export async function chat(ai: AiConfig, input: ChatInput): Promise<{ text: string; usage?: Usage; account?: { name: string; limited: string } }> {
   const { provider } = input;
-  if (onSubscription(ai, input)) {
+  if (planOf(ai, input)) {
     let text = "";
+    let account: { name: string; limited: string } | undefined;
     let used: Usage | undefined;
     await chatStream(ai, input, (e) => {
       if (e.type === "text") text += e.text;
+      if (e.type === "account") account = { name: e.name, limited: e.limited };
       if (e.type === "usage") used = { input: e.input, output: e.output };
     });
-    return { text, ...(used ? { usage: used } : {}) };
+    return { text, ...(used ? { usage: used } : {}), ...(account ? { account } : {}) };
   }
   const res = await send(ai, input, false);
   const data: unknown = await res.json().catch(() => null);

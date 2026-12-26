@@ -1,14 +1,17 @@
-import { CalendarError as AiError } from "../calendar/errors";
+import { createAccounts, type Accounts } from "./accounts";
+import { AiError } from "./errors";
 import { removeEnvValue, upsertEnvValue } from "../calendar/envFile";
 
 export { AiError };
 
-export type AiProvider = "claude" | "nim" | "omniroute";
+export type AiProvider = "claude" | "codex" | "gemini" | "nim" | "omniroute";
 export type AiChoice = AiProvider | "none";
-export const AI_PROVIDERS: readonly AiProvider[] = ["claude", "nim", "omniroute"];
+export const AI_PROVIDERS: readonly AiProvider[] = ["claude", "codex", "gemini", "nim", "omniroute"];
 
 const ENV_NAMES = {
   claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL", subscription: "AI_CLAUDE_SUBSCRIPTION" },
+  codex: { model: "AI_CODEX_MODEL" },
+  gemini: { model: "AI_GEMINI_MODEL" },
   nim: { apiKey: "NVIDIA_API_KEY", baseUrl: "NVIDIA_BASE_URL", model: "NVIDIA_MODEL" },
   omniroute: { apiKey: "OMNIROUTE_API_KEY", baseUrl: "OMNIROUTE_BASE_URL", model: "OMNIROUTE_MODEL" },
 } as const;
@@ -18,11 +21,13 @@ export type AiEnv = Partial<Record<EnvName, string>>;
 
 export const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }> = {
   claude: { baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-5-6" },
+  codex: { baseUrl: "", model: "" },
+  gemini: { baseUrl: "", model: "" },
   nim: { baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
   omniroute: { baseUrl: "http://localhost:20128/v1", model: "auto/coding" },
 };
 
-const LABELS: Record<AiProvider, string> = { claude: "Claude", nim: "NVIDIA NIM", omniroute: "OmniRoute" };
+export const LABELS: Record<AiProvider, string> = { claude: "Claude", codex: "Codex", gemini: "Gemini", nim: "NVIDIA NIM", omniroute: "OmniRoute" };
 
 export interface ProviderConfig {
   apiKey?: string;
@@ -33,6 +38,8 @@ export interface ProviderConfig {
 
 export interface AiStatus {
   claude: { configured: boolean; hasKey: boolean; subscription: boolean; model: string };
+  codex: { configured: boolean; model: string };
+  gemini: { configured: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
   omniroute: { configured: boolean; hasKey: boolean; baseUrl: string; model: string };
 }
@@ -91,25 +98,27 @@ const asObject = (v: unknown, field: string) => {
   return v as Record<string, unknown>;
 };
 
-export function createAiConfig(env: AiEnv, rootDir = process.cwd()) {
+export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Accounts = createAccounts()) {
   const seed = (provider: AiProvider): ProviderConfig => {
     const names = ENV_NAMES[provider];
     const baseUrl = "baseUrl" in names ? env[names.baseUrl]?.trim().replace(/\/+$/, "") : "";
     return {
-      apiKey: env[names.apiKey]?.trim() || undefined,
+      apiKey: ("apiKey" in names && env[names.apiKey]?.trim()) || undefined,
       baseUrl: baseUrl || AI_DEFAULTS[provider].baseUrl,
       model: env[names.model]?.trim() || AI_DEFAULTS[provider].model,
       ...("subscription" in names ? { subscription: env[names.subscription] === "1" } : {}),
     };
   };
-  let state: Record<AiProvider, ProviderConfig> = { claude: seed("claude"), nim: seed("nim"), omniroute: seed("omniroute") };
+  let state: Record<AiProvider, ProviderConfig> = { claude: seed("claude"), codex: seed("codex"), gemini: seed("gemini"), nim: seed("nim"), omniroute: seed("omniroute") };
 
   const configured = (provider: AiProvider, keyOverride?: string) =>
-    provider === "omniroute" ? Boolean(state.omniroute.baseUrl) : Boolean(keyOverride || state[provider].apiKey || state[provider].subscription);
+    provider === "codex" || provider === "gemini" ? true : provider === "omniroute" ? Boolean(state.omniroute.baseUrl) : Boolean(keyOverride || state[provider].apiKey || state[provider].subscription);
 
   function status(): AiStatus {
     return {
       claude: { configured: configured("claude"), hasKey: Boolean(state.claude.apiKey), subscription: Boolean(state.claude.subscription), model: state.claude.model },
+      codex: { configured: true, model: state.codex.model },
+      gemini: { configured: true, model: state.gemini.model },
       nim: { configured: configured("nim"), baseUrl: state.nim.baseUrl, model: state.nim.model },
       omniroute: { configured: configured("omniroute"), hasKey: Boolean(state.omniroute.apiKey), baseUrl: state.omniroute.baseUrl, model: state.omniroute.model },
     };
@@ -117,14 +126,14 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd()) {
 
   function update(patch: unknown): Promise<void> {
     const body = asObject(patch ?? {}, "body");
-    const next = { claude: { ...state.claude }, nim: { ...state.nim }, omniroute: { ...state.omniroute } };
+    const next = { claude: { ...state.claude }, codex: { ...state.codex }, gemini: { ...state.gemini }, nim: { ...state.nim }, omniroute: { ...state.omniroute } };
     const changes: [string, string | null][] = [];
     for (const provider of AI_PROVIDERS) {
       if (body[provider] === undefined) continue;
       const p = asObject(body[provider], provider);
       const names = ENV_NAMES[provider];
-      const apiKey = cleanApiKey(p.apiKey, `a ${LABELS[provider]} API key`);
-      if (apiKey !== undefined) {
+      const apiKey = "apiKey" in names ? cleanApiKey(p.apiKey, `a ${LABELS[provider]} API key`) : undefined;
+      if (apiKey !== undefined && "apiKey" in names) {
         next[provider].apiKey = apiKey || undefined;
         changes.push([names.apiKey, apiKey || null]);
       }
@@ -150,6 +159,7 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd()) {
 
   return {
     rootDir,
+    accounts,
     get: (provider: AiProvider): ProviderConfig => ({ ...state[provider] }),
     configured,
     status,

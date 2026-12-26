@@ -1,6 +1,6 @@
 // Writes latest.json for tauri-plugin-updater after `npm run build:release`.
 // Attach it to the GitHub release together with the NSIS installer: the app
-// reads https://github.com/joezhuo2/luma/releases/latest/download/latest.json
+// reads https://github.com/joezhuo2/luna/releases/latest/download/latest.json
 // (plugins.updater.endpoints in src-tauri/tauri.conf.json).
 //
 // The release notes come from this version's CHANGELOG.md section.
@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REPO = "joezhuo2/luma";
+const REPO = "joezhuo2/luna";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -26,7 +26,7 @@ if (!existsSync(sigPath)) {
 function changelogNotes() {
   const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
   const start = changelog.indexOf(`## [v${version}]`);
-  if (start === -1) return `Luma v${version}`;
+  if (start === -1) return `Luna v${version}`;
   const body = changelog.slice(changelog.indexOf("\n", start) + 1);
   const next = body.search(/^## \[/m);
   return (next === -1 ? body : body.slice(0, next)).trim();

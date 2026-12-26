@@ -47,14 +47,14 @@ pub struct TrayState<R: Runtime> {
 }
 
 pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-  let show_hide = MenuItem::with_id(app, ID_SHOW_HIDE, "Show / Hide Luma", true, None::<&str>)?;
+  let show_hide = MenuItem::with_id(app, ID_SHOW_HIDE, "Show / Hide Luna", true, None::<&str>)?;
   let settings = MenuItem::with_id(app, ID_SETTINGS, "Settings", true, None::<&str>)?;
   let privacy = MenuItem::with_id(app, ID_PRIVACY, "Toggle privacy mode", true, None::<&str>)?;
   let dnd = MenuItem::with_id(app, ID_DND, "Toggle Do Not Disturb", true, None::<&str>)?;
   let version = app.package_info().version.to_string();
   let update = MenuItem::with_id(app, ID_INSTALL_UPDATE,update_label(None, &version), false, None::<&str>)?;
   let check_update = MenuItem::with_id(app, ID_CHECK_UPDATE, "Check for updates", true, None::<&str>)?;
-  let quit = MenuItem::with_id(app, ID_QUIT, "Quit Luma", true, None::<&str>)?;
+  let quit = MenuItem::with_id(app, ID_QUIT, "Quit Luna", true, None::<&str>)?;
 
   let menu = Menu::with_items(
     app,
@@ -75,7 +75,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
   let tray = TrayIconBuilder::with_id("main")
     .icon(Image::from_bytes(ICON)?)
     .icon_as_template(cfg!(target_os = "macos"))
-    .tooltip(format!("Luma · {IDLE_LABEL}"))
+    .tooltip(format!("Luna · {IDLE_LABEL}"))
     .menu(&menu)
     // Windows convention: left click toggles the window, right click opens
     // the menu. macOS menu-bar items open their menu on any click.

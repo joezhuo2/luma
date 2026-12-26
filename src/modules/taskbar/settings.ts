@@ -3,9 +3,10 @@ export type TaskbarItem = (typeof TASKBAR_ITEMS)[number];
 
 export const DEFAULT_CONFIG = {
   enabled: false,
-  takeover: { start: true, switcher: true, clipboard: true, quick: true },
+  takeover: { start: true, switcher: true, sameApp: true, clipboard: true, quick: true, copyText: true },
   edge: "bottom" as "bottom" | "top",
   hide: "never" as "never" | "covered" | "always",
+  dictation: "rightctrl" as "off" | "rightctrl" | "rightalt",
   floating: true,
   allScreens: true,
   ownScreenApps: false,
@@ -35,6 +36,8 @@ export const DEFAULT_CONFIG = {
   clipboardHistory: true,
   screenshots: true,
   screenTime: true,
+  downloads: true,
+  downloadsSince: 0,
   limitsFile: "",
 };
 export type TaskbarConfig = typeof DEFAULT_CONFIG;
@@ -43,6 +46,7 @@ const CHOICES: Record<string, readonly string[]> = {
   edge: ["bottom", "top"],
   hide: ["never", "covered", "always"],
   tone: ["system", "dark", "light"],
+  dictation: ["off", "rightctrl", "rightalt"],
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

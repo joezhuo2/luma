@@ -41,14 +41,14 @@ describe("trayPomodoroView", () => {
   it("marks a stopped timer as paused", () => {
     expect(trayPomodoroView(pomodoro.getState())).toEqual({
       label: "Focus 25:00 (paused)",
-      tooltip: "Luma · Focus 25:00 (paused)",
+      tooltip: "Luna · Focus 25:00 (paused)",
       running: false,
     });
   });
 
   it("shows the live countdown while running", () => {
     const view = trayPomodoroView({ ...pomodoro.getState(), phase: "break", running: true, remaining: 61 });
-    expect(view).toEqual({ label: "Break 01:01", tooltip: "Luma · Break 01:01", running: true });
+    expect(view).toEqual({ label: "Break 01:01", tooltip: "Luna · Break 01:01", running: true });
   });
 });
 

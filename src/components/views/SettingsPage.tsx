@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -26,8 +26,9 @@ import ObservatoryFolderInput, {
 import InstallerSection from "@/components/views/InstallerSection";
 import { Button } from "@/components/ui/button";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
-import { openClaudeLogin } from "@/lib/claudeLogin";
-import { CLAUDE_MODELS, useAiStatus, useClaudeLogin, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
+import { AiPlans } from "@/components/AiPlans";
+import { AssistantFeatures } from "@/components/AssistantFeatures";
+import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
 import { AiModelInput, AiProviderSelect, CommitInput } from "@/components/AiAreaFields";
 import { Input } from "@/components/ui/input";
 import { NumberInput as ThemedNumberInput } from "@/components/ui/number-input";
@@ -61,9 +62,10 @@ import { MAX_MAIL_AUTO_FETCH_MINUTES, mailAutoFetchSettings, useMailAutoFetchMin
 import { ThemedCombobox, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { secondZone, useSecondZone } from "@/lib/homeExtras";
 import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
-import { useVaultSettings, vaultSettings } from "@/lib/vaultSettings";
+import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/vaultSettings";
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
+import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
 import { RuleNumberInput } from "@/modules/trades/RuleNumberInput";
 
 const ZONE_OPTIONS = [
@@ -78,11 +80,12 @@ import { installedModules, useInstalledModules } from "@/lib/installedModules";
 import { buildSettingsNav } from "@/lib/settingsSections";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 
-const SECTION_KEY = "luma-settings-section";
-const NAV_OPEN_KEY = "luma-settings-nav-open";
+const SECTION_KEY = "luna-settings-section";
+const NAV_OPEN_KEY = "luna-settings-nav-open";
 const FLASH_MS = 1600;
 
 const SECTION_ICONS: Record<string, React.ElementType> = {
+  signal: RadioTower,
   shortcuts: Keyboard,
   keymap: Keyboard,
   modules: Package,
@@ -596,9 +599,9 @@ function TestNotificationButton() {
   const [sending, setSending] = useState(false);
   const send = () => {
     setSending(true);
-    notify({ title: "Luma", body: "Notifications are working." }, true)
+    notify({ title: "Luna", body: "Notifications are working." }, true)
       .then((shown) => {
-        if (!shown) toast.error("Notifications are blocked. Allow them for Luma in your system settings.");
+        if (!shown) toast.error("Notifications are blocked. Allow them for Luna in your system settings.");
       })
       .finally(() => setSending(false));
   };
@@ -729,53 +732,6 @@ function KeyForm({ label, saved, placeholder, disabled, onSave, onRemove }: { la
 
 const SAVED_HERE = "Saved to .env.local on this computer and never shown again.";
 
-function ClaudeSubscriptionRow({ on, disabled, onChange }: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
-  const login = useClaudeLogin();
-  const navigate = useContext(NoteNavigateContext);
-  const [opening, setOpening] = useState(false);
-  const { installed, signedIn, plan } = login.data ?? {};
-  const signIn = async () => {
-    setOpening(true);
-    try {
-      await openClaudeLogin();
-      if (!on) onChange(true);
-      navigate?.("terminal");
-    } catch (err) {
-      toast.error("Could not open the sign-in", { description: err instanceof Error ? err.message : String(err) });
-    } finally {
-      setOpening(false);
-    }
-  };
-  const state = login.isError
-    ? `Could not check Claude Code: ${login.error.message}`
-    : !login.data
-      ? "Checking Claude Code..."
-      : !installed
-        ? "Needs Claude Code on this computer."
-        : signedIn
-          ? `Signed in to Claude Code${plan ? ` on the ${plan[0].toUpperCase()}${plan.slice(1)} plan` : ""}.`
-          : "Claude Code is signed out.";
-
-  return (
-    <Row
-      title="Claude subscription"
-      description={`${state} Runs everything set to Claude, The Courier included, through your own Claude Code and on your plan, not the API key. Luma never sees the sign-in. Your Claude account's privacy settings apply.`}
-    >
-      {login.data && !installed && (
-        <Button size="sm" variant="outline" onClick={() => void openExternal("https://code.claude.com/docs/en/setup")}>
-          Get Claude Code
-        </Button>
-      )}
-      {installed && !signedIn && isDesktop() && (
-        <Button size="sm" onClick={() => void signIn()} disabled={disabled || opening}>
-          Sign in
-        </Button>
-      )}
-      {(signedIn || on) && <Switch checked={on} onCheckedChange={onChange} disabled={disabled} aria-label="Use my Claude subscription" />}
-    </Row>
-  );
-}
-
 function AiSettings() {
   const status = useAiStatus();
   const save = useSaveAiConfig();
@@ -807,11 +763,23 @@ function AiSettings() {
 
   return (
     <>
-      <ClaudeSubscriptionRow
-        on={Boolean(ai?.claude.subscription)}
-        disabled={disabled}
-        onChange={(subscription) => submit({ claude: { subscription } }, subscription ? "Claude runs on your subscription" : "Claude subscription turned off")}
+      <AiPlans
+        Row={Row}
+        claudeSwitch={
+          <Switch
+            checked={Boolean(ai?.claude.subscription)}
+            onCheckedChange={(subscription) => submit({ claude: { subscription } }, subscription ? "Claude runs on your subscription" : "Claude subscription turned off")}
+            disabled={disabled}
+            aria-label="Use my Claude subscription"
+          />
+        }
       />
+      <Row title="Codex model" description="Leave empty to use the model your Codex picks.">
+        {textInput("codex", "model", "Codex model", ai?.codex.model)}
+      </Row>
+      <Row title="Gemini model" description="Such as gemini-4-hydrogen-low. Leave empty to use the model set in Antigravity.">
+        {textInput("gemini", "model", "Gemini model", ai?.gemini.model)}
+      </Row>
       <Row
         title="Claude API key"
         description={status.isError ? `Could not load settings: ${(status.error as Error).message}` : `The default Claude key, used whenever an area leaves its own key blank. ${SAVED_HERE}`}
@@ -883,7 +851,7 @@ function CourierAiSettings() {
         title="AI provider"
         description={status.isError ? `Could not load settings: ${(status.error as Error).message}` : `Sorts the emails the keyword rules are unsure about by sending their sender, subject and preview to this provider. None keeps keyword sorting only.${missingKey}`}
       >
-        <AiProviderSelect value={ai?.provider} onChange={(provider) => submit({ provider }, "Courier AI provider saved")} disabled={disabled} label="Courier AI provider" />
+        <AiProviderSelect value={ai?.provider} onChange={(provider) => submit({ provider, model: "" }, "Courier AI provider saved")} disabled={disabled} label="Courier AI provider" />
       </Row>
       <Row title="Model" description="Blank uses the provider's default model from the AI section. A small, cheap model is enough for sorting mail.">
         <AiModelInput provider={ai?.provider} value={ai?.model ?? ""} onCommit={(model) => submit({ model }, "Courier model saved")} disabled={disabled} label="Courier AI model" />
@@ -932,6 +900,7 @@ export default function SettingsPage() {
   const ledger = useLedgerSettings();
   const vault = useVaultSettings();
   const assistant = useAssistantSettings();
+  const drafts = useDraftCount();
   const { uninstalled } = useInstalledModules();
   const has = (id: TabId) => !uninstalled.includes(id);
 
@@ -1155,7 +1124,7 @@ export default function SettingsPage() {
             );
           })}
           {!desktop && (
-            <Row title="Open search bar" description="Opens or closes the search bar over any page while Luma is focused. Change it under In-app shortcuts → General.">
+            <Row title="Open search bar" description="Opens or closes the search bar over any page while Luna is focused. Change it under In-app shortcuts → General.">
               <SearchCombo />
             </Row>
           )}
@@ -1177,7 +1146,7 @@ export default function SettingsPage() {
           <Section id="startup" icon={Power} title="Startup">
             <Row
               title="Launch at login"
-              description="Starts hidden in the tray so the hotkeys work right after you sign in. Closing the window keeps Luma in the tray; use Quit in the tray to exit."
+              description="Starts hidden in the tray so the hotkeys work right after you sign in. Closing the window keeps Luna in the tray; use Quit in the tray to exit."
             >
               <Switch checked={hotkeys.launchAtLogin} onCheckedChange={hotkeys.setLaunchAtLogin} />
             </Row>
@@ -1203,11 +1172,12 @@ export default function SettingsPage() {
 
         <Section id="assistant" icon={MessageCircleQuestion} title="The assistant">
           <Row title="AI provider" description="Sorts what you log, answers questions about your life, writes your evening draft, prepares calls and drafts posts. The notes, trades, mail subjects and events a request needs are sent to this provider. None keeps these on simple rules.">
-            <AiProviderSelect value={assistant.aiProvider} onChange={(aiProvider) => assistantSettings.set({ aiProvider })} label="Assistant AI provider" />
+            <AiProviderSelect value={assistant.aiProvider} onChange={(aiProvider) => assistantSettings.set({ aiProvider, aiModel: "" })} label="Assistant AI provider" />
           </Row>
           <Row title="AI model" description="Leave empty to use the provider's default model from the AI section.">
             <AiModelInput provider={assistant.aiProvider} value={assistant.aiModel} onCommit={(aiModel) => assistantSettings.set({ aiModel })} label="Assistant AI model" />
           </Row>
+          <AssistantFeatures Row={Row} desktop={desktop} />
         </Section>
 
         {desktop && (has("archive") || has("observatory")) && (
@@ -1347,7 +1317,7 @@ export default function SettingsPage() {
           )}
           <Row
             title="Show task reminders"
-            description="Once per task and day, or again each time Luma launches while the reminder still applies."
+            description="Once per task and day, or again each time Luna launches while the reminder still applies."
           >
             <Select
               value={notifications.taskReminderRepeat}
@@ -1390,7 +1360,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Portal messages"
-            description="When a Portal app's unread count goes up while Luma is not focused. Turn it off for one app by right-clicking its tab. Only apps that are loaded can report."
+            description="When a Portal app's unread count goes up while Luna is not focused. Turn it off for one app by right-clicking its tab. Only apps that are loaded can report."
           >
             <Switch checked={notifications.portal} onCheckedChange={(on) => notifySettings.setFlag("portal", on)} />
           </Row>
@@ -1420,7 +1390,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Remind habits on every startup"
-            description="Also each time Luma launches, for every habit past its reminder time and not ticked yet, even after its count for the day."
+            description="Also each time Luna launches, for every habit past its reminder time and not ticked yet, even after its count for the day."
           >
             <Switch
               checked={notifications.habitReminderStartup}
@@ -1469,11 +1439,24 @@ export default function SettingsPage() {
 
         {has("financials") && (
           <Section id="financials" icon={Wallet} title="The Vault">
+            {desktop && (
+              <Row title="Taskbar charts" description="How far back cash flow and spending go on the taskbar's Vault card.">
+                <ThemedSelect aria-label="Taskbar charts" className="w-40" value={vault.cardPeriod} options={[...CARD_PERIODS]} onChange={(v) => vaultSettings.setCardPeriod(v as CardPeriod)} />
+              </Row>
+            )}
             <Row title="AI categories" description="Picks a category for mail and bank imports that your rules and past transactions don't match. Only the transaction names and your category names are sent to this provider. None turns it off. Default None.">
               <AiProviderSelect value={vault.aiProvider} onChange={vaultSettings.setAiProvider} label="Vault AI provider" />
             </Row>
             <Row title="AI model" description="Blank uses the provider's default model from the AI section.">
               <AiModelInput provider={vault.aiProvider} value={vault.aiModel} onCommit={vaultSettings.setAiModel} label="Vault AI model" />
+            </Row>
+          </Section>
+        )}
+
+        {has("posts") && (
+          <Section id="signal" icon={RadioTower} title="The Signal">
+            <Row title="Drafts at a time" description="How many posts Draft a bunch writes, up to 10.">
+              <NumberInput value={drafts} min={1} max={MAX_DRAFTS} unit="posts" label="Drafts at a time" onCommit={draftCount.set} />
             </Row>
           </Section>
         )}

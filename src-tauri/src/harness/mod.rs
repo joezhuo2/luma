@@ -176,7 +176,7 @@ pub async fn harness_install_runtime(app: AppHandle) -> Result<(), String> {
     std::fs::create_dir_all(&runtime).map_err(|e| e.to_string())?;
     let manifest = runtime.join("package.json");
     if !manifest.is_file() {
-      atomic_write(&manifest, br#"{ "name": "luma-dsh-runtime", "private": true }"#)?;
+      atomic_write(&manifest, br#"{ "name": "luna-dsh-runtime", "private": true }"#)?;
     }
 
     let spec = format!("@deepseek-ai/dsh@{DSH_VERSION}");
@@ -592,7 +592,7 @@ mod tests {
 
   #[test]
   fn project_names_are_validated() {
-    for good in ["my-app", "Luma", "v2.1"] {
+    for good in ["my-app", "Luna", "v2.1"] {
       assert!(valid_project_name(good), "{good}");
     }
     for bad in ["", " lead", "a/b", "a\\b", "con", "LPT1.txt", "dots.", "..", "x:y"] {

@@ -13,6 +13,7 @@ import { readRules } from "./rules";
 import { lessonsPath, readGuides } from "./usePosts";
 
 export interface DraftRequest {
+  count: number;
   ai: AssistantAi;
   platform: Platform;
   idea: string;
@@ -22,7 +23,7 @@ export interface DraftRequest {
   guides: string[];
 }
 
-export async function draftPosts({ ai, platform, idea, posts, paths, folder, guides }: DraftRequest): Promise<number> {
+export async function draftPosts({ count, ai, platform, idea, posts, paths, folder, guides }: DraftRequest): Promise<number> {
   const today = toLocalDateStr();
   const activity = await fetchGithubActivity(addDays(today, -6), today).catch((err) => {
     if (!idea) throw new Error(`GitHub could not be read (${errorText(err)}). Type an idea to draft from that instead.`);
@@ -36,6 +37,7 @@ export async function draftPosts({ ai, platform, idea, posts, paths, folder, gui
   const rejected = rejectedText(posts);
   const reply = await askAi(
     draftInput(ai, {
+      count,
       platform,
       idea,
       facts,
@@ -47,7 +49,7 @@ export async function draftPosts({ ai, platform, idea, posts, paths, folder, gui
       notes: await readGuides(guides),
     }),
   );
-  const drafts = parseDrafts(reply, platform);
+  const drafts = parseDrafts(reply, platform, count);
   const used = [...paths];
   for (const d of drafts) {
     const fields = { ...EMPTY_POST, platform, idea: d.idea, opening: d.opening, drafted_by: "assistant", check: unknownNumbers(d.text, `${facts}\n${idea}`) };

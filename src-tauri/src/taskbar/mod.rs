@@ -19,8 +19,9 @@ const FILE: &str = "taskbar.json";
 const ACTION_EVENT: &str = "taskbar://action";
 const CHANGED_EVENT: &str = "taskbar://changed";
 const ANSWER_WAIT: Duration = Duration::from_secs(20);
+const DICTATE_WAIT: Duration = Duration::from_secs(150);
 const START_WAIT: Duration = Duration::from_secs(8);
-const BAR: &str = if cfg!(windows) { "luma-bar.exe" } else { "luma-bar" };
+const BAR: &str = if cfg!(windows) { "luna-bar.exe" } else { "luna-bar" };
 
 type Answer = Result<Value, String>;
 
@@ -68,7 +69,7 @@ fn change(dir: &Path, changes: Map<String, Value>) -> Result<Map<String, Value>,
   merge(&mut config, changes);
   let failed = |e: std::io::Error| format!("The taskbar settings could not be saved: {e}");
   std::fs::create_dir_all(dir).map_err(failed)?;
-  let staging = dir.join("taskbar.luma.new");
+  let staging = dir.join("taskbar.luna.new");
   std::fs::write(&staging, serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?).map_err(failed)?;
   std::fs::rename(&staging, dir.join(FILE)).map_err(failed)?;
   Ok(config)
@@ -85,7 +86,7 @@ fn bar() -> Result<PathBuf, String> {
     let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src-taskbar/target");
     places.extend(["fast", "release", "debug"].map(|p| built.join(p).join(BAR)));
   }
-  places.into_iter().find(|p| p.is_file()).ok_or_else(|| "The taskbar program is missing. Install Luma again.".into())
+  places.into_iter().find(|p| p.is_file()).ok_or_else(|| "The taskbar program is missing. Install Luna again.".into())
 }
 
 fn start(app: &AppHandle) -> Result<(), String> {
@@ -157,7 +158,7 @@ pub fn stop(app: &AppHandle) {
 
 fn arg<T: DeserializeOwned>(args: &mut Value, key: &str) -> Result<T, String> {
   let value = args.get_mut(key).map(Value::take).unwrap_or_default();
-  serde_json::from_value(value).map_err(|_| format!("Luma did not understand \"{key}\""))
+  serde_json::from_value(value).map_err(|_| format!("Luna did not understand \"{key}\""))
 }
 
 fn out<T: Serialize>(result: Result<T, String>) -> Answer {
@@ -206,11 +207,11 @@ async fn run(app: AppHandle, cmd: String, mut args: Value) -> Answer {
         "converter_undo" => out(convert::undo().await),
         "converter_reveal" => out(convert::reveal(arg(a, "path")?)),
         "converter_copy" => out(convert::copy(app, arg(a, "paths")?)),
-        _ => Err(format!("Luma does not know \"{cmd}\"")),
+        _ => Err(format!("Luna does not know \"{cmd}\"")),
       }
     }
     #[cfg(not(windows))]
-    _ => Err(format!("Luma does not know \"{cmd}\"")),
+    _ => Err(format!("Luna does not know \"{cmd}\"")),
   }
 }
 
@@ -220,10 +221,11 @@ fn asked<T>(work: impl FnOnce(&mut HashMap<u64, mpsc::Sender<Answer>>) -> T) -> 
 
 fn ask(app: &AppHandle, action: Value) -> Answer {
   let id = NEXT.fetch_add(1, Ordering::Relaxed);
+  let wait = if action["type"] == "dictate" { DICTATE_WAIT } else { ANSWER_WAIT };
   let (tx, rx) = mpsc::channel();
   asked(|a| a.insert(id, tx));
   let sent = app.emit_to("main", ACTION_EVENT, json!({ "id": id, "action": action })).map_err(|e| e.to_string());
-  let answer = sent.and_then(|()| rx.recv_timeout(ANSWER_WAIT).unwrap_or_else(|_| Err("Luma did not answer. Open it and try again.".into())));
+  let answer = sent.and_then(|()| rx.recv_timeout(wait).unwrap_or_else(|_| Err("Luna did not answer. Open it and try again.".into())));
   asked(|a| a.remove(&id));
   answer
 }

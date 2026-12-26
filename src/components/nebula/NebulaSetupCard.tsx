@@ -17,7 +17,7 @@ export default function NebulaSetupCard() {
     <div className="nebula-panel mx-auto max-w-xl space-y-4 p-6">
       <div className="space-y-1">
         <h3 className="text-lg font-semibold">Set up the Nebula</h3>
-        <p className="text-sm text-white/60">Low and Medium run on DeepSeek Harness {env.dshVersion}. It installs once into Luma's own folder and does not touch ~/.dsh.</p>
+        <p className="text-sm text-white/60">Low and Medium run on DeepSeek Harness {env.dshVersion}. It installs once into Luna's own folder and does not touch ~/.dsh.</p>
       </div>
       <ul className="space-y-1.5 text-sm">
         <li className={env.node ? "text-emerald-300" : "text-amber-300"}>{env.node ? `✓ Node.js found` : "✗ Node.js not found — install Node.js 22 or newer, then check again"}</li>

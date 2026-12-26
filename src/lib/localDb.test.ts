@@ -72,17 +72,17 @@ describe("import from Supabase", () => {
   });
 
   it("copies per-user storage to the local user without overwriting", () => {
-    localStorage.setItem("luma-offline-queue:u1", "[1]");
+    localStorage.setItem("luna-offline-queue:u1", "[1]");
     localStorage.setItem("recents:u1", "old");
     localStorage.setItem("recents:local", "kept");
     adoptUserStorage("u1");
-    expect(localStorage.getItem("luma-offline-queue:local")).toBe("[1]");
+    expect(localStorage.getItem("luna-offline-queue:local")).toBe("[1]");
     expect(localStorage.getItem("recents:local")).toBe("kept");
   });
 
   it("drops the Supabase session only after a successful import", async () => {
     localStorage.setItem("sb-abc-auth-token", session);
-    localStorage.setItem("luma-offline-queue:u1", "[1]");
+    localStorage.setItem("luna-offline-queue:u1", "[1]");
     request.mockRejectedValueOnce(new ApiError("Supabase sign-in failed", 401));
     await expect(importData({ refreshToken: "rt" })).rejects.toThrow("sign-in failed");
     expect(localStorage.getItem("sb-abc-auth-token")).toBe(session);
@@ -90,6 +90,6 @@ describe("import from Supabase", () => {
     request.mockResolvedValueOnce({ imported: 3 });
     expect(await importData({ refreshToken: "rt" })).toBe(3);
     expect(localStorage.getItem("sb-abc-auth-token")).toBeNull();
-    expect(localStorage.getItem("luma-offline-queue:local")).toBe("[1]");
+    expect(localStorage.getItem("luna-offline-queue:local")).toBe("[1]");
   });
 });

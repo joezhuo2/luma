@@ -1,12 +1,18 @@
-export const OLD_SLUG = "crystal-os";
-const NEW = "luma";
+export const OLD_SLUGS = ["luma", "crystal-os"];
+const NEW = "luna";
 
-export const LEGACY_TODAY_MARK = /<!-- (\/?)crystal-os:today -->/g;
+const OLD_MARK = /<!-- (\/?)(?:luma|crystal-os):(today|day) -->/g;
+export const renameMarks = (raw: string) => raw.replace(OLD_MARK, `<!-- $1${NEW}:$2 -->`);
+
+const renamed = (name: string): string | null => {
+  const old = OLD_SLUGS.find((s) => name.startsWith(`${s}-`) || name.startsWith(`${s}:`));
+  return old ? NEW + name.slice(old.length) : null;
+};
 
 export function renameKeys(storage: Storage): void {
   for (const key of Object.keys(storage)) {
-    if (!key.startsWith(OLD_SLUG)) continue;
-    const next = NEW + key.slice(OLD_SLUG.length);
+    const next = renamed(key);
+    if (!next) continue;
     const value = storage.getItem(key);
     storage.removeItem(key);
     if (value === null || storage.getItem(next) !== null) continue;
@@ -63,9 +69,8 @@ async function renameDbs(): Promise<void> {
   const dbs = await indexedDB.databases();
   const names = new Set(dbs.map((d) => d.name));
   for (const { name } of dbs) {
-    if (!name?.startsWith(OLD_SLUG)) continue;
-    const next = NEW + name.slice(OLD_SLUG.length);
-    if (names.has(next)) continue;
+    const next = name && renamed(name);
+    if (!next || names.has(next)) continue;
     await copyDb(name, next);
     await done(indexedDB.deleteDatabase(name));
   }
@@ -74,16 +79,16 @@ async function renameDbs(): Promise<void> {
 try {
   if (typeof localStorage !== "undefined") renameKeys(localStorage);
 } catch (err) {
-  console.warn("[luma] could not rename saved settings:", err);
+  console.warn("[luna] could not rename saved settings:", err);
 }
 
 async function migrateDbs(): Promise<void> {
   if (typeof indexedDB === "undefined" || typeof indexedDB.databases !== "function") return;
   try {
-    if (typeof navigator !== "undefined" && navigator.locks) await navigator.locks.request("luma-legacy", renameDbs);
+    if (typeof navigator !== "undefined" && navigator.locks) await navigator.locks.request("luna-legacy", renameDbs);
     else await renameDbs();
   } catch (err) {
-    console.warn("[luma] could not rename saved databases:", err);
+    console.warn("[luna] could not rename saved databases:", err);
   }
 }
 

@@ -68,7 +68,7 @@ describe("buildDiagnosticsReport", () => {
   it("lists this session's entries under an app header on the web", async () => {
     recordDiagnostic("data", "insert tasks → 500", new Date("2026-09-30T12:00:00Z"));
     const report = await buildDiagnosticsReport(new Date("2026-09-30T12:05:00Z"));
-    expect(report).toMatch(/^Luma \S+ \(web\)/);
+    expect(report).toMatch(/^Luna \S+ \(web\)/);
     expect(report).toContain("Generated: 2026-09-30T12:05:00.000Z");
     expect(report).toContain("Recent errors (1) from this session (in memory):");
     expect(report).toContain("2026-09-30T12:00:00.000Z [data] insert tasks → 500");

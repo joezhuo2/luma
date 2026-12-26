@@ -1,6 +1,6 @@
 {
   "bundle": {
-    "externalBin": ["binaries/crystal-api", "binaries/luma-bar"],
+    "externalBin": ["binaries/luna-api", "binaries/luna-bar"],
     "windows": {
       "signCommand": { "cmd": "node", "args": ["../scripts/sign-windows.mjs", "%1"] },
       "nsis": { "installerHooks": "./windows/hooks.nsh" }

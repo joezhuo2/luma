@@ -85,7 +85,7 @@ export function Results({ posts }: { posts: Post[] }) {
 }
 
 export function LessonsCard({ rules, learned, updated, rated, busy, error, onOpen }: { rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   return (
     <section aria-busy={busy} className="glass-card space-y-3 p-5">
       <div className="flex items-center justify-between gap-2">

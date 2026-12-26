@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Luma",
-  "version": "0.22.5",
-  "identifier": "com.luma.desktop",
+  "productName": "Luna",
+  "version": "0.22.6",
+  "identifier": "com.luna.desktop",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://127.0.0.1:8080",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Luma",
+        "title": "Luna",
         "width": 1400,
         "height": 900,
         "minWidth": 1024,
@@ -53,7 +53,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJDMzI2N0NFQTJDRkY0QTkKUldTcDlNK2l6bWN5TEFHYUg4SURMRG9sdGdVYWtUL1lqcDNCTURTYi9kdmVKREl4dHZrWnhQWEsK",
-      "endpoints": ["https://github.com/joezhuo2/luma/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/joezhuo2/luna/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
   }

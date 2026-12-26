@@ -48,7 +48,7 @@ describe("DayDraftCard", () => {
   it("drafts yesterday, writes only on Accept, and keeps the rest of the note", async () => {
     open();
     const text = await screen.findByDisplayValue("- Finished 1 task: Laundry");
-    expect(files["Daily/2026-12-25.md"]).not.toContain("luma:day");
+    expect(files["Daily/2026-12-25.md"]).not.toContain("luna:day");
     fireEvent.change(text, { target: { value: "Did the laundry." } });
     fireEvent.click(screen.getByRole("radio", { name: "Good" }));
     fireEvent.click(screen.getByRole("button", { name: "tired" }));
@@ -73,7 +73,7 @@ describe("DayDraftCard", () => {
   });
 
   it("passes over a day whose note has its section already, and hides when switched off", async () => {
-    files["Daily/2026-12-25.md"] += "\n<!-- luma:day -->\nx\n<!-- /luma:day -->\n";
+    files["Daily/2026-12-25.md"] += "\n<!-- luna:day -->\nx\n<!-- /luna:day -->\n";
     open();
     await waitFor(() => expect(dayDrafts.getState().done).toEqual(["2026-12-25"]));
     act(() => {

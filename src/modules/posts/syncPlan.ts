@@ -1,5 +1,5 @@
 import { localNow } from "@/modules/jobs/noteBody";
-import { EMPTY_POST, type Platform, type Post, type PostFields } from "./model";
+import { EMPTY_POST, idIn, type Platform, type Post, type PostFields } from "./model";
 
 export interface SeenPost {
   id: string;
@@ -23,7 +23,6 @@ export const seenAt = (platform: Platform, id: string) => localNow(new Date(Numb
 
 export const seenUrl = (platform: Platform, id: string) => (platform === "x" ? `https://x.com/i/status/${id}` : `https://www.linkedin.com/feed/update/urn:li:activity:${id}/`);
 
-const idIn = (url: string) => /\d{15,}/.exec(url)?.[0] ?? "";
 const key = (text: string) =>
   text
     .replace(/https?:\/\/\S+/g, "")

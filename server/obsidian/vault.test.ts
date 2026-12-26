@@ -101,17 +101,17 @@ describe("deriveTitle", () => {
 
 describe("listNotes", () => {
   it("reads frontmatter and skips vault internals", async () => {
-    await write("Luma.md", "---\ntags: [project, planned]\ngithub: https://x\n---\n\n# Luma\n\nA dashboard.\n");
+    await write("Luna.md", "---\ntags: [project, planned]\ngithub: https://x\n---\n\n# Luna\n\nA dashboard.\n");
     await write(".obsidian/workspace.md", "should be ignored");
     await write("nested/Deep.md", "# Deep\n");
 
     const notes = await listNotes(vault);
     const paths = notes.map((n) => n.path).sort();
 
-    expect(paths).toEqual(["Luma.md", "nested/Deep.md"]);
+    expect(paths).toEqual(["Luna.md", "nested/Deep.md"]);
 
-    const crystal = notes.find((n) => n.path === "Luma.md")!;
-    expect(crystal.title).toBe("Luma");
+    const crystal = notes.find((n) => n.path === "Luna.md")!;
+    expect(crystal.title).toBe("Luna");
     expect(crystal.tags).toEqual(["project", "planned"]);
     expect(crystal.frontmatter).toEqual({ github: "https://x" });
     expect(crystal.excerpt).toContain("A dashboard.");

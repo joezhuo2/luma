@@ -13,7 +13,7 @@ use crate::when;
 const CELL: f32 = 40.0;
 const RING: f32 = 30.0;
 const TRAY_MOST: usize = 10;
-pub const LUMA: [&str; 6] = ["mail", "tasks", "trades", "financials", "observatory", "orbit"];
+pub const LUNA: [&str; 6] = ["mail", "tasks", "trades", "financials", "observatory", "orbit"];
 const KEPT: [&str; 2] = ["clock", "calendar"];
 const TALL_ICON: f32 = 26.0;
 const BADGE: crate::canvas::Font = crate::canvas::font(10.0, 700);
@@ -186,12 +186,12 @@ fn card(item: &str) -> Panel {
   }
 }
 
-fn about_luma(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)> {
+fn about_luna(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)> {
   let d = &a.today_data;
-  if item != "calendar" && (!LUMA.contains(&item) || d.packages.as_ref().is_some_and(|p| !p.iter().any(|p| p == item))) {
+  if item != "calendar" && (!LUNA.contains(&item) || d.packages.as_ref().is_some_and(|p| !p.iter().any(|p| p == item))) {
     return None;
   }
-  let fresh = a.luma_up || when::local(d.at / 1000).day == a.today;
+  let fresh = a.luna_up || when::local(d.at / 1000).day == a.today;
   let count = |n: usize, mood: Mood| Some((n as i64, mood)).filter(|_| n > 0 && fresh);
   let rows = |head: String, list: Vec<String>| if d.at == 0 { head.split('\t').next().unwrap_or_default().into() } else if fresh && !a.cfg.private { list.into_iter().take(3).fold(head, |s, l| s + "\n" + &l) } else { head };
   let day = |at: i64| when::local(at / 1000).day.number() - a.today.number();
@@ -244,7 +244,7 @@ pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
   let d = &a.today_data;
   let system = pill::tab(crate::act::Tab::System);
   for i in &a.cfg.items {
-    if let Some((icon, name, badge)) = about_luma(a, i) {
+    if let Some((icon, name, badge)) = about_luna(a, i) {
       add(i, Some(icon), vec![], String::new(), String::new(), name, Act::Open(card(i)));
       badges.push((i, badge));
       continue;
@@ -307,12 +307,16 @@ pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
   out
 }
 
+fn glyph(label: &str) -> Option<(char, &str)> {
+  label.chars().next().filter(|c| ('\u{E000}'..'\u{F8FF}').contains(c)).map(|c| (c, &label[c.len_utf8()..]))
+}
+
 fn pill_width(a: &App, g: &Gpu, s: &Show) -> f32 {
   if s.text.is_empty() {
     return S12 + 24.0 + S4 + if a.mic.is_empty() && a.camera.is_empty() { 0.0 } else { S24 };
   }
   let words = g.width(&s.text, STRONG).max(g.width(&s.detail, SMALL)).ceil() + 2.0;
-  let buttons: f32 = s.buttons.iter().map(|(l, ..)| g.width(l, STRONG) + S24 + S8).sum();
+  let buttons: f32 = s.buttons.iter().map(|(l, ..)| if glyph(l).is_some() { BUTTON } else { g.width(l, STRONG) + S24 } + S8).sum();
   let tail = if s.lead == Lead::Cover { 40.0 } else { 0.0 } + if a.mic.is_empty() && a.camera.is_empty() { 0.0 } else { S16 };
   (S12 + 24.0 + S8 + words + S16 + buttons + tail).clamp(PILL_LEAST, PILL_MOST)
 }
@@ -336,7 +340,7 @@ pub fn plan(a: &App, g: &Gpu, screen: &Screen, w: f32, y: f32) -> Plan {
   };
   let over = whole(cell, slots.len(), pill, &entries, seen.len()) - room;
   if over > 0.0 {
-    pill = (pill - over).max(pill.min(if show.buttons.is_empty() { PILL_LEAST } else { 240.0 }));
+    pill = (pill - over).max(pill.min([PILL_LEAST, 240.0, 240.0, 330.0][show.buttons.len().min(3)]));
   }
   while whole(cell, slots.len(), pill, &entries, seen.len()) > room && !seen.is_empty() {
     seen.pop();
@@ -480,7 +484,7 @@ fn the_pill(u: &mut Ui, a: &App, p: &Plan) {
   }
   u.feel("pill", r.pad(2.0), r.h / 2.0 - 2.0, true);
   let idle = s.text.is_empty();
-  let hit = u.hit("pill", r, s.act.clone(), Role::Button, &if idle { "Luma".into() } else { format!("{} {}", s.text, s.detail) });
+  let hit = u.hit("pill", r, s.act.clone(), Role::Button, &if idle { "Luna".into() } else { format!("{} {}", s.text, s.detail) });
   hit.tip = idle;
   hit.menu = Some(Act::BarMenu);
   if s.key == "shot" {
@@ -507,7 +511,7 @@ fn the_pill(u: &mut Ui, a: &App, p: &Plan) {
     }
     let mut right = r.r() - S12;
     for (i, (label, act, kind)) in s.buttons.iter().enumerate().rev() {
-      let spec = words(label).kind(*kind);
+      let spec = glyph(label).map_or(words(label), |(i, name)| b(i, name)).kind(*kind);
       let w = u.button_width(&spec);
       right -= w;
       u.button(&format!("act{i}"), rect(right, r.y + S4, w, BUTTON), spec, act.clone());

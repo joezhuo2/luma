@@ -82,7 +82,7 @@ impl Link {
       let _ = stream.set_nodelay(true);
       let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
       let Ok(mut out) = stream.try_clone() else { continue };
-      if writeln!(out, "{}", json!({ "v": 1, "type": "hello", "token": token, "client": "luma" })).is_err() {
+      if writeln!(out, "{}", json!({ "v": 1, "type": "hello", "token": token, "client": "luna" })).is_err() {
         continue;
       }
       self.lock().stream = Some(out);

@@ -74,7 +74,7 @@ export function useBankAutoSync(enabled: boolean) {
     queryFn: async () => {
       const { added, errors } = await run();
       if (added > 0) toast.success(addedText(added));
-      if (errors.length > 0) console.warn("[luma] Bank sync:", errors.join("; "));
+      if (errors.length > 0) console.warn("[luna] Bank sync:", errors.join("; "));
       return Date.now();
     },
     enabled: enabled && (status.data?.banks.length ?? 0) > 0,
@@ -135,7 +135,7 @@ export function useDisconnectBank() {
     onSuccess: ({ revoked }) =>
       revoked
         ? toast.success("Bank disconnected", { description: "Its transactions stay in The Vault." })
-        : toast.warning("Bank removed from this device", { description: "Its access could not be revoked. Remove Luma at my.plaid.com." }),
+        : toast.warning("Bank removed from this device", { description: "Its access could not be revoked. Remove Luna at my.plaid.com." }),
     onError: (err) => toast.error("Could not disconnect the bank", { description: err.message }),
     onSettled: () => {
       reloadData();

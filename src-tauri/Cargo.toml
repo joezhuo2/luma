@@ -1,7 +1,7 @@
 [package]
-name = "luma"
-version = "0.22.5"
-description = "Luma desktop shell"
+name = "luna"
+version = "0.22.6"
+description = "Luna desktop shell"
 authors = ["Joe Zhuo"]
 license = ""
 repository = ""
@@ -9,7 +9,7 @@ edition = "2021"
 rust-version = "1.77.2"
 
 [lib]
-name = "luma_lib"
+name = "luna_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

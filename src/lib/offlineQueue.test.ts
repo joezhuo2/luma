@@ -143,7 +143,7 @@ describe("createOfflineQueue", () => {
     q.push(insert("a"));
     await q.flush(async () => ok);
     expect(q.size()).toBe(0);
-    expect(localStorage.getItem("luma-offline-queue:u1")).toBeNull();
+    expect(localStorage.getItem("luna-offline-queue:u1")).toBeNull();
   });
 
   it("puts writes queued during a flush after the ones still waiting", async () => {

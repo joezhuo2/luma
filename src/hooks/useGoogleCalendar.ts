@@ -132,7 +132,7 @@ export function parseRecurrence(recurrence: string[] | null): {
 
 export const ALL_CALENDARS = "all";
 
-const CONNECTED_KEY = "luma:calendar-connected";
+const CONNECTED_KEY = "luna:calendar-connected";
 
 /**
  * Whether the last status check found the calendar connected. In the
@@ -158,7 +158,7 @@ function rememberConnected(connected: boolean) {
   }
 }
 
-const EVENTS_CACHE_KEY = "luma:calendar-events-cache";
+const EVENTS_CACHE_KEY = "luna:calendar-events-cache";
 const EVENTS_CACHE_LIMIT = 12;
 
 type EventsCache = Record<string, { at: number; data: { events: CalendarEvent[] } }>;

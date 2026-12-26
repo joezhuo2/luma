@@ -64,7 +64,7 @@ describe("AskWorkspace", () => {
     const list = within(screen.getByRole("navigation", { name: "Past chats" }));
     expect(await list.findByRole("button", { name: "What is a limit?" })).toHaveAttribute("aria-current", "true");
     await ask("Ask about the answer", "Why?");
-    await waitFor(() => expect(localStorage.getItem("luma-observatory-ask-chats")).toContain("Side answer"));
+    await waitFor(() => expect(localStorage.getItem("luna-observatory-ask-chats")).toContain("Side answer"));
     first.unmount();
 
     open();

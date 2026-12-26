@@ -100,11 +100,11 @@ describe("The Voyage", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter the company");
     fireEvent.change(within(dialog).getByLabelText("Company"), { target: { value: "Acme" } });
-    expect(localStorage.getItem("luma-jobs-form:new")).toContain("Acme");
+    expect(localStorage.getItem("luna-jobs-form:new")).toContain("Acme");
     fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
     expect(await screen.findByRole("region", { name: "Applications" })).toHaveTextContent("Acme");
     expect(vault.files.has("career/jobs/acme.md")).toBe(true);
-    expect(localStorage.getItem("luma-jobs-form:new")).toBeNull();
+    expect(localStorage.getItem("luna-jobs-form:new")).toBeNull();
   });
 
   it("logs a call as written when no AI is picked", async () => {
@@ -134,7 +134,7 @@ describe("The Voyage", () => {
     await waitFor(() => expect(vault.files.get("Jobs/newco.md")).toContain("News from Newco"));
     expect(await screen.findByText("Which role is this about?")).toBeInTheDocument();
     expect(vault.files.get("Jobs/bolt-1.md")).toContain("status: applied");
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("luma-jobs-dismissed")!)).toEqual(["1", "2"]));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("luna-jobs-dismissed")!)).toEqual(["1", "2"]));
 
     first.unmount();
     _resetMailUpdates();

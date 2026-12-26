@@ -24,9 +24,9 @@ import type {
 import { DEFAULT_THEME } from "./types";
 import type { DiscoverySummary, EnvStatus } from "./native";
 
-export const THEME_KEY = "luma-nebula-theme";
-export const PREFS_KEY = "luma-nebula-prefs";
-export const ACTIVE_KEY = "luma-nebula-active-chat";
+export const THEME_KEY = "luna-nebula-theme";
+export const PREFS_KEY = "luna-nebula-prefs";
+export const ACTIVE_KEY = "luna-nebula-active-chat";
 
 export interface ChatRuntime {
   loaded: boolean;

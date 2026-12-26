@@ -47,7 +47,7 @@ function write(queryClient: QueryClient, day: string, fresh: boolean): Promise<v
   if (busy) return busy;
   const work = (async () => {
     const facts = await gatherDay(day, sourcesFor(queryClient, day, fresh));
-    const written = await writeDay(day, facts, assistantAi());
+    const written = await writeDay(day, facts, assistantAi("orbit"));
     if (dayDrafts.getState().done.includes(day)) return;
     const before: Partial<DayDraft> = dayDrafts.getState().drafts[day] ?? {};
     dayDrafts.save(day, { notes: "", ...before, ...written, missing: facts.missing, edited: false, at: Date.now() });

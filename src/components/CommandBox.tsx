@@ -84,7 +84,7 @@ export default function CommandBox() {
     window.clearTimeout(timer.current);
     setState({ phase: "working", text: "Sending" });
     void send(event, { id: id.current, ...payload });
-    timer.current = window.setTimeout(() => setState({ phase: "failed", message: "Luma did not answer. Open it, then try again." }), FIRST_ANSWER_MS);
+    timer.current = window.setTimeout(() => setState({ phase: "failed", message: "Luna did not answer. Open it, then try again." }), FIRST_ANSWER_MS);
   }, []);
 
   return (

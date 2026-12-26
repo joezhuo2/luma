@@ -1,10 +1,10 @@
-# Island converter: Crystal Converter inside Luma
+# Island converter: Crystal Converter inside Luna
 
 Date: 2026-12-19. Status: approved on 2026-12-19, with option B.
 
 ## Intent
 
-The standalone tray app, Crystal Converter (`joezhuo2/crystal-converter`, v0.1.9, Rust + egui), converts and edits files from a radial wheel. Luma already has an always-on-top dynamic island. Joe wants the converter's whole feature set inside Luma, started by dragging a file onto the island pill, so one app does both jobs. The look must be Luma's, not the converter's.
+The standalone tray app, Crystal Converter (`joezhuo2/crystal-converter`, v0.1.9, Rust + egui), converts and edits files from a radial wheel. Luna already has an always-on-top dynamic island. Joe wants the converter's whole feature set inside Luna, started by dragging a file onto the island pill, so one app does both jobs. The look must be Luna's, not the converter's.
 
 ## What was decided
 
@@ -23,7 +23,7 @@ The standalone tray app, Crystal Converter (`joezhuo2/crystal-converter`, v0.1.9
 
 1. Every conversion and edit Crystal Converter v0.1.9 can do works from the island.
 2. The flow is drag onto pill, drop in box, pick, run, see progress in the pill, see Done, pill collapses.
-3. The new UI is built only from Luma parts: `GlassTip`, `IconButton`, `GlideEffect`, `AnimatedNumber`, `Skeleton`, `Progress`, the island's existing tab and pill styles, theme tokens from `src/theme.css`.
+3. The new UI is built only from Luna parts: `GlassTip`, `IconButton`, `GlideEffect`, `AnimatedNumber`, `Skeleton`, `Progress`, the island's existing tab and pill styles, theme tokens from `src/theme.css`.
 
 ## Non-goals
 
@@ -37,7 +37,7 @@ The standalone tray app, Crystal Converter (`joezhuo2/crystal-converter`, v0.1.9
 - The island covering 400 px of screen for a whole long encode.
 - A file drag onto an already open Notes or Claude tab being hijacked by the Convert tab (those tabs take file drops today).
 - Overwriting or deleting a user's file. Outputs get a unique name; Replace original uses the Recycle Bin and only after success, as in the converter.
-- A second settings file. Converter options live with the rest of Luma's settings.
+- A second settings file. Converter options live with the rest of Luna's settings.
 
 ## Features carried over
 
@@ -62,13 +62,13 @@ From the converter's README, v0.1.9:
 | Entry points | Explorer right-click menu (off by default); Explorer-selection hotkey; clipboard hotkey (files, copied images, a copied image URL) |
 | Recent and Undo | The last 8 outputs (in memory, as in the converter's tray) listed in the Convert tab's empty state; **Undo last conversion** in the Done state and beside the Recent list, behaving as `Action::Undo` in `app.rs` |
 
-Dropped, because Luma already has its own: the two wheels and their two keys, the status circle, the converter's tray icon, its self-updater, Launch at login, Always on top, the first-launch Settings window, the egui Settings window.
+Dropped, because Luna already has its own: the two wheels and their two keys, the status circle, the converter's tray icon, its self-updater, Launch at login, Always on top, the first-launch Settings window, the egui Settings window.
 
 One feature that does not carry over as-is (Claude's call): **dragging an image straight out of a browser**. The converter reads the OLE data object; the island gets drops through Tauri, which only reports file paths. The clipboard hotkey still covers copied images and image URLs. Listed as a known gap unless the builder finds the drop-catch window below can serve it cheaply.
 
 ## Approaches
 
-1. **Port the engine into Luma (chosen).** Copy the converter's UI-free Rust modules into `src-tauri/src/converter/` almost unchanged: `convert.rs`, `formats.rs`, `config.rs`, `tools.rs`, `archive.rs`, `pdfmerge.rs`, `markdown.rs`, `ocr.rs`, `import.rs`, `hook.rs`, and the parts of `sys.rs` they call (about 5,500 lines). They use only `std`, `serde` and the `windows` crate, which Luma already has at the same version (0.62), so nothing new is downloaded: extra `windows` features, plus `windows-core` 0.62 as a direct dependency for the drop-catch window's `#[implement(IDropTarget)]` (already in `Cargo.lock`; `cargo update --workspace --offline` refreshes the lock without compiling). Tauri commands and events wrap `convert::run`. All UI is new React in `src/modules/island/`.
+1. **Port the engine into Luna (chosen).** Copy the converter's UI-free Rust modules into `src-tauri/src/converter/` almost unchanged: `convert.rs`, `formats.rs`, `config.rs`, `tools.rs`, `archive.rs`, `pdfmerge.rs`, `markdown.rs`, `ocr.rs`, `import.rs`, `hook.rs`, and the parts of `sys.rs` they call (about 5,500 lines). They use only `std`, `serde` and the `windows` crate, which Luna already has at the same version (0.62), so nothing new is downloaded: extra `windows` features, plus `windows-core` 0.62 as a direct dependency for the drop-catch window's `#[implement(IDropTarget)]` (already in `Cargo.lock`; `cargo update --workspace --offline` refreshes the lock without compiling). Tauri commands and events wrap `convert::run`. All UI is new React in `src/modules/island/`.
    Trade-off: two copies of the engine to keep in step. Accepted: the standalone app is not being developed alongside.
 2. **Depend on the `crystal-converter` crate from git.** It has a `lib.rs`, but the crate pulls `eframe`, `tiny-skia` and `tray-icon`; it would need feature-gating in the other repo first, and a `Cargo.lock` change that cannot be produced on this PC (Rust does not build here and CI runs `cargo check --locked`). Rejected.
 3. **Ship `crystal-converter.exe` as a sidecar.** It has no headless mode, so its wheel and circle would still show. Rejected: works against "do not use its UI".
@@ -133,8 +133,8 @@ Format lists scroll inside the panel with the island's themed scrollbar. Loading
 - Engine modules ported as in Approach 1. `Config` loses the fields for dropped features (`convert_key`, `modify_key`, `launch_at_login`, `always_on_top`, `check_updates`).
 - A job thread owns a queue. Commands: detect files and list targets/edits with estimates, start job, cancel, queue state, tool status, install tool, config get/set, presets import/export, show in folder, copy to clipboard, open log, import from Explorer selection, import from clipboard.
 - Events to the island window: `converter://progress`, `converter://done`, `converter://failed`, `converter://queue`, plus `converter://files` (files arriving from the Explorer menu, hotkeys or a preset key).
-- Config is stored in Luma's `settings.json` under one key, `converter`, through `crate::settings`. The last error text goes to a log file in the app data folder.
-- **Explorer menu:** `HKCU\Software\Classes\*\shell\Luma.Convert` runs `luma.exe --convert "%1"`. The app is single-instance already (`tauri-plugin-single-instance`); its callback forwards the paths as `converter://files`, shows the island if hidden and opens it on Convert. Written only while the switch is on.
+- Config is stored in Luna's `settings.json` under one key, `converter`, through `crate::settings`. The last error text goes to a log file in the app data folder.
+- **Explorer menu:** `HKCU\Software\Classes\*\shell\Luna.Convert` runs `luna.exe --convert "%1"`. The app is single-instance already (`tauri-plugin-single-instance`); its callback forwards the paths as `converter://files`, shows the island if hidden and opens it on Convert. Written only while the switch is on.
 - **Selection and clipboard hotkeys:** two new `HotkeyAction`s in `hotkey.rs`, editable in the existing hotkey settings, unset by default.
 - **Preset quick keys:** `hook.rs`'s low-level keyboard hook, active only while a mouse button is down. On a preset key during a drag, a transparent native drop-catch window (the `IDropTarget` code from `wheel.rs`, no webview) covers the screen until the button is released, takes the drop and starts that preset. Installed only when some preset has a key.
 - Windows-only: every command returns a clear error elsewhere, as the island's Rust already does.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteChat, restoreChats, saveChat } from "./chatStore";
 import { setObservatoryChatCap } from "./settings";
 
-const KEY = "luma-observatory-chats";
+const KEY = "luna-observatory-chats";
 const turns = (text: string) => [
   { role: "user" as const, text: "q" },
   { role: "assistant" as const, text },

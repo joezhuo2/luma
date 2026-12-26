@@ -91,7 +91,7 @@ export function totals(transactions: Transaction[]) {
 
 export function cashFlow(transactions: Transaction[], start: string | null, today: string) {
   const first = start ?? transactions.reduce((min, t) => (t.date < min ? t.date : min), today);
-  const daily = first.slice(0, 7) === today.slice(0, 7);
+  const daily = first.slice(0, 7) === today.slice(0, 7) || (start !== null && first > addDays(today, -31));
   const keys: string[] = [];
   if (daily) {
     for (let d = first; d <= today; d = addDays(d, 1)) keys.push(d);

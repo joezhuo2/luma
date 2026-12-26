@@ -1,14 +1,14 @@
 /**
  * Recently opened tasks, vault notes and calendar events, newest first, for
  * the command palette's empty state. Kept in localStorage per device and per
- * signed-in user (`luma-recents:<userId>`), so the next account on the
+ * signed-in user (`luna-recents:<userId>`), so the next account on the
  * same machine never sees the last one's titles.
  *
  * "Opened" means the task's edit form, the note in The Archive's reader, or
  * the event's edit form in The Horizon, from wherever it was opened.
  */
 
-export const RECENTS_KEY_PREFIX = "luma-recents:";
+export const RECENTS_KEY_PREFIX = "luna-recents:";
 export const MAX_RECENTS = 8;
 
 interface RecentBase {

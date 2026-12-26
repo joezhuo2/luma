@@ -19,7 +19,7 @@ const TOAST_MS = 30_000;
  * Announces a weekly, monthly or yearly review once, when it becomes ready
  * (6 PM on its last day) or on the next launch if it was not opened by then.
  * Reviews that turn ready together share one toast. An in-app toast with
- * **Open**, plus a native notification while Luma is not focused.
+ * **Open**, plus a native notification while Luna is not focused.
  * Silent while Settings → Notifications → Orbit reviews or Do Not Disturb
  * says so; a review still unopened once they allow it again is announced then.
  * A day waiting to be written up (at 8 PM, or the next morning) is announced

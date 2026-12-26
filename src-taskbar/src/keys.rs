@@ -1,11 +1,14 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-pub const OURS: usize = 0x4c55_4d41;
+pub const OURS: usize = 0x4c55_4e41;
+const LEFT_OF_ONE: u16 = 0x100;
+const HOLD: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pressed {
@@ -15,8 +18,13 @@ pub enum Pressed {
   Quick,
   Tray,
   Switch(i32),
+  SwitchSame(i32),
   SwitchKey(u16, Option<char>),
   SwitchDone,
+  Talk,
+  TalkDone,
+  TalkStop,
+  CopyText,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -26,16 +34,19 @@ pub struct Taken {
   pub clipboard: bool,
   pub quick: bool,
   pub switcher: bool,
+  pub same_app: bool,
+  pub talk: u16,
+  pub copy_text: bool,
 }
 
 impl Taken {
   fn bits(self) -> u32 {
-    [self.start, self.slots, self.clipboard, self.quick, self.switcher].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum()
+    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
   }
 
   fn from_bits(b: u32) -> Taken {
     let on = |i: u32| b >> i & 1 == 1;
-    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4) }
+    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), talk: (b >> 16) as u16 }
   }
 }
 
@@ -44,6 +55,15 @@ pub struct Verdict {
   pub swallow: bool,
   pub mask: bool,
   pub event: Option<Pressed>,
+  pub talk: Option<Pressed>,
+}
+
+#[derive(Default)]
+enum Talk {
+  #[default]
+  Off,
+  Held(u16, Instant),
+  On(u16),
 }
 
 #[derive(Default)]
@@ -55,6 +75,7 @@ pub struct Machine {
   ctrl: bool,
   switching: bool,
   held: Vec<u16>,
+  talk: Talk,
 }
 
 const LWIN: u16 = VK_LWIN.0;
@@ -62,8 +83,49 @@ const RWIN: u16 = VK_RWIN.0;
 
 impl Machine {
   pub fn key(&mut self, vk: u16, down: bool, taken: Taken, letter: impl Fn() -> Option<char>) -> Verdict {
+    let talk = self.talk_key(vk, down, taken.talk);
+    let v = self.shortcut(vk, down, taken, letter);
+    Verdict { mask: v.mask || talk == Some(Pressed::TalkDone), talk, ..v }
+  }
+
+  fn talk_key(&mut self, vk: u16, down: bool, key: u16) -> Option<Pressed> {
+    match self.talk {
+      Talk::Off if down && vk == key && !(self.alt || self.ctrl || self.shift || self.win != 0) => self.talk = Talk::Held(vk, Instant::now()),
+      Talk::Held(k, _) if !down && vk == k || down && vk != k => self.talk = Talk::Off,
+      Talk::On(k) if !down && vk == k => {
+        self.talk = Talk::Off;
+        return Some(Pressed::TalkDone);
+      }
+      Talk::On(k) if down && vk != k => {
+        self.talk = Talk::Off;
+        return Some(Pressed::TalkStop);
+      }
+      _ => {}
+    }
+    None
+  }
+
+  pub fn held_long(&mut self, now: Instant, really_down: impl Fn(u16) -> bool) -> bool {
+    let Talk::Held(k, since) = self.talk else { return false };
+    if now + Duration::from_millis(30) < since + HOLD {
+      return false;
+    }
+    let busy = !really_down(k) || [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|b| really_down(b.0));
+    self.talk = if busy { Talk::Off } else { Talk::On(k) };
+    !busy
+  }
+
+  pub fn lost_talk(&mut self, really_down: impl Fn(u16) -> bool) -> bool {
+    let (Talk::Held(k, _) | Talk::On(k)) = self.talk else { return false };
+    if really_down(k) {
+      return false;
+    }
+    matches!(std::mem::take(&mut self.talk), Talk::On(_))
+  }
+
+  fn shortcut(&mut self, vk: u16, down: bool, taken: Taken, letter: impl Fn() -> Option<char>) -> Verdict {
     let pass = Verdict::default();
-    let eat = |event| Verdict { swallow: true, mask: false, event };
+    let eat = |event| Verdict { swallow: true, event, ..Default::default() };
     match vk {
       LWIN | RWIN if down => {
         if self.win == 0 {
@@ -77,7 +139,7 @@ impl Machine {
         if self.win == vk {
           self.win = 0;
         }
-        return if alone && taken.start { Verdict { swallow: false, mask: true, event: Some(Pressed::Start) } } else { pass };
+        return if alone && taken.start { Verdict { mask: true, event: Some(Pressed::Start), ..Default::default() } } else { pass };
       }
       _ => {}
     }
@@ -87,7 +149,7 @@ impl Machine {
       if !down && self.switching {
         self.switching = false;
         self.held.clear();
-        return Verdict { swallow: false, mask: true, event: Some(Pressed::SwitchDone) };
+        return Verdict { mask: true, event: Some(Pressed::SwitchDone), ..Default::default() };
       }
       if down && self.win != 0 {
         self.win_used = true;
@@ -125,6 +187,11 @@ impl Machine {
       hold(self);
       return eat(Some(Pressed::Switch(if self.shift { -1 } else { 1 })));
     }
+    if self.alt && self.win == 0 && !self.ctrl && taken.same_app && vk == LEFT_OF_ONE {
+      self.switching = true;
+      hold(self);
+      return eat(Some(Pressed::SwitchSame(if self.shift { -1 } else { 1 })));
+    }
     if self.switching {
       hold(self);
       return eat(Some(Pressed::SwitchKey(vk, letter())));
@@ -140,11 +207,12 @@ impl Machine {
         0x56 if taken.clipboard && !self.shift => Pressed::Clipboard,
         0x41 if taken.quick && !self.shift => Pressed::Quick,
         0x42 if taken.quick && !self.shift => Pressed::Tray,
+        0x54 if taken.copy_text && self.shift => Pressed::CopyText,
         _ => return pass,
       };
       let again = self.held.contains(&vk);
       hold(self);
-      return Verdict { swallow: true, mask: true, event: (!again).then_some(event) };
+      return Verdict { swallow: true, mask: true, event: (!again).then_some(event), ..Default::default() };
     }
     pass
   }
@@ -194,21 +262,44 @@ fn typed(vk: u16, scan: u32) -> Option<char> {
   char::from_u32(c).filter(|c| !c.is_control()).and_then(|c| c.to_lowercase().next())
 }
 
+fn really_down(vk: u16) -> bool {
+  unsafe { GetAsyncKeyState(vk as i32) < 0 }
+}
+
+fn talk_due() {
+  if let Some(h) = HOOK.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+    if h.machine.held_long(Instant::now(), really_down) {
+      (h.send)(Pressed::Talk);
+    }
+  }
+}
+
 unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
   if code == HC_ACTION as i32 {
     let k = &*(lp.0 as *const KBDLLHOOKSTRUCT);
     if k.dwExtraInfo != OURS {
       let down = wp.0 as u32 == WM_KEYDOWN || wp.0 as u32 == WM_SYSKEYDOWN;
-      let vk = k.vkCode as u16;
+      let vk = if k.scanCode == 0x29 && !k.flags.contains(LLKHF_EXTENDED) { LEFT_OF_ONE } else { k.vkCode as u16 };
       if let Ok(mut h) = HOOK.try_lock() {
         if let Some(h) = h.as_mut() {
-          let missed = h.machine.settle(|vk| vk == k.vkCode as u16 || unsafe { GetAsyncKeyState(vk as i32) } < 0);
+          let there = |vk| vk == k.vkCode as u16 || really_down(vk);
+          if h.machine.lost_talk(there) {
+            (h.send)(Pressed::TalkStop);
+          }
+          let missed = h.machine.settle(there);
           if missed {
             (h.send)(Pressed::SwitchDone);
           }
-          let v = h.machine.key(vk, down, Taken::from_bits(TAKEN.load(Ordering::Relaxed)), || typed(vk, k.scanCode));
+          let taken = Taken::from_bits(TAKEN.load(Ordering::Relaxed));
+          let v = h.machine.key(vk, down, taken, || typed(k.vkCode as u16, k.scanCode));
+          if matches!(h.machine.talk, Talk::Held(..)) && k.vkCode as u16 == taken.talk {
+            SetTimer(None, 0, HOLD.as_millis() as u32, None);
+          }
           if v.mask {
             send_mask();
+          }
+          if let Some(e) = v.talk {
+            (h.send)(e);
           }
           if let Some(e) = v.event {
             (h.send)(e);
@@ -245,6 +336,10 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
       if !GetMessageW(&mut m, None, 0, 0).as_bool() {
         break;
       }
+      if m.message == WM_TIMER {
+        let _ = KillTimer(None, m.wParam.0);
+        talk_due();
+      }
     }
   });
   let _ = rx.recv();
@@ -254,7 +349,8 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
 mod tests {
   use super::*;
 
-  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true };
+  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, talk: RCTRL };
+  const RCTRL: u16 = VK_RCONTROL.0;
   const ALT: u16 = VK_LMENU.0;
   const TAB: u16 = VK_TAB.0;
 
@@ -299,11 +395,31 @@ mod tests {
   }
 
   #[test]
+  fn copying_text_needs_shift_and_leaves_start_shut() {
+    let mut m = Machine::default();
+    let v = run(&mut m, ALL, &[(LWIN, true), (VK_LSHIFT.0, true), (0x54, true), (0x54, true), (0x54, false), (VK_LSHIFT.0, false), (0x54, true), (0x54, false), (LWIN, false)]);
+    assert_eq!(events(&v), [Pressed::CopyText]);
+    assert!(v[2].swallow && v[4].swallow && !v[6].swallow);
+  }
+
+  #[test]
   fn alt_tab_holds_until_alt_is_released() {
     let mut m = Machine::default();
     let v = run(&mut m, ALL, &[(ALT, true), (TAB, true), (TAB, false), (0x42, true), (0x42, false), (VK_LSHIFT.0, true), (TAB, true), (VK_LSHIFT.0, false), (ALT, false), (0x42, true)]);
     assert_eq!(events(&v), [Pressed::Switch(1), Pressed::SwitchKey(0x42, Some('x')), Pressed::Switch(-1), Pressed::SwitchDone]);
     assert!(!v.last().unwrap().swallow && !v[8].swallow);
+  }
+
+  #[test]
+  fn alt_and_the_key_left_of_one_stay_in_one_app() {
+    let mut m = Machine::default();
+    let keys = [(ALT, true), (LEFT_OF_ONE, true), (LEFT_OF_ONE, false), (VK_LSHIFT.0, true), (LEFT_OF_ONE, true), (LEFT_OF_ONE, false), (VK_LSHIFT.0, false), (TAB, true), (TAB, false), (ALT, false)];
+    let v = run(&mut m, ALL, &keys);
+    assert_eq!(events(&v), [Pressed::SwitchSame(1), Pressed::SwitchSame(-1), Pressed::Switch(1), Pressed::SwitchDone]);
+    assert!(v[1].swallow && v[2].swallow && !v[9].swallow);
+    let off = Taken { same_app: false, ..ALL };
+    assert!(run(&mut m, off, &[(ALT, true), (LEFT_OF_ONE, true), (LEFT_OF_ONE, false), (ALT, false)]).iter().all(|v| *v == Verdict::default()));
+    assert!(run(&mut m, ALL, &[(LEFT_OF_ONE, true), (LEFT_OF_ONE, false)]).iter().all(|v| *v == Verdict::default()));
   }
 
   #[test]
@@ -314,9 +430,43 @@ mod tests {
     assert!(events(&run(&mut m, ALL, &[(TAB, true)])).is_empty());
   }
 
+  fn hold(m: &mut Machine, buttons: bool) -> bool {
+    m.held_long(Instant::now() + HOLD, |vk| vk == RCTRL || buttons && vk == VK_LBUTTON.0)
+  }
+
+  #[test]
+  fn holding_the_key_alone_dictates() {
+    let mut m = Machine::default();
+    let talk = |v: Vec<Verdict>| v.into_iter().filter_map(|v| v.talk).collect::<Vec<_>>();
+    assert!(talk(run(&mut m, ALL, &[(RCTRL, true), (RCTRL, true)])).is_empty());
+    assert!(!m.held_long(Instant::now(), |_| true) && hold(&mut m, false) && !hold(&mut m, false));
+    let v = run(&mut m, ALL, &[(RCTRL, true), (RCTRL, false)]);
+    assert!(v[1].mask && v.iter().all(|v| !v.swallow));
+    assert_eq!(talk(v), [Pressed::TalkDone]);
+    assert!(talk(run(&mut m, ALL, &[(RCTRL, true), (RCTRL, false)])).is_empty() && !hold(&mut m, false));
+  }
+
+  #[test]
+  fn a_combination_or_a_drag_does_not_dictate() {
+    let mut m = Machine::default();
+    run(&mut m, ALL, &[(RCTRL, true), (0x43, true)]);
+    assert!(!hold(&mut m, false));
+    run(&mut m, ALL, &[(0x43, false), (RCTRL, false), (RCTRL, true)]);
+    assert!(!hold(&mut m, true));
+    run(&mut m, ALL, &[(RCTRL, false), (VK_LSHIFT.0, true), (RCTRL, true)]);
+    assert!(!hold(&mut m, false));
+    run(&mut m, ALL, &[(RCTRL, false), (VK_LSHIFT.0, false), (RCTRL, true)]);
+    assert!(hold(&mut m, false));
+    assert_eq!(run(&mut m, ALL, &[(0x43, true)])[0].talk, Some(Pressed::TalkStop));
+    run(&mut m, ALL, &[(RCTRL, false), (RCTRL, true)]);
+    assert!(hold(&mut m, false) && m.lost_talk(|_| false) && !m.lost_talk(|_| false));
+    run(&mut m, Taken { talk: 0, ..ALL }, &[(RCTRL, false), (RCTRL, true)]);
+    assert!(!hold(&mut m, false));
+  }
+
   #[test]
   fn bits_round_trip() {
-    let t = Taken { start: true, clipboard: true, ..Default::default() };
+    let t = Taken { start: true, clipboard: true, copy_text: true, talk: VK_RMENU.0, ..Default::default() };
     assert_eq!(Taken::from_bits(t.bits()), t);
   }
 }

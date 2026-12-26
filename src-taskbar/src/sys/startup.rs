@@ -272,7 +272,7 @@ mod tests {
 
   #[test]
   fn a_change_is_written_and_read_back() {
-    let path = format!(r"Software\LumaTest\{}", std::process::id());
+    let path = format!(r"Software\LunaTest\{}", std::process::id());
     let root = RegKey::predef(HKEY_CURRENT_USER);
     for on in [false, true] {
       write(&root, &path, "App", &mark(on, 77)).unwrap();
@@ -281,7 +281,7 @@ mod tests {
       assert_eq!(is_on(Some(&v.bytes)), on);
     }
     root.delete_subkey_all(&path).unwrap();
-    let _ = root.delete_subkey(r"Software\LumaTest");
+    let _ = root.delete_subkey(r"Software\LunaTest");
   }
 
   #[test]

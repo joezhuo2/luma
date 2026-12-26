@@ -65,18 +65,18 @@ const PASS_HOSTS = [/(^|\.)weather\.gc\.ca$/, /(^|\.)fonts\.(googleapis|gstatic)
 const SKELETONS = "main .skeleton-shimmer, main .animate-pulse, main [class*='skeleton']";
 
 const storage: Record<string, string> = {
-  "luma-privacy-mode": "false",
-  "luma-theme": "default",
-  "luma-flux-lines": "1",
-  "luma-modules": JSON.stringify({ uninstalled: [] }),
-  "luma-observatory": JSON.stringify(sample.observatorySettings),
-  "luma-weather-city": "on-143",
-  "luma-atmosphere-auto-locate": "0",
-  "luma-onboarding-dismissed": "1",
-  "luma-show-changelog": "false",
-  "luma-last-version": VERSION,
-  "luma:mail-connected": "1",
-  "luma:calendar-connected": "1",
+  "luna-privacy-mode": "false",
+  "luna-theme": "default",
+  "luna-flux-lines": "1",
+  "luna-modules": JSON.stringify({ uninstalled: [] }),
+  "luna-observatory": JSON.stringify(sample.observatorySettings),
+  "luna-weather-city": "on-143",
+  "luna-atmosphere-auto-locate": "0",
+  "luna-onboarding-dismissed": "1",
+  "luna-show-changelog": "false",
+  "luna-last-version": VERSION,
+  "luna:mail-connected": "1",
+  "luna:calendar-connected": "1",
 };
 
 const notes = sample.vaultNotes.map(({ raw: _raw, ...note }) => note);
@@ -361,7 +361,7 @@ test("README tour", async ({ browser, baseURL }) => {
   await wrap();
   await context.close();
 
-  const out = path.join(OUT, "luma-tour.avif");
+  const out = path.join(OUT, "luna-tour.avif");
   ffmpeg("-i", film, "-c:v", "libsvtav1", "-preset", "3", "-crf", "26", "-pix_fmt", "yuv420p10le", "-svtav1-params", "tune=0", "-loop", "0", out);
   report(blocked);
   expect(statSync(out).size, "tour over 10 MB").toBeLessThan(10 * 1024 * 1024);

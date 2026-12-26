@@ -1,0 +1,81 @@
+import { useIsMutating, useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { askAi } from "@/lib/ai";
+import { useAssistantAi, type AssistantAi } from "@/lib/assistantSettings";
+import { toLocalDateStr } from "@/lib/utils";
+import { createNote } from "@/modules/jobs/noteBody";
+import { openLink } from "@/modules/jobs/ui";
+import type { NoteActions } from "@/modules/jobs/useNoteActions";
+import type { AnswerActions } from "./AnswerCard";
+import { answerFields, answersInput, answerTo, applyActions, parseAnswers, readStudio } from "./chatAi";
+import { signalChat } from "./chatStore";
+import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, type Platform, type Post } from "./model";
+import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
+
+const ANSWERING = ["posts", "answers"];
+export const MAX_AT_ONCE = 20;
+
+const counts = (p: Post) => (p.views === null ? "" : `, ${p.views} views, ${p.likes ?? "?"} likes, ${p.comments ?? "?"} comments`);
+
+export const askAboutPost = (p: Post) => signalChat.attach(`${PLATFORM_LABEL[p.platform]} ${p.kind}, ${p.status}${counts(p)}, id ${noteId(p.path)}\n${p.text}`);
+const askAboutReply = (r: Reply) => signalChat.attach(`${r.from} wrote on ${PLATFORM_LABEL[r.platform]}, id ${replyId(r)}\n${r.text}`);
+
+interface Request {
+  ai: AssistantAi;
+  platform: Platform;
+  waiting: Reply[];
+}
+
+export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { folder: string; paths: string[]; guides: string[]; notes: NoteActions; onSent: (path: string) => void; onOpen: (path: string) => void }) {
+  const ai = useAssistantAi("signal");
+  const { run, change, undoable } = notes;
+  const busy = useIsMutating({ mutationKey: ANSWERING }) > 0;
+  const draft = useMutation({
+    mutationKey: ANSWERING,
+    mutationFn: ({ ai, platform, waiting }: Request) =>
+      run("Could not draft the responses", async () => {
+        const studio = await readStudio(folder, guides);
+        const now = waiting.filter((r) => !answerTo(r, studio.answers));
+        const actions = parseAnswers(await askAi(answersInput(ai, studio, now, platform)), now);
+        if (!actions.length) throw new Error("The AI had no response to suggest. Write one yourself, or ask in the chat.");
+        return applyActions(actions, studio, "", new Date());
+      }),
+    onSuccess: (done) => {
+      if (!done) return;
+      if (done.problems.length) toast.error("Not every response was saved", { description: done.problems.join(" ") });
+      if (done.changes.length) undoable(done.changes, `${done.changes.length} ${done.changes.length === 1 ? "response" : "responses"} drafted`);
+    },
+  });
+
+  const mark = (url: string, state: ReplyState, done?: string) => change(repliesPath(folder), (raw) => setReplyState(raw, url, state), done);
+
+  const actions: AnswerActions = {
+    write: async (reply, text) => {
+      const fields = answerFields(reply, [], "");
+      return !!(await run("Could not save the response", () => createNote(folder, postSlug({ idea: `response ${reply.from}` }, text, toLocalDateStr()), postNote(fields, text), paths)));
+    },
+    edit: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, {}, text), "Response saved")),
+    send: (answer) => {
+      const { url, filled } = answerUrl(answer);
+      navigator.clipboard.writeText(answer.text).then(
+        () => toast.success("Response copied", { description: filled ? "X opens with the text filled in. If it is empty, paste it." : url ? "Paste it under the comment that opens." : "It has no link, so open the post yourself and paste it." }),
+        () => toast.error("Could not copy the response", { description: "Copy it from the note instead." }),
+      );
+      if (url) openLink(url);
+      onSent(answer.path);
+    },
+    drop: (answer) => void change(answer.path, (raw) => editPost(raw, { status: "dropped" }), "Comment dropped"),
+    restore: (answer) => void change(answer.path, (raw) => editPost(raw, { status: "draft" }), "Back in your drafts"),
+    skip: (reply) => void mark(reply.url, "skipped", `${reply.from} is off your list`),
+    open: (post) => onOpen(post.path),
+    ask: ({ answer, reply }) => (answer ? askAboutPost(answer) : reply && askAboutReply(reply)),
+  };
+
+  return {
+    actions,
+    mark,
+    busy,
+    draft: (platform: Platform, waiting: Reply[]) => ai && !busy && draft.mutate({ ai, platform, waiting }),
+    canDraft: !!ai,
+  };
+}

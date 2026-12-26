@@ -33,11 +33,11 @@ unsafe extern "system" fn proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> LRESULT
 pub fn pick() -> Option<u32> {
   unsafe {
     let me = GetModuleHandleW(None).ok()?;
-    let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me.into(), lpszClassName: w!("LumaBarColour"), hCursor: LoadCursorW(None, IDC_CROSS).ok()?, ..Default::default() };
+    let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me.into(), lpszClassName: w!("LunaBarColour"), hCursor: LoadCursorW(None, IDC_CROSS).ok()?, ..Default::default() };
     RegisterClassW(&class);
     let m = |i| GetSystemMetrics(i);
     let area = (m(SM_XVIRTUALSCREEN), m(SM_YVIRTUALSCREEN), m(SM_CXVIRTUALSCREEN), m(SM_CYVIRTUALSCREEN));
-    let w = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("LumaBarColour"), w!(""), WS_POPUP, area.0, area.1, area.2, area.3, None, None, Some(me.into()), None).ok()?;
+    let w = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("LunaBarColour"), w!(""), WS_POPUP, area.0, area.1, area.2, area.3, None, None, Some(me.into()), None).ok()?;
     let _ = SetLayeredWindowAttributes(w, COLORREF(0), 1, LWA_ALPHA);
     let _ = ShowWindow(w, SW_SHOWNOACTIVATE);
     SetTimer(Some(w), 1, 50, None);

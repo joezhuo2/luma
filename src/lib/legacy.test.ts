@@ -1,33 +1,33 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { OLD_SLUG, renameKeys } from "./legacy";
 import { mergeToday, parseToday } from "./dailyNote";
+import { hasDaySection, mergeDay } from "./dayDraft";
+import { OLD_SLUGS, renameKeys } from "./legacy";
 
-describe("renameKeys", () => {
+describe.each(OLD_SLUGS)("settings saved by %s", (old) => {
   beforeEach(() => localStorage.clear());
 
-  it("moves old keys to the new prefix and keeps newer values", () => {
-    localStorage.setItem(`${OLD_SLUG}-theme`, "dark");
-    localStorage.setItem(`${OLD_SLUG}:mail-connected`, "1");
-    localStorage.setItem(`${OLD_SLUG}-modules`, "old");
-    localStorage.setItem("luma-modules", "new");
-    localStorage.setItem("other", "x");
+  it("move to the new prefix and keep newer values", () => {
+    localStorage.setItem(`${old}-theme`, "dark");
+    localStorage.setItem(`${old}:mail-connected`, "1");
+    localStorage.setItem(`${old}-modules`, "old");
+    localStorage.setItem("luna-modules", "new");
+    localStorage.setItem("lumahealth", "x");
     renameKeys(localStorage);
-    expect(localStorage.getItem("luma-theme")).toBe("dark");
-    expect(localStorage.getItem("luma:mail-connected")).toBe("1");
-    expect(localStorage.getItem("luma-modules")).toBe("new");
-    expect(localStorage.getItem("other")).toBe("x");
-    expect(Object.keys(localStorage).some((k) => k.startsWith(OLD_SLUG))).toBe(false);
+    expect({ ...localStorage }).toEqual({ "luna-theme": "dark", "luna:mail-connected": "1", "luna-modules": "new", lumahealth: "x" });
   });
 });
 
-describe("old daily note blocks", () => {
-  const old = `# Day\n\n<!-- ${OLD_SLUG}:today -->\n**Focus:** Old focus\n<!-- /${OLD_SLUG}:today -->\n`;
+describe.each(OLD_SLUGS)("daily note blocks written by %s", (old) => {
+  const note = `# Day\n\n<!-- ${old}:today -->\n**Focus:** Old focus\n<!-- /${old}:today -->\n\n<!-- ${old}:day -->\nOld draft\n<!-- /${old}:day -->\n`;
 
   it("are read and replaced, not duplicated", () => {
-    expect(parseToday(old).focus).toBe("Old focus");
-    const out = mergeToday(old, { focus: "New", mood: null, reflection: "" });
-    expect(out).not.toContain(OLD_SLUG);
-    expect(out.match(/luma:today/g)).toHaveLength(2);
+    expect(parseToday(note).focus).toBe("Old focus");
+    expect(hasDaySection(note)).toBe(true);
+    const out = mergeDay(mergeToday(note, { focus: "New", mood: null, reflection: "" }), "New draft");
+    expect(out).not.toContain(old);
+    expect(out).not.toContain("Old draft");
+    expect(out.match(/luna:(today|day)/g)).toHaveLength(4);
     expect(parseToday(out).focus).toBe("New");
+    expect(mergeDay(note, "New draft")).not.toContain(old);
   });
 });

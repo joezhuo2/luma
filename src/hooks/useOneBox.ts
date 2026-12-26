@@ -51,7 +51,7 @@ export function useOneBox() {
     }
     const typed = command.kind === "task" ? readTyped(command.name, toLocalDateStr()) : null;
     const picked: CaptureItem[] | undefined = typed ? [{ kind: "task", title: typed.name, day: typed.day, time: typed.time }] : command.kind === "note" && command.text !== text.trim() ? [{ kind: "note", text: command.text }] : undefined;
-    tell({ phase: "working", text: assistantAi() && !picked ? "Filing it" : "Saving" });
+    tell({ phase: "working", text: assistantAi("capture") && !picked ? "Filing it" : "Saving" });
     const done = await latest.current.capture(text, picked);
     last.current = done;
     tell({ phase: "saved", lines: done.lines, ask: done.ask, rest: done.rest, canUndo: done.lines.some((l) => l.icon !== "failed"), hint: done.hint });
@@ -61,7 +61,7 @@ export function useOneBox() {
     async (typed: string, tell: Tell, signal: AbortSignal) => {
       const question = typed.trim().replace(/^\?\s*/, "").slice(0, 2000);
       if (!question) throw new Error("Type a question first");
-      const ai = assistantAi();
+      const ai = assistantAi("capture");
       if (!ai) throw new Error(`${NO_ASSISTANT}, to ask questions`);
       const say: Tell = (s) => void (signal.aborted || tell(s));
       const today = toLocalDateStr();
@@ -158,7 +158,7 @@ export function useOneBoxWindow() {
         listen<BoxRun>(BOX_RUN_EVENT, ({ payload }) => void latest.current.run(payload, teller(payload.id))),
         listen<{ id: number }>(BOX_UNDO_EVENT, ({ payload }) => void latest.current.undo(teller(payload.id))),
         listen(BOX_STOP_EVENT, () => latest.current.stop()),
-        listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luma] could not open a source:", message(err)))),
+        listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luna] could not open a source:", message(err)))),
       ]);
       if (gone) all.forEach((off) => off());
       else stops.push(...all);

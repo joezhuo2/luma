@@ -1,7 +1,7 @@
 //! Kill-on-close Windows Job Object for Nebula child processes.
 //!
 //! Every process the harness spawns (node running dsh, its MCP servers, the
-//! claude CLI) is assigned to one job. Closing the job handle, or Luma
+//! claude CLI) is assigned to one job. Closing the job handle, or Luna
 //! dying for any reason, terminates the whole tree. No breakaway flag is set,
 //! so grandchildren cannot escape it.
 

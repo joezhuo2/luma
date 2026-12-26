@@ -133,7 +133,7 @@ impl Surface {
 
 fn make_d3d() -> Result<ID3D11Device> {
   let mut last = windows::core::Error::empty();
-  let order = if std::env::var_os("LUMA_BAR_SOFTWARE").is_some() { [D3D_DRIVER_TYPE_WARP, D3D_DRIVER_TYPE_HARDWARE] } else { [D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP] };
+  let order = if std::env::var_os("LUNA_BAR_SOFTWARE").is_some() { [D3D_DRIVER_TYPE_WARP, D3D_DRIVER_TYPE_HARDWARE] } else { [D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP] };
   let how = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
   for driver in order {
     let mut device = None;
@@ -574,23 +574,32 @@ impl<'a> Canvas<'a> {
     if let Some(b) = self.ink(track) {
       unsafe { self.gpu.dc.DrawEllipse(&whole, &b, width, None) };
     }
-    let part = part.clamp(0.0, 1.0);
-    if part < 0.004 {
+    self.arc(at, radius, width, 0.0, part.clamp(0.0, 1.0), true, c);
+  }
+
+  pub fn arc(&self, at: (f32, f32), radius: f32, width: f32, from: f32, to: f32, round: bool, c: Color) {
+    let part = to - from;
+    if part < 0.004 || !self.seen(rect(at.0 - radius, at.1 - radius, radius * 2.0, radius * 2.0)) {
       return;
     }
+    self.aim();
     let Some(b) = self.ink(c) else { return };
     if part > 0.996 {
+      let whole = D2D1_ELLIPSE { point: point(at.0, at.1), radiusX: radius, radiusY: radius };
       unsafe { self.gpu.dc.DrawEllipse(&whole, &b, width, None) };
       return;
     }
-    let turn = part * std::f32::consts::TAU;
+    let spot = |turn: f32| {
+      let turn = turn * std::f32::consts::TAU;
+      point(at.0 + turn.sin() * radius, at.1 - turn.cos() * radius)
+    };
     let drawn = (|| -> Result<ID2D1PathGeometry1> {
       unsafe {
         let g = self.gpu.d2d_factory.CreatePathGeometry()?;
         let sink = g.Open()?;
-        sink.BeginFigure(point(at.0, at.1 - radius), D2D1_FIGURE_BEGIN_HOLLOW);
+        sink.BeginFigure(spot(from), D2D1_FIGURE_BEGIN_HOLLOW);
         sink.AddArc(&D2D1_ARC_SEGMENT {
-          point: point(at.0 + turn.sin() * radius, at.1 - turn.cos() * radius),
+          point: spot(to),
           size: D2D_SIZE_F { width: radius, height: radius },
           rotationAngle: 0.0,
           sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
@@ -602,7 +611,52 @@ impl<'a> Canvas<'a> {
       }
     })();
     if let Ok(g) = drawn {
-      unsafe { self.gpu.dc.DrawGeometry(&g, &b, width, &self.gpu.round) };
+      unsafe {
+        if round {
+          self.gpu.dc.DrawGeometry(&g, &b, width, &self.gpu.round);
+        } else {
+          self.gpu.dc.DrawGeometry(&g, &b, width, None);
+        }
+      }
+    }
+  }
+
+  pub fn curve(&self, r: Rect, points: &[f32], (lo, hi): (f32, f32), width: f32, fill: f32, c: Color) {
+    if points.len() < 2 || !self.seen(r) {
+      return;
+    }
+    self.aim();
+    let step = r.w / (points.len() - 1) as f32;
+    let y = |v: f32| r.b() - (v - lo) / (hi - lo).max(f32::EPSILON) * r.h;
+    let spot = |i: usize| point(r.x + step * i as f32, y(points[i]));
+    let made = |closed: bool| -> Result<ID2D1PathGeometry1> {
+      unsafe {
+        let g = self.gpu.d2d_factory.CreatePathGeometry()?;
+        let sink = g.Open()?;
+        sink.BeginFigure(spot(0), if closed { D2D1_FIGURE_BEGIN_FILLED } else { D2D1_FIGURE_BEGIN_HOLLOW });
+        for i in 1..points.len() {
+          let (a, b) = (spot(i - 1), spot(i));
+          let mid = a.X + step / 2.0;
+          sink.AddBezier(&D2D1_BEZIER_SEGMENT { point1: point(mid, a.Y), point2: point(mid, b.Y), point3: b });
+        }
+        if closed {
+          sink.AddLine(point(r.r(), y(0.0)));
+          sink.AddLine(point(r.x, y(0.0)));
+        }
+        sink.EndFigure(if closed { D2D1_FIGURE_END_CLOSED } else { D2D1_FIGURE_END_OPEN });
+        sink.Close()?;
+        Ok(g)
+      }
+    };
+    unsafe {
+      if fill > 0.0 {
+        if let (Ok(g), Some(b)) = (made(true), self.ink(c.fade(fill))) {
+          self.gpu.dc.FillGeometry(&g, &b, None);
+        }
+      }
+      if let (Ok(g), Some(b)) = (made(false), self.ink(c)) {
+        self.gpu.dc.DrawGeometry(&g, &b, width, &self.gpu.round);
+      }
     }
   }
 

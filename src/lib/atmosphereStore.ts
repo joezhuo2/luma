@@ -20,11 +20,11 @@ import {
   saveImage,
 } from "@/lib/atmosphereImage";
 
-export const CITY_KEY = "luma-weather-city";
-export const WEATHER_EFFECTS_KEY = "luma-atmosphere-weather-effects";
-export const AURORA_KEY = "luma-atmosphere-aurora";
-export const AUTO_LOCATE_KEY = "luma-atmosphere-auto-locate";
-export const IMAGE_BLUR_KEY = "luma-atmosphere-image-blur";
+export const CITY_KEY = "luna-weather-city";
+export const WEATHER_EFFECTS_KEY = "luna-atmosphere-weather-effects";
+export const AURORA_KEY = "luna-atmosphere-aurora";
+export const AUTO_LOCATE_KEY = "luna-atmosphere-auto-locate";
+export const IMAGE_BLUR_KEY = "luna-atmosphere-image-blur";
 
 export const DEFAULT_CITY = "on-85";
 

@@ -1,6 +1,6 @@
 # Features
 
-Everything Luma does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures, see [screenshots.md](screenshots.md).
+Everything Luna does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures, see [screenshots.md](screenshots.md).
 
 **Pages:** [The Pulse](#the-pulse-home) · [The Orbit](#the-orbit-reviews-and-habits) · [The Engine](#the-engine-tasks) · [The Horizon](#the-horizon-google-calendar) · [The Courier](#the-courier-mail) · [The Vault](#the-vault-money) · [The Ledger](#the-ledger-trades) · [The Voyage](#the-voyage-job-hunt) · [The Signal](#the-signal-post-studio) · [The Atmosphere](#the-atmosphere-weather) · [The Archive](#the-archive-obsidian-vault) · [The Observatory](#the-observatory-study) · [The Nebula](#the-nebula-coding-agent) · [The Portal](#the-portal-web-apps) · [The Arcade](#the-arcade-daily-games) · [Terminal](#terminal) · [Settings](#settings)
 
@@ -39,7 +39,7 @@ Weekly, monthly and yearly reviews, between Home and the Engine.
 - **A day that writes itself**: from 8 PM, and from 5 AM the next morning, a card offers a draft of the day's note from commits, releases, merged pull requests, closed issues, trades, calendar, completed tasks, focus and screen time, and says which source was missing. Fix the text, tap a mood and tags, correct the sleep times, add notes, then **Accept**, **Redo** or **Dismiss**. Nothing is written before Accept, and then only in its own section of the note. Up to three missed days are offered, one at a time. With an assistant picked in Settings it writes a few sentences; otherwise it is a plain list. **Settings → The Orbit → Draft my day** turns it off.
 - **Habits that tick themselves**: the lightning button in the habit manager ticks a habit when an application is sent, on the first PC use by a set time, on a commit, or after some minutes of focus. A small mark says why. A habit you untick stays unticked that day.
 - **Finished**: each review lists releases, merged pull requests, closed issues, tasks, exams written and applications sent, with links; the exported note lists them too. GitHub is read on desktop, for recent periods only.
-- **Sleep and energy**: weekly and monthly reviews show average sleep, bedtime and its drift, a bar per night, and how sleep moves with mood, trading result and focus. Nights are estimated from PC use while Luma's taskbar is on, and can be corrected in Today.
+- **Sleep and energy**: weekly and monthly reviews show average sleep, bedtime and its drift, a bar per night, and how sleep moves with mood, trading result and focus. Nights are estimated from PC use while Luna's taskbar is on, and can be corrected in Today.
 
 ---
 
@@ -161,7 +161,7 @@ Stored in `tasks.snoozed_until` and `tasks.someday` ([migration 0007](supabase/m
 - In the List, completed tasks are hidden behind a **Show N completed** button (**Hide N completed** while open) at the foot of the list, above the snoozed button. They always group at the bottom, whatever the sort order. The group opens and closes on the same 200 ms ease, stays open when you change the sort or filters, and is not saved across reloads. The button is absent when there are none, or when **Hide done** is on. The Board's Done column is unchanged.
 - Filters look only at top-level tasks, and a parent that matches keeps all its subtasks.
 
-Saved per device in `localStorage` (`luma-task-view`). The rules live in `src/lib/taskView.ts` (unit-tested).
+Saved per device in `localStorage` (`luna-task-view`). The rules live in `src/lib/taskView.ts` (unit-tested).
 
 ### Pomodoro and tasks
 
@@ -249,7 +249,7 @@ The consent flow carries a random `state` nonce that is verified on callback and
 Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 
 - **Four cards.** Bills & payments, Job applications, Orders & deliveries and Security alerts. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
-- **New mail** has a small dot. **Mark all as read** clears the dots and the counts on The Pulse and the taskbar, in Luma only.
+- **New mail** has a small dot. **Mark all as read** clears the dots and the counts on The Pulse and the taskbar, in Luna only.
 - **All mail.** A search bar and a card with every cached email, newest first. Typing filters by sender, subject and preview.
 - **Job applications** move through Applied, Interview, Offer and Rejected. One with no email for a week shows **Follow up** and reminds you once.
 - **Bills** can be logged in The Vault, and remind you the day before they are due and on the day.
@@ -257,7 +257,7 @@ Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 - **Background mail.** **Settings → The Courier → Auto fetch in the background** refreshes on an interval, even from the tray, and notifies you of new mail. Off by default.
 
 > [!NOTE]
-> Luma only reads mail. It never sends, moves, marks or deletes any.
+> Luna only reads mail. It never sends, moves, marks or deletes any.
 
 ---
 
@@ -278,13 +278,13 @@ Transactions, budgets, accounts and goals, filled in from your banks and your ma
 Connect your banks and their accounts, balances and transactions appear in The Vault, checked every 6 hours and whenever you press **Sync**.
 
 1. Create an account at [dashboard.plaid.com](https://dashboard.plaid.com), ask for production access, and copy the client ID and the production secret from **Developers → Keys**.
-2. Enter both in **Settings → Startup → Local API keys**, then restart Luma.
+2. Enter both in **Settings → Startup → Local API keys**, then restart Luna.
 3. In The Vault, press **Connect a bank** at the bottom of the Accounts card and sign in to your bank in the browser window that opens. Up to a year of history follows within a few minutes.
 
 > [!IMPORTANT]
 > Plaid's free Trial plan allows 10 bank connections in total. Disconnecting one does not give it back.
 
-- **Read-only.** Only Plaid's transactions product is requested, so nothing can move money. You sign in on Plaid's page; Luma never sees your bank password.
+- **Read-only.** Only Plaid's transactions product is requested, so nothing can move money. You sign in on Plaid's page; Luna never sees your bank password.
 - **Access tokens** stay on this computer, encrypted for your Windows account, and never reach the app's pages. Bank connections need Windows for this.
 - **No duplicates.** A purchase already logged by hand, from mail or from a CSV is linked to the bank's copy when the amount, currency and direction match and the dates are within 3 days.
 - **Card payments and moves between your own accounts** become one transfer instead of an expense and an income.
@@ -320,7 +320,7 @@ A trade journal built from your Wealthsimple order emails.
 - **Needs you** comes first: no answer for 7 days, a next step due, a reply you owe, a call coming up or one to write down.
 - Tracker grouped by status with counts and search. Add, edit, open in The Archive, or delete with Undo (desktop app).
 - **Import CSV** previews what it will add, never adds the same company and role twice, and keeps your own newer edits. Skipped rows stay out unless you ask for them.
-- Job mails in The Courier update this page when you open it: a new company is added, and a status moves on, with one Undo for the lot. Unsure mails are left out, a company you deleted is not added again, and Luma asks only when a mail could be about several roles.
+- Job mails in The Courier update this page when you open it: a new company is added, and a status moves on, with one Undo for the lot. Unsure mails are left out, a company you deleted is not added again, and Luna asks only when a mail could be about several roles.
 - **Prep** writes call notes from the application, its mails and vault notes about the company, and saves them in the note.
 - After a call, type or say what happened. The AI turns it into bullets, a next step and a date to check before saving; without an AI it is logged as written.
 - Keys: `N` adds an application, `/` searches.
@@ -330,16 +330,21 @@ A trade journal built from your Wealthsimple order emails.
 ## The Signal (post studio)
 
 - One note per post in your vault (`career/posts`, or `Posts`).
-- Five drafts from your last 7 days on GitHub, your idea, your lessons and your best and worst posts. Numbers that are not in the facts are flagged.
+- **X** and **LinkedIn** at the top switches the whole page between the two: drafts, queue, posted, comments, replies, results and what the AI writes for. A number shows posts due now.
+- The **Chat** card answers questions about your posts and writes with you. It reads your posts and numbers, drafts, comments, replies, rules, lessons, priorities and your last 7 days on GitHub. Ask it for posts, comments or responses and they land in the lists, linked under its answer; one press opens the draft. It can also rewrite, queue or drop a draft. Every change has an Undo, and it never posts.
+- **Ask about this** on any post, comment or reply attaches it to your next question. When you correct its writing, it offers a rule you can save for all later drafts.
+- Chats are saved in `_chats` in your posts folder (or in the app, if Observatory chats are set to that). Past chats can be searched, pinned, renamed and deleted. An answer goes on when you leave the page.
+- **Draft a bunch** writes 5 drafts, or the number set in Settings → The Signal (1 to 10), from your last 7 days on GitHub, your idea, your lessons and your best and worst posts. Numbers that are not in the facts are flagged.
 - Edit with a character count (280 on X, 3,000 on LinkedIn), queue for a time, or drop.
-- **Send** copies the text and opens the X or LinkedIn composer, then asks whether you posted it. Luma never posts for you.
+- **Send** copies the text and opens the X or LinkedIn composer, then asks whether you posted it. Luna never posts for you.
 - **Run today** (desktop app) opens Chrome when it is closed and starts Claude Code with Claude in Chrome in a Terminal tab in your vault. It uses your Claude plan: API keys and gateways set in Windows are left out of that tab. It follows `_routine.md` in your posts folder, made on the first press: read your activity, look back at the last days, decide on posts and comments or skip, save drafts as post notes, each with an image or demo video to make (`media`, shown on the draft), and write the day into `_log.md`. Ask it anything in the same tab. It never posts, likes or follows. A second press on the same day goes back to the open run.
 - It needs Claude Code signed in with a Claude plan, the Claude in Chrome extension, and both sites signed in there. Both sites forbid automated reading in their terms.
 - **Last run** shows the newest day of the log, and **Priorities** shows `_priorities.md`: your goal, pace, people and what is next.
 - **Sync** (desktop app) opens your own X and LinkedIn pages out of sight, signed in through The Portal, and reads your posts with their numbers. Known posts are updated, a draft you posted becomes posted, and the rest are added, with one Undo. Reposts are left out. While it runs, the button widens and counts what it found. Both sites forbid automated reading in their terms, and a change to their pages can break it.
-- The **Comments** tab lists what you wrote under other people's posts on X, and your comments on LinkedIn, with their numbers and a link. Sync adds to them; they are kept in `_comments.md` in your posts folder.
+- The **Comments** tab lists what you wrote under other people's posts on X, and your comments on LinkedIn, with their numbers and a link. Sync adds to them; they are kept in `_comments.md` in your posts folder. Comments drafted in the chat wait at the top.
+- The **Replies** tab lists who commented on your posts in the last 30 days and has no answer yet. Sync finds them: on X through a search for replies to you, on LinkedIn by opening the comments under your 10 newest posts. **Draft responses** writes one for each, or write your own. **Send** copies it and opens the comment. **No answer needed** takes one off the list. They are kept in `_replies.md`, and each response is its own note.
 - **Import rules** takes what you already learned about posting from vault notes, Claude sessions on this PC (desktop app), text files or pasted text. The AI you picked sums it up as short rules, and you tick the ones to keep. From sessions it only reads messages about posts. Without an AI it takes bullet lines as they are, and skips sessions. Chats that live online, such as Cowork's, are not on the PC: copy the ready question, ask it there and paste the answer.
-- Rules live under **Rules** in `_lessons.md`. Change or remove them there; Luma never rewrites them.
+- Rules live under **Rules** in `_lessons.md`. Change or remove them there; Luna never rewrites them.
 - A reminder appears when a queued post is due.
 - Add views, likes and comments after 2 days to see medians and your best and worst posts. Lessons in `_lessons.md` update themselves, at most once an hour.
 - Key: `N` writes a post.
@@ -358,7 +363,7 @@ The weather tab draws a Living Sky behind its panels (`src/components/layout/Atm
 - **Background image.** By default a misty forest lake (`src/assets/atmosphere-backdrop.webp`), loaded once there is no image of your own, so a saved image never flashes the default first. Choose a PNG or JPEG (up to 25 MB) in Settings to replace it, or remove yours to go back to the default. Your image is checked, scaled down to 2560 px on its longest side, and stored in IndexedDB on this device (`src/lib/atmosphereImage.ts`). The image is shown under frosted glass behind the page and the Home box; the sky becomes a light tint of the current phase over it, and the sun, moon, stars, aurora and weather draw on top.
 - **Image blur** (0–100%, default 50%). How much the glass frosts the image, up to a 40 px blur. The store bakes a blurred 1600 px copy on a canvas whenever the image or the setting changes (the slider commits on release), and the page shows that copy as a plain image. There is no live CSS blur and no blend mode on the aurora: together with the aurora's large moving layers, they could make the desktop WebView drop the photo on high-DPI screens.
 
-Both switches work together or apart; with both off you get the background image under the sky's tint for the time of day (the plain sky only if the image cannot load). The city picked on the page is shared with the Home box and the backdrop (`src/lib/atmosphereStore.ts`, same `luma-weather-city` key as before). The picker searches every Environment Canada city page location by name or forecast region, and suggests the nine GTA-area cities before you type. **Update location on launch** (Settings → The Atmosphere, off by default) does the same once at the start of every launch, silently, and leaves the city alone if the position cannot be found. **Use my location**, at the top of the picker, opens a themed confirmation (centred, in the sky's colours) and then asks the system for a rough position (Windows Location on desktop, so location services must be on) and picks the nearest location within 100 km (`nearestCity` in `src/hooks/useWeather.ts`); the position is used once and never stored or sent. If access is off, the request times out, or you are outside Canada, the row says so and the city is left as it was. Every canvas pauses while the window is hidden, and performance mode or reduced motion shows a still frame with no lightning.
+Both switches work together or apart; with both off you get the background image under the sky's tint for the time of day (the plain sky only if the image cannot load). The city picked on the page is shared with the Home box and the backdrop (`src/lib/atmosphereStore.ts`, same `luna-weather-city` key as before). The picker searches every Environment Canada city page location by name or forecast region, and suggests the nine GTA-area cities before you type. **Update location on launch** (Settings → The Atmosphere, off by default) does the same once at the start of every launch, silently, and leaves the city alone if the position cannot be found. **Use my location**, at the top of the picker, opens a themed confirmation (centred, in the sky's colours) and then asks the system for a rough position (Windows Location on desktop, so location services must be on) and picks the nearest location within 100 km (`nearestCity` in `src/hooks/useWeather.ts`); the position is used once and never stored or sent. If access is off, the request times out, or you are outside Canada, the row says so and the city is left as it was. Every canvas pauses while the window is hidden, and performance mode or reduced motion shows a still frame with no lightning.
 
 **Air, UV and daylight.** Under the hourly and 7-day forecasts, The Atmosphere has four cards: Air Quality, UV Index, Sun & Moon and Wind Details.
 
@@ -378,7 +383,7 @@ Browse, search, read and edit your Obsidian vault in-app — frontmatter, tags, 
 - It sits at the top of the sidebar's bottom group and has its own vault search.
 - Its own amethyst theme: glass crystals lining the screen edges, glowing sparkles, and a cursor light the crystals reflect.
 
-Luma reads your vault directly off disk, through one of two backends behind the same hooks (`src/hooks/useVault.ts`):
+Luna reads your vault directly off disk, through one of two backends behind the same hooks (`src/hooks/useVault.ts`):
 
 - **Web** — a Vite middleware plugin. `fast-glob` and `gray-matter` are Node-only and the vault is a local directory, so that work happens server-side and the browser bundle only ever sees JSON. The vault is set with `OBSIDIAN_VAULT_PATH`.
 - **Desktop** — Rust commands in `src-tauri/src/vault.rs`, on a folder picked in the app. See [Desktop App → Vault](#the-vault-on-desktop).
@@ -471,7 +476,7 @@ Study topics stored as Obsidian vault markdown: one folder per topic with a `_co
 A coding agent for your project folders (desktop).
 
 - Three model tiers: Low (OmniRoute), Medium (NVIDIA NIM Kimi K3 → DeepSeek V4 Flash → Nemotron 3 → OmniRoute), and High (Claude Code).
-- Also: Claude-style effort levels and Auto/Manual/Plan modes, your Claude skills and MCP servers, chat history per project, a context-window meter, per-model token counts, a **Save to vault** button that writes the chat to your Obsidian vault, **project instructions** (free text per project from the project menu, sent to the agent at the start of each chat, kept in localStorage as `luma-nebula-project-instructions`, separate from the folder's own CLAUDE.md/AGENTS.md), **saved prompts** per project (the book button beside the composer inserts one, saves the current input, and edits or deletes them; kept in localStorage as `luma-nebula-saved-prompts`), **Ask my data** (the database button beside the composer attaches a read-only snapshot of your open tasks, the next 14 days of calendar, the last 60 days of transactions and up to five matching vault notes to each question, while it is on), a **Changes** pane after each run to review, revert and commit what the agent changed, and a swirling three-colour nebula.
+- Also: Claude-style effort levels and Auto/Manual/Plan modes, your Claude skills and MCP servers, chat history per project, a context-window meter, per-model token counts, a **Save to vault** button that writes the chat to your Obsidian vault, **project instructions** (free text per project from the project menu, sent to the agent at the start of each chat, kept in localStorage as `luna-nebula-project-instructions`, separate from the folder's own CLAUDE.md/AGENTS.md), **saved prompts** per project (the book button beside the composer inserts one, saves the current input, and edits or deletes them; kept in localStorage as `luna-nebula-saved-prompts`), **Ask my data** (the database button beside the composer attaches a read-only snapshot of your open tasks, the next 14 days of calendar, the last 60 days of transactions and up to five matching vault notes to each question, while it is on), a **Changes** pane after each run to review, revert and commit what the agent changed, and a swirling three-colour nebula.
 - Keyboard shortcuts: **N** new chat, **P** new project, **E** cycle effort, **M** cycle mode (rebindable in Settings).
 
 The Nebula is a coding agent tab in the desktop app. It works inside project folders you choose, keeps a history of chats for each project, and runs on three model tiers.
@@ -479,7 +484,7 @@ The Nebula is a coding agent tab in the desktop app. It works inside project fol
 ### Setup
 
 1. Install **Node.js 22 or newer**. For the High tier, also install **Claude Code** and sign in: run `claude`, then `/login`.
-2. Open **The Nebula** and click **Install DeepSeek Harness**. This installs the pinned `@deepseek-ai/dsh` into `%APPDATA%\com.luma.desktop\dsh` once.
+2. Open **The Nebula** and click **Install DeepSeek Harness**. This installs the pinned `@deepseek-ai/dsh` into `%APPDATA%\com.luna.desktop\dsh` once.
 3. In **Settings → The Nebula**, paste your **NVIDIA NIM** API key (used by Medium). For Low, make sure OmniRoute is running on `localhost:20128`, and add an **OmniRoute** key only if your OmniRoute needs one.
 4. Click **New project**, open or create a folder, and start chatting.
 
@@ -513,40 +518,40 @@ The download button between the token chip and the look button saves the open ch
 
 - API keys and MCP server environment values never reach the webview. Keys are write-only in Settings.
 - Claude Code is launched:
-  - without any `ANTHROPIC_*` or `CLAUDE*` variables inherited from Luma;
+  - without any `ANTHROPIC_*` or `CLAUDE*` variables inherited from Luna;
   - with an override that points it back at api.anthropic.com;
   - with arguments built only from validated enums, ids, and paths.
 
   `bypassPermissions` is never used.
-- Every agent process joins a kill-on-close Windows Job Object. Closing Luma or reloading the page ends the agents and everything they started.
+- Every agent process joins a kill-on-close Windows Job Object. Closing Luna or reloading the page ends the agents and everything they started.
 - In Auto mode the agent runs tools inside the project folder without asking. Use Manual to approve each action, or Plan to explore without making changes.
 
 ---
 
 ## The Portal (web apps)
 
-Discord, Instagram, and any other https web app as signed-in pages inside Luma: its own app navbar, per-app sessions, unread badges (hidden while a Pomodoro focus phase is running), and a warm black hole behind glass (desktop; the web build opens apps in new tabs).
+Discord, Instagram, and any other https web app as signed-in pages inside Luna: its own app navbar, per-app sessions, unread badges (hidden while a Pomodoro focus phase is running), and a warm black hole behind glass (desktop; the web build opens apps in new tabs).
 
 The orbit icon above Terminal opens **The Portal**, where web apps such as Discord and Instagram run as real pages that you sign in to once. See [ADR 0002](docs/adr/0002-portal-child-webviews.md) for how it works.
 
 - **Connect an app** with **+** in the Portal's navbar: pick a preset (Discord, Instagram, LinkedIn, Spotify, X, Reddit, Gmail, Outlook) or add any `https://` site by name and address. Two presets carry WebView2 limits: Google blocks sign-in from embedded webviews, so Gmail may send you to a real browser for the password step, and Spotify's web player needs Widevine DRM that WebView2 does not ship, so it browses but does not play.
 - **Use it like a browser tab.** Click a pill to switch apps (the pages cross-fade). **Back**, **Forward**, **Reload**, and **Open in browser** act on the app on screen. Links to other sites open in your default browser.
 - **Organise.** Drag pills to reorder them. Right-click a pill to reload it, return to its home page, open it in the browser, toggle **Keep loaded in background**, **Keep live in background** or **Notify on new messages**, **Sign out…**, or **Remove…**.
-- **Sessions.** Each app keeps its cookies and storage in its own folder, `%APPDATA%\com.luma.desktop\portal\<app id>\`, so you stay signed in across restarts and apps never share a login. **Sign out** clears that app's cookies and storage; **Remove** deletes its folder too.
+- **Sessions.** Each app keeps its cookies and storage in its own folder, `%APPDATA%\com.luna.desktop\portal\<app id>\`, so you stay signed in across restarts and apps never share a login. **Sign out** clears that app's cookies and storage; **Remove** deletes its folder too.
 - **Loading.** While an app's page loads (first open, **Reload**, **Back to home page**, **Sign out**), the frame shows a skeleton of a web app in the theme's colours with "Loading <app>…". The page appears, fading in, once it has finished loading, or after 20 seconds if it never reports that.
-- **Always on.** Apps load the first time you open The Portal after launching Luma, then keep running while you use other tabs. Unread counts from their page titles show on each pill and on the sidebar's Portal icon.
-- **Background cost.** An app you are not looking at is throttled — its timers and animations are slowed, but it is not suspended, so its connection stays open and messages still arrive. After 30 seconds off screen it also drops its render caches, and picks them back up when you return to it. Hiding Luma to the tray does both at once, for every app and for Luma's own interface. If an app needs full speed while hidden, for a voice call or a live notification stream, right-click its pill and turn on **Keep live in background**; that costs CPU for as long as it is on, so it is off by default. Toggling it rebuilds that app's page, which does not sign you out.
+- **Always on.** Apps load the first time you open The Portal after launching Luna, then keep running while you use other tabs. Unread counts from their page titles show on each pill and on the sidebar's Portal icon.
+- **Background cost.** An app you are not looking at is throttled — its timers and animations are slowed, but it is not suspended, so its connection stays open and messages still arrive. After 30 seconds off screen it also drops its render caches, and picks them back up when you return to it. Hiding Luna to the tray does both at once, for every app and for Luna's own interface. If an app needs full speed while hidden, for a voice call or a live notification stream, right-click its pill and turn on **Keep live in background**; that costs CPU for as long as it is on, so it is off by default. Toggling it rebuilds that app's page, which does not sign you out.
 - **Keep loaded in background** (on by default). Turn it off for an app you only check now and then, and its page is closed once it has been off screen for the **Portal unload delay** (**Settings → Performance**, 60 seconds by default, 0 closes it as soon as you switch away). That frees the app's whole WebView2 process. Reopening it loads it again, still signed in, but anything that lived only in the page is gone: unsent drafts, scroll position, open threads. Its unread badge disappears while it is closed, because a closed page reports no title. Menus and dialogs opened over the Portal never start the countdown, and turning the setting off for an app that is already in the background starts it at once. **Keep live** is greyed out while **Keep loaded** is off.
 - **Look.** A warm black hole (cream photon ring, peach and dusty-rose disk) sits blurred behind the page, and the app sits in a glass bezel with a soft peach glow. The navbar, sidebar, dialogs and the Home box take the same cream, peach and rose palette. There is no theme setting.
-- **Keyboard shortcuts (desktop).** While a Portal app is on screen: **Ctrl+Tab** cycles to the next app, **Ctrl+Shift+Tab** cycles to the previous one, **Ctrl+W** opens the Remove confirmation, and **Ctrl+R** reloads the active app. They also work while you are typing inside an app page (Windows): the app's webview catches them before the page does. In Luma's own UI they are disabled while a dialog is open or the focus is inside a text field. `Ctrl+R` prevents Tauri's default full-page reload, which would otherwise drop you to the Home tab.
+- **Keyboard shortcuts (desktop).** While a Portal app is on screen: **Ctrl+Tab** cycles to the next app, **Ctrl+Shift+Tab** cycles to the previous one, **Ctrl+W** opens the Remove confirmation, and **Ctrl+R** reloads the active app. They also work while you are typing inside an app page (Windows): the app's webview catches them before the page does. In Luna's own UI they are disabled while a dialog is open or the focus is inside a text field. `Ctrl+R` prevents Tauri's default full-page reload, which would otherwise drop you to the Home tab.
 - **Web build.** Browsers refuse to embed these sites in another page, so there the Portal keeps your app list and opens each app in a new tab.
-- The app pages draw above Luma's own UI, so menus and dialogs (such as the pill right-click menu or the Quick Add dialog) hide the app while they are open. A still picture of the page stays in its place behind them. The pages get no access to Luma commands. The view talks to Rust through the `portal_*` commands in `src/lib/portalNative.ts`.
+- The app pages draw above Luna's own UI, so menus and dialogs (such as the pill right-click menu or the Quick Add dialog) hide the app while they are open. A still picture of the page stays in its place behind them. The pages get no access to Luna commands. The view talks to Rust through the `portal_*` commands in `src/lib/portalNative.ts`.
 
 ---
 
 ## The Arcade (daily games)
 
-Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as pages inside Luma.
+Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as pages inside Luna.
 
 - Clicking a game's **Share** button saves the day's result; each game shows its streak, today's and yesterday's score, the 7-day average against the week before, and the last 7 days; a game you leave is closed after the **Portal unload delay** to free memory, and reloads when you go back (desktop; the web build opens games in new tabs, and **Log clipboard** saves a copied result).
 
@@ -554,7 +559,7 @@ Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as p
 
 ## Terminal
 
-The terminal icon above Settings opens a PowerShell terminal (PowerShell 7 if installed, otherwise Windows PowerShell) running on a real pseudoconsole, so colours, tab completion, and interactive prompts work. Shells keep running while you switch tabs and are killed when Luma quits.
+The terminal icon above Settings opens a PowerShell terminal (PowerShell 7 if installed, otherwise Windows PowerShell) running on a real pseudoconsole, so colours, tab completion, and interactive prompts work. Shells keep running while you switch tabs and are killed when Luna quits.
 
 - **Up to 5 terminals at once.** The strip above the frame has one tab per shell, **+** to open another (disabled at the limit, shown as `n/5`), and **×** to close one. Middle-click also closes a tab. The last terminal cannot be closed. Every shell keeps running in the background; switching tabs never interrupts a command. Coming back to the Terminal page reopens the tab you last used.
 - **Split view, up to 4 shells on screen.** Drag a tab over the terminal: the pane under the pointer shows an outline of where it would land. Near an edge it splits that pane in half (left, right, top or bottom); in the middle it takes that pane's place, or swaps with it if the dragged shell is already on screen. Once 4 panes are showing, a fifth tab can only replace one. Each pane has a title bar you can drag to rearrange, and a button that takes it off screen without closing the shell. Drag a divider to resize (double-click resets it to half). Clicking a pane focuses it (Refresh and the header follow the focused pane); clicking a tab that is not on screen puts it in the focused pane. The split comes back when you return to the Terminal page. Layout logic lives in `src/lib/terminalLayout.ts`.
@@ -563,7 +568,7 @@ The terminal icon above Settings opens a PowerShell terminal (PowerShell 7 if in
 - Ctrl+C copies when text is selected and interrupts otherwise; Ctrl+V pastes.
 - The shells run in Rust (`src-tauri/src/terminal.rs`) and the view talks to them through `terminal_list`, `terminal_open`, `terminal_attach`, `terminal_restart`, `terminal_close`, `terminal_write`, and `terminal_resize` (`src/lib/terminalNative.ts`). Every command after `terminal_open` takes the shell's `id`; the Rust side enforces the limit of 5.
 - **Cascadia Mono is bundled with the app** (`@fontsource/cascadia-mono`), not read from the machine, so the terminal looks the same whether or not Windows Terminal is installed. Only the subsets a shell draws ship: latin, latin-ext, and the box-drawing block TUIs use for borders, in regular and bold. The view waits for the face to load before opening xterm, because xterm measures the character cell once and keeps those metrics for the life of the terminal.
-- While the tab is open the window switches to a black, glitching monochrome look. The page title and the sidebar's Luma mark glitch with white and grey ghost copies that are clipped away at rest, so the title stays white when animations are stopped (performance mode, reduced motion, hidden window).
+- While the tab is open the window switches to a black, glitching monochrome look. The page title and the sidebar's Luna mark glitch with white and grey ghost copies that are clipped away at rest, so the title stays white when animations are stopped (performance mode, reduced motion, hidden window).
 
 ---
 
@@ -573,13 +578,16 @@ Dedicated sidebar page for every preference: hotkeys, launch at login, notificat
 
 - A search box (Ctrl+F) hides sections that don't match and unfolds the ones that do.
 - **In-app shortcuts** lists every single-key shortcut by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it, a Reset per row and a **Reset all**.
-- Shortcuts are single keys and are ignored while you type or a dialog is open; rebinds are saved in localStorage (`luma-keymap`).
+- Shortcuts are single keys and are ignored while you type or a dialog is open; rebinds are saved in localStorage (`luna-keymap`).
 - Click a section's header to fold it away (remembered on this device); switches and sliders glide instead of snapping.
 - **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in a Terminal tab. At most two requests run at once, with no tools, settings, history or file mentions. An area's own API key still wins.
+- **Codex and Gemini plans** (Settings → AI) work the same way. Codex runs through your own Codex on your ChatGPT plan, and Gemini through Google's Antigravity CLI on your Google plan, since the older Gemini CLI no longer takes personal plans (`server/ai/planCli.ts`). Both run without tools. Gemini reads text only.
+- **Several accounts.** Claude and Codex can each hold up to 8 accounts, each with its own sign-in folder in `~/.luna/accounts`. The first in the list is used. **Try the next account at a limit** (on by default) moves to the next one of the same plan when it reaches its limit, and says which one answered. Luna never moves to another provider by itself. Antigravity keeps one account per computer (`server/ai/accounts.ts`).
+- **An AI per feature.** Settings → The assistant sets one AI for everything, and Log anything, the evening draft, The Voyage, The Signal and Downloads can each use another. The Courier, The Vault, The Ledger and The Observatory pick theirs in their own sections.
 - **Diagnostics** copies recent errors (unhandled rejections, uncaught errors, failed Supabase saves) with the app version for a bug report; on desktop they are also logged to `diagnostics.log`.
 - The page sits on a rose-and-indigo black hole tearing a star apart, with dark rose glass panels, pink highlights in place of the green accent (menus and switches too), a rose sidebar and Crystal logo, and a matching search bar.
 
-The gear at the bottom of the sidebar opens **Settings**, which holds every desktop preference: all three global hotkeys, **Launch at login**, the vault folder, and **Install & update**. Each section's header folds it open and closed with a short height animation; which sections are folded is saved in `localStorage` (`luma-settings-collapsed`). Switches, sliders and the fold animation are marked `data-smooth` and keep their short transitions in performance mode, which otherwise makes transitions instant. The palette's **Open Settings** row goes there too. Click the Luma mark at the top of the sidebar to return to **The Pulse** (home) from any page.
+The gear at the bottom of the sidebar opens **Settings**, which holds every desktop preference: all three global hotkeys, **Launch at login**, the vault folder, and **Install & update**. Each section's header folds it open and closed with a short height animation; which sections are folded is saved in `localStorage` (`luna-settings-collapsed`). Switches, sliders and the fold animation are marked `data-smooth` and keep their short transitions in performance mode, which otherwise makes transitions instant. The palette's **Open Settings** row goes there too. Click the Luna mark at the top of the sidebar to return to **The Pulse** (home) from any page.
 
 ### Packages
 
@@ -591,24 +599,24 @@ The gear at the bottom of the sidebar opens **Settings**, which holds every desk
 
 ### Install & update
 
-The last panel in Settings keeps Luma current without leaving the app.
+The last panel in Settings keeps Luna current without leaving the app.
 
 - **Update notice.** On every launch the desktop app runs the same check in the background. When a newer release exists, a toast offers **Update now**, which installs it as below; nothing shows when you are up to date or offline.
 
-- **Check for updates.** Asks the newest GitHub release for its `latest.json`. When it is newer than the running build, **Update to vX** downloads the installer, checks its signature against the updater public key, closes Luma (stopping the sidecar, shells and agents first) and runs the installer in passive mode, which opens the app again when it finishes. An installer that fails the signature check is never run. Pre-releases are not offered here; download one below instead.
+- **Check for updates.** Asks the newest GitHub release for its `latest.json`. When it is newer than the running build, **Update to vX** downloads the installer, checks its signature against the updater public key, closes Luna (stopping the sidecar, shells and agents first) and runs the installer in passive mode, which opens the app again when it finishes. An installer that fails the signature check is never run. Pre-releases are not offered here; download one below instead.
 
-- **Download an installer.** The panel lists every published release of `joezhuo2/luma` and pre-selects the newest stable one that has a Windows installer attached. **Download** saves it to your Downloads folder with a progress bar, then offers **Show in folder**. Run the installer yourself when you are ready; Luma never installs over itself.
+- **Download an installer.** The panel lists every published release of `joezhuo2/luna` and pre-selects the newest stable one that has a Windows installer attached. **Download** saves it to your Downloads folder with a progress bar, then offers **Show in folder**. Run the installer yourself when you are ready; Luna never installs over itself.
 - **Choose a different version.** The dropdown holds every release, each labelled where it matters — `installed`, `newer`, `pre-release`, or `no installer`. Pick an older version to roll back, or a pre-release to try one early. A release with no Windows asset can be selected but not downloaded; build it from source instead.
-- **Build the latest from source.** Runs `npm run build:desktop` in a Luma checkout and streams the build log into the panel, with **Stop** to end the whole process tree. It needs Node.js and the Rust toolchain, and takes several minutes. The packaged app ships no source, so **Choose folder** points it at a checkout; the path is saved as `installerSourceDir` in `settings.json` and is rejected if the folder has no `build:desktop` script. Under `dev:desktop` the checkout the binary was compiled in is used automatically.
+- **Build the latest from source.** Runs `npm run build:desktop` in a Luna checkout and streams the build log into the panel, with **Stop** to end the whole process tree. It needs Node.js and the Rust toolchain, and takes several minutes. The packaged app ships no source, so **Choose folder** points it at a checkout; the path is saved as `installerSourceDir` in `settings.json` and is rejected if the folder has no `build:desktop` script. Under `dev:desktop` the checkout the binary was compiled in is used automatically.
 - **Why it runs in Rust.** `api.github.com` is deliberately absent from the webview's `connect-src`, the webview cannot write to Downloads, and a build has to spawn a process. `installer_reveal` only opens files under the Downloads folder or the checkout's `target` directory, so it cannot be used to browse the disk.
 
 ---
 
 ## Log or ask
 
-One box for both. On desktop `Alt+Shift+C` opens it over any app; the search bar (**Log anything**, **Ask your life**) opens it inside Luma, on the web too.
+One box for both. On desktop `Alt+Shift+C` opens it over any app; the search bar (**Log anything**, **Ask your life**) opens it inside Luna, on the web too.
 
-- **Log**: type or say "gym, bench 115 3x6, tired, follow up with Wafer Monday" and press Enter. Luma files it as habits, a mood, tasks with their day and time, a line in a job application's log, or a note in today's daily note, shows what it saved, and **Undo** takes all of it back. If a part is unclear it asks one question and saves the rest. `focus 25` starts a focus session.
+- **Log**: type or say "gym, bench 115 3x6, tired, follow up with Wafer Monday" and press Enter. Luna files it as habits, a mood, tasks with their day and time, a line in a job application's log, or a note in today's daily note, shows what it saved, and **Undo** takes all of it back. If a part is unclear it asks one question and saves the rest. `focus 25` starts a focus session.
 - **Ask**: one question across notes, daily notes, trades, mail, calendar, tasks and GitHub. The answer lists its sources; click one to open it. It says so when a source could not be read. Follow-up questions work for 10 minutes. Start with `?` to ask without switching.
 - **Talking** is written out on this computer. The speech model (about 80 MB) downloads the first time and leaves memory after 90 seconds.
 - **Settings → The assistant** picks the AI. Without one, Log uses simple rules and Ask is off.
@@ -624,13 +632,13 @@ Native Tauri window with PowerShell terminal, tray, always-on global hotkeys, an
 
 Six combos work from any app:
 
-- `Alt+Space` shows Luma; press it again while the app is in front to hide it, including while you are typing in a Portal app. It does not touch the search bar. Saved as `globalShortcut`.
-- `Alt+Shift+Space` shows Luma and opens the search bar over the current page. Saved as `paletteShortcut`.
-- `Alt+Shift+H` shows Luma if it is hidden and opens the Home page; if the window is already open it just switches to Home, from any tab. Saved as `homeShortcut`.
-- `Alt+Shift+D` turns Do Not Disturb on or off without showing Luma. A toast confirms it while the window is focused; from another app a desktop notification does, even as DND turns on. Saved as `dndShortcut`.
-- `Alt+Shift+C` opens the box to **[log or ask](#log-or-ask)** over whichever app is in front, without showing Luma.
+- `Alt+Space` shows Luna; press it again while the app is in front to hide it, including while you are typing in a Portal app. It does not touch the search bar. Saved as `globalShortcut`.
+- `Alt+Shift+Space` shows Luna and opens the search bar over the current page. Saved as `paletteShortcut`.
+- `Alt+Shift+H` shows Luna if it is hidden and opens the Home page; if the window is already open it just switches to Home, from any tab. Saved as `homeShortcut`.
+- `Alt+Shift+D` turns Do Not Disturb on or off without showing Luna. A toast confirms it while the window is focused; from another app a desktop notification does, even as DND turns on. Saved as `dndShortcut`.
+- `Alt+Shift+C` opens the box to **[log or ask](#log-or-ask)** over whichever app is in front, without showing Luna.
 
-Change any of them with **Change** in Settings. All are saved in `%APPDATA%\com.luma.desktop\settings.json`, and no two can share a combo. If another app already owns one, Luma still starts and shows a toast.
+Change any of them with **Change** in Settings. All are saved in `%APPDATA%\com.luna.desktop\settings.json`, and no two can share a combo. If another app already owns one, Luna still starts and shows a toast.
 
 ### Keyboard shortcuts
 
@@ -638,22 +646,22 @@ Inside the app, **J** goes to the next page down the sidebar and **K** to the pr
 
 ### Always ready
 
-The hotkeys only work while Luma is running, so the app stays running in the tray:
+The hotkeys only work while Luna is running, so the app stays running in the tray:
 
 - **Launch at login** is on by default. The first time you open the packaged app it registers itself to start at sign-in with `--hidden`, which keeps the window in the tray until you press a hotkey. Turn it off in Settings; the choice is saved as `launchAtLogin` in `settings.json`. Debug builds (`npm run dev:desktop`) never register.
-- **Closing the window hides it to the tray.** Use **Quit Luma** in the tray to exit.
-- **One instance.** Opening Luma while it is already running shows the existing window.
+- **Closing the window hides it to the tray.** Use **Quit Luna** in the tray to exit.
+- **One instance.** Opening Luna while it is already running shows the existing window.
 
 ### Tray
 
-Luma adds a star icon to the system tray (a monochrome template icon in the macOS menu bar). Left-click it on Windows to show or hide the window; right-click for the menu:
+Luna adds a star icon to the system tray (a monochrome template icon in the macOS menu bar). Left-click it on Windows to show or hide the window; right-click for the menu:
 
-- **Show / Hide Luma**
+- **Show / Hide Luna**
 - **Settings** — shows the window on the Settings page.
 - **Toggle privacy mode**
 - **Toggle Do Not Disturb** — the same as `Alt+Shift+D`.
 - The update status and **Check for updates**
-- **Quit Luma**
+- **Quit Luna**
 
 The tray tooltip shows the Pomodoro countdown. The timer lives in `src/lib/pomodoro.ts`, so it keeps running when you leave the Tasks page and the tooltip and the on-page timer always agree. It counts down from a wall-clock deadline and wakes once a second, timed for the moment the shown second changes. `src/lib/tray.ts` reports every visible change to Rust (`update_tray_pomodoro` in `src-tauri/src/tray.rs`).
 
@@ -661,11 +669,11 @@ The tray tooltip shows the Pomodoro countdown. The timer lives in `src/lib/pomod
 
 ## Taskbar
 
-A taskbar of Luma's own that replaces the Windows one (Windows 11, off by default). Turn it on in **Settings → Taskbar**. Every ring, item, key and pill message there has its own switch. The bar is made of floating pieces of liquid glass that bend the wallpaper behind them, with as little frost as the text needs. A piece or panel that lies over an app window is a solid card instead.
+A taskbar of Luna's own that replaces the Windows one (Windows 11, off by default). Turn it on in **Settings → Taskbar**. Every ring, item, key and pill message there has its own switch. The bar is made of floating pieces of liquid glass that bend the wallpaper behind them, with as little frost as the text needs. A piece or panel that lies over an app window is a solid card instead.
 
-**The Windows taskbar always comes back.** It returns when you turn the Luma taskbar off, when Luma quits, and when the bar crashes or is ended: a second small process watches the bar and restores it. `luma-bar.exe --restore` does the same by hand.
+**The Windows taskbar always comes back.** It returns when you turn the Luna taskbar off, when Luna quits, and when the bar crashes or is ended: a second small process watches the bar and restores it. `luna-bar.exe --restore` does the same by hand.
 
-- **Pill.** Luma's own icons, each with a count: mail that needs you, tasks left today (green with everything left once today is done), fills you have not read, card payments due this week, cards to review and habits left. An icon shows only while its page is installed, and a click opens its own card: the core of that page, with a button to the full page. A broken trading rule shows once in the pill. Private mode hides mail, money and rule texts. The weather is to their right. On the left the pill shows the most urgent thing, if any: an approval or question from Claude Code or Nova, a login code, music with a live wave, the timer, an event in the next 15 minutes, an exam in the next two weeks, a running conversion, a pinned stock, volume changes, and the microphone or camera while in use. Click it for the main panel.
+- **Pill.** Luna's own icons, each with a count: mail that needs you, tasks left today (green with everything left once today is done), fills you have not read, card payments due this week, cards to review and habits left. An icon shows only while its page is installed, and a click opens its own card: the core of that page, with a button to the full page. A broken trading rule shows once in the pill. Private mode hides mail, money and rule texts. The weather is to their right. On the left the pill shows the most urgent thing, if any: an approval or question from Claude Code or Nova, a login code, music with a live wave, the timer, an event in the next 15 minutes, an exam in the next two weeks, a running conversion, a pinned stock, volume changes, and the microphone or camera while in use. Click it for the main panel.
 - **Apps.** Pinned and open apps. Drag to reorder, drag an app from Start or an open one between the pins to pin it there, hover for live previews, middle click for a new window (or to close, by choice), `Win+1` to `Win+9`.
 - **Rings.** CPU, integrated GPU and GPU with their temperature as the inner ring, then RAM, disk and network. Hover one for the numbers. A sleeping GPU is left asleep, and its ring hides until it has been awake for 10 seconds.
 - **AI plan.** Your limits from Nova: 5 hours inside, 7 days outside. Click for the next login, right-click for all. A JSON file can add limits of your own.
@@ -674,34 +682,50 @@ A taskbar of Luma's own that replaces the Windows one (Windows 11, off by defaul
 
 **Hiding.** The bar moves away for fullscreen apps. With **Hide while apps are open** it also hides while any window is open on that screen; point at the edge to show it. An empty desktop always shows it.
 
+**The Vault card** opens from the Vault icon and shows cash flow and spending side by side, above the card payments and budgets. Hover a day or a category for its numbers. It covers the past 7 days; **Settings → The Vault → Taskbar charts** changes that to 30 days, this month or 3 months. US dollars are converted to Canadian. Private mode hides the charts. **The Ledger card** lists only the fills of today.
+
 **Main panel tabs**
 
 - **Now.** Music with seek and controls, the next events and the timer.
-- **Luma.** Today's result and fills, mail that needs you, card payments and budgets, habits and mood, the next exam and a review card, and a task that fits the free time before the next event.
+- **Luna.** Today's result and today's fills, mail that needs you, card payments and budgets, habits and mood, the next exam and a review card, and a task that fits the free time before the next event.
 - **Agents.** Claude Code sessions and Nova chats, with **Allow** and **Deny**, answers to questions, messages that wait for the next step, and file drop. A chat that Nova and the Claude Code hooks both report shows once. Hooks hold a question for 30 seconds, and only while the taskbar runs; then Claude's own prompt takes over. Nova chats need the status channel, off by default in Nova's settings.
 - **Convert.** See [Converter](#converter).
-- **System.** Usage, temperatures, disks, network and battery, and the top apps. An app with several processes counts everything it started and opens into the list. End asks first, for the whole app or one process. Windows' and Luma's own processes are refused.
+- **System.** Usage, temperatures, disks, network and battery, and the top apps. An app with several processes counts everything it started and opens into the list. End asks first, for the whole app or one process. Windows' and Luna's own processes are refused.
+- **Disks.** One card in System that opens into the largest folders and the build caches: Rust `target`, `node_modules`, `.next`, `__pycache__`, the npm, pip, Gradle, Cargo and NuGet download caches, and temporary files older than 2 days. Caches untouched for 2 weeks come first. It scans the built-in drives only while the card is open, without following links or counting files that are only online, and keeps the last result until Luna's bar restarts. Click a folder to open it. The bin icon asks first, with the full path and the size: a cache is deleted for good, any other folder goes to the Recycle Bin, and if the bin cannot take it nothing is removed. Files in use stay and are counted in the result. System folders, your own top folders, AppData and anything Luna uses can only be opened.
 - **Startup apps.** Every app that opens when you sign in to Windows, with a switch. It changes the same setting as Task Manager. An app installed for every user asks for administrator permission.
 - **Stocks, Focus, Notes.** The watchlist with graphs, the timer with its task and focus mode, and tagged notes into the vault with attachments. With no file name a note goes into today's daily note.
 - **Stash.** Files and text to keep at hand: drop them in, drag them out, or send them to the vault, a task, Convert or Claude.
 
+**Downloads tidy-up.** When a download finishes, the pill shows its name and a folder: `Move to Pictures?`. Nothing moves until you press **Move**. The folder button picks another one, **Leave it in Downloads** included, and the cross says not now. After a move the pill offers **Undo** for 12 seconds, which puts the file back under its own name.
+
+- By type, files go to Pictures, Videos, Music and Documents, or to Installers, Archives, Code and Other inside Downloads. Those four are made when they are first used.
+- When you pick another folder, it is remembered for files alike: the same type with similar words in the name or from the same site. The closest match wins. Two times **Not now** in a row for one kind stops its suggestions for 30 days.
+- A file with the same name is never overwritten: the new one becomes `report (2).pdf`. A move to another drive copies the file, compares the copy and only then removes the original.
+- Unfinished downloads and hidden files are ignored. Several files for one folder are offered together.
+- **Settings → Taskbar → Downloads tidy-up** turns it off, and **Forget** clears what it learned. With an AI picked for Downloads in **Settings → The assistant** (off by default), the AI chooses among your folders when nothing learned matches; after 8 seconds the folder for its type is used.
+
 **Keys.** Each can be given back to Windows.
 
-- `Win` opens Start: apps, Steam games, sums, the web, short commands (`task`, `note`, `timer 25`) and Luma's pages, tasks and notes. It also finds every setting in Windows Settings, Control Panel and Windows Security (`desktop icon`, `environment var`), every file and folder on the built-in drives by name or by folder and name (`luma bar.rs`), and words inside the documents that Windows indexes. The list of files is made 30 seconds after the bar first starts and again when Start opens or closes and the list is over an hour old; your own files come before those of Windows and programs. Right-click an app for its menu, which leaves Start open.
+- `Win` opens Start: apps, Steam games, sums, the web, short commands (`task`, `note`, `timer 25`, `copy text`), quick links and Luna's pages, tasks and notes. It also finds every setting in Windows Settings, Control Panel and Windows Security (`desktop icon`, `environment var`), every file and folder on the built-in drives by name or by folder and name (`luna bar.rs`), and words inside the documents that Windows indexes. The list of files is made 30 seconds after the bar first starts and again when Start opens or closes and the list is over an hour old; your own files come before those of Windows and programs. Right-click an app for its menu, which leaves Start open.
+- Quick links in Start: a short word and what to look for opens the right page (`yt lofi`, `wiki tides`), and the word alone opens the site. The words are `gh`, `yt`, `g`, `maps`, `wiki`, `r` (Reddit), `x`, `li` (LinkedIn), `npm`, `crates`, `mdn`, `amazon` and `translate`. `gh luna` opens your own repository of that name, `gh owner/repo` that one, and anything else searches GitHub. Your repositories are read through the GitHub CLI, at most once an hour.
 - `Alt+Tab` shows live windows. Type to filter, press a number to jump, `Delete` closes one.
+- `Alt` with the key left of `1`, on any keyboard, is the same with only the windows of the app in front. `Shift` goes back, and an app with one window ignores it.
 - `Win+V` is the clipboard history: search, pictures, filters, pinned entries, and paste in place. Copies marked private by password managers are never kept.
 - `Win+A` opens quick settings.
+- Hold right `Ctrl` (or right `Alt`, or off, in Settings → Taskbar) for a quarter of a second to dictate into any app. Speak once the pill says Listening and let go: Luna writes it out on this PC and types it. Another key during the hold cancels it, so shortcuts keep working. If you changed windows meanwhile nothing is typed, and the pill has a Copy button. Luna must be running, and one recording is 5 minutes at most.
+- `Win+Shift+T` copies text from the screen. The picture freezes and dims on every screen; drag over the text and it is on the clipboard, line by line, with its first words in the pill. `Esc`, a right click or a tiny drag cancels. Windows' own text recognition reads it on this PC, in the languages of your Windows profile, and the picture is never saved. Private mode keeps the words out of the pill.
 
 **Calendar quick add** reads a day and time at the end of the text: `Lunch tomorrow at 1pm`, `Call mom friday 9:30`. Without a time the task gets 9:00.
 
 **Screenshots** land in the pill, ready to drag, zoom or draw on.
 
-The bar is a native program (`src-taskbar/`, `luma-bar.exe`), not a web page. It redraws only when something changes. Luma sends it data over a connection that never leaves the PC, protected by a token only your Windows account can read (`src-tauri/src/taskbar/link.rs`). If Luma crashes the bar keeps working, minus the parts that need Luma's data. Its settings are in `taskbar.json` in the config folder. While screen time is on it also keeps when the PC was in use (`active-times.json`, 60 days, breaks under 20 minutes merged), which the sleep estimate and habit rules read.
+The bar is a native program (`src-taskbar/`, `luna-bar.exe`), not a web page. It redraws only when something changes. Luna sends it data over a connection that never leaves the PC, protected by a token only your Windows account can read (`src-tauri/src/taskbar/link.rs`). If Luna crashes the bar keeps working, minus the parts that need Luna's data. Its settings are in `taskbar.json` in the config folder. While screen time is on it also keeps when the PC was in use (`active-times.json`, 60 days, breaks under 20 minutes merged), which the sleep estimate and habit rules read.
 
 **Limits**
 
-- Windows 11 only. It starts with Luma, so the Windows taskbar shows for a moment after signing in.
+- Windows 11 only. It starts with Luna, so the Windows taskbar shows for a moment after signing in.
 - GitHub shows reviews and issues, not a contribution count.
+- Copying text needs a Windows language with text recognition, and can misread single characters such as `O` and `0`.
 
 ---
 
@@ -712,7 +736,7 @@ The taskbar's **Convert** tab converts and edits files with ffmpeg and a few oth
 **Starting a job**
 
 - Drag a file onto the taskbar's pill and drop it in the Convert tab, or use **Browse**.
-- Right-click a file in Explorer and pick Convert with Luma. Off by default; **Settings → Converter** turns it on. It runs the app with `--convert "<path>"`.
+- Right-click a file in Explorer and pick Convert with Luna. Off by default; **Settings → Converter** turns it on. It runs the app with `--convert "<path>"`.
 - Two hotkeys, both unset until you set them in **Settings → Keyboard shortcuts**: **Convert the Explorer selection** and **Convert the clipboard** (copied files, a copied image, or a copied image URL).
 - While you drag files, a preset's quick key starts that preset at once.
 
@@ -754,7 +778,7 @@ Global search over tasks, transactions, Courier mail (by subject, sender, compan
 
 - With nothing typed it shows a line saying what you can search for, then your 8 most recently opened tasks, notes and events to reopen in one step, then Vault (Quick Add).
 
-The palette is an overlay over whichever page is open. On desktop one shortcut does both jobs (`Alt+Shift+Space` by default, changed under **Settings → Keyboard shortcuts**): from any app it shows Luma and opens the palette, and while Luma is focused it opens or closes it. On the web, `Cmd/Ctrl + K` opens and closes it (not while typing in the Terminal). The page behind it is lightly blurred and dimmed; `Escape` or a click outside the panel closes it, and focus goes back where it was. It renders inside the page root, so its panel, borders, selection, keys and result icons take the open page's palette (the Portal's and the Nebula's hex palettes are mapped in `.search-overlay` in `index.css`); over The Portal the native webview is swapped for a snapshot while it is open. It filters tasks and transactions locally and searches vault notes server-side (2+ characters, debounced 250 ms), and understands three natural-language prefixes:
+The palette is an overlay over whichever page is open. On desktop one shortcut does both jobs (`Alt+Shift+Space` by default, changed under **Settings → Keyboard shortcuts**): from any app it shows Luna and opens the palette, and while Luna is focused it opens or closes it. On the web, `Cmd/Ctrl + K` opens and closes it (not while typing in the Terminal). The page behind it is lightly blurred and dimmed; `Escape` or a click outside the panel closes it, and focus goes back where it was. It renders inside the page root, so its panel, borders, selection, keys and result icons take the open page's palette (the Portal's and the Nebula's hex palettes are mapped in `.search-overlay` in `index.css`); over The Portal the native webview is swapped for a snapshot while it is open. It filters tasks and transactions locally and searches vault notes server-side (2+ characters, debounced 250 ms), and understands three natural-language prefixes:
 
 | Input | Result |
 |-------|--------|
@@ -788,26 +812,26 @@ Append a timestamped, tagged capture to any vault note without leaving the dashb
 
 ## Notifications
 
-Desktop toasts before a task is due (from the start of its day or a set number of minutes ahead, once or on every launch), when a task reaches its end time, before each timed calendar event (30 minutes by default, set in Settings; with **Pulse**, 10 minutes before it is time to leave for an event with a location), when a Pomodoro focus or break runs out, when a Portal app's unread count goes up while Luma is not focused or you are in another Portal app (per app, from its right-click menu), when an Orbit review is ready, and when a habit is not ticked by its reminder time.
+Desktop toasts before a task is due (from the start of its day or a set number of minutes ahead, once or on every launch), when a task reaches its end time, before each timed calendar event (30 minutes by default, set in Settings; with **Pulse**, 10 minutes before it is time to leave for an event with a location), when a Pomodoro focus or break runs out, when a Portal app's unread count goes up while Luna is not focused or you are in another Portal app (per app, from its right-click menu), when an Orbit review is ready, and when a habit is not ticked by its reminder time.
 
 - A switch per kind, a Do Not Disturb switch and a daily Do Not Disturb schedule in **Settings → Notifications**.
 
-Luma shows native toasts (Windows notifications on desktop through `tauri-plugin-notification`, the browser's Notification API on the web). The first one asks for permission. **Settings → Notifications** has a switch for each kind, the reminder lead time, a **Do Not Disturb** switch that silences them all without touching the others (also on a global hotkey, `Alt+Shift+D` by default, changed in **Settings → Keyboard shortcuts**), **Scheduled Do Not Disturb** that does the same every day between **Quiet from** and **Quiet until** (10 PM to 7 AM by default; a start later than the end runs past midnight, equal times mean no quiet hours), and **Send test**. Reminders held during scheduled quiet hours show once they end, as after the manual switch. **What's new after updates** (off by default) opens the changelog popup on the first launch after an update.
+Luna shows native toasts (Windows notifications on desktop through `tauri-plugin-notification`, the browser's Notification API on the web). The first one asks for permission. **Settings → Notifications** has a switch for each kind, the reminder lead time, a **Do Not Disturb** switch that silences them all without touching the others (also on a global hotkey, `Alt+Shift+D` by default, changed in **Settings → Keyboard shortcuts**), **Scheduled Do Not Disturb** that does the same every day between **Quiet from** and **Quiet until** (10 PM to 7 AM by default; a start later than the end runs past midnight, equal times mean no quiet hours), and **Send test**. Reminders held during scheduled quiet hours show once they end, as after the manual switch. **What's new after updates** (off by default) opens the changelog popup on the first launch after an update.
 
 - **Task due times.** When an open task reaches its end time ("Due now: File taxes", with the priority if it is high or urgent), including each occurrence of a repeating task. A due time is still announced up to 10 minutes late, so a sleeping timer or opening the app just after it does not lose it.
-- **Task reminders.** A heads-up before an open task is due, ahead of its "Due now" toast. **Remind tasks** picks **At the start of the day** (every open task ending today, untimed ones too, until its end time: "Due today: File taxes") or **Minutes before** (timed tasks within **Remind before tasks** of their end time, 30 by default, 1 to 1440, across midnight too: "Due soon: File taxes", "Due at 5:00 PM, in 20 min"). **Show task reminders** picks **On one launch** (once per task and day) or **On every launch** (again each time Luma starts while the reminder still applies). While Do Not Disturb is on nothing is shown or recorded, so a reminder still due appears once it is turned off. Completed and snoozed tasks stay quiet.
+- **Task reminders.** A heads-up before an open task is due, ahead of its "Due now" toast. **Remind tasks** picks **At the start of the day** (every open task ending today, untimed ones too, until its end time: "Due today: File taxes") or **Minutes before** (timed tasks within **Remind before tasks** of their end time, 30 by default, 1 to 1440, across midnight too: "Due soon: File taxes", "Due at 5:00 PM, in 20 min"). **Show task reminders** picks **On one launch** (once per task and day) or **On every launch** (again each time Luna starts while the reminder still applies). While Do Not Disturb is on nothing is shown or recorded, so a reminder still due appears once it is turned off. Completed and snoozed tasks stay quiet.
 - **Calendar reminders.** Before each timed event in the Google calendar picked in The Horizon: 30 minutes by default, 0 (as it starts) to 1440. Opening the app inside that window still reminds, with the time actually left ("In 8 min, at 3:00 PM · Main St"). All-day events get none. **Pulse reminders** (on by default) time the drive from where you are now to the location of each event in the next 6 hours, and remind 10 minutes before it is time to leave instead ("In 55 min, at 3:00 PM · Leave by 2:15 PM (45 min drive) · Main St"). The address is found with OpenStreetMap Nominatim and the drive timed with the public OSRM server, every 30 minutes; meeting links, places that cannot be found and a refused location fall back to the default lead. The next 50 hours of events are fetched every 10 minutes, also while the window is hidden in the tray; on desktop nothing is fetched until the calendar has been connected once, so the sidecar is not started for nothing.
 - **Pomodoro.** When a focus session or a break runs out, wherever it was started. Pausing and resetting stay quiet.
-- **Portal messages.** When a Portal app's unread count goes up while Luma is not focused, even if it was left on The Portal, or while you are in a different Portal app (not in the app itself, where a rise is your own send or read; and not while a Pomodoro focus phase is running: see [Pomodoro and tasks](#pomodoro-and-tasks)) ("Discord: 2 new · 5 unread", or "New activity" for a site that only shows a dot). The count an app opens with is not announced. Only loaded apps report, so an app with **Keep loaded in background** off stays quiet once it closes. Turn it off for one app with **Notify on new messages** in its right-click menu.
-- **Orbit reviews.** When a weekly, monthly or yearly review becomes ready (6 PM on Sunday, the month's last day or December 31), or the next time the app opens if it was closed then and the review has not been opened. Each review is announced once, as an in-app toast ("Weekly review ready", with the period) whose **Open** goes to The Orbit on that review, plus a native notification while Luma is not focused. Reviews ready together, such as a week and a month ending the same Sunday, share one toast ("Weekly and monthly reviews ready"). While the switch or Do Not Disturb is off, nothing is announced or recorded, so a review still unopened is announced once they allow it again. Announced periods are kept in `localStorage` (`luma-orbit-notified`).
+- **Portal messages.** When a Portal app's unread count goes up while Luna is not focused, even if it was left on The Portal, or while you are in a different Portal app (not in the app itself, where a rise is your own send or read; and not while a Pomodoro focus phase is running: see [Pomodoro and tasks](#pomodoro-and-tasks)) ("Discord: 2 new · 5 unread", or "New activity" for a site that only shows a dot). The count an app opens with is not announced. Only loaded apps report, so an app with **Keep loaded in background** off stays quiet once it closes. Turn it off for one app with **Notify on new messages** in its right-click menu.
+- **Orbit reviews.** When a weekly, monthly or yearly review becomes ready (6 PM on Sunday, the month's last day or December 31), or the next time the app opens if it was closed then and the review has not been opened. Each review is announced once, as an in-app toast ("Weekly review ready", with the period) whose **Open** goes to The Orbit on that review, plus a native notification while Luna is not focused. Reviews ready together, such as a week and a month ending the same Sunday, share one toast ("Weekly and monthly reviews ready"). While the switch or Do Not Disturb is off, nothing is announced or recorded, so a review still unopened is announced once they allow it again. Announced periods are kept in `localStorage` (`luna-orbit-notified`).
 - **Budget alerts.** When a category reaches 80% of its monthly budget in The Vault, and again when it is used up, once each per month.
 - **Bill reminders.** The day before and on the day a bill found in your mail is due, until it is logged or dismissed in The Vault.
 - **Card payments.** When a credit card account's payment in The Vault is three days away or less, and again on its due day ("Visa payment due in 3 days"). They follow the **Bill reminders** switch.
 - **New mail.** With **Settings → The Courier → Auto fetch in the background** set to a number of minutes (0, the default, is off), mail is fetched on that interval, even from the tray, and one toast announces what is new: the sender and subject, or a count.
 - **Job follow-up reminders.** When a job application or interview found in your mail has had no reply for a week ("Follow up with Acme"), shown when you open The Courier.
-- **Habit reminders.** Set a time on a habit with the bell in The Orbit's habit manager ("Habit: Read", "Not ticked yet today · reminder set for 8:00 PM"). From that time it reminds once an hour while the habit is not ticked today, up to its **times a day** (1 by default, 0 for no limit until midnight). **Remind habits on every startup** also reminds once on each launch for every habit past its time and not ticked, even after its count for the day. Reminder times are kept on this device in `localStorage` (`luma-habit-reminders`); archived habits stay quiet.
+- **Habit reminders.** Set a time on a habit with the bell in The Orbit's habit manager ("Habit: Read", "Not ticked yet today · reminder set for 8:00 PM"). From that time it reminds once an hour while the habit is not ticked today, up to its **times a day** (1 by default, 0 for no limit until midnight). **Remind habits on every startup** also reminds once on each launch for every habit past its time and not ticked, even after its count for the day. Reminder times are kept on this device in `localStorage` (`luna-habit-reminders`); archived habits stay quiet.
 
-What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/components/NotificationScheduler.tsx` checks tasks and events every 30 s while signed in, and the Pomodoro and Portal stores are watched from `main.tsx`. Each task and event reminder is shown once: its key is kept in `localStorage` (`luma-notified`, two days), so a restart does not repeat it. Settings are saved in `luma-notifications`.
+What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/components/NotificationScheduler.tsx` checks tasks and events every 30 s while signed in, and the Pomodoro and Portal stores are watched from `main.tsx`. Each task and event reminder is shown once: its key is kept in `localStorage` (`luna-notified`, two days), so a restart does not repeat it. Settings are saved in `luna-notifications`.
 
 ---
 
@@ -816,14 +840,14 @@ What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/co
 **Settings → Performance** has a master switch, four switches and a Blur choice that can each be set alone, six more options, and a Portal setting. All apply at once and are saved in `localStorage`.
 
 - **Performance mode** (off by default) turns the four switches below, from Load views on demand to Still backdrops, on or off together and sets Blur to Off (or back to Full). It reads as on only while all four are on and Blur is Off, so changing one on its own turns it off. A browser that saved the old single flag keeps its four switches on; Blur starts at Full, so the master reads off until you turn it on.
-- **Load views on demand**. No view is fetched ahead: each loads the first time you open it. Off, the three views you open most (counted in `localStorage`, `luma:tab-visits`; Engine and Horizon on a fresh install) are fetched one at a time at the first idle moment after Home has settled. The Nebula, Terminal and Portal pages are lazy chunks like the rest; the work they keep running in the background lives in their stores and in Rust, which load with the app.
+- **Load views on demand**. No view is fetched ahead: each loads the first time you open it. Off, the three views you open most (counted in `localStorage`, `luna:tab-visits`; Engine and Horizon on a fresh install) are fetched one at a time at the first idle moment after Home has settled. The Nebula, Terminal and Portal pages are lazy chunks like the rest; the work they keep running in the background lives in their stores and in Rust, which load with the app.
 - **Free cached data sooner**. Data no view is using is dropped after the time chosen in **Free cached data after** (1 to 60 minutes, 1 by default) instead of five. Each query keeps its own `staleTime`, so a view reopened in time shows its data without refetching.
 - **Reduce transitions**. Page transitions and CSS animations jump to their end state, and Motion animations drop their movement (loading spinners and the small `data-smooth` controls keep moving). The page backdrops are not touched by this switch.
 - **Still backdrops**. The backdrops behind every page (stars, aurora, rain, nebula, terminal static, sparkles, and the image backdrops' animation) hold one frame. Work the Nebula, Terminal and Portal do in the background is never paused by it.
 - **Blur** (Full, Reduced or Off). Reduced scales every blur radius down to about a third through the `--blur-scale` CSS variable; Off replaces the frosted glass behind cards, panels and toasts with solid panels. The old Reduce blur switch carries over as Off.
 - **Backdrop frame rate** (Full or Half, not part of Performance mode; shown while Still backdrops is off). Half draws the animated backdrops at half their frame rate, at the same motion speed.
 - **Background refresh** (on by default, not part of Performance mode). Off, weather, calendar events and travel times stop refreshing while the window is hidden; reminders still fire.
-- **Cache calendar events** (on by default, not part of Performance mode). The last Google Calendar events fetched are kept in `localStorage` (`luma:calendar-events-cache`, the 12 most recent ranges), so The Horizon, Home and reminders show them at once on launch while fresh ones load. Off, or disconnecting, deletes the saved copy. The Horizon's **Reconnect** button (next to Disconnect) checks the connection and reloads every event from Google.
+- **Cache calendar events** (on by default, not part of Performance mode). The last Google Calendar events fetched are kept in `localStorage` (`luna:calendar-events-cache`, the 12 most recent ranges), so The Horizon, Home and reminders show them at once on launch while fresh ones load. Off, or disconnecting, deletes the saved copy. The Horizon's **Reconnect** button (next to Disconnect) checks the connection and reloads every event from Google.
 - **Still button borders** (not part of Performance mode). The light circling the border of default-theme buttons holds still. Still backdrops stops it too.
 - **No card glow** (not part of Performance mode). Default-theme cards stop lighting up around the cursor, and the pointer listener stops writing the glow position.
 - **Smooth scrolling** (off by default, not part of Performance mode). The mouse wheel eases each scroll to its stop, in the main window, at the same speed on any refresh rate (`src/lib/smoothScrollAll.ts`). It stays off while the system asks for reduced motion; the Terminal and Portal apps always scroll natively.
@@ -842,7 +866,7 @@ Whatever the switches say, hiding the window to the tray or minimising it now st
 - **The Archive.** Note names and search previews in the list, and the names of linked and related notes, until you open the note.
 - **Home.** The note names on the Archive card, event names on the Horizon card, task names and the next-task nudge on the Engine card, and the last chat's title on the Nebula card. Counts, times and app names stay readable.
 
-`src/lib/privacySettings.ts` keeps the switch in `localStorage` (`luma-privacy-mode`); `src/lib/appActivity.ts` puts `privacy-mode` on `<html>`, and `index.css` blurs every element with `data-private` while it is there.
+`src/lib/privacySettings.ts` keeps the switch in `localStorage` (`luna-privacy-mode`); `src/lib/appActivity.ts` puts `privacy-mode` on `<html>`, and `index.css` blurs every element with `data-private` while it is there.
 
 ---
 
@@ -850,7 +874,7 @@ Whatever the switches say, hiding the window to the tray or minimising it now st
 
 Task and transaction changes made while the local API is unreachable are kept in the browser's storage and replayed in order once it answers again (on reconnect, every 30 s, and at the next start), instead of failing the save.
 
-Every task, transaction and completion write goes through `saveWrite` in `src/contexts/AppContext.tsx`. When the browser is offline, or a request gets no answer (or a 401, 408, 429, 502, 503 or 504), the write is not reported as failed: it is added to a queue in `localStorage` (`luma-offline-queue:<user id>`), the list updates as if it had saved, and a "Saved on this device" notice appears. The queue (`src/lib/offlineQueue.ts`) is replayed in order on the browser's `online` event, every 30 s while it is not empty, and before the data loads at sign-in or app start. A write the server rejects during replay is reported and dropped; anything after it still goes through.
+Every task, transaction and completion write goes through `saveWrite` in `src/contexts/AppContext.tsx`. When the browser is offline, or a request gets no answer (or a 401, 408, 429, 502, 503 or 504), the write is not reported as failed: it is added to a queue in `localStorage` (`luna-offline-queue:<user id>`), the list updates as if it had saved, and a "Saved on this device" notice appears. The queue (`src/lib/offlineQueue.ts`) is replayed in order on the browser's `online` event, every 30 s while it is not empty, and before the data loads at sign-in or app start. A write the server rejects during replay is reported and dropped; anything after it still goes through.
 
 - **Ids come from the device.** Inserts send a `crypto.randomUUID()` id, so a task added offline can be edited, completed or deleted before it is sent. Edits to a queued row fold into its queued insert; deleting a queued row drops it from the queue. A replayed insert that had already landed (duplicate key) counts as sent.
 - **Order is kept.** While anything is queued, new writes queue behind it rather than going straight out, and a replay stops at the first write that still can't get through.

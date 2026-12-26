@@ -5,7 +5,7 @@ import { amountLabel } from "@/lib/finance";
 export const SNAPSHOT_EVENT_DAYS = 14;
 export const SNAPSHOT_TRANSACTION_DAYS = 60;
 export const SNAPSHOT_PREAMBLE =
-  "Snapshot of the user's Luma data, read-only. Answer the question from it; do not edit files or run commands for this. If the snapshot does not hold the answer, say so.";
+  "Snapshot of the user's Luna data, read-only. Answer the question from it; do not edit files or run commands for this. If the snapshot does not hold the answer, say so.";
 
 const MAX_TASKS = 80;
 const MAX_EVENTS = 60;

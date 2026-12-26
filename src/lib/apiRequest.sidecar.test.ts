@@ -33,7 +33,7 @@ describe("apiRequest in the packaged desktop app", () => {
   });
 
   it("reports a sidecar that will not start as a 503", async () => {
-    ensureSidecar.mockRejectedValue("The local API (crystal-api) did not start in time.");
+    ensureSidecar.mockRejectedValue("The local API (luna-api) did not start in time.");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const err = (await apiRequest("/api/calendar/status").catch((e) => e)) as InstanceType<typeof ApiError>;

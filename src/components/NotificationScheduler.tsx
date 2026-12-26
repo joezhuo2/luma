@@ -21,7 +21,7 @@ const CHECK_MS = 30 * 1000;
 /** How often the next day of events is fetched again, window shown or not unless background refresh is off. */
 const EVENTS_REFRESH_MS = 10 * 60 * 1000;
 /** Matches CalendarPage's key, so reminders follow the calendar picked in The Horizon. */
-const CALENDAR_STORAGE_KEY = "luma-google-calendar";
+const CALENDAR_STORAGE_KEY = "luna-google-calendar";
 /** Tags "every launch" reminders, so the sent log repeats them next launch but not within this one. */
 const LAUNCH = Date.now().toString(36);
 

@@ -97,7 +97,7 @@ const DAY_MS = 86_400_000;
 
 const request = <T,>(url: string, init?: RequestInit) => apiRequest<T>(url, init, "Mail API error");
 
-const CONNECTED_KEY = "luma:mail-connected";
+const CONNECTED_KEY = "luna:mail-connected";
 
 export function mailWasConnected(): boolean {
   try {

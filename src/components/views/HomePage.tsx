@@ -350,7 +350,7 @@ function formatEventTime(time: string): string {
 }
 
 /** Matches CalendarPage's key so the widget follows the calendar you picked there. */
-const CALENDAR_STORAGE_KEY = "luma-google-calendar";
+const CALENDAR_STORAGE_KEY = "luna-google-calendar";
 
 function TodayHorizon({ onClick }: { onClick?: () => void }) {
   const today = toLocalDateStr();
