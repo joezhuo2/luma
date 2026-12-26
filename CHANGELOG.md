@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The note list in Import rules shows the name first, then its folder.
 
+### Security
+
+- Updated the packages behind secure connections, web addresses and JSON reading (`rustls`, `webpki-roots`, `cookie`, `url`, `serde_json`, `semver`, `postcss-selector-parser`) to versions without known weaknesses.
+
 ## [v0.22.3] - 2026-12-26 - One button for today's posts and comments.
 
 ### Added
