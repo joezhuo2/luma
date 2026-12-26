@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
-import { Import, Plus, RadioTower, RefreshCw } from "lucide-react";
+import { Import, Play, Plus, RadioTower, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
@@ -10,6 +10,7 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useAssistantAi } from "@/lib/assistantSettings";
+import { isInstalled } from "@/lib/installedModules";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { changeNote } from "@/lib/noteFiles";
@@ -18,6 +19,8 @@ import { SectionTitle, VaultProblem } from "@/modules/jobs/shared";
 import { openLink, useOpenNote } from "@/modules/jobs/ui";
 import { useStored } from "@/modules/jobs/stored";
 import { useNoteActions } from "@/modules/jobs/useNoteActions";
+import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
+import { errorText } from "@/modules/observatory/errorText";
 import { DraftBox } from "./DraftBox";
 import { draftPosts, type DraftRequest } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
@@ -27,6 +30,8 @@ import { composeUrl, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, P
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
+import { runRoutine } from "./routine";
+import { RoutineCards } from "./RoutineCards";
 import { addRules } from "./rules";
 import { SentPrompt } from "./SentPrompt";
 import { SignInToSync } from "./SignInToSync";
@@ -79,6 +84,19 @@ export default function PostsPage() {
     },
   });
   const signedOut = sync.data?.signedOut ?? [];
+
+  const navigate = useContext(NoteNavigateContext);
+  const routine = useMutation({
+    mutationFn: () => runRoutine(folder),
+    onSuccess: ({ created }) => {
+      if (created) {
+        toast("The steps are in a note you can change", { description: created });
+        void refresh();
+      }
+      navigate?.("terminal");
+    },
+    onError: (err) => toast.error("Could not start today's run", { description: errorText(err) }),
+  });
 
   const saveRules = async (rules: string[]) => {
     const saved = await run("Could not save the rules", () => changeNote(lessonsPath(folder), (raw) => addRules(raw, rules)));
@@ -166,6 +184,7 @@ export default function PostsPage() {
         </div>
         {ready && (
           <div className="flex items-center gap-2">
+            {isDesktop() && isInstalled("terminal") && <IconButton icon={Play} label="Run today" hint="Claude looks at X and LinkedIn in Chrome, then drafts posts and comments or says to skip" disabled={routine.isPending} onClick={() => routine.mutate()} />}
             {isDesktop() && <IconButton icon={RefreshCw} label="Sync posts" hint="Reads your own X and LinkedIn pages" spinning={syncing} disabled={syncing} onClick={() => sync.mutate()} />}
             <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />
             <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />
@@ -240,6 +259,7 @@ export default function PostsPage() {
               </div>
             </section>
           )}
+          <RoutineCards folder={folder} onOpen={openNote} />
           <Results posts={posts} />
           {(posts.length > 0 || lessons.rules.length > 0) && <LessonsCard rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />}
         </>
