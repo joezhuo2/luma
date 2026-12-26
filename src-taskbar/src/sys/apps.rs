@@ -50,6 +50,34 @@ pub fn installed() -> Vec<App> {
   apps
 }
 
+pub fn describe(path: &str) -> Option<String> {
+  use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+  let name = wide(path);
+  unsafe {
+    let size = GetFileVersionInfoSizeW(pcw(&name), None);
+    if size == 0 {
+      return None;
+    }
+    let mut data = vec![0u8; size as usize];
+    GetFileVersionInfoW(pcw(&name), None, size, data.as_mut_ptr() as _).ok()?;
+    let ask = |what: &str| {
+      let (what, mut at, mut n) = (wide(what), std::ptr::null_mut(), 0u32);
+      (VerQueryValueW(data.as_ptr() as _, pcw(&what), &mut at, &mut n).as_bool() && !at.is_null() && n > 0).then_some((at as *const u16, n as usize))
+    };
+    let mut tongues = vec![];
+    if let Some((at, bytes)) = ask("\\VarFileInfo\\Translation") {
+      let all = std::slice::from_raw_parts(at, bytes / 2);
+      tongues.extend(all.chunks_exact(2).map(|t| format!("{:04x}{:04x}", t[0], t[1])));
+    }
+    tongues.extend(["040904b0".into(), "040904e4".into()]);
+    tongues.iter().find_map(|t| {
+      let (at, n) = ask(&format!("\\StringFileInfo\\{t}\\FileDescription"))?;
+      let s = crate::sys::text(std::slice::from_raw_parts(at, n)).trim().to_string();
+      (!s.is_empty()).then_some(s)
+    })
+  }
+}
+
 pub fn open(target: &str, args: &str, verb: Option<&str>) -> bool {
   let (t, a) = (wide(target), wide(args));
   let v = verb.map(wide);

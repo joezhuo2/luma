@@ -91,7 +91,9 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   a.playing = Some(sys::media::Playing { app: "x".into(), title: name("Weightless"), artist: name("Marconi Union"), playing: true, at: 74.0, length: 480.0, taken: std::time::Instant::now(), can_seek: true, can_next: true, can_back: true });
   a.wave = [0.3, 0.7, 1.0, 0.6, 0.2];
   a.stats = Some(sys::stats::Stats { cpu: 23.0, cpu_temp: Some(61.0), cpu_mhz: Some(3400), ram: 81.0, ram_used: 13 << 30, ram_total: 16 << 30, gpus: vec![sys::stats::Card { name: "NVIDIA GeForce RTX 4060 Laptop GPU".into(), kind: "discrete".into(), usage: 12.0, temp: Some(48.0), vram_used: Some(2 << 30), vram_total: Some(8 << 30), asleep: false }, sys::stats::Card { name: "AMD Radeon 780M".into(), kind: "integrated".into(), usage: 78.0, temp: Some(70.0), vram_used: Some(1 << 30), vram_total: None, asleep: false }], disk_active: Some(34.0), disks: vec![sys::stats::Disk { name: "C:".into(), mount: "C:\\".into(), used: 380 << 30, total: 476 << 30 }], net_down: 1_250_000, net_up: 90_000, ..Default::default() });
-  a.processes = (0..20).map(|i| sys::stats::Process { name: name(&format!("app{i}")), count: i % 4 + 1, cpu: 20.0 / (i + 1) as f32, memory: (900 << 20) / (i + 1) as u64, ..Default::default() }).collect();
+  a.processes = (0..20).map(|i| sys::stats::Process { id: format!("app{i}"), name: name(&format!("app{i}")), count: i % 4 + 1, cpu: 20.0 / (i + 1) as f32, memory: (900 << 20) / (i + 1) as u64, parts: (0..i % 4 + 1).map(|n| sys::stats::Part { pid: i * 10 + n, name: name(&format!("part{n}")), cpu: 5.0 / (i + n + 1) as f32, memory: (200 << 20) / (n + 1) as u64, ..Default::default() }).collect(), ..Default::default() }).collect();
+  a.unfolded.insert("app1".into());
+  a.startup = Some(Ok((0..14).map(|i| sys::startup::Entry { place: sys::startup::Place::User, key: format!("k{i}"), name: name(&format!("App {i}")), on: i % 3 > 0 }).collect()));
   for i in 0..9 {
     let what = if i == 2 { sys::clip::What::Files { files: vec![format!("C:\\{}.pdf", name("report"))] } } else { sys::clip::What::Text { text: if i == 1 { "#4f8cff".into() } else { name(&format!("copied text {i}")) } } };
     a.clips.add(i, a.now - i as i64 * 400, "C:\\Chrome.exe".into(), what);
@@ -232,6 +234,17 @@ fn save_every_look() {
         let mut a = demo(dir.path(), kind == "small");
         a.tab = tab;
         a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: (panel == Panel::Menu).then_some((300.0, 500.0)) });
+        let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
+        pictures::save_png(&out.join(file), &i).unwrap();
+      }
+      let file = format!("{theme}-{kind}-home-system-apps.png");
+      if file.contains(&only) {
+        let mut a = demo(dir.path(), kind == "small");
+        a.tab = Tab::System;
+        a.ending = Some("app2".into());
+        a.stats.iter_mut().for_each(|s| (s.gpus, s.disks) = (vec![], vec![]));
+        a.battery = None;
+        a.open = Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None });
         let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
         pictures::save_png(&out.join(file), &i).unwrap();
       }

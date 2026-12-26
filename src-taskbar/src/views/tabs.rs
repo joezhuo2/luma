@@ -1,6 +1,7 @@
 use super::home::pomodoro;
 use super::*;
 use crate::act::{Field, Tab};
+use crate::anim::QUICK;
 use crate::app::RANGES;
 use crate::canvas::{PIN, PINNED};
 use crate::data::{Chat, Session};
@@ -393,7 +394,8 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     let at = c.take(ROW);
     u.field(Field::Process, at, "Find an app", Some('\u{E721}'));
     let find = a.text(Field::Process).to_lowercase();
-    let mut list: Vec<_> = a.processes.iter().filter(|p| find.is_empty() || p.name.to_lowercase().contains(&find)).collect();
+    let has = |s: &str| s.to_lowercase().contains(&find);
+    let mut list: Vec<_> = a.processes.iter().filter(|p| has(&p.name) || has(&p.id) || p.parts.iter().any(|x| has(&x.name))).collect();
     list.sort_by(|x, y| match a.sort {
       1 => y.memory.cmp(&x.memory),
       2 => y.gpu.total_cmp(&x.gpu),
@@ -404,26 +406,94 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
       paragraph(u, &mut c, "No app has that name.", 1, u.t.soft);
     }
     for p in list.iter().take(25) {
+      let many = p.count > 1;
+      let open = many && a.unfolded.contains(&p.id);
       let at = c.take(ROW);
-      if !u.visible(at.y, at.h) {
-        continue;
+      if u.visible(at.y, at.h) {
+        let (k, name) = (format!("p{}", p.id), if many { format!("{} ({})", p.name, p.count) } else { p.name.clone() });
+        if many {
+          u.feel(&k, at, ROUND, true);
+          let turn = u.spring(&format!("{k}~turn"), open as u8 as f32, QUICK).clamp(0.0, 1.0);
+          let arrow = rect(at.x + S8, at.y, 12.0, at.h);
+          u.icon('\u{E76C}', arrow, 10.0, u.t.soft.fade(1.0 - turn));
+          u.icon('\u{E70D}', arrow, 10.0, u.t.soft.fade(turn));
+          u.hit(&k, at, Act::OpenProcess(p.id.clone()), Role::Toggle(open), &name);
+        }
+        let end = Act::EndProcess(p.id.clone(), p.name.clone());
+        process(u, a, at, S16, &p.id, &p.path, &name, used(a.sort, p.cpu, p.memory, p.gpu, p.disk), "End this app", end);
       }
-      let asking = a.ending.as_ref() == Some(&p.name);
-      let picture = p.path.as_ref().map(|x| format!("app:{x}")).unwrap_or_default();
-      let name = if p.count > 1 { format!("{} ({})", p.name, p.count) } else { p.name.clone() };
-      let front = if p.path.is_some() { Front::Picture(&picture, '\u{E74C}') } else { Front::Icon('\u{E74C}', u.t.soft) };
-      row(u, a, &format!("p{}", p.name), at.before(if asking { 150.0 } else { 110.0 }), front, &name, "", Act::None);
-      if asking {
-        u.line_of_buttons(&format!("e{}", p.name), at, true, vec![(words("Keep"), Act::AskEnd(p.name.clone())), (words("End").kind(Kind::Danger), Act::EndProcess(p.name.clone()))]);
-      } else {
-        let v = match a.sort {
-          1 => bytes(p.memory),
-          2 => format!("{:.0}%", p.gpu),
-          3 => format!("{}/s", bytes(p.disk)),
-          _ => format!("{:.1}%", p.cpu),
-        };
-        u.text(&v, at.before(BUTTON + S8), BODY.end(), u.t.soft);
-        u.button(&format!("x{}", p.name), rect(at.r() - BUTTON, at.y + 4.0, BUTTON, BUTTON), b('\u{E711}', "End this app"), Act::AskEnd(p.name.clone()));
+      fold(u, &mut c, &format!("f{}", p.id), open, |u, c| {
+        let mut parts: Vec<_> = p.parts.iter().collect();
+        parts.sort_by(|x, y| match a.sort {
+          1 => y.memory.cmp(&x.memory),
+          2 => y.gpu.total_cmp(&x.gpu),
+          3 => y.disk.cmp(&x.disk),
+          _ => y.cpu.total_cmp(&x.cpu),
+        }.then(x.pid.cmp(&y.pid)));
+        for x in parts {
+          let at = c.take(ROW);
+          if u.visible(at.y, at.h) {
+            let end = Act::EndPart(x.pid, x.started, x.name.clone());
+            process(u, a, at, S32 + S16, &format!("{}:{}", x.pid, x.started), &x.path, &x.name, used(a.sort, x.cpu, x.memory, x.gpu, x.disk), "End this process", end);
+          }
+        }
+      });
+    }
+    c.used()
+  });
+  u.full("list")
+}
+
+fn used(sort: u8, cpu: f32, memory: u64, gpu: f32, disk: u64) -> String {
+  match sort {
+    1 => bytes(memory),
+    2 => format!("{gpu:.0}%"),
+    3 => format!("{}/s", bytes(disk)),
+    _ => format!("{cpu:.1}%"),
+  }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process(u: &mut Ui, a: &App, at: Rect, indent: f32, key: &str, path: &Option<String>, name: &str, value: String, tip: &str, end: Act) {
+  let asking = a.ending.as_deref() == Some(key);
+  let picture = path.as_ref().map(|x| format!("app:{x}")).unwrap_or_default();
+  let front = if path.is_some() { Front::Picture(&picture, '\u{E74C}') } else { Front::Icon('\u{E74C}', u.t.soft) };
+  row(u, a, key, at.after(indent).before(if asking { 150.0 } else { 110.0 }), front, name, "", Act::None);
+  let at = at.before(S4);
+  if asking {
+    u.line_of_buttons(&format!("e{key}"), at, true, vec![(words("Keep"), Act::AskEnd(key.into())), (words("End").kind(Kind::Danger), end)]);
+  } else {
+    u.text(&value, at.before(BUTTON + S8), BODY.end(), u.t.soft);
+    u.button(&format!("x{key}"), rect(at.r() - BUTTON, at.y + 4.0, BUTTON, BUTTON), b('\u{E711}', tip), Act::AskEnd(key.into()));
+  }
+}
+
+pub fn startup(u: &mut Ui, a: &App, r: Rect) -> f32 {
+  let list = match &a.startup {
+    None => {
+      u.loading(r, 5);
+      return 240.0;
+    }
+    Some(Err(e)) => {
+      u.error("startup-again", rect(r.x, r.y, r.w, 200.0), e, Some(("Try again", Act::StartupLoad)));
+      return 200.0;
+    }
+    Some(Ok(l)) if l.is_empty() => {
+      u.empty(rect(r.x, r.y, r.w, 200.0), '\u{E7E8}', "No startup apps", "Apps that open when you sign in show here.");
+      return 200.0;
+    }
+    Some(Ok(l)) => l,
+  };
+  u.scroll("list", r, |u, r| {
+    let mut c = Col::new(r);
+    section(u, &mut c, "Startup apps");
+    for e in list {
+      let at = c.take(ROW);
+      if u.visible(at.y, at.h) {
+        let id = e.id();
+        let k = format!("s{id}");
+        u.switch(&k, at.pad2(S12, 0.0), e.on, &e.name, Act::Startup(id, !e.on));
+        u.text(&e.name, at.pad2(S12, 0.0).before(40.0 + S12), BODY, u.t.text);
       }
     }
     c.used()

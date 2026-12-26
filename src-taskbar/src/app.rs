@@ -7,7 +7,7 @@ use crate::keys::Pressed;
 use crate::link::{Event, Link};
 use crate::store::{file_name, Saved};
 use crate::sys::audio::Chime;
-use crate::sys::{apps, audio, clip, find, light, load, media, net, notes, pictures, settings, stats, timing, tray, wallpaper, warnings, windows as win};
+use crate::sys::{apps, audio, clip, find, light, load, media, net, notes, pictures, settings, startup, stats, timing, tray, wallpaper, warnings, windows as win};
 use crate::{search, when};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -40,6 +40,7 @@ pub enum Msg {
   Colour(u32),
   Scene(isize, u64, crate::lens::Scene),
   Walls(Option<String>, Vec<String>),
+  Startup(Option<String>, Result<Vec<startup::Entry>, String>, Option<String>),
   Say(String, bool),
 }
 
@@ -213,6 +214,9 @@ pub struct App {
   pub processes: Vec<stats::Process>,
   pub sort: u8,
   pub ending: Option<String>,
+  pub unfolded: HashSet<String>,
+  pub startup: Option<Result<Vec<startup::Entry>, String>>,
+  pub startup_busy: HashSet<String>,
   pub health: Vec<warnings::Warning>,
   pub battery: Option<stats::Battery>,
   pub disks: Vec<stats::Disk>,
@@ -298,7 +302,7 @@ impl App {
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
-      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
+      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
       clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
       luma_up: false, nova_up: false, luma: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
@@ -628,13 +632,35 @@ impl App {
     }
   }
 
+  fn load_startup(&mut self, change: Option<(startup::Entry, bool)>) {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let post = self.work.post.clone();
+    crate::sys::worker("startup", move || {
+      let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+      let problem = change.as_ref().and_then(|(e, on)| startup::set(e, *on).err());
+      post.send(Msg::Startup(change.map(|c| c.0.id()), startup::list(), problem));
+    });
+  }
+
   fn enter_tab(&mut self) {
+    if self.tab == Tab::Startup {
+      self.load_startup(None);
+    }
     if self.tab == Tab::Stocks {
       self.refresh_quotes(true);
     }
     if self.tab == Tab::Notes {
       self.call_quietly("action", json!({ "action": { "type": "note-tags" } }));
     }
+  }
+
+  fn end(&mut self, name: String, run: impl FnOnce() -> Result<(), String> + Send + 'static) {
+    self.ending = None;
+    let post = self.work.post.clone();
+    crate::sys::worker("end", move || {
+      let (what, bad) = run().map_or_else(|e| (e, true), |_| (format!("Ended {name}"), false));
+      post.send(Msg::Say(what, bad));
+    });
   }
 
   fn call_quietly(&mut self, cmd: &str, args: Value) {
@@ -1204,16 +1230,25 @@ impl App {
       Act::Day(n) => self.day = when::Day::from_number(n as i64),
       Act::SortProcesses(s) => self.sort = s,
       Act::AskEnd(n) => self.ending = (self.ending.as_ref() != Some(&n)).then_some(n),
-      Act::EndProcess(n) => {
-        self.ending = None;
-        let post = self.work.post.clone();
-        crate::sys::worker("end", move || {
-          let (what, bad) = match stats::end_processes(n.clone()) {
-            Ok(_) => (format!("Ended {n}"), false),
-            Err(e) => (e, true),
-          };
-          post.send(Msg::Say(what, bad));
-        });
+      Act::EndProcess(id, name) => self.end(name.clone(), move || stats::end_processes(&id, &name)),
+      Act::EndPart(pid, started, name) => self.end(name.clone(), move || stats::end_part(pid, started, &name)),
+      Act::OpenProcess(id) => {
+        if !self.unfolded.remove(&id) {
+          self.unfolded.insert(id);
+        }
+      }
+      Act::StartupLoad => {
+        self.startup = None;
+        self.load_startup(None);
+      }
+      Act::Startup(id, on) => {
+        let found = self.startup.as_mut().and_then(|s| s.as_mut().ok()).and_then(|l| l.iter_mut().find(|e| e.id() == id));
+        if let Some(e) = found.filter(|_| !self.startup_busy.contains(&id)) {
+          e.on = on;
+          let e = e.clone();
+          self.startup_busy.insert(id);
+          self.load_startup(Some((e, on)));
+        }
       }
       Act::StockPin(s) => {
         self.stocks.pinned_ticker = (self.stocks.pinned_ticker.as_ref() != Some(&s)).then_some(s);
@@ -1712,6 +1747,23 @@ impl App {
       }
       Msg::Scene(..) => {}
       Msg::Walls(now, list) => self.walls = (now, list),
+      Msg::Startup(done, list, problem) => {
+        if let Some(id) = done {
+          self.startup_busy.remove(&id);
+        }
+        let shown: Vec<_> = self.startup.iter().flatten().flatten().filter(|e| self.startup_busy.contains(&e.id())).map(|e| (e.id(), e.on)).collect();
+        self.startup = Some(list.map(|mut l| {
+          for e in &mut l {
+            if let Some(s) = shown.iter().find(|s| s.0 == e.id()) {
+              e.on = s.1;
+            }
+          }
+          l
+        }));
+        if let Some(p) = problem {
+          self.say('\u{E783}', &p, "", Mood::Bad);
+        }
+      }
       Msg::Say(s, bad) => self.say(if bad { '\u{E783}' } else { '\u{E73E}' }, &s, "", if bad { Mood::Bad } else { Mood::Good }),
     }
     true

@@ -27,6 +27,7 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
       Tab::Convert => tabs::convert(&mut inner, a, area),
       Tab::Stash => tabs::stash(&mut inner, a, area),
       Tab::System => tabs::system(&mut inner, a, area),
+      Tab::Startup => tabs::startup(&mut inner, a, area),
       Tab::Stocks => tabs::stocks(&mut inner, a, area),
       Tab::Focus => tabs::focus(&mut inner, a, area),
       Tab::Notes => tabs::notes(&mut inner, a, area),
