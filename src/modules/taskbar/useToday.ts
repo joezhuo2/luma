@@ -20,6 +20,7 @@ import { useReadAt } from "@/lib/ledgerRead";
 import { useLedgerSettings } from "@/lib/ledgerSettings";
 import { db } from "@/lib/localDb";
 import { mailWasConnected } from "@/lib/mail";
+import { useMailReadAt } from "@/lib/mailRead";
 import { isDesktop, usesSidecar } from "@/lib/platform";
 import { quickTask } from "@/lib/quickCommand";
 import { readDrafts, writeDraft } from "@/lib/todayDraft";
@@ -137,6 +138,7 @@ export function useToday(on: boolean): Today {
   const trades = useTrades(has("trades") && (!usesSidecar() || mailWasConnected())).data;
   const ledger = useLedgerSettings();
   const readAt = useReadAt();
+  const mailReadAt = useMailReadAt();
 
   const mailOn = has("mail");
   const mailStatus = useMailStatus(mailOn && (!usesSidecar() || mailWasConnected()));
@@ -166,7 +168,7 @@ export function useToday(on: boolean): Today {
             events: eventsPart(events ?? [], tasks ?? [], now),
             orbit: orbitOn && habits ? orbitPart(habits.habits.filter((h) => isActiveOn(h, today)), habits.checks, moodValue, today) : null,
             ledger: has("trades") && trades ? ledgerPart(trades.events, trades.fx, now, ledger, readAt) : null,
-            mail: mailOn && digest ? mailPart(digest.items, now) : [],
+            mail: mailOn && digest ? mailPart(digest.items, now, mailReadAt) : [],
             money: has("financials") && finance ? moneyPart(finance.accounts, transactions, categories, now) : null,
             study,
             gap: (calendarOn || tasks) && !loadingEvents ? gapPart(events ?? [], tasks ?? [], capacityWindow(settings), now) : null,
@@ -179,7 +181,7 @@ export function useToday(on: boolean): Today {
             ),
           }
         : null,
-    [on, has, now, today, weatherData, github.data, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailOn, digest, finance, transactions, categories, study, calendarOn, loadingEvents, settings, archiveOn, notes],
+    [on, has, now, today, weatherData, github.data, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, study, calendarOn, loadingEvents, settings, archiveOn, notes],
   );
 
   const signature = useMemo(() => (built ? `${Math.floor(now / 3_600_000)}${JSON.stringify(built)}` : ""), [built, now]);

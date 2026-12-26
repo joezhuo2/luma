@@ -91,24 +91,3 @@ export function runningTotal(values: readonly number[]): number[] {
   return values.map((v) => (sum += v));
 }
 
-export const MAIL_SEEN_KEY = "luma-mail-seen-at";
-
-export function mailSeenAt(): string {
-  try {
-    return localStorage.getItem(MAIL_SEEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function markMailSeen(now: Date = new Date()) {
-  try {
-    localStorage.setItem(MAIL_SEEN_KEY, now.toISOString());
-  } catch {
-    /* storage blocked: the count just stays */
-  }
-}
-
-export function newMailCount(items: readonly { receivedAt: string }[], seenAt: string): number {
-  return seenAt ? items.filter((m) => m.receivedAt > seenAt).length : items.length;
-}

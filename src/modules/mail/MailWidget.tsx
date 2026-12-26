@@ -4,7 +4,7 @@ import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { CardLink } from "@/components/views/CardLink";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
 import { usesSidecar } from "@/lib/platform";
-import { mailSeenAt, newMailCount } from "@/lib/homeExtras";
+import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
 import { toLocalDateStr } from "@/lib/utils";
 import { JOB_STATUS_LABEL, dueLabel, jobCompany, latestJobs, mailWasConnected, sortBills } from "@/lib/mail";
 
@@ -15,7 +15,8 @@ export function MailWidget({ onClick }: { onClick?: () => void }) {
   const today = toLocalDateStr();
   const bills = digest.data ? sortBills(digest.data.items).filter((b) => b.dueDate && b.dueDate >= today).slice(0, 3) : [];
   const jobs = digest.data ? latestJobs(digest.data.items).slice(0, 2) : [];
-  const fresh = digest.data ? newMailCount(digest.data.items, mailSeenAt()) : 0;
+  const readAt = useMailReadAt();
+  const fresh = digest.data?.items.filter((m) => isUnreadMail(m, readAt)).length ?? 0;
 
   return (
     <div className="glass-card-hover p-6 group h-full">

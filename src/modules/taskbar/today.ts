@@ -10,6 +10,7 @@ import { PRIORITY_RANK } from "@/lib/homeTasks";
 import { deliveries, jobCompany, jobPipeline, needsFollowUp, type MailItem } from "@/lib/mail";
 import { taskEndsOnDate } from "@/lib/notifications";
 import { isUnreadFill, readCutoff } from "@/lib/ledgerRead";
+import { isUnreadMail } from "@/lib/mailRead";
 import { awakeTasks } from "@/lib/snooze";
 import { buildLedger, inUsd, ledgerFills, pnlByTicker, usdPerCad } from "@/lib/tradeLedger";
 import { checkRules, type TradeRules } from "@/lib/tradeRules";
@@ -177,10 +178,10 @@ export function ledgerPart(events: TradeEvent[], fx: FxConversion[], now: number
   };
 }
 
-export function mailPart(items: MailItem[], now: number): TodayMail[] {
+export function mailPart(items: MailItem[], now: number, readAt: number): TodayMail[] {
   const today = toLocalDateStr(new Date(now));
   const board = jobPipeline(items);
-  const job = (item: MailItem, kind: TodayMail["kind"]): TodayMail => ({ id: item.id, title: jobCompany(item), detail: item.subject, kind, at: Date.parse(item.receivedAt) });
+  const job = (item: MailItem, kind: TodayMail["kind"]): TodayMail => ({ id: item.id, title: jobCompany(item), detail: item.subject, kind, at: Date.parse(item.receivedAt), unread: isUnreadMail(item, readAt) });
   const late = (["applied", "interview"] as const).flatMap((stage) => board[stage].filter((i) => needsFollowUp(i, stage, new Date(now))));
   const all = [
     ...board.offer.map((i) => job(i, "offer")),
@@ -188,7 +189,7 @@ export function mailPart(items: MailItem[], now: number): TodayMail[] {
     ...late.map((i) => job(i, "followup")),
     ...deliveries(items)
       .filter((i) => i.deliveryDate! >= today)
-      .map((i): TodayMail => ({ id: i.id, title: i.from, detail: i.subject, kind: "delivery", at: localMs(i.deliveryDate!, "12:00") })),
+      .map((i): TodayMail => ({ id: i.id, title: i.from, detail: i.subject, kind: "delivery", at: localMs(i.deliveryDate!, "12:00"), unread: isUnreadMail(i, readAt) })),
   ];
   return all.sort((a, b) => b.at - a.at).slice(0, LIMITS.mail);
 }

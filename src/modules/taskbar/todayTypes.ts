@@ -49,6 +49,7 @@ export interface TodayMail {
   detail: string;
   kind: "interview" | "offer" | "followup" | "delivery";
   at: number;
+  unread: boolean;
 }
 
 export interface TodayMoney {
