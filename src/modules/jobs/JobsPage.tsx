@@ -18,14 +18,15 @@ import { importedNote, readJobsCsv, type ImportPlan } from "./importCsv";
 import { JobDetail } from "./JobDetail";
 import { JobDialog } from "./JobDialog";
 import { JobTracker } from "./JobTracker";
-import { fieldsFromMail, mailLog, mailSuggestions, moveFields, type MailSuggestion } from "./fromMail";
+import { companyKey, mailLog, mailSuggestions, moveFields, type MailSuggestion } from "./fromMail";
 import { MailSuggestions } from "./MailSuggestions";
 import { editJob, jobNote, jobSlug, needs, type Job, type JobEdit, type JobFields, type Need } from "./model";
 import { NeedsYou } from "./NeedsYou";
-import { addLog, createNote, localNow } from "./noteBody";
+import { createNote } from "./noteBody";
 import { VaultProblem } from "./shared";
 import { useStored } from "./stored";
 import { useJobMail, useJobs } from "./useJobs";
+import { useMailUpdates } from "./useMailUpdates";
 import { useNoteActions } from "./useNoteActions";
 
 type Open = { kind: "new" } | { kind: "edit" | "detail"; path: string } | { kind: "import"; file: CsvFile } | null;
@@ -37,10 +38,12 @@ export default function JobsPage() {
   const { jobs, paths, folder, loading, error } = useJobs();
   const mail = useJobMail();
   const now = useNow();
-  const { run, change } = useNoteActions();
+  const actions = useNoteActions();
+  const { run, change } = actions;
   const [open, setOpen] = useState<Open>(null);
   const [query, setQuery] = useState("");
   const [dismissed, setDismissed] = useStored<string[]>("luma-jobs-dismissed", []);
+  const [deleted, setDeleted] = useStored<string[]>("luma-jobs-deleted", []);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -50,7 +53,10 @@ export default function JobsPage() {
   useShortcut("voyage.search", () => searchRef.current?.select(), ready);
 
   const due = useMemo(() => needs(jobs, now), [jobs, now]);
-  const suggestions = useMemo(() => (ready ? mailSuggestions(mail, jobs, dismissed) : []), [ready, mail, jobs, dismissed]);
+  const suggestions = useMemo(() => (ready ? mailSuggestions(mail, jobs, dismissed, deleted) : []), [ready, mail, jobs, dismissed, deleted]);
+  const handled = (ids: string[]) => setDismissed((d) => [...d, ...ids].slice(-KEEP_DISMISSED));
+  useMailUpdates({ found: suggestions, folder, paths, onHandled: handled, actions });
+  const unclear = suggestions.filter((s) => s.jobs.length > 1);
   const shown = open && "path" in open ? jobs.find((j) => j.path === open.path) : undefined;
   const active = jobs.filter((j) => j.status !== "closed").length;
 
@@ -60,8 +66,8 @@ export default function JobsPage() {
     setBusy(false);
   };
 
-  const add = async (fields: JobFields, body = ""): Promise<boolean> => {
-    const path = await run("Could not add the application", () => createNote(folder, jobSlug(fields), jobNote(fields, body), paths));
+  const add = async (fields: JobFields): Promise<boolean> => {
+    const path = await run("Could not add the application", () => createNote(folder, jobSlug(fields), jobNote(fields), paths));
     if (path) toast.success(`${fields.company} added`, { description: path });
     return !!path;
   };
@@ -88,7 +94,12 @@ export default function JobsPage() {
       });
       if (!raw) return;
       setOpen(null);
-      undoToast(`${job.company} deleted`, () => void run("Could not bring it back", () => createVaultNote({ path: job.path, content: raw.content, overwrite: false })));
+      const key = companyKey(job.company);
+      setDeleted((d) => [...d.filter((k) => k !== key), key].slice(-KEEP_DISMISSED));
+      undoToast(`${job.company} deleted`, () => {
+        setDeleted((d) => d.filter((k) => k !== key));
+        void run("Could not bring it back", () => createVaultNote({ path: job.path, content: raw.content, overwrite: false }));
+      });
     });
 
   const pickFile = async (file: File | undefined) => {
@@ -122,11 +133,6 @@ export default function JobsPage() {
     return !!ok;
   };
 
-  const dismiss = (s: MailSuggestion) => setDismissed((d) => [...d, s.item.id].slice(-KEEP_DISMISSED));
-  const addFromMail = (s: MailSuggestion) => {
-    const fields = fieldsFromMail(s);
-    void guard(() => add(fields, addLog("", mailLog(s.item), fields.applied, localNow(new Date(s.item.receivedAt)).slice(11))));
-  };
   const moveFromMail = (s: MailSuggestion, job: Job) => void guard(() => save(job, { fields: moveFields(s), log: mailLog(s.item) }, `${job.company} updated`));
 
   return (
@@ -161,7 +167,7 @@ export default function JobsPage() {
       ) : (
         <>
           {jobs.length > 0 && <NeedsYou needs={due} now={now} busy={busy} onOpen={(n) => setOpen({ kind: "detail", path: n.job.path })} onDone={finish} />}
-          <MailSuggestions items={suggestions} now={now} busy={busy} onAdd={addFromMail} onMove={moveFromMail} onDismiss={dismiss} />
+          <MailSuggestions items={unclear} now={now} busy={busy} onMove={moveFromMail} onDismiss={(s) => handled([s.item.id])} />
           {jobs.length > 0 ? (
             <JobTracker jobs={jobs} query={query} onQuery={setQuery} searchRef={searchRef} onOpen={(j) => setOpen({ kind: "detail", path: j.path })} />
           ) : (

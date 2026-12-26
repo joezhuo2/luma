@@ -6,9 +6,10 @@ import { ApiError } from "@/lib/apiRequest";
 import { splitNote } from "@/lib/frontmatter";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), state: "ok" as "ok" | "loading" | "missing" | "broken" }));
+const inbox = vi.hoisted(() => ({ items: undefined as object[] | undefined }));
 
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/hooks/useMail", () => ({ useMailStatus: () => ({ data: undefined }), useMailDigest: () => ({ data: undefined }) }));
+vi.mock("@/hooks/useMail", () => ({ useMailStatus: () => ({ data: undefined }), useMailDigest: () => ({ data: inbox.items && { items: inbox.items } }) }));
 vi.mock("@/hooks/useVault", async (original) => {
   const real = await original<typeof import("@/hooks/useVault")>();
   const { buildNote } = await import("@/lib/vaultCore");
@@ -56,6 +57,7 @@ vi.mock("./noteBody", async (original) => ({
 }));
 
 import JobsPage from "./JobsPage";
+import { _resetMailUpdates } from "./useMailUpdates";
 
 const render = () =>
   rtlRender(
@@ -70,6 +72,8 @@ beforeEach(() => {
   localStorage.clear();
   vault.files.clear();
   vault.state = "ok";
+  inbox.items = undefined;
+  _resetMailUpdates();
 });
 
 describe("The Voyage", () => {
@@ -115,5 +119,28 @@ describe("The Voyage", () => {
     expect(data).toMatchObject({ mine: 1, company: "Acme" });
     expect(data.last_contact).toBeTruthy();
     expect(body).toContain("Keep me");
+  });
+
+  it("writes what the mail says by itself, once, and asks only when several roles fit", async () => {
+    const mail = (id: string, company: string, jobStatus: string) => ({ id, company, jobStatus, category: "job", confident: true, from: company, fromAddress: "a@b.co", subject: `News from ${company}`, snippet: "", receivedAt: "2026-12-20T17:00:00.000Z", url: "" });
+    const note = (company: string, role: string) => `---\ntype: job\ncompany: ${company}\nrole: ${role}\nstatus: applied\nlast_contact: 2026-12-10\n---\nKeep me\n`;
+    vault.files.set("Jobs/acme.md", note("Acme", "Dev"));
+    vault.files.set("Jobs/bolt-1.md", note("Bolt", "Analyst"));
+    vault.files.set("Jobs/bolt-2.md", note("Bolt", "Engineer"));
+    inbox.items = [mail("1", "Acme", "interview"), mail("2", "Newco", "applied"), mail("3", "Bolt", "rejected")];
+    const first = render();
+    await waitFor(() => expect(vault.files.get("Jobs/acme.md")).toContain("status: talking"));
+    expect(vault.files.get("Jobs/acme.md")).toContain("Keep me");
+    await waitFor(() => expect(vault.files.get("Jobs/newco.md")).toContain("News from Newco"));
+    expect(await screen.findByText("Which role is this about?")).toBeInTheDocument();
+    expect(vault.files.get("Jobs/bolt-1.md")).toContain("status: applied");
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("luma-jobs-dismissed")!)).toEqual(["1", "2"]));
+
+    first.unmount();
+    _resetMailUpdates();
+    const before = new Map(vault.files);
+    render();
+    expect(await screen.findByText("Which role is this about?")).toBeInTheDocument();
+    expect(vault.files).toEqual(before);
   });
 });

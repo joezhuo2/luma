@@ -12,13 +12,14 @@ vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("./usePosts", async (original) => {
   const { useQuery } = await import("@tanstack/react-query");
   const { postFrom } = await import("./model");
+  const { readRules } = await import("./rules");
   return {
     ...(await original<typeof import("./usePosts")>()),
     usePosts: () => {
-      const q = useQuery({ queryKey: ["vault", "posts"], queryFn: () => [...vault.files].map(([path, raw]) => postFrom(path, raw)) as Post[] });
+      const q = useQuery({ queryKey: ["vault", "posts"], queryFn: () => [...vault.files].flatMap(([path, raw]) => postFrom(path, raw) ?? []) as Post[] });
       return { posts: q.data ?? [], paths: [], folder: "Posts", guides: [], loading: vault.loading || q.isLoading, error: vault.error };
     },
-    useLessons: () => ({ learned: "", updated: "", read: true }),
+    useLessons: () => ({ learned: "", updated: "", rules: readRules(vault.files.get("Posts/_lessons.md") ?? null), read: true }),
   };
 });
 vi.mock("@/lib/noteFiles", async (original) => ({
@@ -108,5 +109,21 @@ describe("The Signal", () => {
     expect(await screen.findByLabelText("Post text")).toHaveValue("Hello there");
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).body).toBe("Hello there\n"));
+  });
+
+  it("imports pasted rules, keeping the paste and the picks until they are added", async () => {
+    const first = render();
+    fireEvent.click(await screen.findByRole("button", { name: "Import rules" }));
+    fireEvent.change(await screen.findByLabelText("Pasted rules"), { target: { value: "- No hashtags\n- Lead with the number" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find rules" }));
+    expect(await screen.findByText("Pick the rules to keep")).toBeInTheDocument();
+    first.unmount();
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "Import rules" }));
+    fireEvent.click(await screen.findByLabelText("No hashtags"));
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 rule" }));
+    await waitFor(() => expect(screen.queryByText("Pick the rules to keep")).toBeNull());
+    expect(vault.files.get("Posts/_lessons.md")).toMatch(/## Rules\n\n- Lead with the number\n$/);
+    expect(localStorage.getItem("luma-posts-rules-found")).toBeNull();
   });
 });

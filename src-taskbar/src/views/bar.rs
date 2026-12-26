@@ -196,7 +196,7 @@ fn about_luma(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)
   let rows = |head: String, list: Vec<String>| if d.at == 0 { head.split('\t').next().unwrap_or_default().into() } else if fresh && !a.cfg.private { list.into_iter().take(3).fold(head, |s, l| s + "\n" + &l) } else { head };
   let day = |at: i64| when::local(at / 1000).day.number() - a.today.number();
   Some(match item {
-    "mail" => ('\u{E715}', rows(format!("Courier\t{}", if d.mail.is_empty() { "Nothing needs you".into() } else { format!("{} for you", d.mail.len()) }), d.mail.iter().map(|m| format!("{}\t{}", m.title, m.kind)).collect()), count(d.mail.len(), Mood::Plain)),
+    "mail" => ('\u{E715}', rows(format!("Courier\t{}", if d.mail.is_empty() { "Nothing needs you".into() } else { format!("{} for you", d.mail.len()) }), d.mail.iter().map(|m| format!("{}\t{}", m.title, m.kind)).collect()), count(d.mail.iter().filter(|m| m.unread).count(), Mood::Plain)),
     "tasks" => {
       let (today, all) = d.tasks.as_ref().map_or((0, 0), |t| (t.today.max(0), t.all.max(0)));
       let list = d.events.iter().filter(|e| e.kind == "task" && day(e.at) == 0).map(|e| format!("{}\t{}", e.title, if e.all_day { String::new() } else { when::time(e.at / 1000) })).collect();

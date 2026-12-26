@@ -27,7 +27,18 @@ export function useNoteActions(onChanged?: () => void) {
       if (saved && done) undoToast(done, () => void run("Could not undo that", () => undoNoteChange(saved)));
       return saved;
     };
-    return { run, change, refresh };
+    const undoable = (changes: NoteChange[], done: string, description?: string) =>
+      undoToast(
+        done,
+        () =>
+          void run("Could not undo all of it", async () => {
+            const undone = await Promise.allSettled(changes.map(undoNoteChange));
+            const bad = undone.find((r): r is PromiseRejectedResult => r.status === "rejected");
+            if (bad) throw bad.reason;
+          }),
+        description,
+      );
+    return { run, change, refresh, undoable };
   }, [client, onChanged]);
 }
 

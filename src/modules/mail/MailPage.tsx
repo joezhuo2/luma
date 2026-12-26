@@ -3,12 +3,13 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
-import { markMailSeen } from "@/lib/homeExtras";
+import { isUnreadMail, mailRead, useMailReadAt } from "@/lib/mailRead";
 import { useAppActions, useTaskCategories } from "@/contexts/AppContext";
-import { AlertTriangle, Briefcase, ChevronDown, ExternalLink, ListPlus, Mail, Package, RefreshCw, Receipt, Search, ShieldAlert, X } from "lucide-react";
+import { AlertTriangle, Briefcase, CheckCheck, ChevronDown, ExternalLink, ListPlus, Mail, Package, RefreshCw, Receipt, Search, ShieldAlert, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { UnreadDot } from "@/components/ui/unread-dot";
 import { LazyList } from "@/components/ui/lazy-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
@@ -170,6 +171,7 @@ function Accounts({ status }: { status: MailStatus }) {
 
 function ItemRow({ item, now, showAccount, children }: { item: MailItem; now: Date; showAccount: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const readAt = useMailReadAt();
   const panelId = `mail-details-${item.id}`;
   const { addTask } = useAppActions();
   const categories = useTaskCategories();
@@ -192,8 +194,11 @@ function ItemRow({ item, now, showAccount, children }: { item: MailItem; now: Da
         className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 transition-colors ${item.confident ? "" : "opacity-60"}`}
       >
         <div className="flex-1 min-w-0">
-          <p data-private className="text-sm font-medium truncate">
-            {item.subject || "(no subject)"}
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <span data-private className="truncate">
+              {item.subject || "(no subject)"}
+            </span>
+            <UnreadDot label="New mail" unread={isUnreadMail(item, readAt)} />
           </p>
           <p className="text-xs text-muted-foreground truncate">
             <span data-private>{item.from}</span> · {relativeDate(item.receivedAt, now)}
@@ -246,6 +251,7 @@ function ItemRow({ item, now, showAccount, children }: { item: MailItem; now: Da
 }
 
 function MailRow({ item, now, showAccount }: { item: MailListItem; now: Date; showAccount: boolean }) {
+  const readAt = useMailReadAt();
   return (
     <li className="[content-visibility:auto] [contain-intrinsic-size:auto_3.25rem]">
       <a
@@ -256,8 +262,11 @@ function MailRow({ item, now, showAccount }: { item: MailListItem; now: Date; sh
         className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 transition-colors"
       >
         <div className="flex-1 min-w-0">
-          <p data-private className="text-sm font-medium truncate">
-            {item.subject || "(no subject)"}
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <span data-private className="truncate">
+              {item.subject || "(no subject)"}
+            </span>
+            <UnreadDot label="New mail" unread={isUnreadMail(item, readAt)} />
           </p>
           <p className="text-xs text-muted-foreground truncate">
             <span data-private>{item.from}</span> · {relativeDate(item.receivedAt, now)}
@@ -316,6 +325,8 @@ function Dashboard({ status }: { status: MailStatus }) {
   const messages = useMailMessages(status.accounts);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query).trim().toLowerCase();
+  const readAt = useMailReadAt();
+  const hasUnread = useMemo(() => [...(items ?? []), ...(messages.data?.items ?? [])].some((m) => isUnreadMail(m, readAt)), [items, messages.data, readAt]);
   const now = new Date();
   const today = toLocalDateStr(now);
   const showAccount = status.accounts.length > 1;
@@ -341,13 +352,16 @@ function Dashboard({ status }: { status: MailStatus }) {
           {data && ` · Updated ${relativeDate(data.generatedAt, now)}`}
         </p>
       </div>
-      <IconButton
-        icon={RefreshCw}
-        label="Refresh"
-        spinning={refresh.isPending}
-        onClick={() => refresh.mutate(undefined, { onError: (err) => toast.error("Could not refresh mail", { description: err.message }) })}
-        disabled={refresh.isPending || digest.isLoading}
-      />
+      <div className="flex items-center gap-2">
+        <IconButton icon={CheckCheck} label="Mark all as read" onClick={() => mailRead.markAll()} disabled={!hasUnread} />
+        <IconButton
+          icon={RefreshCw}
+          label="Refresh"
+          spinning={refresh.isPending}
+          onClick={() => refresh.mutate(undefined, { onError: (err) => toast.error("Could not refresh mail", { description: err.message }) })}
+          disabled={refresh.isPending || digest.isLoading}
+        />
+      </div>
     </div>
   );
 
@@ -527,7 +541,6 @@ export default function MailPage() {
   const status = useMailStatus();
   const { refetch } = status;
   useTradesSync();
-  useEffect(() => () => markMailSeen(), []);
 
   useEffect(() => {
     const onFocus = () => void refetch();

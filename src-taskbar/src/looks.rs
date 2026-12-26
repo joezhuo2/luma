@@ -81,7 +81,7 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
     "weather": { "place": "Markham", "temp": -3.0, "condition": "Light snow", "icon": "snow", "feels": -9.0, "humidity": 71, "wind": "NW 20", "hours": (0..9).map(|i| json!({ "at": now + i * 3_600_000, "temp": -3 - i, "icon": "snow", "rain": i * 10 })).collect::<Vec<_>>(), "days": (0..6).map(|i| json!({ "name": a.today.plus(i).written("dddd"), "high": i, "low": -i - 4, "icon": "partly", "rain": i * 15 })).collect::<Vec<_>>() },
     "github": { "unread": 3, "today": 5, "days": (0..182).map(|i| (i * 7 % 11) as i64 - 3).map(|v| v.max(0)).collect::<Vec<_>>(), "items": [{ "title": name("Crash on start"), "repo": "joezhuo2/nova", "url": "https://github.com", "kind": "issue" }] },
     "ledger": { "pl": 212.4, "currency": "USD", "symbols": [{ "symbol": "NVDA", "pl": 98.1 }], "fills": [{ "id": "f1", "text": name("Bought 10 NVDA"), "at": now - 60_000 }], "unread": 1, "rules": { "trades": 3, "maxTrades": 2, "losses": 1, "alerts": [{ "id": "trades:1", "text": name("3 trades today, your limit is 2") }, { "id": "loss:1", "text": "You traded again after a loss" }] } },
-    "mail": [{ "id": "m1", "title": name("Interview with Acme"), "detail": "Reply by Friday", "kind": "interview", "at": now }],
+    "mail": [{ "id": "m1", "title": name("Interview with Acme"), "detail": "Reply by Friday", "kind": "interview", "at": now, "unread": true }],
     "money": { "currency": "CAD", "cards": [{ "name": name("Visa"), "amount": 412.2, "due": day(2) }], "budgets": [{ "name": name("Food"), "used": 0.84 }, { "name": "Fun", "used": 1.1 }] },
     "study": { "exam": { "name": name("MATH 119 final"), "at": day(3) }, "due": 12, "quiz": { "id": "q", "front": "What does the chain rule say?", "back": "d/dx f(g(x)) = f'(g(x)) g'(x)" } },
     "orbit": { "mood": 4, "habits": [{ "id": "h1", "name": name("Read"), "done": true, "streak": 6 }, { "id": "h2", "name": "Gym", "done": false, "streak": 0 }] },
@@ -327,7 +327,7 @@ fn luma_icons_count_what_is_left_and_follow_the_installed_pages() {
   let at = |h: i64| (a.now + h * 3600) * 1000;
   let event = |h: i64| json!({ "id": h.to_string(), "title": "Call", "kind": "event", "at": at(h), "end": at(h + 1) });
   let data = |packages: serde_json::Value, today: i64| crate::data::read(&json!({
-    "at": at(0), "packages": packages, "tasks": { "today": today, "all": 9 }, "mail": [{ "id": "m", "title": "Acme" }], "study": { "due": 12 },
+    "at": at(0), "packages": packages, "tasks": { "today": today, "all": 9 }, "mail": [{ "id": "m", "title": "Acme", "unread": true }, { "id": "n", "title": "Read" }], "study": { "due": 12 },
     "events": [event(-3), event(0), event(2), event(30), { "id": "t", "title": "Lab", "kind": "task", "at": at(1), "end": at(1) }],
     "orbit": { "habits": [{ "id": "h", "done": true }, { "id": "i" }] }
   }));

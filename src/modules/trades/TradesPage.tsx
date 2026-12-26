@@ -6,6 +6,7 @@ import { ItemNoteLink } from "@/components/ItemNoteLink";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, FileUp, Mail, NotebookPen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { UnreadDot } from "@/components/ui/unread-dot";
 import { LedgerSkeleton, SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { useAppActivity } from "@/lib/appActivity";
 import { ThemedSelect } from "@/components/ui/field-controls";
@@ -35,7 +36,7 @@ import type { TabId } from "@/modules/registry";
 import { CumulativeChart, PnlCalendar, TickerBars } from "./TradesCharts";
 import { PositionDialog } from "./PositionDialog";
 import { TradeDialog, type TradeDraft } from "./TradeDialog";
-import { DataTable, EmailLink, Empty, Td, Th, UnreadDot } from "./shared";
+import { DataTable, EmailLink, Empty, Td, Th } from "./shared";
 import { AcbSection, DividendsTable } from "./LedgerSections";
 import { ContributionRoom } from "./ContributionRoom";
 import { LedgerSearch } from "./LedgerSearch";
@@ -159,7 +160,7 @@ function PositionName({ p, onOpen, journal, cutoff }: { p: Position; onOpen: (p:
       <button type="button" onClick={() => onOpen(p)} className="font-medium text-left hover:text-primary focus-visible:outline-none focus-visible:underline">
         {instrumentLabel(p)}
       </button>
-      <UnreadDot unread={p.events.some((e) => isUnreadFill(e, cutoff))} />
+      <UnreadDot label="New fill" unread={p.events.some((e) => isUnreadFill(e, cutoff))} />
       {journal && <NotebookPen className="w-3 h-3 text-primary shrink-0" aria-label="Has journal notes" />}
     </div>
   );
@@ -402,7 +403,7 @@ function OrdersTable({ rows, cutoff, onEdit, onDelete }: { rows: TradeEvent[]; c
             </Td>
             <Td>
               <span className="capitalize">{e.side}</span>
-              {e.effect && ` to ${e.effect}`} {instrumentLabel(e)} <UnreadDot unread={isUnreadFill(e, cutoff)} />
+              {e.effect && ` to ${e.effect}`} {instrumentLabel(e)} <UnreadDot label="New fill" unread={isUnreadFill(e, cutoff)} />
             </Td>
             <Td hide className="text-muted-foreground">{e.account}</Td>
             <Td right>

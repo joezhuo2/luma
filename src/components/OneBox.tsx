@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Briefcase, CalendarCheck2, CheckSquare, CircleAlert, FileText, Loader2, Mic, Repeat, Smile, Square, Timer, Undo2 } from "lucide-react";
+import { ArrowUp, Briefcase, CalendarCheck2, CheckSquare, CircleAlert, FileText, Loader2, MessageCircleQuestion, Mic, PenLine, Repeat, Smile, Square, Timer, Undo2 } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { VOICE_LABEL, useVoice } from "@/lib/voice";
 import { readMode, type BoxMode, type BoxRun, type BoxState, type BoxTarget } from "@/lib/oneBox";
 
@@ -22,8 +23,7 @@ const readDraft = () => {
   }
 };
 
-const button =
-  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 active:bg-white/20 disabled:pointer-events-none disabled:opacity-40";
+const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60";
 
 /** One place to log anything or ask anything. The caller runs it and passes back the state. */
 export function OneBox({
@@ -97,9 +97,11 @@ export function OneBox({
 
   const status = phase === "listening" ? "Listening. Click the square when you are done." : phase === "writing" ? "Writing it down on this PC. The first time it downloads the speech model (about 80 MB)." : phase === "starting" ? "Starting the microphone" : heard;
 
+  const Lead = mode === "ask" ? MessageCircleQuestion : PenLine;
+
   return (
     <div
-      className="flex min-h-0 flex-col gap-3 p-4 text-white"
+      className="flex min-h-0 flex-col text-foreground"
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();
@@ -109,12 +111,13 @@ export function OneBox({
       }}
     >
       <form
-        className="flex items-end gap-2"
+        className="search-overlay-divider flex items-start gap-3 border-b px-5 py-3"
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
       >
+        <Lead className="mt-1.5 h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
         <textarea
           ref={input}
           autoFocus
@@ -131,25 +134,28 @@ export function OneBox({
           aria-label={mode === "ask" ? "Ask about your life" : "Log anything"}
           aria-describedby="box-status"
           placeholder={EXAMPLE[mode]}
-          className="min-h-8 w-full resize-none bg-transparent py-1 text-base leading-6 outline-none [scrollbar-width:thin] placeholder:text-white/35"
+          className="min-h-8 w-full resize-none bg-transparent py-1 text-base leading-6 outline-none scrollbar-thin placeholder:text-muted-foreground/40"
         />
-        <button type="button" className={`${button} ${phase === "listening" ? "bg-rose-500/25 text-rose-200 hover:bg-rose-500/35" : ""}`} onClick={toggle} disabled={busy} title={VOICE_LABEL[phase]} aria-label={VOICE_LABEL[phase]} aria-pressed={phase === "listening"}>
-          {phase === "off" ? <Mic className="h-4 w-4" /> : phase === "listening" ? <Square className="h-3.5 w-3.5 fill-current" /> : <Loader2 className="h-4 w-4 animate-spin" />}
-        </button>
+        <IconButton
+          icon={phase === "off" ? Mic : phase === "listening" ? Square : Loader2}
+          label={VOICE_LABEL[phase]}
+          variant="ghost"
+          spinning={phase === "starting" || phase === "writing"}
+          className={phase === "listening" ? "shrink-0 bg-destructive/20 text-destructive hover:bg-destructive/30 hover:text-destructive" : "shrink-0 text-muted-foreground"}
+          onClick={toggle}
+          disabled={busy}
+          aria-pressed={phase === "listening"}
+        />
         {busy ? (
-          <button type="button" className={`${button} bg-white/15 text-white`} onClick={onStop} title="Stop" aria-label="Stop">
-            <Square className="h-3.5 w-3.5 fill-current" />
-          </button>
+          <IconButton icon={Square} label="Stop" variant="default" className="shrink-0" onClick={onStop} />
         ) : (
-          <button type="submit" className={`${button} bg-white/15 text-white`} disabled={!text.trim()} title={mode === "ask" ? "Ask" : "Log"} aria-label={mode === "ask" ? "Ask" : "Log"}>
-            <ArrowUp className="h-4 w-4" />
-          </button>
+          <IconButton icon={ArrowUp} type="submit" label={mode === "ask" ? "Ask" : "Log"} variant="default" className="shrink-0" disabled={!text.trim()} />
         )}
       </form>
 
-      <div className="flex min-h-7 items-center gap-3">
-        <div className="relative grid shrink-0 grid-cols-2 rounded-lg bg-white/10 p-0.5" role="radiogroup" aria-label="What to do with the text">
-          <span aria-hidden="true" className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white/15 transition-transform duration-200 ease-out motion-reduce:transition-none ${mode === "ask" ? "translate-x-full" : ""}`} />
+      <div className="flex min-h-9 items-center gap-3 px-5 py-3">
+        <div className="relative grid shrink-0 grid-cols-2 rounded-xl border border-foreground/10 bg-foreground/5 p-1" role="radiogroup" aria-label="What to do with the text">
+          <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none ${mode === "ask" ? "translate-x-full" : ""}`} />
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -160,13 +166,13 @@ export function OneBox({
                 setMode(m.id);
                 input.current?.focus();
               }}
-              className={`relative h-6 rounded-md px-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${mode === m.id ? "text-white" : "text-white/60 hover:text-white"}`}
+              className={`relative h-7 rounded-lg px-3 text-sm font-medium transition-colors ${RING} ${mode === m.id ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {m.label}
             </button>
           ))}
         </div>
-        <p id="box-status" role="status" className={`min-w-0 flex-1 text-xs leading-4 ${state?.phase === "failed" || heard ? "text-rose-300" : "text-white/60"}`}>
+        <p id="box-status" role="status" className={`min-w-0 flex-1 text-xs leading-4 ${state?.phase === "failed" || heard ? "text-destructive" : "text-muted-foreground"}`}>
           {status ??
             (state?.phase === "working"
               ? `${state.text}…`
@@ -178,23 +184,20 @@ export function OneBox({
                     ? (state.ask ?? state.hint ?? "Saved")
                     : "")}
         </p>
-        {state?.phase === "saved" && state.canUndo && (
-          <button type="button" onClick={onUndo} className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Undo
-          </button>
-        )}
+        {state?.phase === "saved" && state.canUndo && <IconButton icon={Undo2} label="Undo" variant="ghost" className="shrink-0" onClick={onUndo} />}
       </div>
 
       {state?.phase === "saved" && state.lines.length > 0 && (
-        <ul className="grid max-h-72 gap-1 overflow-y-auto animate-in fade-in-0 duration-200" aria-label="Saved">
+        <ul className="search-overlay-divider grid max-h-72 gap-1 overflow-y-auto border-t p-2 duration-200 animate-in fade-in-0 scrollbar-thin" aria-label="Saved">
           {state.lines.map((line, i) => {
             const Icon = ICONS[line.icon] ?? CalendarCheck2;
             return (
-              <li key={i} className={`flex items-start gap-3 rounded-lg px-3 py-2 text-sm ${line.icon === "failed" ? "bg-rose-500/15" : "bg-white/5"}`}>
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
-                <span className="w-20 shrink-0 truncate text-white/60">{line.label}</span>
-                <span className="min-w-0 break-words">{line.text}</span>
+              <li key={i} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${line.icon === "failed" ? "bg-destructive/15 text-destructive" : "search-overlay-icon"}`}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 break-words font-medium">{line.text}</span>
+                <span className="max-w-32 shrink-0 truncate text-xs text-muted-foreground">{line.label}</span>
               </li>
             );
           })}
@@ -202,23 +205,23 @@ export function OneBox({
       )}
 
       {state?.phase === "answer" && (
-        <div className="max-h-96 overflow-y-auto rounded-lg bg-white/5 px-3 py-2 [scrollbar-width:thin]" aria-live="polite" aria-busy={!state.done}>
+        <div className="search-overlay-divider max-h-96 overflow-y-auto border-t px-5 py-3 scrollbar-thin" aria-live="polite" aria-busy={!state.done}>
           <p className="whitespace-pre-wrap break-words text-sm leading-6">{state.text}</p>
           {state.sources.length > 0 && (
-            <ul className="mt-3 grid gap-0.5 border-t border-white/10 pt-2" aria-label="Sources">
+            <ul className="search-overlay-divider -mx-3 mt-3 grid gap-1 border-t pt-2" aria-label="Sources">
               {state.sources.map((s) => {
                 const label = (
                   <>
-                    <span className="w-6 shrink-0 text-right tabular-nums text-white/50">{s.n}</span>
+                    <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{s.n}</span>
                     <span className="min-w-0 truncate">{s.title}</span>
-                    <span className="min-w-0 truncate text-white/50">{s.detail}</span>
+                    <span className="min-w-0 truncate text-muted-foreground">{s.detail}</span>
                   </>
                 );
-                const row = "flex h-7 w-full items-center gap-2 rounded-md px-1 text-left text-xs";
+                const row = "flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left text-xs";
                 return (
                   <li key={s.n}>
                     {s.open ? (
-                      <button type="button" onClick={() => onOpen(s.open!)} title={`Open ${s.title}`} className={`${row} transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}>
+                      <button type="button" onClick={() => onOpen(s.open!)} title={`Open ${s.title}`} className={`${row} transition-colors hover:bg-primary/10 ${RING}`}>
                         {label}
                       </button>
                     ) : (

@@ -73,8 +73,8 @@ describe("today parts", () => {
 
   it("keeps interviews, follow-ups and coming deliveries", () => {
     const mail = (id: string, over: Partial<MailItem>) => ({ id, subject: id, from: id, fromAddress: id, receivedAt: "2026-12-09T12:00:00Z", category: "job", company: id, ...over }) as MailItem;
-    const list = mailPart([mail("a", { jobStatus: "interview" }), mail("b", { jobStatus: "applied", receivedAt: "2026-11-01T12:00:00Z" }), mail("c", { category: "order", deliveryDate: "2026-12-11" })], now);
-    expect(list.map((m) => [m.id, m.kind])).toEqual([["c", "delivery"], ["a", "interview"], ["b", "followup"]]);
+    const list = mailPart([mail("a", { jobStatus: "interview" }), mail("b", { jobStatus: "applied", receivedAt: "2026-11-01T12:00:00Z" }), mail("c", { category: "order", deliveryDate: "2026-12-11" })], now, Date.parse("2026-12-01T00:00:00Z"));
+    expect(list.map((m) => [m.id, m.kind, m.unread])).toEqual([["c", "delivery", true], ["a", "interview", true], ["b", "followup", false]]);
   });
 
   it("is null with no cards or budgets", () => {

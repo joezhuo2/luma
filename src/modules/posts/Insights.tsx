@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { FileText } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { IconButton } from "@/components/ui/icon-button";
+import { LazyList } from "@/components/ui/lazy-list";
 import { Markdown } from "@/components/Markdown";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { formatDay } from "@/lib/mail";
@@ -83,7 +84,7 @@ export function Results({ posts }: { posts: Post[] }) {
   );
 }
 
-export function LessonsCard({ learned, updated, rated, busy, error, onOpen }: { learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
+export function LessonsCard({ rules, learned, updated, rated, busy, error, onOpen }: { rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
   const ai = useAssistantAi();
   return (
     <section aria-busy={busy} className="glass-card space-y-3 p-5">
@@ -94,12 +95,18 @@ export function LessonsCard({ learned, updated, rated, busy, error, onOpen }: { 
             {busy ? "Learning from your posts..." : updated ? `Updated ${formatDay(updated)}. Every new draft reads this.` : "Written by itself from your results, drops and rewrites"}
           </p>
         </div>
-        {updated && <IconButton icon={FileText} label="Open the lessons note" variant="ghost" onClick={onOpen} />}
+        {(updated || rules.length > 0) && <IconButton icon={FileText} label="Open the lessons note" variant="ghost" onClick={onOpen} />}
       </div>
       {error && (
         <p role="alert" className="text-xs text-amber-400">
           Could not refresh the lessons: {error}
         </p>
+      )}
+      {rules.length > 0 && (
+        <div className="space-y-1">
+          <h3 className="text-xs text-muted-foreground">Your rules</h3>
+          <LazyList className="max-h-72 list-disc pl-5 text-sm" rows={rules.map((r) => <li key={r} className="break-words">{r}</li>)} />
+        </div>
       )}
       {learned ? (
         <div className={PROSE}>

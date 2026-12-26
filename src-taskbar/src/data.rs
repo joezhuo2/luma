@@ -48,7 +48,7 @@ parts! {
   Ledger { pl: Option<f64>, currency: String, symbols: Vec<Holding>, fills: Vec<Fill>, unread: Option<i64>, rules: Option<Rules> }
   Alert { id: String, text: String }
   Rules { trades: i64, max_trades: i64, losses: i64, alerts: Vec<Alert> }
-  Mail { id: String, title: String, detail: String, kind: String, at: i64 }
+  Mail { id: String, title: String, detail: String, kind: String, at: i64, unread: bool }
   Card { name: String, amount: Option<f64>, due: i64 }
   Budget { name: String, used: f64 }
   Money { cards: Vec<Card>, budgets: Vec<Budget>, currency: String }

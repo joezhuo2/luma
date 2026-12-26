@@ -26,6 +26,7 @@
 //! the tab shortcuts are caught in the app webview and sent to the view as
 //! `SHORTCUT_EVENT` (Windows only; see portal/webview2.rs).
 
+pub mod reader;
 #[cfg(windows)]
 mod webview2;
 

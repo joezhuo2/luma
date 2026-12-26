@@ -9,6 +9,7 @@ import { errorText } from "@/modules/observatory/errorText";
 import { numbers, numbersText, readLessons, rejectedText } from "./lessons";
 import { EMPTY_POST, postNote, postSlug, type Platform, type Post } from "./model";
 import { activityText, draftInput, parseDrafts, unknownNumbers } from "./postsAi";
+import { readRules } from "./rules";
 import { lessonsPath, readGuides } from "./usePosts";
 
 export interface DraftRequest {
@@ -31,14 +32,15 @@ export async function draftPosts({ ai, platform, idea, posts, paths, folder, gui
   const facts = activityText(activity);
   if (!facts && !idea) throw new Error("There is no GitHub activity from the last 7 days to draft from. Type an idea instead.");
   const stats = numbers(posts);
-  const lessons = readLessons((await readNoteOrNull(lessonsPath(folder)))?.content ?? null).learned;
+  const learned = (await readNoteOrNull(lessonsPath(folder)))?.content ?? null;
   const rejected = rejectedText(posts);
   const reply = await askAi(
     draftInput(ai, {
       platform,
       idea,
       facts,
-      lessons: [lessons, rejected].filter(Boolean).join("\n\n"),
+      rules: readRules(learned),
+      lessons: [readLessons(learned).learned, rejected].filter(Boolean).join("\n\n"),
       numbers: numbersText(stats),
       best: stats.best,
       worst: stats.worst,

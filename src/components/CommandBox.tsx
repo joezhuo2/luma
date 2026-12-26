@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OneBox } from "@/components/OneBox";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxState } from "@/lib/oneBox";
 import { readUnloadCommandBox } from "@/lib/perfSettings";
 
@@ -86,24 +87,28 @@ export default function CommandBox() {
   }, []);
 
   return (
-    <div className="h-screen overflow-y-auto border border-white/15 bg-[#0b1020]">
-      <div ref={body}>
-        <OneBox
-          state={state}
-          onRun={(run) => begin(BOX_RUN_EVENT, run)}
-          onUndo={() => begin(BOX_UNDO_EVENT, {})}
-          onStop={() => {
-            window.clearTimeout(timer.current);
-            void send(BOX_STOP_EVENT);
-            id.current += 1;
-            setState(null);
-          }}
-          onOpen={(target) => {
-            void send(BOX_OPEN_EVENT, target);
-            void hideWindow();
-          }}
-          onClose={() => void hideWindow()}
-        />
+    <div className="search-overlay">
+      <div className="search-overlay-panel scrollbar-thin h-screen overflow-y-auto">
+        <TooltipProvider>
+          <div ref={body}>
+            <OneBox
+              state={state}
+              onRun={(run) => begin(BOX_RUN_EVENT, run)}
+              onUndo={() => begin(BOX_UNDO_EVENT, {})}
+              onStop={() => {
+                window.clearTimeout(timer.current);
+                void send(BOX_STOP_EVENT);
+                id.current += 1;
+                setState(null);
+              }}
+              onOpen={(target) => {
+                void send(BOX_OPEN_EVENT, target);
+                void hideWindow();
+              }}
+              onClose={() => void hideWindow()}
+            />
+          </div>
+        </TooltipProvider>
       </div>
     </div>
   );

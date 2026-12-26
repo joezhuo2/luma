@@ -134,24 +134,6 @@
     background-image: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--foreground)));
   }
 
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--scrollbar)) transparent;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: hsl(var(--scrollbar-thumb));
-    border-radius: 4px;
-  }
-
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {
     filter: invert(1);
@@ -4508,7 +4490,8 @@ html.perf-still .horizon-dot-cascade {
 }
 
 /* ------------------------------------------------------------------
- * Search overlay (CommandPalette.tsx). It renders inside the page root,
+ * Search overlay (CommandPalette.tsx, OneBoxDialog.tsx); its shared rules are
+ * in theme.css. It renders inside the page root,
  * so each theme's tokens reach it. --so-* resolve to colours from those
  * tokens; the Nebula keeps its palette in hex variables of its
  * own, so it maps those instead. The Portal takes its accents from its
@@ -4517,13 +4500,6 @@ html.perf-still .horizon-dot-cascade {
  * snapshot is behind it.
  * ------------------------------------------------------------------ */
 @layer components {
-  .search-overlay {
-    --so-accent: hsl(var(--primary));
-    --so-accent-2: hsl(var(--ring));
-    --so-surface: hsl(var(--popover));
-    --so-bg: hsl(var(--background));
-  }
-
   .portal-root .search-overlay {
     --so-accent: var(--portal-a);
     --so-accent-2: var(--portal-b);
@@ -4597,57 +4573,6 @@ html.perf-still .horizon-dot-cascade {
     letter-spacing: 0.18em;
     text-shadow: -1px 0 hsl(var(--terminal-glitch-red) / 0.6), 1px 0 hsl(var(--terminal-glitch-cyan) / 0.6);
   }
-
-  /* A light blur and a slight dim in the page's own background colour. */
-  .search-overlay-backdrop {
-    background: color-mix(in srgb, var(--so-bg) 20%, transparent);
-    backdrop-filter: blur(calc(4px * var(--blur-scale, 1)));
-    -webkit-backdrop-filter: blur(calc(4px * var(--blur-scale, 1)));
-  }
-
-  .search-overlay-panel {
-    background: color-mix(in srgb, var(--so-surface) 90%, transparent);
-    border: 1px solid color-mix(in srgb, var(--so-accent) 30%, hsl(var(--glass-bg) / 0.08));
-    box-shadow:
-      0 24px 80px color-mix(in srgb, var(--so-bg) 75%, transparent),
-      0 0 40px color-mix(in srgb, var(--so-accent) 12%, transparent),
-      inset 0 1px 0 hsl(var(--glass-bg) / 0.06);
-    backdrop-filter: blur(calc(24px * var(--blur-scale, 1))) saturate(1.2);
-    -webkit-backdrop-filter: blur(calc(24px * var(--blur-scale, 1))) saturate(1.2);
-  }
-
-  .search-overlay-divider {
-    border-color: color-mix(in srgb, var(--so-accent) 14%, hsl(var(--glass-bg) / 0.04));
-  }
-
-  .search-overlay [cmdk-separator] {
-    background: color-mix(in srgb, var(--so-accent) 12%, hsl(var(--glass-bg) / 0.04));
-  }
-
-  .search-overlay [cmdk-item][data-selected="true"] {
-    background: color-mix(in srgb, var(--so-accent) 16%, transparent);
-    color: hsl(var(--foreground));
-  }
-
-  .search-overlay kbd {
-    border-color: color-mix(in srgb, var(--so-accent) 25%, hsl(var(--glass-bg) / 0.08));
-    background: color-mix(in srgb, var(--so-accent) 8%, hsl(var(--glass-bg) / 0.03));
-  }
-
-  /* Result icon tiles: the page accent, or its second colour. */
-  .search-overlay-icon {
-    background: color-mix(in srgb, var(--so-accent) 14%, transparent);
-    color: var(--so-accent);
-  }
-
-  .search-overlay-icon-alt {
-    background: color-mix(in srgb, var(--so-accent-2) 14%, transparent);
-    color: var(--so-accent-2);
-  }
-
-  .search-overlay-brand {
-    color: var(--so-accent);
-  }
 }
 
 @property --glow-x {
@@ -4663,11 +4588,6 @@ html.perf-still .horizon-dot-cascade {
 @layer components {
   .default-root {
     background: hsl(var(--backdrop-black));
-  }
-
-  html[data-theme="default"] .search-overlay {
-    --so-accent: hsl(var(--mono-50));
-    --so-accent-2: hsl(var(--mono-400));
   }
 
   html[data-theme="default"]:not(.perf-no-card-glow) :is(.glass-card, .glass-card-hover, [class*="home-card-"]):hover {

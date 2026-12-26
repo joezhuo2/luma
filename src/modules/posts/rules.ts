@@ -1,0 +1,52 @@
+import { note, splitNote } from "@/lib/frontmatter";
+import { section, setSection } from "@/modules/jobs/noteBody";
+
+const RULES = "Rules";
+const MAX_RULE = 300;
+const KEYS = /\b(?:sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|xox[a-z]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|nvapi-[\w-]{20,}|eyJ[\w-]{20,}\.[\w.-]+)/g;
+
+export const hideKeys = (text: string) => text.replace(KEYS, "[key]");
+
+export const isAboutPosts = (path: string) => /(^|[^a-z])(posts?|linkedin|tweets?|scoreboard|social)([^a-z]|$)/i.test(path.split("/").pop() ?? "");
+
+export const cleanRule = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, MAX_RULE);
+
+/** The bullet and numbered lines of a text, outside code blocks. */
+export function bulletLines(text: string): string[] {
+  let fenced = false;
+  const found: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const bullet = fenced ? null : /^\s*(?:[-*+•]|\d+[.)])\s+(?:\[.\]\s+)?(.+)$/.exec(line);
+    if (bullet) found.push(cleanRule(bullet[1]));
+  }
+  return found;
+}
+
+const key = (rule: string) => rule.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+export function newRules(rules: string[], known: string[]): string[] {
+  const seen = new Set(known.map(key));
+  return rules.map(cleanRule).filter((rule) => {
+    const k = key(rule);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+export function readRules(raw: string | null): string[] {
+  if (raw === null) return [];
+  try {
+    return bulletLines(section(splitNote(raw).body, RULES));
+  } catch {
+    return [];
+  }
+}
+
+export function addRules(raw: string | null, rules: string[]): string {
+  const { data, body } = raw === null ? { data: {}, body: "" } : splitNote(raw);
+  const fresh = newRules(rules, readRules(raw));
+  if (!fresh.length && raw !== null) return raw;
+  return note({ ...data, type: "post-lessons" }, setSection(body, RULES, [section(body, RULES), ...fresh.map((r) => `- ${r}`)].filter(Boolean).join("\n")));
+}

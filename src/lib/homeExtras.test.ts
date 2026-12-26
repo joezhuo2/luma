@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTimeZone, journalPrompt, newMailCount, runningTotal, sparklinePath, zoneClock } from "./homeExtras";
+import { isTimeZone, journalPrompt, runningTotal, sparklinePath, zoneClock } from "./homeExtras";
 
 describe("home extras", () => {
   it("gives one prompt per day and changes the next day", () => {
@@ -21,11 +21,5 @@ describe("home extras", () => {
     expect(sparklinePath([0, 10, 5], 100, 20)).toBe("M0.0 20.0 L50.0 0.0 L100.0 10.0");
     expect(sparklinePath([3, 3], 10, 10)).toBe("M0.0 10.0 L10.0 10.0");
     expect(sparklinePath([1], 10, 10)).toBe("");
-  });
-
-  it("counts mail newer than the last visit", () => {
-    const items = [{ receivedAt: "2026-11-16T10:00:00.000Z" }, { receivedAt: "2026-11-15T10:00:00.000Z" }];
-    expect(newMailCount(items, "2026-11-16T00:00:00.000Z")).toBe(1);
-    expect(newMailCount(items, "")).toBe(2);
   });
 });

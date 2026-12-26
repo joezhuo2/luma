@@ -1,6 +1,6 @@
 import { Loader2, Sparkles } from "lucide-react";
 import { MicButton } from "@/components/MicButton";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssistantAi } from "@/lib/assistantSettings";
@@ -33,16 +33,17 @@ export function DraftBox({ busy, onDraft }: { busy: boolean; onDraft: (platform:
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {ai ? <p className="text-xs text-muted-foreground">Uses your commits, releases, results and lessons. You pick what goes out.</p> : <AssistantHint what="Drafting needs an AI." />}
-        <Button
-          size="sm"
+        <IconButton
+          icon={busy ? Loader2 : Sparkles}
+          label={busy ? "Drafting..." : `Draft ${DRAFTS} posts`}
+          spinning={busy}
+          variant="default"
           disabled={!ai || busy}
           onClick={() => {
             const used = idea;
             void onDraft(platform, idea.trim()).then((ok) => ok && setIdea((now) => (now === used ? "" : now)));
           }}
-        >
-          {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Sparkles />} {busy ? "Drafting..." : `Draft ${DRAFTS} posts`}
-        </Button>
+        />
       </div>
     </section>
   );
