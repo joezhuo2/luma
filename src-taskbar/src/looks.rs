@@ -748,6 +748,30 @@ fn a_quick_link_is_the_first_row_and_knows_your_repositories() {
 }
 
 #[test]
+fn the_pill_tells_what_was_read_unless_it_is_private() {
+  let words = "Meeting moved\r\nto Friday, bring the signed form and a pen";
+  assert_eq!(crate::app::copied(false, words), "Meeting moved to Friday, bring the signed form");
+  assert_eq!(crate::app::copied(false, &"x".repeat(500)).len(), 60);
+  assert_eq!(crate::app::copied(true, words), "");
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  for (r, text) in [(Ok(String::new()), "No text found"), (Err(("Windows cannot read text yet", "Add a language")), "Windows cannot read text yet")] {
+    a.on(crate::app::Msg::Read(r));
+    assert_eq!(a.moments.last().unwrap().text, text);
+  }
+  a.moments.clear();
+  a.claude = Default::default();
+  a.chats.clear();
+  a.say('\u{E73E}', "Text copied", &crate::app::copied(false, words), crate::app::Mood::Good);
+  save_a_look(&a, "text-copied");
+  a.show(Panel::Start, 1, "start", None);
+  a.set_text(Field::Start, "copy text");
+  save_a_look(&a, "start-copy-text");
+  a.act(a.hits[0].act.clone());
+  assert!(a.open.is_none() && a.read_soon);
+}
+
+#[test]
 fn a_right_click_menu_opens_over_the_app_search_and_leaves_it_open() {
   let dir = tempfile::tempdir().unwrap();
   let gpu = Gpu::new().unwrap();

@@ -19,6 +19,7 @@ pub enum Pressed {
   SwitchSame(i32),
   SwitchKey(u16, Option<char>),
   SwitchDone,
+  CopyText,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -29,16 +30,17 @@ pub struct Taken {
   pub quick: bool,
   pub switcher: bool,
   pub same_app: bool,
+  pub copy_text: bool,
 }
 
 impl Taken {
   fn bits(self) -> u32 {
-    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum()
+    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum()
   }
 
   fn from_bits(b: u32) -> Taken {
     let on = |i: u32| b >> i & 1 == 1;
-    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5) }
+    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6) }
   }
 }
 
@@ -148,6 +150,7 @@ impl Machine {
         0x56 if taken.clipboard && !self.shift => Pressed::Clipboard,
         0x41 if taken.quick && !self.shift => Pressed::Quick,
         0x42 if taken.quick && !self.shift => Pressed::Tray,
+        0x54 if taken.copy_text && self.shift => Pressed::CopyText,
         _ => return pass,
       };
       let again = self.held.contains(&vk);
@@ -262,7 +265,7 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
 mod tests {
   use super::*;
 
-  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true };
+  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true };
   const ALT: u16 = VK_LMENU.0;
   const TAB: u16 = VK_TAB.0;
 
@@ -307,6 +310,14 @@ mod tests {
   }
 
   #[test]
+  fn copying_text_needs_shift_and_leaves_start_shut() {
+    let mut m = Machine::default();
+    let v = run(&mut m, ALL, &[(LWIN, true), (VK_LSHIFT.0, true), (0x54, true), (0x54, true), (0x54, false), (VK_LSHIFT.0, false), (0x54, true), (0x54, false), (LWIN, false)]);
+    assert_eq!(events(&v), [Pressed::CopyText]);
+    assert!(v[2].swallow && v[4].swallow && !v[6].swallow);
+  }
+
+  #[test]
   fn alt_tab_holds_until_alt_is_released() {
     let mut m = Machine::default();
     let v = run(&mut m, ALL, &[(ALT, true), (TAB, true), (TAB, false), (0x42, true), (0x42, false), (VK_LSHIFT.0, true), (TAB, true), (VK_LSHIFT.0, false), (ALT, false), (0x42, true)]);
@@ -336,7 +347,7 @@ mod tests {
 
   #[test]
   fn bits_round_trip() {
-    let t = Taken { start: true, clipboard: true, ..Default::default() };
+    let t = Taken { start: true, clipboard: true, copy_text: true, ..Default::default() };
     assert_eq!(Taken::from_bits(t.bits()), t);
   }
 }

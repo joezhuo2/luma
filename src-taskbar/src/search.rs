@@ -118,6 +118,7 @@ fn command(text: &str, luma: bool) -> Option<Hit> {
       let minutes: i64 = rest.trim_end_matches(|c: char| c.is_alphabetic()).trim().parse().ok().filter(|m| (1..=600).contains(m))?;
       plain(format!("{minutes} minute timer"), "Start a focus timer", '\u{E916}', Act::Many(vec![Act::Luma(json!({ "type": "pomodoro-duration", "seconds": minutes * 60 })), Act::Luma(json!({ "type": "pomodoro", "op": "start" }))]))
     }
+    _ if text.len() > 4 && "copy text".starts_with(&text.to_lowercase()) => plain("Copy text from the screen", "Drag over the text to copy", '\u{E8C8}', Act::CopyScreen),
     "lock" => plain("Lock", "Lock this PC", '\u{E72E}', Act::Page("lock")),
     "sleep" => plain("Sleep", "Put this PC to sleep", '\u{E708}', Act::Page("sleep")),
     "restart" => plain("Restart", "Restart this PC", '\u{E777}', Act::Page("restart")),
@@ -233,6 +234,7 @@ mod tests {
     }
     assert_eq!(first("12*12").title, "144");
     assert_eq!(first("timer 25").title, "25 minute timer");
+    assert_eq!((first("Copy text").act, first("copy te").act), (Act::CopyScreen, Act::CopyScreen));
     assert_eq!(first(">ping 1.1.1.1").act, Act::Run("ping 1.1.1.1".into()));
   }
 

@@ -55,6 +55,7 @@ const KEY_LABELS: Record<keyof TaskbarConfig["takeover"], [string, string]> = {
   sameApp: ["Windows of the same app", "Alt+` (the key left of 1)"],
   clipboard: ["Clipboard history", "Win+V"],
   quick: ["Quick settings", "Win+A"],
+  copyText: ["Copy text from the screen", "Win+Shift+T"],
 };
 
 const PACES = [

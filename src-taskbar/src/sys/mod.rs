@@ -10,6 +10,7 @@ pub mod load;
 pub mod media;
 pub mod net;
 pub mod notes;
+pub mod ocr;
 pub mod pictures;
 pub mod settings;
 pub mod startup;

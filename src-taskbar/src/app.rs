@@ -7,7 +7,7 @@ use crate::keys::Pressed;
 use crate::link::{Event, Link};
 use crate::store::{file_name, Saved};
 use crate::sys::audio::Chime;
-use crate::sys::{apps, audio, clip, find, light, load, media, net, notes, pictures, settings, startup, stats, timing, tray, wallpaper, warnings, windows as win};
+use crate::sys::{apps, audio, clip, find, light, load, media, net, notes, ocr, pictures, settings, startup, stats, timing, tray, wallpaper, warnings, windows as win};
 use crate::{search, when};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -38,6 +38,7 @@ pub enum Msg {
   Settings(Vec<settings::Setting>),
   Clip(clip::What, String),
   Colour(u32),
+  Read(Result<String, ocr::Problem>),
   Scene(isize, u64, crate::lens::Scene),
   Walls(Option<String>, Vec<String>),
   Startup(Option<String>, Result<Vec<startup::Entry>, String>, Option<String>),
@@ -177,6 +178,7 @@ pub struct App {
   pub slots: Vec<Slot>,
   pub recent: Vec<isize>,
   pub same: Option<String>,
+  pub read_soon: bool,
 
   pub open: Option<Open>,
   pub over: Option<Open>,
@@ -298,7 +300,7 @@ impl App {
     let clips = clip::History::load(&cache.join("clipboard"));
     let mut a = App {
       cfg, dir, work, wants: vec![], now, today: when::local(now).day,
-      screens: vec![], windows: vec![], front: 0, loud: HashSet::new(), slots: vec![], recent: vec![], same: None,
+      screens: vec![], windows: vec![], front: 0, loud: HashSet::new(), slots: vec![], recent: vec![], same: None, read_soon: false,
       open: None, over: None, tab: Tab::Now, fields, menu: vec![], menu_pick: usize::MAX, preview: None, saved,
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
@@ -1129,6 +1131,10 @@ impl App {
         self.moments.retain(|m| !m.key.starts_with("code:"));
         if done { self.say('\u{E73E}', "Copied", "", Mood::Good) } else { self.say('\u{E783}', "Could not copy", "Another app is using the clipboard", Mood::Bad) }
       }
+      Act::CopyScreen => {
+        self.shut();
+        self.read_soon = true;
+      }
       Act::Clip(id) => {
         if self.copy_clip(id) {
           self.shut();
@@ -1620,6 +1626,7 @@ impl App {
         self.look_at_windows();
         self.switch_same(by);
       }
+      Pressed::CopyText => self.read_screen(),
       Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
       Pressed::SwitchKey(..) => {}
       Pressed::SwitchDone => {
@@ -1627,6 +1634,24 @@ impl App {
           self.act(Act::SwitchTo(self.pick));
         }
       }
+    }
+  }
+
+  fn read_screen(&self) {
+    let post = self.work.post.clone();
+    crate::sys::worker("text", move || {
+      if let Some(r) = ocr::copy() {
+        post.send(Msg::Read(r));
+      }
+    });
+  }
+
+  fn on_read(&mut self, r: Result<String, ocr::Problem>) {
+    match r {
+      Err((what, detail)) => self.say('\u{E783}', what, detail, Mood::Bad),
+      Ok(t) if t.is_empty() => self.say('\u{E783}', "No text found", "Drag over the text to copy", Mood::Warn),
+      Ok(t) if clip::write_text(win::handle(self.work.post.wake), &t) => self.say('\u{E73E}', "Text copied", &copied(self.cfg.private, &t), Mood::Good),
+      Ok(_) => self.say('\u{E783}', "Could not copy", "Another app is using the clipboard", Mood::Bad),
     }
   }
 
@@ -1765,6 +1790,7 @@ impl App {
         self.moments.retain(|m| !m.key.starts_with("say:"));
         self.say('\u{EF3C}', &format!("Copied {c}"), "", Mood::Good);
       }
+      Msg::Read(r) => self.on_read(r),
       Msg::Scene(..) => {}
       Msg::Walls(now, list) => self.walls = (now, list),
       Msg::Startup(done, list, problem) => {
@@ -1892,6 +1918,9 @@ impl App {
   }
 
   pub fn rest(&mut self) {
+    if std::mem::take(&mut self.read_soon) {
+      self.read_screen();
+    }
     let used = self.is_open(Panel::Shot) || self.moments.iter().any(|m| m.key == "shot");
     if let Some(s) = self.shot.as_mut().filter(|s| !used && s.image.w > 1) {
       s.lines.clear();
@@ -2249,6 +2278,10 @@ impl App {
 
 pub fn rule_text(private: bool, text: &str) -> &str {
   if private { "A trading rule was broken" } else { text }
+}
+
+pub fn copied(private: bool, text: &str) -> String {
+  if private { String::new() } else { text.split_whitespace().take(8).collect::<Vec<_>>().join(" ").chars().take(60).collect() }
 }
 
 fn limit_key(l: &Limit) -> String {
