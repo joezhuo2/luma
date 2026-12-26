@@ -26,6 +26,7 @@ fn main() {
     "convert_to_pdf",
     "github_inbox",
     "github_activity",
+    "github_repos",
     "terminal_list",
     "terminal_open",
     "terminal_attach",

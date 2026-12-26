@@ -13,7 +13,7 @@ import { useWeather, weatherAlerts } from "@/hooks/useWeather";
 import { appUi } from "@/lib/appUi";
 import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
 import { MOODS, dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/dailyNote";
-import { fetchInbox } from "@/lib/github";
+import { fetchInbox, fetchRepos } from "@/lib/github";
 import { isActiveOn } from "@/lib/habits";
 import { installedModuleList, installedModules, useInstalledModules } from "@/lib/installedModules";
 import { useReadAt } from "@/lib/ledgerRead";
@@ -36,10 +36,10 @@ import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
 import { useUsdCad } from "@/lib/fx";
 import { useVaultSettings } from "@/lib/vaultSettings";
-import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
+import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, LIMITS, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
 import type { ReviewGrade, Today, TodayAction, TodayStudy } from "./todayTypes";
 
-const OFF: Today = { at: 0, weather: null, github: null, events: [], orbit: null, ledger: null, mail: [], money: null, study: null, gap: null, tasks: null, packages: [], pages: [] };
+const OFF: Today = { at: 0, weather: null, github: null, events: [], orbit: null, ledger: null, mail: [], money: null, study: null, gap: null, tasks: null, packages: [], pages: [], repos: [] };
 const ALL_NOTES = { limit: 10000 };
 const GRADES: Record<ReviewGrade, Grade> = { again: 1, hard: 2, good: 3, easy: 4 };
 
@@ -105,6 +105,8 @@ export function useToday(on: boolean): Today {
   const weather = useWeather(cityId).data;
 
   const github = useQuery({ queryKey: ["github-inbox"], queryFn: fetchInbox, staleTime: 60_000, retry: false, enabled: on && isDesktop() });
+
+  const repos = useQuery({ queryKey: ["github-repos"], queryFn: fetchRepos, staleTime: 3_600_000, retry: false, enabled: on && isDesktop() }).data;
 
   const calendarOn = has("calendar");
   const status = useCalendarStatus(calendarOn && (!usesSidecar() || calendarWasConnected()));
@@ -183,9 +185,10 @@ export function useToday(on: boolean): Today {
               tasks ?? [],
               archiveOn && notes ? notes : [],
             ),
+            repos: repos?.slice(0, LIMITS.repos) ?? [],
           }
         : null,
-    [on, has, now, today, weatherData, github.data, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, cardPeriod, cadPerUsd, study, calendarOn, loadingEvents, settings, archiveOn, notes],
+    [on, has, now, today, weatherData, github.data, repos, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, cardPeriod, cadPerUsd, study, calendarOn, loadingEvents, settings, archiveOn, notes],
   );
 
   const signature = useMemo(() => (built ? `${Math.floor(now / 3_600_000)}${JSON.stringify(built)}` : ""), [built, now]);

@@ -32,13 +32,14 @@ pub enum Tone {
 pub struct Takeover {
   pub start: bool,
   pub switcher: bool,
+  pub same_app: bool,
   pub clipboard: bool,
   pub quick: bool,
 }
 
 impl Default for Takeover {
   fn default() -> Self {
-    Takeover { start: true, switcher: true, clipboard: true, quick: true }
+    Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true }
   }
 }
 
@@ -192,7 +193,7 @@ mod tests {
   fn is_off_by_default_and_replaces_the_keys_once_on() {
     let c = Config::default();
     assert!(!c.enabled);
-    assert_eq!(c.takeover, Takeover { start: true, switcher: true, clipboard: true, quick: true });
+    assert_eq!(c.takeover, Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true });
   }
 
   #[test]

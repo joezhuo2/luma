@@ -121,6 +121,7 @@ pub fn run() {
       convert::convert_to_pdf,
       github::github_inbox,
       github::github_activity,
+      github::github_repos,
       terminal::terminal_list,
       terminal::terminal_open,
       terminal::terminal_attach,

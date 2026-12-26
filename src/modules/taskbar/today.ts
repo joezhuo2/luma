@@ -20,7 +20,7 @@ import { addDays, isTaskOverdue, taskFallsOnDate, toLocalDateStr } from "@/lib/u
 import { CARD_PERIODS, type CardPeriod } from "@/lib/vaultSettings";
 import type { TodayEvent, TodayGap, TodayGithub, TodayLedger, TodayMail, TodayMoney, TodayOrbit, TodayPage, TodayTasks, TodayWeather, WeatherIcon } from "./todayTypes";
 
-export const LIMITS = { items: 8, events: 300, fills: 20, mail: 20, github: 20, habits: 30, pages: 300, tasks: 100, hours: 24 };
+export const LIMITS = { items: 8, events: 300, fills: 20, mail: 20, github: 20, habits: 30, pages: 300, repos: 300, tasks: 100, hours: 24 };
 
 const localMs = (day: string, time = "00:00") => new Date(`${day}T${time}:00`).getTime();
 

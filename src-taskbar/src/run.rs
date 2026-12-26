@@ -361,7 +361,7 @@ impl Host {
         self.a.say('\u{E783}', "The Windows taskbar was kept", "Luma could not start its safety check", app::Mood::Bad);
       }
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher });
+    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app });
   }
 
   fn watch_explorer(&mut self) {

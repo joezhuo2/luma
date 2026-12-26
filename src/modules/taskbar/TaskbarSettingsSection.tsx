@@ -52,6 +52,7 @@ const PILL_LABELS: Record<keyof TaskbarConfig["pill"], string> = {
 const KEY_LABELS: Record<keyof TaskbarConfig["takeover"], [string, string]> = {
   start: ["Start", "Win"],
   switcher: ["App switcher", "Alt+Tab"],
+  sameApp: ["Windows of the same app", "Alt+` (the key left of 1)"],
   clipboard: ["Clipboard history", "Win+V"],
   quick: ["Quick settings", "Win+A"],
 };

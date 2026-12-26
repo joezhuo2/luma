@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Several accounts per plan.** Add more Claude or Codex accounts. When one reaches its limit, the next one answers. A switch turns that off.
 - **An AI per feature** in Settings → The assistant: pick another AI and model for logging, the evening draft, The Voyage, The Signal and Downloads.
 - **Cash flow and spending charts** on the taskbar's Vault card, side by side. Hover a day or a category for its numbers. They cover the past 7 days, or the period you pick in Settings → The Vault.
+- **Switch windows of one app** in the taskbar: Alt and the key left of 1 moves between the windows of the app in front, with the same switcher as Alt+Tab. Its switch is in Settings → Taskbar.
+- **Quick links in Start**: `gh luma` opens your repository, `yt lofi` searches YouTube, and `maps`, `wiki`, `npm`, `mdn` and others work the same way.
 
 ### Changed
 

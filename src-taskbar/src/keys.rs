@@ -6,6 +6,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const OURS: usize = 0x4c55_4d41;
+const LEFT_OF_ONE: u16 = 0x100;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pressed {
@@ -15,6 +16,7 @@ pub enum Pressed {
   Quick,
   Tray,
   Switch(i32),
+  SwitchSame(i32),
   SwitchKey(u16, Option<char>),
   SwitchDone,
 }
@@ -26,16 +28,17 @@ pub struct Taken {
   pub clipboard: bool,
   pub quick: bool,
   pub switcher: bool,
+  pub same_app: bool,
 }
 
 impl Taken {
   fn bits(self) -> u32 {
-    [self.start, self.slots, self.clipboard, self.quick, self.switcher].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum()
+    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum()
   }
 
   fn from_bits(b: u32) -> Taken {
     let on = |i: u32| b >> i & 1 == 1;
-    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4) }
+    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5) }
   }
 }
 
@@ -125,6 +128,11 @@ impl Machine {
       hold(self);
       return eat(Some(Pressed::Switch(if self.shift { -1 } else { 1 })));
     }
+    if self.alt && self.win == 0 && !self.ctrl && taken.same_app && vk == LEFT_OF_ONE {
+      self.switching = true;
+      hold(self);
+      return eat(Some(Pressed::SwitchSame(if self.shift { -1 } else { 1 })));
+    }
     if self.switching {
       hold(self);
       return eat(Some(Pressed::SwitchKey(vk, letter())));
@@ -199,14 +207,14 @@ unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let k = &*(lp.0 as *const KBDLLHOOKSTRUCT);
     if k.dwExtraInfo != OURS {
       let down = wp.0 as u32 == WM_KEYDOWN || wp.0 as u32 == WM_SYSKEYDOWN;
-      let vk = k.vkCode as u16;
+      let vk = if k.scanCode == 0x29 && !k.flags.contains(LLKHF_EXTENDED) { LEFT_OF_ONE } else { k.vkCode as u16 };
       if let Ok(mut h) = HOOK.try_lock() {
         if let Some(h) = h.as_mut() {
           let missed = h.machine.settle(|vk| vk == k.vkCode as u16 || unsafe { GetAsyncKeyState(vk as i32) } < 0);
           if missed {
             (h.send)(Pressed::SwitchDone);
           }
-          let v = h.machine.key(vk, down, Taken::from_bits(TAKEN.load(Ordering::Relaxed)), || typed(vk, k.scanCode));
+          let v = h.machine.key(vk, down, Taken::from_bits(TAKEN.load(Ordering::Relaxed)), || typed(k.vkCode as u16, k.scanCode));
           if v.mask {
             send_mask();
           }
@@ -254,7 +262,7 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
 mod tests {
   use super::*;
 
-  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true };
+  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true };
   const ALT: u16 = VK_LMENU.0;
   const TAB: u16 = VK_TAB.0;
 
@@ -304,6 +312,18 @@ mod tests {
     let v = run(&mut m, ALL, &[(ALT, true), (TAB, true), (TAB, false), (0x42, true), (0x42, false), (VK_LSHIFT.0, true), (TAB, true), (VK_LSHIFT.0, false), (ALT, false), (0x42, true)]);
     assert_eq!(events(&v), [Pressed::Switch(1), Pressed::SwitchKey(0x42, Some('x')), Pressed::Switch(-1), Pressed::SwitchDone]);
     assert!(!v.last().unwrap().swallow && !v[8].swallow);
+  }
+
+  #[test]
+  fn alt_and_the_key_left_of_one_stay_in_one_app() {
+    let mut m = Machine::default();
+    let keys = [(ALT, true), (LEFT_OF_ONE, true), (LEFT_OF_ONE, false), (VK_LSHIFT.0, true), (LEFT_OF_ONE, true), (LEFT_OF_ONE, false), (VK_LSHIFT.0, false), (TAB, true), (TAB, false), (ALT, false)];
+    let v = run(&mut m, ALL, &keys);
+    assert_eq!(events(&v), [Pressed::SwitchSame(1), Pressed::SwitchSame(-1), Pressed::Switch(1), Pressed::SwitchDone]);
+    assert!(v[1].swallow && v[2].swallow && !v[9].swallow);
+    let off = Taken { same_app: false, ..ALL };
+    assert!(run(&mut m, off, &[(ALT, true), (LEFT_OF_ONE, true), (LEFT_OF_ONE, false), (ALT, false)]).iter().all(|v| *v == Verdict::default()));
+    assert!(run(&mut m, ALL, &[(LEFT_OF_ONE, true), (LEFT_OF_ONE, false)]).iter().all(|v| *v == Verdict::default()));
   }
 
   #[test]

@@ -176,6 +176,7 @@ pub struct App {
   pub loud: HashSet<isize>,
   pub slots: Vec<Slot>,
   pub recent: Vec<isize>,
+  pub same: Option<String>,
 
   pub open: Option<Open>,
   pub over: Option<Open>,
@@ -297,7 +298,7 @@ impl App {
     let clips = clip::History::load(&cache.join("clipboard"));
     let mut a = App {
       cfg, dir, work, wants: vec![], now, today: when::local(now).day,
-      screens: vec![], windows: vec![], front: 0, loud: HashSet::new(), slots: vec![], recent: vec![],
+      screens: vec![], windows: vec![], front: 0, loud: HashSet::new(), slots: vec![], recent: vec![], same: None,
       open: None, over: None, tab: Tab::Now, fields, menu: vec![], menu_pick: usize::MAX, preview: None, saved,
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
@@ -681,6 +682,7 @@ impl App {
         let _ = self.work.find.send(String::new());
         self.found = Default::default();
       }
+      Some(Panel::Switcher) => self.same = None,
       _ => {}
     }
     self.ending = None;
@@ -779,7 +781,7 @@ impl App {
   fn search(&mut self) {
     let find = self.text(Field::Start).to_string();
     let files = if self.found.0 == find.trim() { &self.found.1[..] } else { &[] };
-    self.hits = search::look(&find, &search::Shelf { apps: &self.installed, games: &self.games, used: &self.saved.used, files, settings: &self.settings, pages: &self.today_data.pages, luma: self.luma_up });
+    self.hits = search::look(&find, &search::Shelf { apps: &self.installed, games: &self.games, used: &self.saved.used, files, settings: &self.settings, pages: &self.today_data.pages, repos: &self.today_data.repos, luma: self.luma_up });
   }
 
   pub fn clips_shown(&self) -> Vec<&clip::Clip> {
@@ -791,7 +793,9 @@ impl App {
 
   pub fn switcher(&self) -> Vec<&win::Win> {
     let find = self.text(Field::Switcher).to_lowercase();
-    let mut list: Vec<&win::Win> = self.windows.iter().filter(|w| find.is_empty() || w.title.to_lowercase().contains(&find) || self.name_of(&w.app).to_lowercase().contains(&find)).collect();
+    let same = self.same.as_ref().map(|id| self.slots.iter().find(|s| s.id == *id).map(|s| &s.windows[..]).unwrap_or_default());
+    let here = self.windows.iter().filter(|w| same.is_none_or(|s| s.contains(&w.id)));
+    let mut list: Vec<&win::Win> = here.filter(|w| find.is_empty() || w.title.to_lowercase().contains(&find) || self.name_of(&w.app).to_lowercase().contains(&find)).collect();
     list.sort_by_key(|w| self.recent.iter().position(|r| *r == w.id).unwrap_or(usize::MAX));
     list
   }
@@ -1609,13 +1613,29 @@ impl App {
           self.step(by);
         }
       }
-      Pressed::SwitchKey(vk, c) => self.switch_key(vk, c),
+      Pressed::SwitchSame(by) => {
+        if self.is_open(Panel::Switcher) {
+          return self.step(by);
+        }
+        self.look_at_windows();
+        self.switch_same(by);
+      }
+      Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
+      Pressed::SwitchKey(..) => {}
       Pressed::SwitchDone => {
         if self.is_open(Panel::Switcher) {
           self.act(Act::SwitchTo(self.pick));
         }
       }
     }
+  }
+
+  pub fn switch_same(&mut self, by: i32) {
+    let Some(id) = self.slots.iter().find(|s| s.windows.len() > 1 && s.windows.contains(&self.front)).map(|s| s.id.clone()) else { return };
+    self.set_text(Field::Switcher, "");
+    self.toggle(Panel::Switcher, "pill");
+    self.same = Some(id);
+    self.step(by);
   }
 
   fn step(&mut self, by: i32) {

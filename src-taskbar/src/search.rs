@@ -70,6 +70,43 @@ pub fn encoded(s: &str) -> String {
   s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
+const LINKS: [(&str, &str, &str, &str); 13] = [
+  ("gh", "GitHub", "https://github.com", "https://github.com/search?type=repositories&q="),
+  ("yt", "YouTube", "https://www.youtube.com", "https://www.youtube.com/results?search_query="),
+  ("g", "Google", "https://www.google.com", "https://www.google.com/search?q="),
+  ("maps", "Google Maps", "https://www.google.com/maps", "https://www.google.com/maps/search/?api=1&query="),
+  ("wiki", "Wikipedia", "https://en.wikipedia.org", "https://en.wikipedia.org/w/index.php?search="),
+  ("r", "Reddit", "https://www.reddit.com", "https://www.reddit.com/search/?q="),
+  ("x", "X", "https://x.com", "https://x.com/search?q="),
+  ("li", "LinkedIn", "https://www.linkedin.com", "https://www.linkedin.com/search/results/all/?keywords="),
+  ("npm", "npm", "https://www.npmjs.com", "https://www.npmjs.com/search?q="),
+  ("crates", "crates.io", "https://crates.io", "https://crates.io/search?q="),
+  ("mdn", "MDN", "https://developer.mozilla.org", "https://developer.mozilla.org/en-US/search?q="),
+  ("amazon", "Amazon", "https://www.amazon.ca", "https://www.amazon.ca/s?k="),
+  ("translate", "Google Translate", "https://translate.google.com", "https://translate.google.com/?sl=auto&op=translate&text="),
+];
+
+fn repo_named(find: &str, repos: &[String]) -> Option<String> {
+  let part = |s: &str| !s.is_empty() && s.contains(|c: char| c != '.') && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+  match find.split_once('/') {
+    Some((owner, name)) => (part(owner) && part(name)).then(|| find.into()),
+    None => repos.iter().find(|r| r.rsplit('/').next().is_some_and(|n| n.eq_ignore_ascii_case(find))).cloned(),
+  }
+}
+
+fn link(text: &str, repos: &[String]) -> Option<(i32, Hit)> {
+  let (word, find) = text.split_once(' ').map_or((text, ""), |(w, f)| (w, f.trim()));
+  let (word, name, home, search) = LINKS.into_iter().find(|l| l.0.eq_ignore_ascii_case(word))?;
+  if find.is_empty() {
+    return Some((if word.len() > 1 { 1000 } else { 700 }, plain(name, "Open website", '\u{E774}', Act::Url(home.into()))));
+  }
+  if let Some(repo) = repo_named(find, repos).filter(|_| word == "gh") {
+    let url = format!("{home}/{repo}");
+    return Some((2500, plain(repo, "Open on GitHub", '\u{E774}', Act::Url(url))));
+  }
+  Some((2500, plain(find, format!("Search {name}"), '\u{E721}', Act::Url(format!("{search}{}", encoded(find))))))
+}
+
 fn command(text: &str, luma: bool) -> Option<Hit> {
   let (word, rest) = text.split_once(' ').unwrap_or((text, ""));
   let rest = rest.trim();
@@ -96,6 +133,7 @@ pub struct Shelf<'a> {
   pub files: &'a [Found],
   pub settings: &'a [Setting],
   pub pages: &'a [Page],
+  pub repos: &'a [String],
   pub luma: bool,
 }
 
@@ -116,6 +154,7 @@ pub fn look(find: &str, s: &Shelf) -> Vec<Hit> {
   if let Some(c) = command(find, s.luma) {
     out.push((2500, c));
   }
+  out.extend(link(find, s.repos));
   let used = |id: &str| s.used.get(id).copied().unwrap_or(0).min(60) as i32 * 3;
   for (list, kind) in [(s.apps, "App"), (s.games, "Steam game")] {
     out.extend(list.iter().filter_map(|a| Some(score(&a.name, find)).filter(|n| *n > 0).map(|n| (n + 60 + used(&a.id), app_hit(a, kind)))));
@@ -175,10 +214,11 @@ mod tests {
   }
 
   fn first(find: &str) -> Hit {
-    let apps = [app("code", "Visual Studio Code"), app("vs", "Visual Studio 2026"), app("calc", "Calculator"), app("nova", "Nova")];
+    let apps = [app("code", "Visual Studio Code"), app("vs", "Visual Studio 2026"), app("calc", "Calculator"), app("nova", "Nova"), app("maps", "Maps"), app("git", "Git Bash")];
+    let repos = ["me/luma", "me/Site.io"].map(String::from);
     let games = [app("steam://rungameid/620", "Portal 2")];
     let used = HashMap::from([("code".to_string(), 40)]);
-    look(find, &Shelf { apps: &apps, games: &games, used: &used, files: &[], settings: &[setting("Desktop icon settings", " show hide recycle bin"), setting("Edit the system environment variables", " path")], pages: &[], luma: true }).remove(0)
+    look(find, &Shelf { apps: &apps, games: &games, used: &used, files: &[], settings: &[setting("Desktop icon settings", " show hide recycle bin"), setting("Edit the system environment variables", " path")], pages: &[], repos: &repos, luma: true }).remove(0)
   }
 
   #[test]
@@ -194,6 +234,28 @@ mod tests {
     assert_eq!(first("12*12").title, "144");
     assert_eq!(first("timer 25").title, "25 minute timer");
     assert_eq!(first(">ping 1.1.1.1").act, Act::Run("ping 1.1.1.1".into()));
+  }
+
+  #[test]
+  fn short_words_open_the_right_page() {
+    for (find, url) in [
+      ("gh luma", "https://github.com/me/luma"),
+      ("GH SITE.IO", "https://github.com/me/Site.io"),
+      ("gh rust-lang/rust", "https://github.com/rust-lang/rust"),
+      ("gh luma fork", "https://github.com/search?type=repositories&q=luma%20fork"),
+      ("gh ../x", "https://github.com/search?type=repositories&q=..%2Fx"),
+      ("gh a/b/c", "https://github.com/search?type=repositories&q=a%2Fb%2Fc"),
+      ("gh", "https://github.com"),
+      ("yt lofi & jazz", "https://www.youtube.com/results?search_query=lofi%20%26%20jazz"),
+      ("yt luma", "https://www.youtube.com/results?search_query=luma"),
+      ("maps caf\u{e9}", "https://www.google.com/maps/search/?api=1&query=caf%C3%A9"),
+    ] {
+      assert_eq!(first(find).act, Act::Url(url.into()), "{find}");
+    }
+    assert_eq!((first("gh luma").title.as_str(), first("yt lofi").detail.as_str()), ("me/luma", "Search YouTube"));
+    assert_eq!((first("maps").title.as_str(), first("g").title.as_str()), ("Maps", "Git Bash"));
+    assert!(link("ghost", &[]).is_none() && link("gh", &[]).is_some());
+    assert!(LINKS.iter().all(|l| l.2.starts_with("https://") && l.3.starts_with(l.2)));
   }
 
   #[test]
