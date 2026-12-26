@@ -4,7 +4,7 @@ Which source file draws each visible part of the screen. Tauri + React (Vite, Ta
 
 **How to use:** find the page/window section below, find the region row, open the file and search for the named component.
 
-Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Horizon=calendar, Courier=mail, Vault=financials, Ledger=trades, Atmosphere=weather, Archive=archive, Observatory=observatory, Nebula=nebula, Portal=portal, Arcade=fun, Terminal=terminal.
+Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Horizon=calendar, Courier=mail, Vault=financials, Ledger=trades, Voyage=jobs, Signal=posts, Atmosphere=weather, Archive=archive, Observatory=observatory, Nebula=nebula, Portal=portal, Arcade=fun, Terminal=terminal.
 
 ## Windows and entry points
 
@@ -14,7 +14,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Taskbar (its own program) | `src-taskbar/src/main.rs` | `src-taskbar/src/run.rs` (`Host`), section 17 |
 | Converter engine, queue, commands, Explorer menu, drag catch | `src-tauri/src/converter/` (`mod.rs`, `queue.rs`, `commands.rs`, `entry.rs`, `hook.rs`, `dropcatch.rs`, and the engine: `convert.rs`, `formats.rs`, `config.rs`, `tools.rs`, `archive.rs`, `pdfmerge.rs`, `markdown.rs`, `ocr.rs`, `import.rs`, `sys.rs`) |
 | Converter hotkeys (Explorer selection, clipboard) | `src-tauri/src/hotkey.rs` |
-| Command box window | `lite.html` -> `src/lite.tsx` (flag `__CRYSTAL_COMMAND_BOX__`) | `src/components/CommandBox.tsx` (`CommandBox`) |
+| Log or ask box window | `lite.html` -> `src/lite.tsx` (flag `__CRYSTAL_COMMAND_BOX__`) | `src/components/CommandBox.tsx` (`CommandBox`), which shows `src/components/OneBox.tsx` |
 
 ## 1. Main shell (every page)
 
@@ -99,6 +99,10 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Focus pie | Focus breakdown | `src/modules/orbit/FocusPie.tsx` | `FocusPie` |
 | Today / habits / mood / study | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsToday.tsx`, `MoodCard.tsx`, `StudyCard.tsx` | same names |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
+| Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
+| Mood buttons, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `SleptFields.tsx` | same names |
+| Finished, Sleep and energy | Review cards | `src/modules/orbit/FinishedCard.tsx`, `SleepCard.tsx` | same names |
+| Self-ticking choice | Lightning button in the habit editor | `src/modules/orbit/AutoPicker.tsx` | `AutoPicker` |
 
 ## 4. The Engine (tasks)
 
@@ -227,6 +231,29 @@ Refresh in the header is an icon-only `IconButton` with a themed tooltip. Every 
 | AI feedback and analysis | AI feedback section (ask, stream, save or remove) in the journal editor and the not-taken dialog; AI journal analysis card first in the stat cards grid; quiet off hint when the provider is None | `src/modules/trades/LedgerAi.tsx`, prompts in `src/lib/ledgerAi.ts` | `TradeFeedback`, `JournalAnalysis`, `AiOffHint` |
 | Registered room | TFSA/RRSP room | `src/modules/trades/ContributionRoom.tsx` | file |
 | Settings | Show results in Dollars/R, account size, Ledger AI provider and model | `src/components/views/SettingsPage.tsx` (section `ledger`), `src/modules/trades/AccountSizeInput.tsx` | `AccountSizeInput` |
+| Mark all as read, unread dots | Icon button left of Sync; dot beside new fills in Closed, Open and Orders | `src/modules/trades/TradesPage.tsx`, `shared.tsx`, state in `src/lib/ledgerRead.ts` | `Ledger`, `UnreadDot` |
+| Rules today | Card above the stats: option trades, losses, largest risk, alerts | `src/modules/trades/RulesCard.tsx`, logic in `src/lib/tradeRules.ts` | `RulesCard` |
+
+## 8a. The Voyage (jobs)
+
+| Region | What you see | File | Component/function |
+|---|---|---|---|
+| Page | Header, add, import, layout | `src/modules/jobs/JobsPage.tsx` | `JobsPage` |
+| Needs you | Due follow-ups, replies and calls | `src/modules/jobs/NeedsYou.tsx` | file |
+| Mail suggestions | One-click updates from job mails | `src/modules/jobs/MailSuggestions.tsx` | file |
+| Tracker | Groups by status, search | `src/modules/jobs/JobTracker.tsx` | file |
+| Application | Contact, log, prep, after-call box | `src/modules/jobs/JobDetail.tsx`, `Prep.tsx`, `Debrief.tsx` | file |
+| Dialogs | Add or edit, CSV import | `src/modules/jobs/JobDialog.tsx`, `ImportDialog.tsx` | file |
+
+## 8b. The Signal (posts)
+
+| Region | What you see | File | Component/function |
+|---|---|---|---|
+| Page | Header, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |
+| Post card and editor | Text, count, queue, send, results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
+| "Did you post it?" | Asks after Send | `src/modules/posts/SentPrompt.tsx` | file |
+| Results and lessons | Medians, best and worst, lessons | `src/modules/posts/Insights.tsx` | `Results`, `LessonsCard` |
 
 ## 9. The Atmosphere (weather)
 
@@ -385,6 +412,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | What the pill shows | One thing at a time, the most urgent first | `src-taskbar/src/pill.rs` | `pick`, `mode` |
 | Luma's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luma`, `badge` |
 | Main panel, Now tab | Music, next events, timer | `src-taskbar/src/views/home.rs` | `draw`, `media` |
+| Luma cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luma.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
 | Luma tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luma.rs` | `draw` |
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
 | Convert, Stash, System, Stocks, Focus and Notes tabs | One function each | `src-taskbar/src/views/tabs.rs` | `convert`, `stash`, `system`, `stocks`, `focus`, `notes` |
@@ -397,13 +425,14 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Liquid glass | The bent, frosted wallpaper | `src-taskbar/src/lens.rs` | file |
 | Data from Luma | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
 
-## 18. Command palette, command box, quick add
+## 18. Command palette, log or ask, quick add
 
 | Surface | What you see | File | Component/function |
 |---|---|---|---|
 | Command palette | Ctrl+K search overlay inside main window | `src/components/CommandPalette.tsx` | `CommandPalette`, `SearchOverlay` |
 | Palette entries | Items/commands | `src/components/PaletteCommands.tsx`, `src/components/GitHubCommands.tsx`, `src/lib/paletteCommand.ts`, `src/lib/paletteSearch.ts` | files |
-| Command box | Global-hotkey floating box (lite window) | `src/components/CommandBox.tsx` | `CommandBox` |
+| Log or ask | Text field, Log/Ask switch, microphone, what was saved, answer with sources | `src/components/OneBox.tsx` | `OneBox` |
+| Log or ask, where it shows | Hotkey window (lite) and in-app dialog | `src/components/CommandBox.tsx`, `src/components/OneBoxDialog.tsx`; the work is in `src/hooks/useOneBox.ts` | file |
 | Quick add | Add note/task dialog | `src/components/QuickAddDialog.tsx` | `QuickAddDialog` |
 | Quick commands | Typed shortcuts | `src/hooks/useQuickCommands.ts`, `src/lib/quickCommand.ts` | files |
 | Not found | 404 | `src/pages/NotFound.tsx` | `NotFound` |
@@ -438,9 +467,10 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Windows taskbar hidden and restored, keys taken over | `src-taskbar/src/guard.rs`, `dock.rs`, `keys.rs` |
 | Claude Code sessions, stock quotes | `src-tauri/src/taskbar/claude.rs`, `quotes.rs` |
 | System stats, warnings, tray icons, sound, network, notifications | `src-taskbar/src/sys/` |
-| Command box window | `src-tauri/src/command_box.rs` |
+| Log or ask box window | `src-tauri/src/command_box.rs` |
 | Tray icon and menu | `src-tauri/src/tray.rs` |
 | Portal embedded webviews | `src-tauri/src/portal.rs` |
 | Terminal PTY | `src-tauri/src/terminal.rs` |
 | Main window chrome | `src-tauri/src/window.rs` |
 | Mail, calendar, bank, trades, AI, Obsidian data endpoints | `server/mail/`, `server/calendar/`, `server/plaid/`, `server/trades/`, `server/ai/`, `server/obsidian/` |
+| Background work without a page (reminders, auto-ticks, exports, the box's work) | `src/components/BackgroundJobs.tsx` |

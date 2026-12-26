@@ -8,7 +8,7 @@ use crate::lens::{Backdrop, Kind, Look, Scene};
 use crate::sys::windows::{self as win, Screen};
 use crate::theme::Theme;
 use crate::ui::*;
-use crate::views::{self, bar, BAR, GAP};
+use crate::views::{self, bar, home, BAR, GAP};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, RECT};
@@ -51,6 +51,7 @@ pub struct Pane {
   pub panel_at: [Rect; 2],
   pub pieces: Vec<Rect>,
   pub dirty: bool,
+  pub waving: bool,
   pub last: Instant,
   region: Vec<[i32; 4]>,
   thumbs: HashMap<isize, isize>,
@@ -71,7 +72,7 @@ impl Pane {
   pub fn new(screen: Screen, show: HWND, input: HWND, place: RECT) -> Pane {
     Pane {
       screen, show, input, surface: None, memory: Memory::default(), scene: None, back: None, apps: vec![], gen: 0, glass: HashMap::new(),
-      shown: [None, None], panel_at: [Rect::default(); 2], pieces: vec![], dirty: true, last: Instant::now(), region: vec![], thumbs: HashMap::new(), hidden: false, gone: false, near: false,
+      shown: [None, None], panel_at: [Rect::default(); 2], pieces: vec![], dirty: true, waving: false, last: Instant::now(), region: vec![], thumbs: HashMap::new(), hidden: false, gone: false, near: false,
       tip: None, tip_shown: false, place,
     }
   }
@@ -130,24 +131,58 @@ impl Pane {
     self.memory.anims.glide(key, over as u8 as f32, 0.2)
   }
 
-  pub fn draw(&mut self, gpu: &Gpu, a: &App, t: Theme, reduced: bool) -> bool {
-    let Some(mut surface) = self.surface.take() else { return true };
+  fn step(&mut self, a: &App, reduced: bool) -> f32 {
     let now = Instant::now();
     let dt = (now - self.last).as_secs_f32().clamp(0.001, 0.034);
     self.last = now;
     let m = &mut self.memory;
-    (m.anims.reduced, m.anims.calm, m.anims.pace) = (reduced, a.cfg.calm, a.cfg.pace);
+    for x in [&mut m.anims, &mut m.live] {
+      (x.reduced, x.calm, x.pace) = (reduced, a.cfg.calm, a.cfg.pace);
+    }
+    m.live.begin(dt);
+    dt
+  }
+
+  pub fn wave(&mut self, gpu: &Gpu, a: &App, t: Theme, reduced: bool) -> bool {
+    let free = self.shown.iter().all(Option::is_none) && a.carried.is_none();
+    let Some(at) = self.memory.wave_at.filter(|_| free) else { return self.draw(gpu, a, t, reduced) };
+    let Some(mut surface) = self.surface.take() else { return true };
+    let apart = surface.has_small();
+    if apart {
+      self.step(a, reduced);
+    }
+    let live = &mut self.memory.live;
+    let done = gpu.small(&mut surface, self.screen.scale, at, |c| home::bars(c, live, at, &a.wave, t.accent));
+    self.waving = self.memory.live.busy;
+    self.surface = Some(surface);
+    done.is_ok() && (apart || self.redraw(gpu, a, t, reduced, true))
+  }
+
+  pub fn draw(&mut self, gpu: &Gpu, a: &App, t: Theme, reduced: bool) -> bool {
+    self.redraw(gpu, a, t, reduced, false)
+  }
+
+  fn redraw(&mut self, gpu: &Gpu, a: &App, t: Theme, reduced: bool, apart: bool) -> bool {
+    let Some(mut surface) = self.surface.take() else { return true };
+    let dt = self.step(a, reduced);
+    let m = &mut self.memory;
+    (m.waves, m.wave_at, m.wave_apart) = (false, None, apart);
     m.anims.begin(dt);
     m.hits.clear();
     m.thumbs.clear();
     m.again = false;
     let scale = self.scale();
-    let done = gpu.paint(&mut surface, scale, |c| self.paint(gpu, a, t, c));
+    let mut done = gpu.paint(&mut surface, scale, |c| self.paint(gpu, a, t, c));
+    if !apart {
+      done = done.and(gpu.hide_small(&mut surface));
+    }
     self.surface = Some(surface);
     self.memory.anims.end();
+    self.memory.live.end();
     self.set_region(scale);
     self.set_thumbs(scale);
     self.dirty = self.memory.anims.busy || self.memory.again;
+    self.waving = self.memory.live.busy || apart;
     done.is_ok()
   }
 

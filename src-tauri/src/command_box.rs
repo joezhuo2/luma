@@ -1,6 +1,7 @@
-//! The command box: a one-line window over whichever app is in front, opened
-//! by its own global hotkey (src/components/CommandBox.tsx). It only collects
-//! text; the main webview runs the command, so the main window stays hidden.
+//! The one box: a small window over whichever app is in front, opened by its
+//! own global hotkey (src/components/CommandBox.tsx). It only collects text or
+//! speech and shows the outcome; the main webview files the entry or answers
+//! the question, so the main window stays hidden.
 
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
@@ -24,9 +25,9 @@ pub fn toggle<R: Runtime>(app: &AppHandle<R>) {
   let app = app.clone();
   std::thread::spawn(move || {
     let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("lite.html".into()))
-      .title("Luma command")
+      .title("Luma box")
       .additional_browser_args(crate::window::MAIN_BROWSER_ARGS)
-      .inner_size(640.0, 84.0)
+      .inner_size(640.0, 132.0)
       .resizable(false)
       .decorations(false)
       .always_on_top(true)
@@ -36,6 +37,7 @@ pub fn toggle<R: Runtime>(app: &AppHandle<R>) {
       .build();
     match built {
       Ok(window) => {
+        crate::portal::allow_own_requests(&app, LABEL);
         let handle = window.clone();
         window.on_window_event(move |event| {
           if let WindowEvent::Focused(false) = event {

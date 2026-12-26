@@ -13,7 +13,7 @@ import { QUOTE_RANGES, type Stocks } from "./types";
 const ITEM_LABELS: Record<TaskbarItem, [string, string]> = {
   mail: ["Mail", "Counts what needs you. This icon and the next five show only while their page is installed."],
   tasks: ["Tasks", "Counts what is left today, or everything left once today is done."],
-  trades: ["Ledger", "Counts today's fills. Hover for today's result."],
+  trades: ["Ledger", "Counts fills you have not seen. Hover for today's result."],
   financials: ["Vault", "Counts card payments due this week."],
   observatory: ["Observatory", "Counts cards to review."],
   orbit: ["Habits", "Counts what is left today."],
@@ -44,7 +44,7 @@ const PILL_LABELS: Record<keyof TaskbarConfig["pill"], string> = {
   nova: "Nova chats",
   converter: "File conversions",
   stock: "Pinned stock",
-  money: "Order fills and card payments",
+  money: "Order fills, trading rules and budgets",
   mail: "Mail",
   modes: "Modes and free time",
 };

@@ -77,10 +77,10 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   let day = |n: i64| (a.today.plus(n).start() + 36_000) * 1000;
   let events: Vec<_> = (0..12).map(|i| json!({ "id": i.to_string(), "title": name("Lecture"), "at": day(i * 2 - 4), "end": day(i * 2 - 4) + 3_600_000, "kind": "event" })).collect();
   a.today_data = crate::data::read(&json!({
-    "at": now, "events": events, "tasks": { "today": 4, "all": 23 },
+    "at": now, "events": events, "tasks": { "today": 6, "all": 23, "items": [{ "id": "t1", "title": name("Finish the lab"), "detail": "Was due Dec 8", "overdue": true }, { "id": "t2", "title": name("Send the report"), "detail": "12:00 PM" }, { "id": "t3", "title": "Read chapter 4" }] },
     "weather": { "place": "Markham", "temp": -3.0, "condition": "Light snow", "icon": "snow", "feels": -9.0, "humidity": 71, "wind": "NW 20", "hours": (0..9).map(|i| json!({ "at": now + i * 3_600_000, "temp": -3 - i, "icon": "snow", "rain": i * 10 })).collect::<Vec<_>>(), "days": (0..6).map(|i| json!({ "name": a.today.plus(i).written("dddd"), "high": i, "low": -i - 4, "icon": "partly", "rain": i * 15 })).collect::<Vec<_>>() },
     "github": { "unread": 3, "today": 5, "days": (0..182).map(|i| (i * 7 % 11) as i64 - 3).map(|v| v.max(0)).collect::<Vec<_>>(), "items": [{ "title": name("Crash on start"), "repo": "joezhuo2/nova", "url": "https://github.com", "kind": "issue" }] },
-    "ledger": { "pl": 212.4, "currency": "USD", "symbols": [{ "symbol": "NVDA", "pl": 98.1 }], "fills": [{ "id": "f1", "text": name("Bought 10 NVDA"), "at": now - 60_000 }] },
+    "ledger": { "pl": 212.4, "currency": "USD", "symbols": [{ "symbol": "NVDA", "pl": 98.1 }], "fills": [{ "id": "f1", "text": name("Bought 10 NVDA"), "at": now - 60_000 }], "unread": 1, "rules": { "trades": 3, "maxTrades": 2, "losses": 1, "alerts": [{ "id": "trades:1", "text": name("3 trades today, your limit is 2") }, { "id": "loss:1", "text": "You traded again after a loss" }] } },
     "mail": [{ "id": "m1", "title": name("Interview with Acme"), "detail": "Reply by Friday", "kind": "interview", "at": now }],
     "money": { "currency": "CAD", "cards": [{ "name": name("Visa"), "amount": 412.2, "due": day(2) }], "budgets": [{ "name": name("Food"), "used": 0.84 }, { "name": "Fun", "used": 1.1 }] },
     "study": { "exam": { "name": name("MATH 119 final"), "at": day(3) }, "due": 12, "quiz": { "id": "q", "front": "What does the chain rule say?", "back": "d/dx f(g(x)) = f'(g(x)) g'(x)" } },
@@ -103,9 +103,9 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   a.inspection = Some(crate::data::read(&json!({ "files": [{ "path": "x", "name": "x", "size": 2_400_000 }], "choices": (0..7).map(|i| json!({ "id": i.to_string(), "kind": if i < 5 { "convert" } else { "modify" }, "preset": { "name": name(["JPG", "WebP", "PDF", "ICO", "AVIF", "Half size", "Remove background"][i]) }, "needs": if i == 4 { json!("ffmpeg") } else { json!(null) } })).collect::<Vec<_>>() })));
   a.convert_pick = Some(1);
   a.tray = (0..5).map(|i| sys::tray::Tray { key: format!("9:{i}"), id: i, tip: name("Updater"), ..Default::default() }).collect();
-  a.clock.front(Some("C:\\Chrome.exe".into()), a.now - 4000, &a.today.key(), 0);
-  a.clock.front(Some("C:\\Nova.exe".into()), a.now - 900, &a.today.key(), 0);
-  a.clock.settle(a.now, &a.today.key(), 0);
+  for i in 0..21 {
+    a.clock.front(Some(if i < 16 { "C:\\Chrome.exe" } else { "C:\\Nova.exe" }.into()), a.now - 4000 + i * 200, &a.today.key(), 0);
+  }
   a.walls = (Some("C:\\1.jpg".into()), (0..14).map(|i| format!("C:\\{i}.jpg")).collect());
   a.app_menu("C:\\Chrome.exe");
   let px = wallpaper(1280, 800, false);
@@ -143,9 +143,26 @@ fn themes() -> [(&'static str, Theme, bool); 3] {
   [("dark", Theme::new(true, false, hex(0x4f8cff)), false), ("light", Theme::new(false, false, hex(0x0067c0)), true), ("contrast", Theme::new(true, true, hex(0x1aebff)), false)]
 }
 
+const CARDS: [Panel; 6] = [Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Financials, Panel::Observatory, Panel::Orbit];
+
+fn card_state(a: &mut App, state: &str) {
+  match state {
+    "empty" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 4 }, "orbit": { "habits": [] } })),
+    "private" => a.cfg.private = true,
+    "closed" => (a.luma_up, a.today_data.at) = (false, a.now * 1000 - 7_200_000),
+    "never" => (a.luma_up, a.today_data) = (false, Default::default()),
+    "loading" => a.today_data = Default::default(),
+    "ticked" => _ = a.sending.insert("task:t1".into()),
+    "answer" => a.shown_quiz = true,
+    _ => {}
+  }
+}
+
+const STATES: [&str; 7] = ["empty", "private", "closed", "never", "loading", "ticked", "answer"];
+
 fn panels() -> Vec<(String, Panel, Tab)> {
   let mut all: Vec<_> = TABS.iter().map(|(t, _, n)| (format!("home-{}", n.to_lowercase()), Panel::Home, *t)).collect();
-  all.extend([Panel::Start, Panel::Clips, Panel::Quick, Panel::Weather, Panel::Calendar, Panel::Github, Panel::Time, Panel::Limits, Panel::Wallpaper, Panel::Switcher, Panel::Menu, Panel::Preview, Panel::Shot, Panel::Overflow].map(|p| (format!("{p:?}").to_lowercase(), p, Tab::Now)));
+  all.extend([Panel::Start, Panel::Clips, Panel::Quick, Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Financials, Panel::Observatory, Panel::Orbit, Panel::Weather, Panel::Calendar, Panel::Github, Panel::Time, Panel::Limits, Panel::Wallpaper, Panel::Switcher, Panel::Menu, Panel::Preview, Panel::Shot, Panel::Overflow].map(|p| (format!("{p:?}").to_lowercase(), p, Tab::Now)));
   all
 }
 
@@ -217,6 +234,16 @@ fn save_every_look() {
         a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: (panel == Panel::Menu).then_some((300.0, 500.0)) });
         let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
         pictures::save_png(&out.join(file), &i).unwrap();
+      }
+      for (state, panel) in STATES.iter().flat_map(|s| CARDS.map(|p| (s, p))) {
+        let file = format!("{theme}-{kind}-{}-{state}.png", format!("{panel:?}").to_lowercase());
+        if file.contains(&only) {
+          let mut a = demo(dir.path(), kind == "small");
+          card_state(&mut a, state);
+          a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: None });
+          let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
+          pictures::save_png(&out.join(file), &i).unwrap();
+        }
       }
       for ring in RINGS {
         let file = format!("{theme}-{kind}-ring-{ring}.png");
@@ -315,6 +342,196 @@ fn luma_icons_count_what_is_left_and_follow_the_installed_pages() {
   assert_eq!(seen(&a).into_iter().map(|e| e.0).collect::<Vec<_>>(), ["tasks", "calendar"]);
   a.today_data.at -= 3 * 86_400_000;
   assert_eq!(count(&a, "tasks"), None);
+}
+
+#[test]
+fn every_luma_icon_opens_its_own_card_and_closes_it_again() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let mut a = demo(dir.path(), true);
+  let entries = crate::views::bar::entries(&a, &gpu);
+  for (item, panel) in crate::views::bar::LUMA.iter().zip(CARDS) {
+    let e = entries.iter().find(|e| e.key == *item).unwrap();
+    assert_eq!(e.act, Act::Open(panel));
+    a.show(panel, 1, item, None);
+    assert!(a.is_open(panel));
+    a.show(panel, 1, item, None);
+    assert!(!a.is_open(panel), "{item}");
+  }
+}
+
+#[test]
+fn cards_stay_inside_in_every_state_and_hide_what_is_private() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  for (state, panel) in STATES.iter().flat_map(|s| CARDS.map(|p| (s, p))) {
+    let mut a = demo(dir.path(), true);
+    card_state(&mut a, state);
+    a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: None });
+    let (p, _) = picture(&gpu, &a, t, (1366, 768), 1.5, false, |_| {});
+    let hits: Vec<_> = p.memory.hits.iter().filter(|h| h.key.starts_with(&format!("{panel:?}/")) && !h.key.ends_with("/ground")).collect();
+    assert!(!hits.is_empty() || *state == "loading", "{state} {panel:?}");
+    assert!(hits.iter().all(|h| !h.name.is_empty() && h.at.x >= p.panel_at[0].x && h.at.r() <= p.panel_at[0].r() + 0.5), "{state} {panel:?}");
+    if *state == "private" && panel != Panel::Tasks && panel != Panel::Orbit && panel != Panel::Observatory {
+      assert!(hits.iter().all(|h| !["NVDA", "Acme", "$"].iter().any(|s| h.name.contains(s))), "{panel:?}");
+    }
+  }
+}
+
+#[test]
+fn a_task_is_ticked_once_and_comes_back_when_luma_says_no() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let mut a = demo(dir.path(), false);
+  a.open = Some(Open { panel: Panel::Tasks, screen: 1, from: "tasks".into(), at: None });
+  let ticks = |a: &App| -> Vec<Act> {
+    let (p, _) = picture(&gpu, a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.0, false, |_| {});
+    p.memory.hits.iter().filter(|h| h.key.ends_with("~done")).map(|h| h.act.clone()).collect()
+  };
+  assert_eq!(ticks(&a)[0], Act::TaskDone("t1".into()));
+  a.sending.insert("task:t1".into());
+  assert!(!ticks(&a).contains(&Act::TaskDone("t1".into())));
+  a.on_state("today", &json!({ "at": a.now * 1000, "tasks": { "today": 1, "items": [{ "id": "t2", "title": "Report" }] } }));
+  assert!(a.sending.is_empty());
+  assert_eq!(ticks(&a), [Act::TaskDone("t2".into())]);
+  a.act(Act::TaskDone("t2".into()));
+  assert!(a.sending.is_empty());
+}
+
+#[test]
+fn a_broken_rule_is_told_once_even_after_a_restart() {
+  let dir = tempfile::tempdir().unwrap();
+  let start = || App::new(Work::quiet(), dir.path().join("a"), dir.path().join("b"));
+  let state = |ids: &[&str]| json!({ "at": 1, "ledger": { "currency": "USD", "rules": { "trades": 3, "maxTrades": 2, "losses": 1, "alerts": ids.iter().map(|i| json!({ "id": i, "text": format!("Lost $140 on {i}") })).collect::<Vec<_>>() } } });
+  let mut a = start();
+  a.on_state("today", &state(&["a"]));
+  let m = a.moments.last().unwrap();
+  assert_eq!((m.text.as_str(), m.mood, &m.act), ("Lost $140 on a", crate::app::Mood::Warn, &Act::Open(Panel::Trades)));
+  assert_eq!(crate::pill::pick(&a).key, "rule:a");
+  a.on_state("today", &state(&["a"]));
+  assert_eq!(a.moments.len(), 1);
+  let mut a = start();
+  a.cfg.private = true;
+  a.on_state("today", &state(&["a"]));
+  assert!(a.moments.is_empty());
+  a.on_state("today", &state(&["a", "b", "c"]));
+  assert_eq!(a.moments.iter().map(|m| m.key.as_str()).collect::<Vec<_>>(), ["rule:c", "rule:b"]);
+  assert!(a.moments.iter().all(|m| !m.text.contains("140")));
+  let mut a = start();
+  a.cfg.pill.money = false;
+  a.on_state("today", &state(&["d"]));
+  assert!(a.moments.is_empty());
+}
+
+#[test]
+fn the_trades_badge_counts_unread_fills() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let mut a = demo(dir.path(), false);
+  a.now = a.today.start() + 12 * 3600;
+  let fills = json!([{ "id": "1", "text": "x", "at": a.now * 1000 }, { "id": "2", "text": "y", "at": a.now * 1000 }]);
+  let mut badge = |unread: serde_json::Value| {
+    a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "ledger": { "fills": fills, "unread": unread } }));
+    crate::views::bar::entries(&a, &gpu).into_iter().find(|e| e.key == "trades").unwrap().badge.map(|b| b.0)
+  };
+  assert_eq!([badge(json!(null)), badge(json!(1)), badge(json!(0))], [Some(2), Some(1), None]);
+}
+
+fn only_music(a: &mut App) {
+  a.claude = Default::default();
+  a.moments.clear();
+  a.luma.upcoming.clear();
+  a.chats.clear();
+  a.converter = Default::default();
+  assert_eq!(crate::pill::pick(a).key, "media");
+}
+
+#[test]
+fn a_wave_drawn_apart_looks_the_same() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let mut a = demo(dir.path(), false);
+  only_music(&mut a);
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  for scale in [1.0f32, 1.25, 1.5, 2.0] {
+    let size = (1920, 1080);
+    let (p, whole) = picture(&gpu, &a, t, size, scale, false, |_| {});
+    let at = p.memory.wave_at.unwrap();
+    assert!(p.memory.waves);
+    let (p, mut rest) = picture(&gpu, &a, t, size, scale, false, |p| p.memory.wave_apart = true);
+    assert!(!p.memory.waves && p.memory.wave_at == Some(at));
+    let (x, y) = ((at.x * scale).floor(), (at.y * scale).floor());
+    let (w, h) = (((at.r() * scale).ceil() - x) as u32, ((at.b() * scale).ceil() - y) as u32);
+    let mut live = crate::anim::Anims::default();
+    let bars = gpu.picture(w, h, scale, |c| c.moved(-x / scale, -y / scale, |c| crate::views::home::bars(c, &mut live, at, &a.wave, t.accent))).unwrap();
+    assert_ne!(whole.bgra, rest.bgra);
+    for i in 0..(w * h) as usize {
+      let to = ((y as usize + i / w as usize) * size.0 as usize + x as usize + i % w as usize) * 4;
+      let left = 255 - bars[i * 4 + 3] as u32;
+      for k in 0..4 {
+        rest.bgra[to + k] = (bars[i * 4 + k] as u32 + (rest.bgra[to + k] as u32 * left + 127) / 255) as u8;
+      }
+    }
+    let most = whole.bgra.iter().zip(&rest.bgra).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+    assert!(most <= 2, "{scale}: {most}");
+  }
+}
+
+#[test]
+#[ignore]
+fn what_a_frame_of_music_costs() {
+  use windows::core::w;
+  use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+  use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WS_EX_NOREDIRECTIONBITMAP, WS_POPUP};
+  sys::com_worker();
+  unsafe { std::env::remove_var("LUMA_BAR_SOFTWARE") };
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let mut a = demo(dir.path(), false);
+  only_music(&mut a);
+  let (w, h, scale) = (2880, 1520, 2.0);
+  let window = unsafe { CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, w!("STATIC"), None, WS_POPUP, 0, 0, w, h, None, None, None, None) }.unwrap();
+  let area = RECT { left: 0, top: 0, right: w, bottom: h };
+  let mut p = Pane::new(win::Screen { id: 1, area, work: area, scale, main: true }, HWND::default(), HWND::default(), area);
+  p.set_scene(Scene { w: w as usize, h: h as usize, bgra: wallpaper(w as usize, h as usize, false) });
+  p.surface = Some(gpu.surface(window, w as u32, h as u32).unwrap());
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  let cpu = || {
+    let mut x = [windows::Win32::Foundation::FILETIME::default(); 4];
+    let [a, b, k, u] = &mut x;
+    unsafe { GetProcessTimes(GetCurrentProcess(), a, b, k, u) }.unwrap();
+    [x[2], x[3]].iter().map(|f| ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64) as f64 / 10_000.0).sum::<f64>()
+  };
+  for _ in 0..200 {
+    p.draw(&gpu, &a, t, false);
+  }
+  assert!(!p.dirty && p.memory.waves && !p.surface.as_ref().unwrap().has_small());
+  for apart in [false, true, false, true] {
+    let (from, began) = (cpu(), std::time::Instant::now());
+    for i in 0..1200 {
+      a.wave = [0, 1, 2, 3, 4].map(|k| ((i / 10 * 7 + k * 3) % 10) as f32 / 10.0);
+      assert!(if apart { p.wave(&gpu, &a, t, false) } else { p.draw(&gpu, &a, t, false) });
+      assert_eq!((p.surface.as_ref().unwrap().has_small(), p.memory.waves), (apart, !apart));
+    }
+    println!("apart {apart}: {:.3} ms CPU a frame, {:.2} ms a frame", (cpu() - from) / 1200.0, began.elapsed().as_secs_f64() * 1000.0 / 1200.0);
+  }
+  a.open = Some(Open { panel: Panel::Weather, screen: 1, from: "weather".into(), at: None });
+  p.draw(&gpu, &a, t, false);
+  assert!(p.wave(&gpu, &a, t, false) && !p.surface.as_ref().unwrap().has_small());
+  unsafe { DestroyWindow(window) }.unwrap();
+}
+
+#[test]
+fn a_screenshot_leaves_memory_once_nobody_can_open_it() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  let wide = |a: &App| a.shot.as_ref().unwrap().image.w;
+  a.show(Panel::Shot, 1, "pill", None);
+  a.rest();
+  assert_eq!(wide(&a), 1280);
+  a.back();
+  a.rest();
+  assert_eq!((wide(&a), a.shot.as_ref().unwrap().path.as_str()), (1, "C:\\s.png"));
 }
 
 #[test]

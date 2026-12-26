@@ -2068,6 +2068,24 @@
     filter: drop-shadow(0 0 4px hsl(var(--home-gold) / 0.5));
   }
 
+  .voyage-root,
+  body.voyage-theme {
+    --primary: 41 62% 66%;
+    --primary-foreground: 222 60% 8%;
+    --ring: 42 78% 74%;
+    --accent: 41 45% 33%;
+    --glow-indigo: 41 70% 60%;
+  }
+
+  .signal-root,
+  body.signal-theme {
+    --primary: 152 48% 62%;
+    --primary-foreground: 225 55% 7%;
+    --ring: 152 60% 72%;
+    --accent: 158 45% 28%;
+    --glow-indigo: 152 50% 55%;
+  }
+
   :root {
     --settings-void: 240 57.9% 3.7%;
     --settings-glass-top: 308.6 46.7% 11.8%;

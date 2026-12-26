@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
+import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
 import ObservatoryFolderInput, {
   ObservatoryAiModel,
@@ -60,7 +61,9 @@ import { ThemedCombobox, ThemedSelect, TimeField } from "@/components/ui/field-c
 import { secondZone, useSecondZone } from "@/lib/homeExtras";
 import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
 import { useVaultSettings, vaultSettings } from "@/lib/vaultSettings";
+import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
+import { RuleNumberInput } from "@/modules/trades/RuleNumberInput";
 
 const ZONE_OPTIONS = [
   { value: "", label: "None" },
@@ -869,10 +872,12 @@ export default function SettingsPage() {
   const showChangelog = useShowChangelog();
   const sky = useAtmosphere();
   const orbit = useOrbitStore();
+  const draftDays = useDayDrafts().on;
   const notifications = useNotifySettings();
   const capacity = useCapacitySettings();
   const ledger = useLedgerSettings();
   const vault = useVaultSettings();
+  const assistant = useAssistantSettings();
   const { uninstalled } = useInstalledModules();
   const has = (id: TabId) => !uninstalled.includes(id);
 
@@ -1142,6 +1147,15 @@ export default function SettingsPage() {
           <AiSettings />
         </Section>
 
+        <Section id="assistant" icon={MessageCircleQuestion} title="The assistant">
+          <Row title="AI provider" description="Sorts what you log, answers questions about your life, writes your evening draft, prepares calls and drafts posts. The notes, trades, mail subjects and events a request needs are sent to this provider. None keeps these on simple rules.">
+            <AiProviderSelect value={assistant.aiProvider} onChange={(aiProvider) => assistantSettings.set({ aiProvider })} label="Assistant AI provider" />
+          </Row>
+          <Row title="AI model" description="Leave empty to use the provider's default model from the AI section.">
+            <AiModelInput provider={assistant.aiProvider} value={assistant.aiModel} onCommit={(aiModel) => assistantSettings.set({ aiModel })} label="Assistant AI model" />
+          </Row>
+        </Section>
+
         {desktop && (has("archive") || has("observatory")) && (
           <Section id="vault" icon={FolderOpen} title="Vault">
             <Row
@@ -1328,7 +1342,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Orbit reviews"
-            description="When a weekly, monthly or yearly review is ready (6 PM on its last day), or the next time the app opens if you have not opened it yet. Once per review, with an Open button; reviews ready together share one toast."
+            description="When a weekly, monthly or yearly review is ready (6 PM on its last day), or the next time the app opens if you have not opened it yet. Once per review, with an Open button; reviews ready together share one toast. Also covers the day that is ready to write up."
           >
             <Switch checked={notifications.reviews} onCheckedChange={(on) => notifySettings.setFlag("reviews", on)} />
           </Row>
@@ -1379,6 +1393,12 @@ export default function SettingsPage() {
             >
               <Switch checked={orbit.autoSaveDaily} onCheckedChange={orbitStore.setAutoSaveDaily} />
             </Row>
+            <Row
+              title="Draft my day"
+              description="From 8 PM, and the next morning for a day you missed, The Orbit offers a draft of the daily note from your commits, trades, calendar, tasks, focus and screen time. Nothing is written until you accept it. With an assistant picked in Settings, those facts are sent to it to write the text."
+            >
+              <Switch checked={draftDays} onCheckedChange={dayDrafts.setOn} />
+            </Row>
             <Row title="Second time zone" description="Shows the time in another city next to the date on the Home clock.">
               <ThemedCombobox
                 aria-label="Second time zone"
@@ -1420,6 +1440,27 @@ export default function SettingsPage() {
             </Row>
             <Row title="Account size" description="Used for risk per trade as a percent of your account and for the benchmark comparison in the Ledger stats, in the currency the Ledger shows. Leave blank to unset.">
               <AccountSizeInput value={ledger.accountSize} onChange={ledgerSettings.setAccountSize} />
+            </Row>
+            <Row title="Trading rules check" description="Warns when an option trade breaks the limits below. Shares are not checked. It reads your fill emails, so it can only warn after a trade is filled.">
+              <Switch aria-label="Trading rules check" checked={ledger.rules.on} onCheckedChange={(on) => ledgerSettings.setRules({ on })} />
+            </Row>
+            <Row title="Option trades a day" description="How many option positions you may open in a New York trading day. Adding to an open position is the same trade. Default 2.">
+              <RuleNumberInput label="Option trades a day" unit="a day" max={99} disabled={!ledger.rules.on} value={ledger.rules.maxTrades} onCommit={(maxTrades) => ledgerSettings.setRules({ maxTrades })} />
+            </Row>
+            <Row title="Stop after losses" description="Warns about a new option trade once this many were closed at a loss that day. Default 1.">
+              <RuleNumberInput label="Stop after losses" unit="a day" max={99} disabled={!ledger.rules.on} value={ledger.rules.maxLosses} onCommit={(maxLosses) => ledgerSettings.setRules({ maxLosses })} />
+            </Row>
+            <Row title="Risk per option trade" description="The most of your account size, counted in US dollars, that one option position may put at risk. Not checked until the account size above is set. Default 1%.">
+              <RuleNumberInput label="Risk per option trade" unit="%" max={100} disabled={!ledger.rules.on} value={ledger.rules.riskPct} onCommit={(riskPct) => ledgerSettings.setRules({ riskPct })} />
+            </Row>
+            <Row title="Stop distance" description="How far an option may fall from your entry price before you sell. Risk is what the contracts cost times this. Default 20%.">
+              <RuleNumberInput label="Stop distance" unit="%" max={100} disabled={!ledger.rules.on} value={ledger.rules.stopPct} onCommit={(stopPct) => ledgerSettings.setRules({ stopPct })} />
+            </Row>
+            <Row title="Last entry time" description="Warns about option trades opened after this New York time. Clear it for no limit. Default 11:00 AM.">
+              <TimeField value={ledger.rules.lastEntry ?? ""} aria-label="Last entry time" placeholder="No limit" disabled={!ledger.rules.on} onChange={(lastEntry) => ledgerSettings.setRules({ lastEntry })} className="w-32 px-2" />
+              <Button size="sm" variant="outline" aria-label="Clear last entry time" disabled={!ledger.rules.on || ledger.rules.lastEntry === null} onClick={() => ledgerSettings.setRules({ lastEntry: null })}>
+                Clear
+              </Button>
             </Row>
             <Row title="AI provider" description="Used for AI feedback on a trade and the journal analysis in the Ledger stats. Trade details and journal notes are sent to this provider only when you click one of those buttons. None turns them off. Default None.">
               <AiProviderSelect value={ledger.aiProvider} onChange={ledgerSettings.setAiProvider} label="Ledger AI provider" />
@@ -1700,8 +1741,8 @@ export default function SettingsPage() {
           </Row>
           {desktop && (
             <Row
-              title="Unload the command box when closed"
-              description="The command box window is closed each time you dismiss it instead of staying loaded out of sight, which frees its memory. It takes a moment longer to open."
+              title="Unload the log box when closed"
+              description="The box window is closed each time you dismiss it instead of staying loaded out of sight, which frees its memory. It takes a moment longer to open."
             >
               <Switch checked={perf.unloadCommandBox} onCheckedChange={(on) => perfSettings.setSwitch("unloadCommandBox", on)} />
             </Row>

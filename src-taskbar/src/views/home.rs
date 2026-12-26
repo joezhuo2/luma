@@ -1,5 +1,7 @@
 use super::*;
 use crate::act::{Field, Media, Tab, TABS};
+use crate::anim::{Anims, QUICK};
+use crate::canvas::Canvas;
 use crate::when;
 use serde_json::json;
 
@@ -67,10 +69,15 @@ pub fn media(u: &mut Ui, a: &App, r: Rect) {
 }
 
 pub fn wave(u: &mut Ui, r: Rect, levels: &[f32; 5]) {
+  u.m.waves = true;
+  bars(u.c, &mut u.m.live, r, levels, u.t.accent);
+}
+
+pub fn bars(c: &Canvas, live: &mut Anims, r: Rect, levels: &[f32; 5], ink: Color) {
   let w = r.w / 9.0;
   for (i, v) in levels.iter().enumerate() {
-    let h = u.spring(&format!("wave{i}"), v.clamp(0.08, 1.0), crate::anim::QUICK).clamp(0.08, 1.0) * r.h;
-    u.c.fill(rect(r.x + i as f32 * w * 2.0, r.y + (r.h - h) / 2.0, w, h), w / 2.0, u.t.accent);
+    let h = live.go(["0", "1", "2", "3", "4"][i], v.clamp(0.08, 1.0), QUICK).clamp(0.08, 1.0) * r.h;
+    c.fill(rect(r.x + i as f32 * w * 2.0, r.y + (r.h - h) / 2.0, w, h), w / 2.0, ink);
   }
 }
 

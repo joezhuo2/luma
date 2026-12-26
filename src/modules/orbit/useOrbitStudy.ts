@@ -34,7 +34,7 @@ export function useStudyMarkdown(period: ReviewPeriod, enabled: boolean): { mark
   return { markdown: stats && hasCourses ? studyMarkdown(stats, unitOf(period.kind)) : null, loading };
 }
 
-export const withStudy = (markdown: string, study: string | null) => (study ? `${markdown.trimEnd()}
+export const withSection = (markdown: string, section: string | null) => (section ? `${markdown.trimEnd()}
 
-${study}
+${section}
 ` : markdown);

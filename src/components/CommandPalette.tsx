@@ -16,6 +16,7 @@ import { themeSettings } from "@/lib/themeSettings";
 import { canSnooze, formatSnoozeDate, ownSnoozed, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/snooze";
 import { toast } from "sonner";
 import { appUi } from "@/lib/appUi";
+import type { BoxMode } from "@/lib/oneBox";
 import { toLocalDateStr, useDebouncedValue } from "@/lib/utils";
 import { useVaultNotes } from "@/hooks/useVault";
 import { useFinance } from "@/hooks/useFinance";
@@ -47,6 +48,8 @@ import {
   Sparkles,
   Orbit,
   ListTree,
+  MessageCircleQuestion,
+  PenLine,
   CornerLeftUp,
   AlarmClock,
   Sunrise,
@@ -114,6 +117,8 @@ const MORE_MODULES: { id: TabId; keywords: string; hint: string }[] = [
   { id: "tasks", keywords: "engine tasks todo list", hint: "tasks" },
   { id: "calendar", keywords: "horizon calendar events schedule agenda", hint: "calendar" },
   { id: "financials", keywords: "vault money finance budget transactions accounts", hint: "money, budgets" },
+  { id: "jobs", keywords: "voyage jobs applications interviews job hunt career calls", hint: "job hunt" },
+  { id: "posts", keywords: "signal posts linkedin twitter x drafts schedule views", hint: "post studio" },
   { id: "weather", keywords: "atmosphere weather forecast rain temperature air quality", hint: "forecast" },
   { id: "archive", keywords: "archive notes obsidian markdown", hint: "notes" },
 ];
@@ -563,6 +568,31 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
     handleNavigate("calendar");
   };
 
+  const openBox = (mode: BoxMode) => {
+    close();
+    appUi.setOneBox({ mode, text });
+  };
+
+  const boxGroup = (
+    <CommandGroup heading="Log or ask">
+      {([
+        { mode: "log", Icon: PenLine, title: text ? `Log "${text}"` : "Log anything", hint: "Files it as a habit, mood, note or task, with undo" },
+        { mode: "ask", Icon: MessageCircleQuestion, title: text ? `Ask "${text}"` : "Ask your life", hint: "Answers from your notes, trades, mail, calendar and code" },
+      ] as const).map(({ mode, Icon, title, hint }) => (
+        <CommandItem key={mode} value={`one-box-${mode}`} onSelect={() => openBox(mode)} className={ITEM}>
+          <div className="search-overlay-icon flex items-center justify-center w-8 h-8 rounded-lg">
+            <Icon className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">{title}</p>
+            <p className="text-xs text-muted-foreground truncate">{hint}</p>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground/40" />
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+
   const vaultGroup = archiveOn && (
                 <CommandGroup heading="Vault">
                   <CommandItem
@@ -617,7 +647,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
           // chats on their messages, and
           // Quick Add is always offered — neither can pass a local substring
           // test against the raw query, so they opt out of cmdk's filter.
-          if (value === "quick-add-vault" || value === "free-slot" || value === "run-command" || value.startsWith("task-") || value.startsWith("tx-") || value.startsWith("note-") || value.startsWith("nebula-chat-") || value.startsWith("mail-") || value.startsWith("event-") || value.startsWith("obs-")) return 1;
+          if (value === "quick-add-vault" || value.startsWith("one-box-") || value === "free-slot" || value === "run-command" || value.startsWith("task-") || value.startsWith("tx-") || value.startsWith("note-") || value.startsWith("nebula-chat-") || value.startsWith("mail-") || value.startsWith("event-") || value.startsWith("obs-")) return 1;
           return text ? fuzzyScore(text, value) : filters.active ? 1 : 0;
         }}
       >
@@ -979,6 +1009,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
                   </CommandGroup>
                 )}
 
+                {search && !filters.active && !addPrefix && !logPrefix && boxGroup}
                 {search && !filters.active && vaultGroup}
 
                 {/* ── Natural Language: Add Task ── */}
@@ -1366,6 +1397,13 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
                         );
                       })}
                     </CommandGroup>
+                  </>
+                )}
+
+                {!search && (
+                  <>
+                    <CommandSeparator className="my-1" />
+                    {boxGroup}
                   </>
                 )}
 

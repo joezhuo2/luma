@@ -2,18 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { Task } from "@/contexts/AppContext";
+import { toLocalDateStr } from "@/lib/utils";
 
-const h = vi.hoisted(() => ({ addTask: vi.fn(), fetchInbox: vi.fn() }));
+const h = vi.hoisted(() => ({ addTask: vi.fn(), completeTask: vi.fn(), fetchInbox: vi.fn(), tasks: [] as Task[] }));
 
 vi.mock("@/contexts/AppContext", () => {
   const none: never[] = [];
   return {
-    useTasks: () => none,
+    useTasks: () => h.tasks,
     useTransactions: () => none,
     useFinancialCategories: () => none,
     useTaskCategories: () => none,
     useAppLoading: () => false,
-    useAppActions: () => ({ addTask: h.addTask }),
+    useAppActions: () => ({ addTask: h.addTask, completeTask: h.completeTask }),
   };
 });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
@@ -42,7 +44,7 @@ describe("useToday", () => {
     rerender();
     expect(result.current).toBe(first);
     expect(first.pages.length).toBeGreaterThan(0);
-    expect(first.tasks).toEqual({ today: 0, all: 0 });
+    expect(first.tasks).toEqual({ today: 0, all: 0, items: [] });
     expect(first.packages).toContain("mail");
   });
 
@@ -51,5 +53,15 @@ describe("useToday", () => {
     const { result } = renderHook(() => useTodayActions(), { wrapper });
     await expect(result.current({ type: "quick-add", text: "milk at 1pm", day: "2026-12-11" })).rejects.toThrow("could not save the task");
     expect(h.addTask).toHaveBeenCalledWith(expect.objectContaining({ name: "milk", startTime: "13:00", endTime: "14:00", startDate: "2026-12-11" }));
+  });
+
+  it("ticks a due task once and refuses one that is not due any more", async () => {
+    const day = toLocalDateStr();
+    const due = { id: "a", name: "Lab", startDate: day, startTime: "09:00", endDate: day, endTime: "10:00", priority: "medium", categoryId: "", completed: false } as Task;
+    h.tasks = [due, { ...due, id: "b", startDate: "2999-01-01", endDate: "2999-01-01" }];
+    const { result } = renderHook(() => useTodayActions(), { wrapper });
+    await result.current({ type: "task-done", id: "a" });
+    await expect(result.current({ type: "task-done", id: "b" })).rejects.toThrow("already done");
+    expect(h.completeTask.mock.calls).toEqual([[due]]);
   });
 });

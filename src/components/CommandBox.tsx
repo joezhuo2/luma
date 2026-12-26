@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { COMMAND_DONE_EVENT, COMMAND_RUN_EVENT, parseQuickCommand, type QuickCommandResult } from "@/lib/quickCommand";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { OneBox } from "@/components/OneBox";
+import { BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxState } from "@/lib/oneBox";
 import { readUnloadCommandBox } from "@/lib/perfSettings";
 
-const HINT = "task buy milk  ·  focus 25  ·  or just type an idea";
-const ANSWER_TIMEOUT_MS = 5000;
-const DONE_HOLD_MS = 900;
+const WIDTH = 640;
+const MAX_HEIGHT = 620;
+const FIRST_ANSWER_MS = 5000;
 
 async function hideWindow() {
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -12,45 +13,45 @@ async function hideWindow() {
   await (readUnloadCommandBox() ? win.destroy() : win.hide());
 }
 
-/** The whole page of the desktop command box window (src-tauri/src/command_box.rs). */
+const send = (event: string, payload?: unknown) => import("@tauri-apps/api/event").then(({ emitTo }) => emitTo("main", event, payload));
+
+/** The whole page of the desktop box window (src-tauri/src/command_box.rs). */
 export default function CommandBox() {
-  const [text, setText] = useState("");
-  const [status, setStatus] = useState<QuickCommandResult | null>(null);
-  const [waiting, setWaiting] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<BoxState | null>(null);
+  const [visit, setVisit] = useState(0);
+  const body = useRef<HTMLDivElement>(null);
+  const id = useRef(0);
   const timer = useRef<number>();
+  const busy = useRef(false);
+  busy.current = state?.phase === "working" || (state?.phase === "answer" && !state.done);
 
   useEffect(() => {
-    let cancelled = false;
+    let gone = false;
     let unlisten: (() => void) | undefined;
-
-    import("@tauri-apps/api/event").then(({ listen }) =>
-      listen<QuickCommandResult>(COMMAND_DONE_EVENT, (e) => {
+    void import("@tauri-apps/api/event").then(async ({ listen }) => {
+      const off = await listen<{ id: number; state: BoxState }>(BOX_STATE_EVENT, ({ payload }) => {
+        if (payload.id !== id.current) return;
         window.clearTimeout(timer.current);
-        setWaiting(false);
-        setStatus(e.payload);
-        if (!e.payload.ok) return;
-        setText("");
-        timer.current = window.setTimeout(() => void hideWindow(), DONE_HOLD_MS);
-      }).then((fn) => {
-        if (cancelled) fn();
-        else unlisten = fn;
-      }),
-    );
+        setState(payload.state);
+      });
+      if (gone) off();
+      else unlisten = off;
+    });
 
-    // The window is reused: each time it comes back, start clean.
+    // The window is reused: what was finished before it hid is cleared when it comes back.
+    let hiddenAt = 0;
     const onFocus = () => {
-      setStatus(null);
-      inputRef.current?.focus();
+      if (hiddenAt && Date.now() - hiddenAt > 60_000 && !busy.current) setState(null);
+      setVisit((v) => v + 1);
+    };
+    const onBlur = () => {
+      hiddenAt = Date.now();
+      if (readUnloadCommandBox() && !busy.current) void hideWindow();
     };
     window.addEventListener("focus", onFocus);
-    const onBlur = () => {
-      if (readUnloadCommandBox()) void hideWindow();
-    };
     window.addEventListener("blur", onBlur);
-
     return () => {
-      cancelled = true;
+      gone = true;
       unlisten?.();
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("blur", onBlur);
@@ -58,45 +59,52 @@ export default function CommandBox() {
     };
   }, []);
 
-  const submit = async () => {
-    if (waiting) return;
-    const command = parseQuickCommand(text);
-    if (command.kind === "invalid") return setStatus({ ok: false, message: command.reason });
-    setWaiting(true);
-    setStatus(null);
-    const { emit } = await import("@tauri-apps/api/event");
-    await emit(COMMAND_RUN_EVENT, text);
-    timer.current = window.setTimeout(() => {
-      setWaiting(false);
-      setStatus({ ok: false, message: "Luma did not answer. Open it and sign in, then try again." });
-    }, ANSWER_TIMEOUT_MS);
-  };
+  useEffect(() => {
+    if (visit) body.current?.querySelector("textarea")?.focus();
+  }, [visit]);
+
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    let last = 0;
+    const observer = new ResizeObserver(() => {
+      const height = Math.min(MAX_HEIGHT, Math.ceil(el.getBoundingClientRect().height) + 2);
+      if (height === last) return;
+      last = height;
+      void Promise.all([import("@tauri-apps/api/window"), import("@tauri-apps/api/dpi")]).then(([{ getCurrentWindow }, { LogicalSize }]) => getCurrentWindow().setSize(new LogicalSize(WIDTH, height)));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const begin = useCallback((event: string, payload: object) => {
+    id.current += 1;
+    window.clearTimeout(timer.current);
+    setState({ phase: "working", text: "Sending" });
+    void send(event, { id: id.current, ...payload });
+    timer.current = window.setTimeout(() => setState({ phase: "failed", message: "Luma did not answer. Open it, then try again." }), FIRST_ANSWER_MS);
+  }, []);
 
   return (
-    <form
-      className="flex h-screen flex-col justify-center gap-1.5 border border-white/15 bg-[#0b1020] px-4 text-white"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") void hideWindow();
-      }}
-    >
-      <input
-        ref={inputRef}
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        aria-label="Command"
-        aria-describedby="command-status"
-        placeholder="Type a command…"
-        spellCheck={false}
-        className="w-full bg-transparent text-lg outline-none placeholder:text-white/35"
-      />
-      <p id="command-status" role="status" className={`truncate text-xs ${status ? (status.ok ? "text-emerald-300" : "text-rose-300") : "text-white/60"}`}>
-        {waiting ? "Working…" : (status?.message ?? HINT)}
-      </p>
-    </form>
+    <div className="h-screen overflow-y-auto border border-white/15 bg-[#0b1020]">
+      <div ref={body}>
+        <OneBox
+          state={state}
+          onRun={(run) => begin(BOX_RUN_EVENT, run)}
+          onUndo={() => begin(BOX_UNDO_EVENT, {})}
+          onStop={() => {
+            window.clearTimeout(timer.current);
+            void send(BOX_STOP_EVENT);
+            id.current += 1;
+            setState(null);
+          }}
+          onOpen={(target) => {
+            void send(BOX_OPEN_EVENT, target);
+            void hideWindow();
+          }}
+          onClose={() => void hideWindow()}
+        />
+      </div>
+    </div>
   );
 }

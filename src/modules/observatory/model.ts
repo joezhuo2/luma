@@ -1,4 +1,4 @@
-import yaml from "js-yaml";
+import { note, patchNote } from "@/lib/frontmatter";
 import { parseFrontmatter } from "../../lib/vaultNative";
 import type { Assessment, Exam, OutlineTopic, ParsedOutline } from "./outline";
 
@@ -42,20 +42,7 @@ export const coursePath = (folder: string, code: string) => `${folder}/${code}/_
 export const progressPath = (folder: string, code: string) => `${folder}/${code}/progress.md`;
 export const topicPath = (folder: string, code: string, slug: string) => `${folder}/${code}/topics/${slug}.md`;
 
-const note = (frontmatter: object, body = "") =>
-  `---\n${yaml.dump(JSON.parse(JSON.stringify(frontmatter)), { lineWidth: -1 })}---\n${body}`;
-
-const FRONTMATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
-
-// Rewrites only `fields`, keeping unknown keys and the body. Throws on YAML it cannot parse rather than replace it.
-export function patchNote(raw: string, fields: object): string {
-  const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
-  const m = FRONTMATTER.exec(text);
-  // CORE_SCHEMA keeps unquoted dates as strings so they are not rewritten as timestamps
-  const data: unknown = (m && yaml.load(m[1] ?? "", { schema: yaml.CORE_SCHEMA })) ?? {};
-  if (typeof data !== "object" || Array.isArray(data)) throw new Error("Frontmatter is not a mapping");
-  return note({ ...data, ...fields }, m ? text.slice(m[0].length) : text);
-}
+export { patchNote };
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 // js-yaml's default schema turns unquoted YYYY-MM-DD into a Date; the web listing sends full ISO strings

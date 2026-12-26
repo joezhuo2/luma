@@ -35,7 +35,7 @@ export const visibleTabIds = (): TabId[] => {
 const PHONE_TABS = new Set<TabId>(MODULE_IDS.filter((id) => moduleById[id].phone));
 
 /** The Terminal, Portal, Nebula, Atmosphere, Archive, Horizon, Engine, and Orbit tabs restyle the sidebar to match their pages. */
-type SidebarMode = "default" | "terminal" | "portal" | "nebula" | "atmosphere" | "obsidian" | "horizon" | "engine" | "orbit" | "observatory" | "settings" | "home";
+type SidebarMode = "default" | "terminal" | "portal" | "nebula" | "atmosphere" | "obsidian" | "horizon" | "engine" | "orbit" | "observatory" | "settings" | "home" | "voyage" | "signal";
 
 interface SidebarNavProps {
   activeTab: TabId;
@@ -97,6 +97,16 @@ const activePillStyle: Record<SidebarMode, React.CSSProperties> = {
     border: "1px solid rgb(246 220 164 / 0.38)",
     boxShadow: "0 0 18px rgb(207 224 255 / 0.25)",
   },
+  voyage: {
+    background: "hsl(41 62% 66% / 0.16)",
+    border: "1px solid hsl(41 62% 66% / 0.4)",
+    boxShadow: "0 0 18px hsl(41 62% 60% / 0.25)",
+  },
+  signal: {
+    background: "hsl(152 48% 62% / 0.16)",
+    border: "1px solid hsl(152 48% 62% / 0.4)",
+    boxShadow: "0 0 18px hsl(152 48% 55% / 0.25)",
+  },
 };
 
 /**
@@ -125,7 +135,7 @@ const SidebarButton = memo(function SidebarButton({
       ? active
         ? "text-neutral-50"
         : "text-neutral-500 hover:text-neutral-100 hover:bg-white/5"
-      : mode === "portal" || mode === "nebula" || mode === "atmosphere" || mode === "obsidian" || mode === "horizon" || mode === "engine" || mode === "orbit" || mode === "observatory"
+      : mode === "portal" || mode === "nebula" || mode === "atmosphere" || mode === "obsidian" || mode === "horizon" || mode === "engine" || mode === "orbit" || mode === "observatory" || mode === "voyage" || mode === "signal"
         ? active
           ? "text-white"
           : "text-white/60 hover:text-white hover:bg-white/5"
@@ -225,7 +235,11 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
                         ? "settings"
                         : activeTab === "home"
                           ? "home"
-                          : "default";
+                          : activeTab === "jobs"
+                            ? "voyage"
+                            : activeTab === "posts"
+                              ? "signal"
+                              : "default";
   const mode: SidebarMode = monochrome ? "default" : pageMode;
   const terminal = mode === "terminal";
   const sidebarClass = terminal
@@ -238,13 +252,13 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
           ? "sidebar-atmosphere"
           : mode === "obsidian"
             ? "sidebar-obsidian"
-            : mode === "horizon"
+            : mode === "horizon" || mode === "voyage"
               ? "sidebar-horizon"
               : mode === "engine"
                 ? "sidebar-engine"
                 : mode === "orbit"
                   ? "sidebar-orbit"
-                  : mode === "observatory"
+                  : mode === "observatory" || mode === "signal"
                     ? "sidebar-observatory"
                     : mode === "settings"
                       ? "sidebar-settings"

@@ -3,7 +3,7 @@ import type { Task } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { MailItem } from "@/lib/mail";
 import type { TradeEvent } from "@/lib/trades";
-import { LIMITS, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, weatherIcon } from "./today";
+import { LIMITS, eventsPart, gapPart, githubPart, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherIcon } from "./today";
 
 const now = new Date(2026, 11, 10, 10, 0).getTime();
 const task = (over: Partial<Task>): Task => ({ id: "t", name: "Task", startDate: "2026-12-10", startTime: "09:00", endDate: "2026-12-10", endTime: "17:00", priority: "medium", categoryId: "", completed: false, ...over });
@@ -11,6 +11,8 @@ const event = (start: string, end: string): CalendarEvent => ({
   id: "e", calendarId: "c", summary: "Meet", description: "", location: "", allDay: false, startDate: "2026-12-10", startTime: start, endDate: "2026-12-10", endTime: end,
   startISO: `2026-12-10T${start}:00`, endISO: `2026-12-10T${end}:00`, recurrence: null, recurringEventId: null, htmlLink: "",
 });
+
+const own = { rules: { on: true, maxTrades: 2, maxLosses: 1, riskPct: 1, stopPct: 20, lastEntry: null }, accountSize: null };
 
 describe("today parts", () => {
   it("picks an icon from the weather code", () => {
@@ -44,9 +46,29 @@ describe("today parts", () => {
 
   it("totals only what closed today", () => {
     const fill = (id: string, side: "buy" | "sell", price: number, time: string): TradeEvent => ({ id, source: "csv", account: "TFSA", status: "filled", side, orderType: "market", symbol: "NVDA", quantity: 2, price, currency: "USD", time } as TradeEvent);
-    const part = ledgerPart([fill("1", "buy", 10, "2026-12-09T15:00:00Z"), fill("2", "sell", 15, "2026-12-10T15:00:00Z")], [], now);
+    const part = ledgerPart([fill("1", "buy", 10, "2026-12-09T15:00:00Z"), fill("2", "sell", 15, "2026-12-10T15:00:00Z")], [], now, own, Date.parse("2026-12-10T14:00:00Z"));
+    expect([part?.unread, part?.rules]).toEqual([1, { trades: 0, maxTrades: 2, losses: 0, alerts: [] }]);
     expect([part?.pl, part?.symbols, part?.fills.map((f) => f.id)]).toEqual([10, [{ symbol: "NVDA", pl: 10 }], ["2", "1"]]);
-    expect(ledgerPart([], [], now)).toBeNull();
+    expect(ledgerPart([], [], now, own, 0)).toBeNull();
+    expect(ledgerPart([fill("1", "buy", 10, "2026-12-09T15:00:00Z")], [], now, { ...own, rules: { ...own.rules, on: false } }, 0)).toMatchObject({ unread: 0, rules: null });
+  });
+
+  it("lists at most eight open tasks of today, the most pressing first, with overdue ones marked", () => {
+    const tasks = [
+      task({ id: "done", completed: true }),
+      task({ id: "later", startDate: "2026-12-12", endDate: "2026-12-12" }),
+      task({ id: "noon", startTime: "12:00" }),
+      task({ id: "late", startDate: "2026-12-08", endDate: "2026-12-08" }),
+      task({ id: "urgent", priority: "urgent", startTime: "" }),
+      ...Array.from({ length: 9 }, (_, i) => task({ id: `low${i}`, priority: "low" })),
+    ];
+    const part = tasksPart(tasks, now);
+    expect([part.today, part.all, part.items.length]).toEqual([11, 13, LIMITS.items]);
+    expect(part.items.slice(0, 3)).toEqual([
+      { id: "urgent", title: "Task", detail: "", overdue: false },
+      { id: "late", title: "Task", detail: "Was due Dec 8", overdue: true },
+      { id: "noon", title: "Task", detail: "12:00 PM", overdue: false },
+    ]);
   });
 
   it("keeps interviews, follow-ups and coming deliveries", () => {

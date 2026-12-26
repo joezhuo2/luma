@@ -174,6 +174,18 @@ fn about_limit(a: &App, l: &Limit) -> String {
   s
 }
 
+fn card(item: &str) -> Panel {
+  match item {
+    "mail" => Panel::Mail,
+    "tasks" => Panel::Tasks,
+    "trades" => Panel::Trades,
+    "financials" => Panel::Financials,
+    "observatory" => Panel::Observatory,
+    "orbit" => Panel::Orbit,
+    _ => Panel::Calendar,
+  }
+}
+
 fn about_luma(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)> {
   let d = &a.today_data;
   if item != "calendar" && (!LUMA.contains(&item) || d.packages.as_ref().is_some_and(|p| !p.iter().any(|p| p == item))) {
@@ -194,7 +206,7 @@ fn about_luma(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)
     "trades" => {
       let l = d.ledger.as_ref();
       let pl = l.and_then(|l| l.pl.map(|v| a.gain(v, &l.currency))).unwrap_or("No result yet".into());
-      ('\u{E9D9}', rows(format!("Ledger\t{pl}"), l.iter().flat_map(|l| &l.symbols).map(|h| format!("{}\t{}", h.symbol, a.gain(h.pl, &l.unwrap().currency))).collect()), count(l.map_or(0, |l| l.fills.iter().filter(|f| day(f.at) == 0).count()), if l.and_then(|l| l.pl).unwrap_or(0.0) < 0.0 { Mood::Bad } else { Mood::Good }))
+      ('\u{E9D9}', rows(format!("Ledger\t{pl}"), l.iter().flat_map(|l| &l.symbols).map(|h| format!("{}\t{}", h.symbol, a.gain(h.pl, &l.unwrap().currency))).collect()), count(l.map_or(0, |l| l.unread.map_or_else(|| l.fills.iter().filter(|f| day(f.at) == 0).count(), |n| n.max(0) as usize)), if l.and_then(|l| l.pl).unwrap_or(0.0) < 0.0 { Mood::Bad } else { Mood::Good }))
     }
     "financials" => {
       let due: Vec<_> = d.money.iter().flat_map(|m| &m.cards).filter(|c| day(c.due) <= 7).collect();
@@ -233,7 +245,7 @@ pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
   let system = pill::tab(crate::act::Tab::System);
   for i in &a.cfg.items {
     if let Some((icon, name, badge)) = about_luma(a, i) {
-      add(i, Some(icon), vec![], String::new(), String::new(), name, if i == "calendar" { Act::Open(Panel::Calendar) } else { Act::OpenLuma(LUMA.iter().find(|p| *p == i).unwrap_or(&"")) });
+      add(i, Some(icon), vec![], String::new(), String::new(), name, Act::Open(card(i)));
       badges.push((i, badge));
       continue;
     }
@@ -511,7 +523,11 @@ fn the_pill(u: &mut Ui, a: &App, p: &Plan) {
     }
     if s.lead == Lead::Cover {
       right -= 26.0;
-      home::wave(u, rect(right, r.y + 11.0, 26.0, 18.0), &a.wave);
+      let at = rect(right, r.y + 11.0, 26.0, 18.0);
+      u.m.wave_at = (new >= 1.0).then_some(at);
+      if !u.m.wave_apart {
+        home::wave(u, at, &a.wave);
+      }
       right -= S8;
     }
     let x = lead.r() + S8;

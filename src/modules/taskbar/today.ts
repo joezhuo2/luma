@@ -9,13 +9,15 @@ import { currentStreak, indexChecks, isDueOn, restDays, type Habit, type HabitCh
 import { PRIORITY_RANK } from "@/lib/homeTasks";
 import { deliveries, jobCompany, jobPipeline, needsFollowUp, type MailItem } from "@/lib/mail";
 import { taskEndsOnDate } from "@/lib/notifications";
+import { isUnreadFill, readCutoff } from "@/lib/ledgerRead";
 import { awakeTasks } from "@/lib/snooze";
 import { buildLedger, inUsd, ledgerFills, pnlByTicker, usdPerCad } from "@/lib/tradeLedger";
+import { checkRules, type TradeRules } from "@/lib/tradeRules";
 import { instrumentLabel, type FxConversion, type TradeEvent } from "@/lib/trades";
-import { addDays, toLocalDateStr } from "@/lib/utils";
-import type { TodayEvent, TodayGap, TodayGithub, TodayLedger, TodayMail, TodayMoney, TodayOrbit, TodayPage, TodayWeather, WeatherIcon } from "./todayTypes";
+import { addDays, isTaskOverdue, taskFallsOnDate, toLocalDateStr } from "@/lib/utils";
+import type { TodayEvent, TodayGap, TodayGithub, TodayLedger, TodayMail, TodayMoney, TodayOrbit, TodayPage, TodayTasks, TodayWeather, WeatherIcon } from "./todayTypes";
 
-export const LIMITS = { events: 300, fills: 20, mail: 20, github: 20, habits: 30, pages: 300, tasks: 100, hours: 24 };
+export const LIMITS = { items: 8, events: 300, fills: 20, mail: 20, github: 20, habits: 30, pages: 300, tasks: 100, hours: 24 };
 
 const localMs = (day: string, time = "00:00") => new Date(`${day}T${time}:00`).getTime();
 
@@ -111,6 +113,28 @@ export function eventsPart(events: CalendarEvent[], tasks: Task[], now: number):
     .sort((a, b) => a.at - b.at);
 }
 
+export function dueTasks(tasks: Task[], today: string): Task[] {
+  return awakeTasks(tasks, today)
+    .filter((t) => !t.completed && (taskFallsOnDate(t, today) || isTaskOverdue(t, today)))
+    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.startDate.localeCompare(b.startDate) || a.startTime.localeCompare(b.startTime));
+}
+
+export function tasksPart(tasks: Task[], now: number): TodayTasks {
+  const today = toLocalDateStr(new Date(now));
+  const written = (day: string, time: string, how: Intl.DateTimeFormatOptions) => new Date(localMs(day, time)).toLocaleString("en-US", how);
+  return {
+    today: todaysOpenTasks(tasks, today).length,
+    all: awakeTasks(tasks, today).filter((t) => !t.completed).length,
+    items: dueTasks(tasks, today)
+      .slice(0, LIMITS.items)
+      .map((t) => {
+        const overdue = isTaskOverdue(t, today);
+        const time = /^\d{2}:\d{2}$/.test(t.startTime) ? written(today, t.startTime, { hour: "numeric", minute: "2-digit" }) : "";
+        return { id: t.id, title: t.name, detail: overdue ? `Was due ${written(t.endDate, "12:00", { month: "short", day: "numeric" })}` : time, overdue };
+      }),
+  };
+}
+
 export function orbitPart(habits: Habit[], checks: HabitCheck[], mood: number | null, today: string): TodayOrbit {
   const index = indexChecks(checks);
   return {
@@ -128,12 +152,15 @@ export function orbitPart(habits: Habit[], checks: HabitCheck[], mood: number | 
   };
 }
 
-export function ledgerPart(events: TradeEvent[], fx: FxConversion[], now: number): TodayLedger | null {
+export function ledgerPart(events: TradeEvent[], fx: FxConversion[], now: number, own: { rules: TradeRules; accountSize: number | null }, readAt: number): TodayLedger | null {
   if (!events.length) return null;
   const today = toLocalDateStr(new Date(now));
   let closed = buildLedger(events, today).positions.filter((p) => p.status !== "open" && !p.incomplete && p.closedAt && toLocalDateStr(new Date(p.closedAt)) === today);
   if (new Set(closed.map((p) => p.currency)).size > 1) closed = inUsd(closed, usdPerCad(fx));
-  const fills = ledgerFills(events)
+  const filled = ledgerFills(events);
+  const cutoff = readCutoff(readAt, now);
+  const rules = checkRules(events, own.rules, own.accountSize, now, usdPerCad(fx));
+  const fills = filled
     .map((e) => ({
       id: e.id,
       text: `${e.side === "buy" ? "Bought" : "Sold"} ${e.quantity} ${instrumentLabel(e)}${e.price === undefined ? "" : ` at ${e.price.toFixed(2)}`}`,
@@ -145,6 +172,8 @@ export function ledgerPart(events: TradeEvent[], fx: FxConversion[], now: number
     currency: closed[0]?.currency ?? events[0]!.currency,
     symbols: pnlByTicker(closed).map((t) => ({ symbol: t.symbol, pl: t.pnl })),
     fills: fills.slice(0, LIMITS.fills),
+    unread: filled.filter((e) => isUnreadFill(e, cutoff)).length,
+    rules: rules && { trades: rules.trades, maxTrades: rules.maxTrades, losses: rules.losses, alerts: rules.alerts },
   };
 }
 

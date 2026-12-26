@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { fetchRawNote, fetchVaultNotes, useVaultNotes } from "@/hooks/useVault";
+import { askAi } from "@/lib/ai";
+import { useAssistantAi } from "@/lib/assistantSettings";
+import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
+import { toLocalDateStr } from "@/lib/utils";
+import type { VaultNote } from "@/lib/vaultCore";
+import { readStored, writeStored } from "@/modules/jobs/stored";
+import { EVERY_NOTE, homeFolder } from "@/modules/jobs/useJobs";
+import { errorText } from "@/modules/observatory/errorText";
+import { learnDelay, lessonsNote, LESSONS_FILE, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";
+import { postFrom, type Post } from "./model";
+import { learnInput, parseLessons } from "./postsAi";
+
+type Listed = Pick<VaultNote, "path" | "mtime" | "frontmatter">;
+
+const cache = new Map<string, { mtime: number; post: Post | null }>();
+
+export const isPostNote = (n: Listed) => n.frontmatter.type === "post";
+
+export async function loadPosts(notes: Listed[]): Promise<Post[]> {
+  const posts = await Promise.all(
+    notes.map(async ({ path, mtime }) => {
+      const known = cache.get(path);
+      if (known?.mtime === mtime) return known.post;
+      const raw = await readNoteOrNull(path);
+      const post = raw && postFrom(path, raw.content);
+      cache.set(path, { mtime, post });
+      return post;
+    }),
+  );
+  return posts.filter((p): p is Post => !!p);
+}
+
+const NO_POSTS: Post[] = [];
+
+export function usePosts() {
+  const listing = useVaultNotes(EVERY_NOTE);
+  const notes = listing.data?.notes;
+  const { listed, paths, folder, guides, signature } = useMemo(() => {
+    const all = (notes ?? []).map((n) => n.path);
+    const posts = (notes ?? []).filter(isPostNote);
+    return {
+      listed: posts,
+      paths: all,
+      folder: homeFolder(all, "posts", "Posts"),
+      guides: all.filter((p) => /(^|\/)(x-scoreboard|post-performance-rules)\.md$/i.test(p)),
+      signature: posts.map((n) => `${n.path}:${n.mtime}`).sort().join("|"),
+    };
+  }, [notes]);
+  const query = useQuery({ queryKey: ["vault", "posts", signature], queryFn: () => loadPosts(listed), enabled: !!notes, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000 });
+  return {
+    posts: query.data ?? NO_POSTS,
+    paths,
+    folder,
+    guides,
+    loading: listing.isLoading || (!!notes && query.isLoading),
+    error: notes ? (query.data ? null : query.error) : listing.error,
+  };
+}
+
+export const readGuides = async (paths: string[]) =>
+  (await Promise.all(paths.slice(0, 4).map((path) => fetchRawNote(path).then((r) => ({ path, text: r.content }), () => null)))).filter((n): n is { path: string; text: string } => !!n);
+
+export const lessonsPath = (folder: string) => `${folder}/${LESSONS_FILE}`;
+
+export function useLessons(folder: string, enabled: boolean) {
+  const query = useQuery({ queryKey: ["vault", "lessons", folder], queryFn: async () => (await readNoteOrNull(lessonsPath(folder)))?.content ?? null, enabled });
+  return useMemo(() => ({ ...readLessons(query.data ?? null), read: query.isSuccess }), [query.data, query.isSuccess]);
+}
+
+const DIRTY_KEY = "luma-posts-to-learn";
+const LAST_KEY = "luma-posts-learned-at";
+const SETTLE_OPEN_MS = 5000;
+const SETTLE_EDIT_MS = 30_000;
+
+export function useLearning({ posts, folder, guides, ready, onLearned }: { posts: Post[]; folder: string; guides: string[]; ready: boolean; onLearned: () => void }) {
+  const ai = useAssistantAi();
+  const [pending, setPending] = useState<{ settle: number } | null>(() => (readStored(DIRTY_KEY, false) ? { settle: SETTLE_OPEN_MS } : null));
+  const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const latest = useRef({ posts, folder, guides, ai, onLearned });
+  latest.current = { posts, folder, guides, ai, onLearned };
+
+  const touch = () => {
+    writeStored(DIRTY_KEY, true);
+    setPending({ settle: SETTLE_EDIT_MS });
+  };
+
+  useEffect(() => {
+    if (!pending || !ready) return;
+    const learn = async () => {
+      const { posts, folder, guides, ai, onLearned } = latest.current;
+      writeStored(LAST_KEY, Date.now());
+      writeStored(DIRTY_KEY, null);
+      setState({ busy: true, error: null });
+      let error: string | null = null;
+      try {
+        let learned: Lessons | null = null;
+        const rated = ratedPosts(posts);
+        const rejected = rejectedText(posts);
+        if (ai && (rated.length >= MIN_RATED || rejected)) {
+          try {
+            const before = readLessons((await readNoteOrNull(lessonsPath(folder)))?.content ?? null).learned;
+            learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: before, notes: await readGuides(guides) })));
+          } catch (err) {
+            error = errorText(err);
+          }
+        }
+        await changeNote(lessonsPath(folder), (raw) => lessonsNote(raw, posts, learned, toLocalDateStr()));
+      } catch (err) {
+        error = errorText(err);
+      }
+      if (error) writeStored(DIRTY_KEY, true);
+      setState({ busy: false, error });
+      setPending((now) => (now === pending ? null : now));
+      onLearned();
+    };
+    const id = window.setTimeout(() => void learn(), learnDelay(readStored(LAST_KEY, 0), Date.now(), pending.settle));
+    return () => window.clearTimeout(id);
+  }, [pending, ready]);
+
+  return { touch, ...state };
+}
+
+export const queuedPosts = async () => (await loadPosts((await fetchVaultNotes()).filter((n) => isPostNote(n) && n.status === "queued"))).filter((p) => p.status === "queued");
