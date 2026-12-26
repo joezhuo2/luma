@@ -2,7 +2,7 @@ import { useState } from "react";
 
 export interface AskLayout { left: number; right: number; side: number }
 
-const KEY = "luma-observatory-ai-layout";
+const KEY = "luna-observatory-ai-layout";
 const DEFAULTS: AskLayout = { left: 200, right: 300, side: 50 };
 const LIMITS: Record<keyof AskLayout, [min: number, max: number]> = { left: [140, 420], right: [220, 620], side: [20, 80] };
 

@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: taskbar
-          path: src-tauri/binaries/luma-bar-*.exe
+          path: src-tauri/binaries/luna-bar-*.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -146,6 +146,6 @@ jobs:
           dir="src-tauri/target/release/bundle/nsis"
           node -e "process.stdout.write(require('./$dir/latest.json').notes)" > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" \
-            "$dir/Luma_${VERSION}_x64-setup.exe" \
+            "$dir/Luna_${VERSION}_x64-setup.exe" \
             "$dir/latest.json" \
-            --draft --target "$GITHUB_SHA" --title "Luma v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            --draft --target "$GITHUB_SHA" --title "Luna v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

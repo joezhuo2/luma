@@ -5,7 +5,7 @@ import { readObservatorySettings } from "./settings";
 
 export interface SavedChat { id: string; resource: string; image?: AiImage; capture?: Capture; turns: AskTurn[]; created: number; used: number }
 
-const KEY = "luma-observatory-chats";
+const KEY = "luna-observatory-chats";
 const MAX_CHARS = 2_500_000;
 
 export const pdfChatId = (pdf: string) => `pdf:${pdf}`;

@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export const NOTIFY_SETTINGS_KEY = "luma-notifications";
+export const NOTIFY_SETTINGS_KEY = "luna-notifications";
 
 /** Minutes before a calendar event that its reminder shows, by default. */
 export const DEFAULT_EVENT_LEAD = 30;

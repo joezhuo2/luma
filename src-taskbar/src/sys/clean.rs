@@ -401,7 +401,7 @@ pub mod tests {
     let here = std::env::current_exe().unwrap();
     assert!(clean(&plan(here.parent().unwrap(), None), &p).unwrap_err().contains("runs from this folder"));
     let own = Places { own: vec![low(&r.join("real\\target\\debug"))], ..Default::default() };
-    assert!(clean(&plan(&r.join("real\\target"), Some(Kind::Rust)), &own).unwrap_err().contains("Luma uses"));
+    assert!(clean(&plan(&r.join("real\\target"), Some(Kind::Rust)), &own).unwrap_err().contains("Luna uses"));
     let shut = Places { known: vec![low(&r.join("plain"))], ..Default::default() };
     assert!(clean(&plan(&r.join("plain"), None), &shut).unwrap_err().contains("Windows needs"));
     for f in ["real/target/CACHEDIR.TAG", "plain/photo.jpg", "repo/.git/HEAD"] {
@@ -431,7 +431,7 @@ pub mod tests {
   #[test]
   #[ignore]
   fn a_folder_goes_to_the_recycle_bin_whole() {
-    let dir = tempfile::Builder::new().prefix("luma-bin-test").tempdir().unwrap();
+    let dir = tempfile::Builder::new().prefix("luna-bin-test").tempdir().unwrap();
     let r = long(&dir);
     put(&r, "old/a.txt", "hello");
     let size = weigh(&r.join("old"));

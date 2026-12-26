@@ -333,11 +333,11 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
             <div className="sidebar-reveal [grid-area:1/1]">
               {terminal ? (
                 <h1 className="text-xl font-bold tracking-tight terminal-font">
-                  <span className="terminal-glitch-text" data-text="Luma">Luma</span>
+                  <span className="terminal-glitch-text" data-text="Luna">Luna</span>
                 </h1>
               ) : (
                 <h1 className="text-xl font-bold tracking-tight">
-                  <span className="text-gradient-indigo">Luma</span>
+                  <span className="text-gradient-indigo">Luna</span>
                 </h1>
               )}
               <p className={`text-xs mt-1 ${terminal ? "terminal-font text-neutral-500" : "text-muted-foreground"}`}>

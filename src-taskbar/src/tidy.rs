@@ -307,12 +307,12 @@ impl App {
   }
 
   fn ask_folder(&mut self, o: &Offer) -> bool {
-    if !self.luma_up || self.tidy.waiting.len() >= AI_MOST {
+    if !self.luna_up || self.tidy.waiting.len() >= AI_MOST {
       return false;
     }
     let names: Vec<String> = self.tidy.choices().into_iter().map(|c| c.0).collect();
     let action = json!({ "type": "tidy", "name": o.files[0].name, "site": o.files[0].site, "folders": names });
-    let Some(call) = self.work.luma.as_ref().and_then(|l| l.call("action", json!({ "action": action }))) else { return false };
+    let Some(call) = self.work.luna.as_ref().and_then(|l| l.call("action", json!({ "action": action }))) else { return false };
     self.calls.insert(call, Asked::Folder(o.id));
     self.tidy.waiting.push((o.clone(), Instant::now() + AI_WAIT));
     true

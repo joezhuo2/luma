@@ -62,13 +62,57 @@ async function toSamples(blob: Blob): Promise<Float32Array> {
 
 export const isSilent = (audio: Float32Array) => audio.every((v) => Math.abs(v) < SILENCE);
 
-function explain(err: unknown): string {
+export function explain(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError") return "Windows or Luma blocked the microphone. Allow it in Settings, Privacy, Microphone.";
+  if (name === "NotAllowedError") return "Windows or Luna blocked the microphone. Allow it in Settings, Privacy, Microphone.";
   if (name === "NotFoundError") return "No microphone was found";
   if (name === "NotReadableError") return "Another app is using the microphone";
   if (err instanceof TypeError || /fetch|network/i.test(String(err))) return "The speech model could not be downloaded. Check your connection and try again.";
   return err instanceof Error ? err.message : String(err);
+}
+
+export interface Recording {
+  text: Promise<string>;
+  stop: () => void;
+  cancel: () => void;
+}
+
+export async function record(onWriting: () => void = () => undefined): Promise<Recording> {
+  if (!navigator.mediaDevices) throw new Error("This page cannot use a microphone");
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } });
+  const recorder = new MediaRecorder(stream);
+  const parts: Blob[] = [];
+  const stop = () => void (recorder.state !== "inactive" && recorder.stop());
+  const limit = window.setTimeout(stop, MAX_SECONDS * 1000);
+  const release = () => {
+    window.clearTimeout(limit);
+    stream.getTracks().forEach((t) => t.stop());
+  };
+  recorder.ondataavailable = (e) => void parts.push(e.data);
+  const text = new Promise<string>((resolve, reject) => {
+    recorder.onstop = async () => {
+      release();
+      onWriting();
+      try {
+        const audio = await toSamples(new Blob(parts, { type: recorder.mimeType }));
+        resolve(isSilent(audio) ? "" : await transcribe(audio));
+      } catch (err) {
+        reject(err);
+      }
+    };
+  });
+  text.catch(() => undefined);
+  recorder.start();
+  wake().postMessage({ id: 0, audio: null });
+  return {
+    text,
+    stop,
+    cancel: () => {
+      recorder.ondataavailable = recorder.onstop = null;
+      stop();
+      release();
+    },
+  };
 }
 
 export type VoicePhase = "off" | "starting" | "listening" | "writing";
@@ -76,20 +120,15 @@ export type VoicePhase = "off" | "starting" | "listening" | "writing";
 /** Records, then turns the speech into text on this computer. The model (about 80 MB) downloads on first use. */
 export function useVoice(onText: (text: string) => void, onError: (message: string) => void) {
   const [phase, setPhase] = useState<VoicePhase>("off");
-  const recorder = useRef<MediaRecorder | null>(null);
+  const recording = useRef<Recording | null>(null);
   const turn = useRef(0);
   const latest = useRef({ onText, onError });
   latest.current = { onText, onError };
 
   const cancel = useCallback(() => {
     turn.current++;
-    const active = recorder.current;
-    recorder.current = null;
-    if (active) {
-      active.ondataavailable = active.onstop = null;
-      if (active.state !== "inactive") active.stop();
-      active.stream.getTracks().forEach((t) => t.stop());
-    }
+    recording.current?.cancel();
+    recording.current = null;
     setPhase("off");
   }, []);
   useEffect(() => cancel, [cancel]);
@@ -103,40 +142,25 @@ export function useVoice(onText: (text: string) => void, onError: (message: stri
     };
     setPhase("starting");
     try {
-      if (!navigator.mediaDevices) throw new Error("This page cannot use a microphone");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } });
-      if (turn.current !== mine) return stream.getTracks().forEach((t) => t.stop());
-      const active = new MediaRecorder(stream);
-      const parts: Blob[] = [];
-      const limit = window.setTimeout(() => active.state !== "inactive" && active.stop(), MAX_SECONDS * 1000);
-      active.ondataavailable = (e) => void parts.push(e.data);
-      active.onstop = async () => {
-        window.clearTimeout(limit);
-        recorder.current = null;
-        stream.getTracks().forEach((t) => t.stop());
-        setPhase("writing");
-        try {
-          const audio = await toSamples(new Blob(parts, { type: active.mimeType }));
-          const text = isSilent(audio) ? "" : await transcribe(audio);
-          if (turn.current !== mine) return;
-          setPhase("off");
-          if (text) latest.current.onText(text);
-          else latest.current.onError("Nothing was heard");
-        } catch (err) {
-          fail(err);
-        }
-      };
-      recorder.current = active;
-      active.start();
-      wake().postMessage({ id: 0, audio: null });
+      const mic = await record(() => {
+        recording.current = null;
+        if (turn.current === mine) setPhase("writing");
+      });
+      if (turn.current !== mine) return mic.cancel();
+      recording.current = mic;
       setPhase("listening");
+      const text = await mic.text;
+      if (turn.current !== mine) return;
+      setPhase("off");
+      if (text) latest.current.onText(text);
+      else latest.current.onError("Nothing was heard");
     } catch (err) {
       fail(err);
     }
   }, []);
 
   const toggle = useCallback(() => {
-    if (recorder.current) recorder.current.stop();
+    if (recording.current) recording.current.stop();
     else if (phase === "off") void start();
     else cancel();
   }, [phase, start, cancel]);

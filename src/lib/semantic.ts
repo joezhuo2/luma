@@ -66,7 +66,7 @@ function embed(texts: string[]): Promise<number[][]> {
   });
 }
 
-const DB = "luma-semantic";
+const DB = "luna-semantic";
 
 async function loadIndex(): Promise<SemanticIndex> {
   try {

@@ -1,15 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { apiRequest, apiResponse } from "@/lib/apiRequest";
 
-export type AiProvider = "claude" | "nim" | "omniroute";
+export const AI_PLANS = ["claude", "codex", "gemini"] as const;
+export type AiPlan = (typeof AI_PLANS)[number];
+export type AiProvider = AiPlan | "nim" | "omniroute";
 export type AiChoice = AiProvider | "none";
 
 export const AI_PROVIDER_LABELS: Record<AiChoice, string> = {
   none: "None",
   claude: "Claude",
+  codex: "Codex",
+  gemini: "Gemini",
   nim: "NVIDIA NIM",
   omniroute: "OmniRoute",
 };
+
+export const AI_CHOICES = Object.keys(AI_PROVIDER_LABELS) as readonly AiChoice[];
 
 export const CLAUDE_MODELS = [
   { id: "claude-fable-5-2", label: "Fable 5.2" },
@@ -20,6 +27,8 @@ export const CLAUDE_MODELS = [
 
 export interface AiStatus {
   claude: { configured: boolean; hasKey: boolean; subscription: boolean; model: string };
+  codex: { configured: boolean; model: string };
+  gemini: { configured: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
   omniroute: { configured: boolean; hasKey: boolean; baseUrl: string; model: string };
 }
@@ -68,14 +77,32 @@ export function useAiStatus(enabled = true) {
   return useQuery({ queryKey: STATUS_KEY, queryFn: () => request<AiStatus>("/api/ai/status"), enabled });
 }
 
-export interface ClaudeLogin {
+export interface PlanAccount {
+  id: string;
+  name: string;
+  main: boolean;
+  env: Record<string, string>;
+  limited: boolean;
   installed: boolean;
   signedIn: boolean;
   plan?: string;
 }
 
-export function useClaudeLogin() {
-  return useQuery({ queryKey: ["ai", "claude-login"], queryFn: () => request<ClaudeLogin>("/api/ai/claude-login"), refetchOnMount: "always", refetchOnWindowFocus: "always" });
+export type AiPlansState = { next: boolean } & Record<AiPlan, { installed: boolean; accounts: PlanAccount[] }>;
+type AccountAction = { action: "add"; plan: AiPlan; name: string } | { action: "first" | "remove"; plan: AiPlan; id: string } | { action: "next"; on: boolean };
+
+const PLANS_KEY = ["ai", "plans"];
+
+export function useAiPlans() {
+  return useQuery({ queryKey: PLANS_KEY, queryFn: () => request<AiPlansState>("/api/ai/plans"), refetchOnMount: "always", refetchOnWindowFocus: "always" });
+}
+
+export function useAccountAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AccountAction) => post<{ added: { id: string; env: Record<string, string> } | null }>("/api/ai/accounts", body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLANS_KEY }),
+  });
 }
 
 export function useSaveAiConfig() {
@@ -90,7 +117,23 @@ export function useSaveAiConfig() {
   });
 }
 
-export const askAiWithUsage = (input: AskAiInput) => post<{ text: string; usage?: AiUsage }>("/api/ai/chat", input);
+interface OtherAccount {
+  name: string;
+  limited: string;
+}
+
+let told = "";
+function tellAccount({ name, limited }: OtherAccount) {
+  if (told === `${limited} ${name}`) return;
+  told = `${limited} ${name}`;
+  toast.info(`${limited} is at its limit`, { description: `${name} answers for now.` });
+}
+
+export async function askAiWithUsage(input: AskAiInput): Promise<{ text: string; usage?: AiUsage }> {
+  const { account, ...reply } = await post<{ text: string; usage?: AiUsage; account?: OtherAccount }>("/api/ai/chat", input);
+  if (account) tellAccount(account);
+  return reply;
+}
 
 export async function askAi(input: AskAiInput): Promise<string> {
   return (await askAiWithUsage(input)).text;
@@ -115,8 +158,12 @@ export async function streamAi(input: AskAiInput, onEvent: (e: AiStreamEvent) =>
     buffer = done ? "" : lines.pop()!;
     for (const line of lines) {
       if (!line.trim()) continue;
-      const e = JSON.parse(line) as AiStreamEvent | { type: "error"; error: string };
+      const e = JSON.parse(line) as AiStreamEvent | { type: "error"; error: string } | ({ type: "account" } & OtherAccount);
       if (e.type === "error") throw new Error(e.error);
+      if (e.type === "account") {
+        tellAccount(e);
+        continue;
+      }
       onEvent(e);
     }
     if (done) return;

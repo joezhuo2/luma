@@ -22,7 +22,7 @@ async function mount() {
   vi.resetModules();
   const { TaskbarSettingsSection } = await import("./TaskbarSettingsSection");
   render(<TaskbarSettingsSection Row={Row} />);
-  await screen.findByRole("switch", { name: "Luma taskbar" });
+  await screen.findByRole("switch", { name: "Luna taskbar" });
 }
 
 beforeEach(() => {
@@ -65,8 +65,8 @@ describe("TaskbarSettingsSection", () => {
     await mount();
     expect(screen.getAllByRole("switch")).toHaveLength(1);
     api.set.mockRejectedValue("The taskbar could not start");
-    flip("Luma taskbar");
-    await waitFor(() => expect(screen.getByRole("switch", { name: "Luma taskbar" })).not.toBeChecked());
+    flip("Luna taskbar");
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Luna taskbar" })).not.toBeChecked());
     const { toast } = await import("sonner");
     expect(toast.error).toHaveBeenCalled();
   });

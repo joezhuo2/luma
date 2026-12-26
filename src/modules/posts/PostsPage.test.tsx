@@ -181,6 +181,6 @@ describe("The Signal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 1 rule" }));
     await waitFor(() => expect(screen.queryByText("Pick the rules to keep")).toBeNull());
     expect(vault.files.get("Posts/_lessons.md")).toMatch(/## Rules\n\n- Lead with the number\n$/);
-    expect(localStorage.getItem("luma-posts-rules-found")).toBeNull();
+    expect(localStorage.getItem("luna-posts-rules-found")).toBeNull();
   });
 });

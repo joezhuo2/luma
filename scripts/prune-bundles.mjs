@@ -20,7 +20,7 @@ for (const kind of ["msi", "nsis"]) {
     continue; // No previous build of this kind.
   }
   for (const name of entries) {
-    // Installer names look like "Luma_0.6.3_x64_en-US.msi".
+    // Installer names look like "Luna_0.6.3_x64_en-US.msi".
     if (name.includes(`_${version}_`)) continue;
     const path = join(bundleDir, kind, name);
     freed += statSync(path).size;

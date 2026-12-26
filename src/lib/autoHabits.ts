@@ -11,8 +11,8 @@ import type { MailItem } from "@/lib/mail";
 import { wokeBy } from "@/lib/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
-export const AUTO_HABITS_KEY = "luma-habit-auto-rules";
-export const AUTO_DECIDED_KEY = "luma-habit-auto-decided";
+export const AUTO_HABITS_KEY = "luna-habit-auto-rules";
+export const AUTO_DECIDED_KEY = "luna-habit-auto-decided";
 
 const KEEP_DAYS = 14;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -78,7 +78,7 @@ function readJson(key: string): Record<string, unknown> {
 
 interface AutoState {
   rules: Record<string, StoredRule>;
-  /** By "habit|day": why Luma ticked it, or "" once it was changed by hand. */
+  /** By "habit|day": why Luna ticked it, or "" once it was changed by hand. */
   decided: Record<string, string>;
 }
 
@@ -145,7 +145,7 @@ export const autoHabits = {
 
 export const useAutoHabits = () => useSyncExternalStore(autoHabits.subscribe, autoHabits.getState);
 
-/** Why Luma ticked the habit that day, or undefined when it did not. */
+/** Why Luna ticked the habit that day, or undefined when it did not. */
 export const autoWhy = (decided: Record<string, string>, habitId: string, day: string) => decided[keyOf(habitId, day)] || undefined;
 
 export interface Application {

@@ -1,12 +1,12 @@
 use crate::act::{Act, Field, Panel, Tab, TABS};
-use crate::app::{App, Open, Slot, Work};
+use crate::app::{App, Asked, Msg, Open, Slot, Want, Work};
 use crate::canvas::{Gpu, Image};
 use crate::geom::rect;
 use crate::lens::Scene;
 use crate::pane::Pane;
 use crate::sys::{self, pictures, windows as win};
 use crate::theme::{hex, Theme};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::rc::Rc;
 use windows::Win32::Foundation::{HWND, RECT};
 
@@ -31,7 +31,7 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   let now = a.now * 1000;
   let name = |s: &str| if long { format!("{s} {}", "with a very long name that never seems to stop ".repeat(4)) } else { s.to_string() };
   a.cfg.items = crate::config::ITEMS.map(String::from).to_vec();
-  a.luma_up = true;
+  a.luna_up = true;
   if long {
     a.set_text(Field::NoteText, &"A longer note that wraps over the edge of the area\nand has many lines\n".repeat(5));
   }
@@ -54,18 +54,18 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   a.light = sys::light::Light { screens: vec![("Built-in screen".into(), 0.6)], power: Some(sys::light::Power::Balanced) };
   a.load = sys::load::Load { cpu: 0.23, ram: 0.81, down: 1_250_000, up: 90_000 };
   a.loads = (0..60).map(|i| sys::load::Load { cpu: ((i as f32 / 6.0).sin() + 1.2) / 3.0, ram: 0.7 + i as f32 / 500.0, down: 0, up: 0 }).collect();
-  a.on(crate::app::Msg::Luma(crate::link::Event::Line(json!({ "type": "state", "key": "stocks", "value": { "tickers": ["NVDA", "AAPL", "VFV.TO"], "pinnedTicker": "NVDA", "quoteRange": "1d" } }))));
+  a.on(crate::app::Msg::Luna(crate::link::Event::Line(json!({ "type": "state", "key": "stocks", "value": { "tickers": ["NVDA", "AAPL", "VFV.TO"], "pinnedTicker": "NVDA", "quoteRange": "1d" } }))));
   for (s, p, c) in [("NVDA", 187.2, 1.84), ("AAPL", 244.1, -0.62)] {
     a.quotes.insert((s.into(), "1d".into()), crate::data::Quote { symbol: s.into(), range: "1d".into(), price: p, change_pct: c, points: (0..40).map(|i| p + (i as f64 / 4.0).sin() * 3.0 + c * i as f64 / 9.0).collect(), at: a.now, ..Default::default() });
   }
-  a.luma = crate::data::read(&json!({
+  a.luna = crate::data::read(&json!({
     "pomodoro": { "phase": "focus", "running": false, "remaining": 1500, "workDuration": 1500, "breakDuration": 300, "task": null },
     "focusTodaySeconds": 5400, "focusTodaySessions": 3, "vaultReady": true, "noteTags": ["school", "idea", "work", "trading"],
     "upcoming": [{ "kind": "event", "id": "1", "title": name("ECE 250 lecture"), "at": now + 600_000, "end": now + 4_200_000 }, { "kind": "task", "id": "2", "title": name("Send the report"), "at": now + 90_000_000 }],
     "tasks": [{ "id": "a", "title": name("Finish the lab") }, { "id": "b", "title": "Read chapter 4" }]
   }));
   a.claude = crate::data::read(&json!({ "hooksInstalled": true, "sessions": [
-    { "id": "s1", "project": "luma", "title": name("Build the taskbar"), "status": "working", "activity": "Editing run.rs", "statusSince": now - 65_000, "contextPct": 41, "agents": [{ "id": "g", "name": "Explore", "task": name("Find callers"), "state": "working", "tool": "Grep" }], "queued": ["then run the tests"] },
+    { "id": "s1", "project": "luna", "title": name("Build the taskbar"), "status": "working", "activity": "Editing run.rs", "statusSince": now - 65_000, "contextPct": 41, "agents": [{ "id": "g", "name": "Explore", "task": name("Find callers"), "state": "working", "tool": "Grep" }], "queued": ["then run the tests"] },
     { "id": "s2", "project": "nova", "title": "Release", "status": "approval", "statusSince": now - 5_000, "pending": { "id": 7, "kind": "permission", "tool": "Bash", "detail": name("git push origin main"), "questions": [] } }
   ] }));
   a.picked_session = Some("s1".into());
@@ -151,8 +151,8 @@ fn card_state(a: &mut App, state: &str) {
   match state {
     "empty" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 4 }, "orbit": { "habits": [] } })),
     "private" => a.cfg.private = true,
-    "closed" => (a.luma_up, a.today_data.at) = (false, a.now * 1000 - 7_200_000),
-    "never" => (a.luma_up, a.today_data) = (false, Default::default()),
+    "closed" => (a.luna_up, a.today_data.at) = (false, a.now * 1000 - 7_200_000),
+    "never" => (a.luna_up, a.today_data) = (false, Default::default()),
     "loading" => a.today_data = Default::default(),
     "ticked" => _ = a.sending.insert("task:t1".into()),
     "answer" => a.shown_quiz = true,
@@ -167,8 +167,8 @@ const DISKS: [&str; 7] = ["open", "scanning", "first", "delete", "bin", "none", 
 fn disk_state(a: &mut App, state: &str, long: bool) {
   use sys::caches::Kind;
   let home = if long { "C:\\Users\\Me\\Documents\\a folder with a very long name that never seems to stop\\and another one inside it" } else { "C:\\Users\\Me\\Documents" };
-  let folder = |n: &str, gb: u64, stays| sys::space::Folder { path: format!("{home}\\{n}"), size: gb << 30, git: n == "luma", stays };
-  let mut folders = vec![folder("wsl\\disk", 160, Some("")), folder("Videos\\2025", 45, None), folder("luma", 20, None), folder("Games\\Big\\data", 12, None)];
+  let folder = |n: &str, gb: u64, stays| sys::space::Folder { path: format!("{home}\\{n}"), size: gb << 30, git: n == "luna", stays };
+  let mut folders = vec![folder("wsl\\disk", 160, Some("")), folder("Videos\\2025", 45, None), folder("luna", 20, None), folder("Games\\Big\\data", 12, None)];
   folders.insert(1, sys::space::Folder { path: "C:\\$Recycle.Bin".into(), size: 50 << 30, git: false, stays: Some("") });
   let cache = |i: usize| {
     let (n, kind) = [("app\\target", Kind::Rust), ("web\\node_modules", Kind::Node), ("npm-cache", Kind::Npm), ("Temp", Kind::Temp)][i % 4];
@@ -199,7 +199,7 @@ fn tidy_state(a: &mut App, state: &str) {
   let root = "C:\\Users\\Me\\";
   a.moments.clear();
   a.claude.sessions.clear();
-  (a.cfg.pill.nova, a.luma_up) = (false, true);
+  (a.cfg.pill.nova, a.luna_up) = (false, true);
   a.tidy.homes = Homes { downloads: format!("{root}Downloads"), folders: vec![(crate::tidy::Group::Pictures, format!("{root}Pictures")), (crate::tidy::Group::Documents, format!("{root}Documents")), (crate::tidy::Group::Installers, format!("{root}Downloads\\Installers"))] };
   a.cfg.private = state == "private";
   let names = ["Quarterly report with a very long name for the board.pdf", "b.pdf", "c.pdf"];
@@ -238,7 +238,7 @@ fn hover_on(p: &mut Pane, key: String) {
 }
 
 #[test]
-fn the_bar_runs_from_luma_to_the_calendar() {
+fn the_bar_runs_from_luna_to_the_calendar() {
   sys::com_worker();
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let mut a = demo(dir.path(), false);
@@ -280,8 +280,8 @@ fn hovering_a_ring_tells_its_details() {
 #[ignore]
 fn save_every_look() {
   sys::com_worker();
-  let out = std::path::PathBuf::from(std::env::var_os("LUMA_LOOKS").expect("LUMA_LOOKS names a folder"));
-  let only = std::env::var("LUMA_LOOK").unwrap_or_default();
+  let out = std::path::PathBuf::from(std::env::var_os("LUNA_LOOKS").expect("LUNA_LOOKS names a folder"));
+  let only = std::env::var("LUNA_LOOK").unwrap_or_default();
   std::fs::create_dir_all(&out).unwrap();
   let gpu = Gpu::new().unwrap();
   let dir = tempfile::tempdir().unwrap();
@@ -349,6 +349,13 @@ fn save_every_look() {
       }
     }
   }
+}
+
+fn save_a_look(a: &App, name: &str) {
+  let Some(out) = std::env::var_os("LUNA_LOOKS") else { return };
+  sys::com_worker();
+  let (_, i) = picture(&Gpu::new().unwrap(), a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.25, false, |_| {});
+  pictures::save_png(&std::path::Path::new(&out).join(format!("{name}.png")), &i).unwrap();
 }
 
 #[test]
@@ -428,13 +435,13 @@ fn the_cleanup_question_comes_into_view_and_private_mode_offers_none() {
 }
 
 #[test]
-fn luma_icons_count_what_is_left_and_follow_the_installed_pages() {
+fn luna_icons_count_what_is_left_and_follow_the_installed_pages() {
   sys::com_worker();
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let mut a = App::new(Work::quiet(), dir.path().join("a"), dir.path().join("b"));
   a.now = a.today.start() + 12 * 3600;
-  assert_eq!(crate::pill::pick(&a).key, "luma");
-  let seen = |a: &App| -> Vec<(String, Option<(i64, crate::app::Mood)>)> { crate::views::bar::entries(a, &gpu).into_iter().filter(|e| crate::views::bar::LUMA.contains(&e.key.as_str()) || e.key == "calendar").map(|e| (e.key, e.badge)).collect() };
+  assert_eq!(crate::pill::pick(&a).key, "luna");
+  let seen = |a: &App| -> Vec<(String, Option<(i64, crate::app::Mood)>)> { crate::views::bar::entries(a, &gpu).into_iter().filter(|e| crate::views::bar::LUNA.contains(&e.key.as_str()) || e.key == "calendar").map(|e| (e.key, e.badge)).collect() };
   let count = |a: &App, k: &str| seen(a).into_iter().find(|e| e.0 == k).unwrap().1;
   assert_eq!(seen(&a).len(), 7);
   assert!(seen(&a).iter().all(|e| e.1.is_none()));
@@ -459,12 +466,12 @@ fn luma_icons_count_what_is_left_and_follow_the_installed_pages() {
 }
 
 #[test]
-fn every_luma_icon_opens_its_own_card_and_closes_it_again() {
+fn every_luna_icon_opens_its_own_card_and_closes_it_again() {
   sys::com_worker();
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let mut a = demo(dir.path(), true);
   let entries = crate::views::bar::entries(&a, &gpu);
-  for (item, panel) in crate::views::bar::LUMA.iter().zip(CARDS) {
+  for (item, panel) in crate::views::bar::LUNA.iter().zip(CARDS) {
     let e = entries.iter().find(|e| e.key == *item).unwrap();
     assert_eq!(e.act, Act::Open(panel));
     a.show(panel, 1, item, None);
@@ -494,7 +501,7 @@ fn cards_stay_inside_in_every_state_and_hide_what_is_private() {
 }
 
 #[test]
-fn a_task_is_ticked_once_and_comes_back_when_luma_says_no() {
+fn a_task_is_ticked_once_and_comes_back_when_luna_says_no() {
   sys::com_worker();
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let mut a = demo(dir.path(), false);
@@ -567,7 +574,7 @@ fn the_vault_charts_tell_the_day_and_the_category_under_the_pointer() {
     let (p, i) = picture(&gpu, &a, t, (1920, 1080), 1.25, false, |p| hover_on(p, key));
     let text = &p.tip.as_ref().unwrap().text;
     assert!(has.iter().all(|x| text.contains(x)), "{text:?}");
-    if let Some(out) = std::env::var_os("LUMA_LOOKS") {
+    if let Some(out) = std::env::var_os("LUNA_LOOKS") {
       pictures::save_png(&std::path::Path::new(&out).join(format!("tip-{}.png", &k[1..])), &i).unwrap();
     }
   }
@@ -580,7 +587,7 @@ fn only_the_fills_of_today_are_listed() {
   let at = |days: i64| (a.today.plus(days).start() + 36_000) * 1000;
   a.today_data = crate::data::read(&json!({ "at": at(0), "ledger": { "fills": [{ "id": "now", "at": at(0) }, { "id": "before", "at": at(-1) }] } }));
   let l = a.today_data.ledger.as_ref().unwrap();
-  assert_eq!(crate::views::luma::fills_today(&a, l).iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["now"]);
+  assert_eq!(crate::views::luna::fills_today(&a, l).iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["now"]);
 }
 
 #[test]
@@ -600,7 +607,7 @@ fn the_trades_badge_counts_unread_fills() {
 fn only_music(a: &mut App) {
   a.claude = Default::default();
   a.moments.clear();
-  a.luma.upcoming.clear();
+  a.luna.upcoming.clear();
   a.chats.clear();
   a.converter = Default::default();
   assert_eq!(crate::pill::pick(a).key, "media");
@@ -644,7 +651,7 @@ fn what_a_frame_of_music_costs() {
   use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
   use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WS_EX_NOREDIRECTIONBITMAP, WS_POPUP};
   sys::com_worker();
-  unsafe { std::env::remove_var("LUMA_BAR_SOFTWARE") };
+  unsafe { std::env::remove_var("LUNA_BAR_SOFTWARE") };
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let mut a = demo(dir.path(), false);
   only_music(&mut a);
@@ -826,6 +833,42 @@ fn windows_own_volume_network_and_battery_icons_stay_out_of_the_tray() {
 }
 
 #[test]
+fn a_quick_link_is_the_first_row_and_knows_your_repositories() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  a.show(Panel::Start, 1, "start", None);
+  a.set_text(Field::Start, "gh luna");
+  assert_eq!(a.hits[0].detail, "Search GitHub");
+  a.on_state("today", &json!({ "at": 1, "repos": ["me/luna"] }));
+  assert_eq!((a.hits[0].title.as_str(), &a.hits[0].act), ("me/luna", &Act::Url("https://github.com/me/luna".into())));
+  save_a_look(&a, "start-link");
+}
+
+#[test]
+fn the_pill_tells_what_was_read_unless_it_is_private() {
+  let words = "Meeting moved\r\nto Friday, bring the signed form and a pen";
+  assert_eq!(crate::app::copied(false, words), "Meeting moved to Friday, bring the signed form");
+  assert_eq!(crate::app::copied(false, &"x".repeat(500)).len(), 60);
+  assert_eq!(crate::app::copied(true, words), "");
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  for (r, text) in [(Ok(String::new()), "No text found"), (Err(("Windows cannot read text yet", "Add a language")), "Windows cannot read text yet")] {
+    a.on(crate::app::Msg::Read(r));
+    assert_eq!(a.moments.last().unwrap().text, text);
+  }
+  a.moments.clear();
+  a.claude = Default::default();
+  a.chats.clear();
+  a.say('\u{E73E}', "Text copied", &crate::app::copied(false, words), crate::app::Mood::Good);
+  save_a_look(&a, "text-copied");
+  a.show(Panel::Start, 1, "start", None);
+  a.set_text(Field::Start, "copy text");
+  save_a_look(&a, "start-copy-text");
+  a.act(a.hits[0].act.clone());
+  assert!(a.open.is_none() && a.read_soon);
+}
+
+#[test]
 fn a_right_click_menu_opens_over_the_app_search_and_leaves_it_open() {
   let dir = tempfile::tempdir().unwrap();
   let gpu = Gpu::new().unwrap();
@@ -857,4 +900,70 @@ fn the_window_switcher_is_one_card_wide_for_one_window() {
   a.windows.push(win::Win { id: one.id + 1000, ..one.clone() });
   a.recent.push(one.id + 1000);
   assert!(crate::views::over::switcher_width(&a, 1920.0) > narrow * 1.8);
+}
+
+#[test]
+fn the_same_app_switcher_shows_only_the_windows_of_the_app_in_front() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  let ids = |a: &App| a.switcher().iter().map(|w| w.id).collect::<Vec<_>>();
+  let all = ids(&a).len();
+  (a.front, a.recent) = (52, vec![52, 11, 51, 53]);
+  a.switch_same(1);
+  assert!(a.is_open(Panel::Switcher));
+  assert_eq!((ids(&a), a.pick), (vec![52, 51, 53], 1));
+  a.open.as_mut().unwrap().screen = 1;
+  save_a_look(&a, "switcher-one-app");
+  a.key(crate::keys::Pressed::SwitchSame(1));
+  a.key(crate::keys::Pressed::SwitchSame(1));
+  assert_eq!(a.pick, 0);
+  a.back();
+  assert_eq!(ids(&a).len(), all);
+  a.switch_same(-1);
+  assert_eq!(a.pick, 2);
+  a.back();
+  for alone in [21, 999] {
+    a.front = alone;
+    a.switch_same(1);
+    assert!(a.open.is_none() && a.same.is_none(), "{alone}");
+  }
+}
+
+#[test]
+fn dictation_tells_where_it_is_and_types_only_in_the_same_window() {
+  use crate::link::Event;
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  a.moments.clear();
+  a.start_talking(7);
+  assert!(!a.talk.1 && a.moments.last().unwrap().text == "Luna is not running");
+  a.moments.clear();
+  let reply = |a: &mut App, asked: Asked, r: Result<Value, String>| {
+    a.calls.insert(900, asked);
+    a.on(Msg::Luna(Event::Reply(900, r)));
+  };
+  a.talk = (3, true, 7);
+  reply(&mut a, Asked::Mic(2), Ok(json!("")));
+  assert!(a.moments.is_empty());
+  reply(&mut a, Asked::Mic(3), Ok(json!("")));
+  assert_eq!(crate::pill::pick(&a).text, "Listening");
+  save_a_look(&a, "dictation-listening");
+  reply(&mut a, Asked::Written(3, 7), Ok(json!(" ")));
+  assert_eq!(a.moments.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(), ["Nothing was heard"]);
+  assert!(!a.wants.iter().any(|w| matches!(w, Want::Type(..))));
+  reply(&mut a, Asked::Written(3, 7), Ok(json!("See you at five.")));
+  assert!(matches!(a.wants.pop(), Some(Want::Type(t, 7)) if t == "See you at five."));
+  a.written("See you at five.", true);
+  assert_eq!(crate::pill::pick(&a).detail, "See you at five.");
+  save_a_look(&a, "dictation-typed");
+  a.cfg.private = true;
+  a.written("See you at five.", true);
+  assert!(a.moments.last().unwrap().detail.is_empty());
+  a.written("See you at five.", false);
+  let m = a.moments.last().unwrap();
+  assert_eq!((m.detail.as_str(), m.mood, &m.act), ("Window changed", crate::app::Mood::Warn, &Act::CopyText("See you at five.".into())));
+  save_a_look(&a, "dictation-moved");
+  a.talk = (4, true, 7);
+  reply(&mut a, Asked::Mic(4), Err("No microphone was found".into()));
+  assert!(!a.talk.1);
 }

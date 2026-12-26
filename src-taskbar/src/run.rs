@@ -27,9 +27,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-const MAIN: windows::core::PCWSTR = w!("LumaBarMain");
-const SHOW: windows::core::PCWSTR = w!("LumaBarShow");
-const INPUT: windows::core::PCWSTR = w!("LumaBarInput");
+const MAIN: windows::core::PCWSTR = w!("LunaBarMain");
+const SHOW: windows::core::PCWSTR = w!("LunaBarShow");
+const INPUT: windows::core::PCWSTR = w!("LunaBarInput");
 const PREVIEW_AFTER: Duration = Duration::from_millis(320);
 const PREVIEW_GONE: Duration = Duration::from_millis(260);
 const BLINK: Duration = Duration::from_millis(530);
@@ -243,7 +243,7 @@ fn register() {
 fn window(class: windows::core::PCWSTR, ex: WINDOW_EX_STYLE, at: RECT) -> HWND {
   unsafe {
     let me = GetModuleHandleW(None).unwrap_or_default();
-    let title = if class == INPUT { w!("Luma taskbar") } else { w!("") };
+    let title = if class == INPUT { w!("Luna taskbar") } else { w!("") };
     CreateWindowExW(ex, class, title, WS_POPUP, at.left, at.top, at.right - at.left, at.bottom - at.top, None, None, Some(me.into()), None).unwrap_or_default()
   }
 }
@@ -286,7 +286,7 @@ pub fn work(post: &Post, dir: &std::path::Path, cache: &std::path::Path) -> Work
     load: load::start(post.with(Msg::Load)),
     find: find::start(cache.join("files.list"), move |w, l| p.send(Msg::Found(w, l))),
     pictures: ask,
-    luma: Some(Link::new(dir.join("taskbar-link.json"), q.with(Msg::Luma))),
+    luna: Some(Link::new(dir.join("taskbar-link.json"), q.with(Msg::Luna))),
     nova: Some(nova_link),
     post: post.clone(),
   }
@@ -359,10 +359,10 @@ impl Host {
         tray::start(self.a.work.post.with(Msg::Tray));
         self.tray_on = true;
       } else {
-        self.a.say('\u{E783}', "The Windows taskbar was kept", "Luma could not start its safety check", app::Mood::Bad);
+        self.a.say('\u{E783}', "The Windows taskbar was kept", "Luna could not start its safety check", app::Mood::Bad);
       }
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher });
+    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, talk: self.a.cfg.dictation.key() });
   }
 
   fn watch_explorer(&mut self) {
@@ -1241,6 +1241,13 @@ impl Host {
           clip::paste();
         });
       }
+      Want::Type(text, to) => {
+        let there = win::front() == to;
+        self.a.written(&text, there);
+        if there {
+          sys::worker("type", move || clip::type_out(&text));
+        }
+      }
       Want::DragOut(files) => {
         self.hold = true;
         let _ = unsafe { ReleaseCapture() };
@@ -1438,7 +1445,7 @@ impl Host {
   pub fn run(mut self) {
     let mut m = MSG::default();
     let mut stats = (Instant::now(), 0u64);
-    let speak = std::env::var_os("LUMA_BAR_FRAMES").is_some();
+    let speak = std::env::var_os("LUNA_BAR_FRAMES").is_some();
     let mut worst = Duration::ZERO;
     while !self.quit {
       let began = Instant::now();

@@ -1,9 +1,9 @@
 (() => {
-  if (window.top !== window || window.__lumaRead) return;
+  if (window.top !== window || window.__lunaRead) return;
   const LIMIT = 200000;
-  const out = (window.__lumaRead = { state: "reading", posts: [], found: 0 });
-  const comments = window.__lumaWant === "comments";
-  const replies = window.__lumaWant === "replies";
+  const out = (window.__lunaRead = { state: "reading", posts: [], found: 0 });
+  const comments = window.__lunaWant === "comments";
+  const replies = window.__lunaWant === "replies";
   const REPLY_DAYS = 30;
   const MAX_REPLIES = 200;
   const found = new Map();

@@ -50,7 +50,7 @@ export default function VaultAutomation() {
       }
       if (added > 0) toast.success(`${added} recurring transaction${added === 1 ? "" : "s"} logged`);
     })()
-      .catch((err) => console.warn("[luma] Recurring transactions failed:", err))
+      .catch((err) => console.warn("[luna] Recurring transactions failed:", err))
       .finally(() => {
         logging.current = false;
       });
@@ -67,7 +67,7 @@ export default function VaultAutomation() {
         const shown = names.slice(0, 3).join(", ");
         toast.success(`${names.length} transaction${names.length === 1 ? "" : "s"} added from mail`, { description: names.length > 3 ? `${shown} and ${names.length - 3} more` : shown });
       })
-      .catch((err) => console.warn("[luma] Mail transactions failed:", err))
+      .catch((err) => console.warn("[luna] Mail transactions failed:", err))
       .finally(() => {
         importing.current = false;
       });

@@ -158,7 +158,7 @@ export function useOneBoxWindow() {
         listen<BoxRun>(BOX_RUN_EVENT, ({ payload }) => void latest.current.run(payload, teller(payload.id))),
         listen<{ id: number }>(BOX_UNDO_EVENT, ({ payload }) => void latest.current.undo(teller(payload.id))),
         listen(BOX_STOP_EVENT, () => latest.current.stop()),
-        listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luma] could not open a source:", message(err)))),
+        listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luna] could not open a source:", message(err)))),
       ]);
       if (gone) all.forEach((off) => off());
       else stops.push(...all);

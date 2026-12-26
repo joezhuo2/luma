@@ -46,7 +46,7 @@ export const KEYMAP: KeymapAction[] = [
   ...SIGNAL_KEYS,
 ];
 
-export const KEYMAP_KEY = "luma-keymap";
+export const KEYMAP_KEY = "luna-keymap";
 
 const MODIFIER_CODES = new Set([
   "ControlLeft", "ControlRight", "AltLeft", "AltRight",

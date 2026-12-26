@@ -43,7 +43,7 @@ pub enum Panel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tab {
   Now,
-  Luma,
+  Luna,
   Agents,
   Convert,
   System,
@@ -56,7 +56,7 @@ pub enum Tab {
 
 pub const TABS: [(Tab, char, &str); 10] = [
   (Tab::Now, '\u{E80F}', "Now"),
-  (Tab::Luma, '\u{E735}', "Luma"),
+  (Tab::Luna, '\u{E735}', "Luna"),
   (Tab::Agents, '\u{E99A}', "Agents"),
   (Tab::Convert, '\u{E8AB}', "Convert"),
   (Tab::Stash, '\u{E7B8}', "Stash"),
@@ -121,6 +121,7 @@ pub enum Act {
   DismissAll,
   NoteOpen(u32),
   CopyText(String),
+  CopyScreen,
   Clip(u64),
   ClipCopy(u64),
   ClipKeep(u64),
@@ -156,8 +157,8 @@ pub enum Act {
   StockRemove(String),
   StockRange(&'static str),
   Call(&'static str, Value),
-  Luma(Value),
-  OpenLuma(&'static str),
+  Luna(Value),
+  OpenLuna(&'static str),
   ClaudePick(String),
   ClaudeAnswer(String, usize, String),
   ClaudeSubmit(String),

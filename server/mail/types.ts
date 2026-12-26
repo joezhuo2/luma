@@ -1,3 +1,5 @@
+import type { AiChoice } from "../ai/config";
+
 export type MailProvider = "google" | "microsoft";
 export type MailCategory = "bill" | "job" | "order" | "security";
 export type OrderStatus = "ordered" | "shipped" | "out" | "delivered";
@@ -21,7 +23,7 @@ export interface MailStatus {
 }
 
 export interface MailAiStatus {
-  provider: "claude" | "nim" | "omniroute" | "none";
+  provider: AiChoice;
   model: string;
   keyOverride: boolean;
   configured: boolean;

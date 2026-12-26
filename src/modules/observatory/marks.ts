@@ -6,7 +6,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export interface Mark extends Rect { id: string; page: number; note: string; shape: MarkShape }
 export interface Capture extends Rect { page: number }
 
-const KEY = "luma-observatory-marks";
+const KEY = "luna-observatory-marks";
 const MAX_NEW = 12;
 const MAX_MARKS = 200;
 const MAX_NOTE = 200;

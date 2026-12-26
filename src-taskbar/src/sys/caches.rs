@@ -56,7 +56,7 @@ fn folders(at: &Path) -> impl Iterator<Item = PathBuf> {
 
 const SYSTEM: &str = "Windows and apps live here";
 const DATA: &str = "Apps keep their data here";
-const OWN: &str = "Luma uses this folder";
+const OWN: &str = "Luna uses this folder";
 const SPECIAL: &str = "Windows needs this folder";
 const TOP: [&str; 13] = ["$recycle.bin", "system volume information", "recovery", "boot", "efi", "config.msi", "windows", "windows.old", "program files", "program files (x86)", "programdata", "windowsapps", "$windows.~bt"];
 
@@ -115,7 +115,7 @@ impl Places {
     let b = s.as_bytes();
     let plain = b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' && !s[2..].contains(['/', ':']) && s[2..].split('\\').skip(1).all(|p| !p.is_empty() && p != "." && p != "..");
     if !plain {
-      return Some("Luma cannot remove this place");
+      return Some("Luna cannot remove this place");
     }
     if b.len() == 2 {
       return Some("This is a whole drive");
@@ -226,18 +226,18 @@ pub mod tests {
       users: "c:\\users".into(),
       closed: vec![("c:\\windows".into(), SYSTEM), ("c:\\program files".into(), SYSTEM), ("c:\\programdata".into(), SYSTEM), ("c:\\users\\me\\appdata".into(), DATA)],
       known: ["c:\\users", "c:\\users\\me", "c:\\users\\me\\documents", "c:\\users\\me\\onedrive", "e:\\big\\pictures"].map(String::from).to_vec(),
-      own: vec!["d:\\apps\\luma".into()],
+      own: vec!["d:\\apps\\luna".into()],
       caches: vec![(Kind::Temp, "c:\\windows\\temp".into()), (Kind::Cargo, "c:\\users\\me\\.cargo\\registry".into())],
     };
     let no = |s: &str| p.refuse(Path::new(s), None).is_some();
     for s in [
       "C:\\", "C:", "D:\\", "", "\\\\server\\share\\x", "\\\\?\\C:\\x", "relative\\x", "C:\\a\\..\\Windows", "C:/Windows", "C:\\x:stream", "C:\\Windows", "c:\\WINDOWS\\", "C:\\Windows\\Temp", "C:\\Windows\\System32\\x", "C:\\Program Files\\App", "C:\\ProgramData\\x",
       "C:\\Users", "C:\\Users\\Me", "C:\\Users\\Me\\Documents", "C:\\Users\\me\\OneDrive\\", "C:\\Users\\me\\AppData", "C:\\Users\\me\\AppData\\Local\\x", "C:\\Users\\me\\.ssh", "C:\\Users\\me\\.cargo\\registry", "C:\\Users\\other\\x",
-      "D:\\apps", "D:\\apps\\luma", "D:\\apps\\luma\\x", "D:\\Program Files\\x", "D:\\$Recycle.Bin\\S-1", "E:\\big", "E:\\big\\Pictures",
+      "D:\\apps", "D:\\apps\\luna", "D:\\apps\\luna\\x", "D:\\Program Files\\x", "D:\\$Recycle.Bin\\S-1", "E:\\big", "E:\\big\\Pictures",
     ] {
       assert!(no(s), "{s}");
     }
-    for s in ["C:\\Users\\me\\Documents\\old", "C:\\Users\\me\\Games", "D:\\Steam\\game", "D:\\apps\\lumax", "C:\\Windows2"] {
+    for s in ["C:\\Users\\me\\Documents\\old", "C:\\Users\\me\\Games", "D:\\Steam\\game", "D:\\apps\\lunax", "C:\\Windows2"] {
       assert!(!no(s), "{s}");
     }
     assert_eq!(p.refuse(Path::new("C:\\Windows\\Temp"), Some(Kind::Temp)), None);

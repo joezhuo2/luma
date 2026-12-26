@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const SAVED_PROMPTS_KEY = "luma-nebula-saved-prompts";
+export const SAVED_PROMPTS_KEY = "luna-nebula-saved-prompts";
 
 export interface SavedPrompt {
   id: string;

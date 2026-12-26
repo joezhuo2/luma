@@ -22,7 +22,7 @@ export interface Comment {
   replies: number | null;
 }
 
-const INTRO = "Comments you posted on X and LinkedIn, newest first. Luma adds to this list when it syncs.";
+const INTRO = "Comments you posted on X and LinkedIn, newest first. Luna adds to this list when it syncs.";
 const COUNTS = ["views", "likes", "replies"] as const;
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 

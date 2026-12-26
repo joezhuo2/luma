@@ -5,6 +5,7 @@ import { calendarEventsQuery, calendarWasConnected, useCalendarStatus } from "@/
 import { usePomodoro } from "@/hooks/usePomodoro";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { useVaultNotes, useVaultStatus } from "@/hooks/useVault";
+import { dictate } from "@/lib/dictation";
 import { dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/dailyNote";
 import { db } from "@/lib/localDb";
 import { usesSidecar } from "@/lib/platform";
@@ -134,6 +135,8 @@ export default function Bridge() {
         return pomodoro.setTask(action.task);
       case "note-tags":
         return setWantTags(true);
+      case "dictate":
+        return dictate(action.op);
       case "note": {
         const path = await writeNote(action);
         void queryClient.invalidateQueries({ queryKey: ["vault"] });

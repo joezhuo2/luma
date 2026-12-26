@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Put every Crystal Converter v0.1.9 feature inside Luma as a Convert tab of the dynamic island, with Luma's own UI.
+**Goal:** Put every Crystal Converter v0.1.9 feature inside Luna as a Convert tab of the dynamic island, with Luna's own UI.
 
 **Architecture:** The converter's UI-free Rust modules are copied into `src-tauri/src/converter/` and wrapped by a job queue, Tauri commands and two events. The island gets a Convert tab, a converter segment in the pill and a wider pill state; the main window gets a Converter block in Settings. Both windows talk to the engine only through the commands below.
 
@@ -157,7 +157,7 @@ Rules the two sides share:
 **Interfaces:**
 - Produces: `crate::converter::{config, formats, convert, tools, archive, pdfmerge, markdown, ocr, import, sys}` with the same public items as the reference (`convert::run(job: Job, cancel: &AtomicBool, emit: &mut dyn FnMut(Event))`, `convert::{Job, Event, Info, probe_meta, estimate, find_ffmpeg, soffice}`, `formats::{detect, ext_of, slices}`, `config::{Config, Preset, Category, WheelKind, OutputMode, default_presets, export_presets, import_presets}`, `tools::{Tool, find, needs, install_whisper, launch_installer}`, `import::{explorer_selection, clipboard}`, `sys::{reveal, recycle, copy_files, copy_text, keep_awake, toast, play, Sound, winget_install, open}`).
 
-- [ ] **Step 1:** Copy the ten reference files byte for byte, then change only: `crate::` paths to `crate::converter::`; `config::dir()` to return `<Luma app data dir>\converter` (take it from a `OnceLock<PathBuf>` set by `converter::init`); in `Config` remove `convert_key`, `modify_key`, `launch_at_login`, `always_on_top`, `check_updates` and every use of them; `Config::load`/`save` removed (Task 2 stores config in `settings.json`); in `sys.rs` drop `apply`'s launch-at-login part, `trim`, `pick_folder`, `pick_json`; `import::clipboard` no longer calls `crate::wheel::read_files`: move `wheel.rs`'s `read_files` and `dropped_files` into `import.rs`. `tools::candidates` also searches `%APPDATA%\crystal-converter\tools`.
+- [ ] **Step 1:** Copy the ten reference files byte for byte, then change only: `crate::` paths to `crate::converter::`; `config::dir()` to return `<Luna app data dir>\converter` (take it from a `OnceLock<PathBuf>` set by `converter::init`); in `Config` remove `convert_key`, `modify_key`, `launch_at_login`, `always_on_top`, `check_updates` and every use of them; `Config::load`/`save` removed (Task 2 stores config in `settings.json`); in `sys.rs` drop `apply`'s launch-at-login part, `trim`, `pick_folder`, `pick_json`; `import::clipboard` no longer calls `crate::wheel::read_files`: move `wheel.rs`'s `read_files` and `dropped_files` into `import.rs`. `tools::candidates` also searches `%APPDATA%\crystal-converter\tools`.
 - [ ] **Step 2:** The whole module tree is `#[cfg(windows)]` in `mod.rs`. Keep each file's `#[cfg(test)]` tests.
 - [ ] **Step 3:** Add to `windows` features in `src-tauri/Cargo.toml` every feature the reference `Cargo.toml` lists that is not already there. Run `cargo update --workspace --offline` in `src-tauri` if `Cargo.lock` needs it; report whether the lock changed.
 - [ ] **Step 4:** Reread every changed line for compile errors (paths, removed fields still referenced, missing features). Add `#![allow(dead_code)]` at the top of `mod.rs`, since ported items the app does not call would otherwise warn.
@@ -187,7 +187,7 @@ Rules the two sides share:
 
 **Interfaces:**
 - Consumes: `converter::deliver_files`, `converter::start_preset`, `converter::is_active`, `import::{explorer_selection, clipboard}`.
-- Produces: `entry::apply(config: &Config)` (writes or removes `HKCU\Software\Classes\*\shell\Luma.Convert` with command `"<exe>" --convert "%1"`, and installs or removes the hook), `entry::remove()`, `entry::paths_from_args(args: &[String]) -> Vec<PathBuf>`; `HotkeyAction::ConvertSelection`, `HotkeyAction::ConvertClipboard` (no default accelerator).
+- Produces: `entry::apply(config: &Config)` (writes or removes `HKCU\Software\Classes\*\shell\Luna.Convert` with command `"<exe>" --convert "%1"`, and installs or removes the hook), `entry::remove()`, `entry::paths_from_args(args: &[String]) -> Vec<PathBuf>`; `HotkeyAction::ConvertSelection`, `HotkeyAction::ConvertClipboard` (no default accelerator).
 
 - [ ] **Step 1:** `entry::paths_from_args`: every argument after `--convert` that is an existing path. Unit test: `["app.exe","--convert","C:\\a b\\ü&%.mp4"]` yields that one path when it exists (use a temp file), and no `--convert` yields none.
 - [ ] **Step 2:** In `lib.rs`: the single-instance callback and the first launch's own `std::env::args` both call `paths_from_args`; non-empty and `is_active()` means `deliver_files`. For a cold start, deliver after the island window exists. When not active, do what the app does today.

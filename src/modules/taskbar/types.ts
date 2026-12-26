@@ -1,4 +1,5 @@
 import type { FocusTask, PomodoroState } from "@/lib/pomodoro";
+import type { DictateOp } from "@/lib/dictation";
 import type { TidyAction } from "./tidy";
 import type { TodayAction } from "./todayTypes";
 
@@ -52,6 +53,7 @@ export type TaskbarAction =
   | { type: "pomodoro-duration"; seconds: number }
   | { type: "pomodoro-task"; task: FocusTask | null }
   | { type: "note-tags" }
+  | { type: "dictate"; op: DictateOp }
   | NoteAction
   | TidyAction
   | TodayAction;

@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 export type Theme = "default" | "orbit";
 
-export const THEME_KEY = "luma-theme";
-export const FLUX_LINES_KEY = "luma-flux-lines";
+export const THEME_KEY = "luna-theme";
+export const FLUX_LINES_KEY = "luna-flux-lines";
 
 export interface ThemeSettings {
   theme: Theme;

@@ -27,18 +27,39 @@ pub enum Tone {
   Light,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Dictation {
+  Off,
+  #[default]
+  RightCtrl,
+  RightAlt,
+}
+
+impl Dictation {
+  pub fn key(self) -> u16 {
+    match self {
+      Dictation::Off => 0,
+      Dictation::RightCtrl => 0xA3,
+      Dictation::RightAlt => 0xA5,
+    }
+  }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Takeover {
   pub start: bool,
   pub switcher: bool,
+  pub same_app: bool,
   pub clipboard: bool,
   pub quick: bool,
+  pub copy_text: bool,
 }
 
 impl Default for Takeover {
   fn default() -> Self {
-    Takeover { start: true, switcher: true, clipboard: true, quick: true }
+    Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true, copy_text: true }
   }
 }
 
@@ -72,6 +93,7 @@ impl Default for Pill {
 pub struct Config {
   pub enabled: bool,
   pub takeover: Takeover,
+  pub dictation: Dictation,
   pub edge: Edge,
   pub hide: Hide,
   pub floating: bool,
@@ -102,6 +124,7 @@ impl Default for Config {
     Config {
       enabled: false,
       takeover: Takeover::default(),
+      dictation: Dictation::RightCtrl,
       edge: Edge::Bottom,
       hide: Hide::Never,
       floating: true,
@@ -175,17 +198,17 @@ pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 pub fn dir() -> PathBuf {
-  if let Some(d) = std::env::var_os("LUMA_BAR_DIR") {
+  if let Some(d) = std::env::var_os("LUNA_BAR_DIR") {
     return d.into();
   }
-  PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("com.luma.desktop")
+  PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("com.luna.desktop")
 }
 
 pub fn cache_dir() -> PathBuf {
-  if let Some(d) = std::env::var_os("LUMA_BAR_DIR") {
+  if let Some(d) = std::env::var_os("LUNA_BAR_DIR") {
     return PathBuf::from(d).join("cache");
   }
-  PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("com.luma.desktop").join("taskbar")
+  PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("com.luna.desktop").join("taskbar")
 }
 
 #[cfg(test)]
@@ -196,7 +219,7 @@ mod tests {
   fn is_off_by_default_and_replaces_the_keys_once_on() {
     let c = Config::default();
     assert!(!c.enabled);
-    assert_eq!(c.takeover, Takeover { start: true, switcher: true, clipboard: true, quick: true });
+    assert_eq!(c.takeover, Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true, copy_text: true });
   }
 
   #[test]

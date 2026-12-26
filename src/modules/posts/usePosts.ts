@@ -90,8 +90,8 @@ export function useLessons(folder: string, enabled: boolean) {
   return useMemo(() => ({ ...readLessons(query.data ?? null), rules: readRules(query.data ?? null), read: query.isSuccess }), [query.data, query.isSuccess]);
 }
 
-const DIRTY_KEY = "luma-posts-to-learn";
-const LAST_KEY = "luma-posts-learned-at";
+const DIRTY_KEY = "luna-posts-to-learn";
+const LAST_KEY = "luna-posts-learned-at";
 const SETTLE_OPEN_MS = 5000;
 const SETTLE_EDIT_MS = 30_000;
 

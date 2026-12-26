@@ -206,7 +206,7 @@ export function useGlobalHotkeys() {
     if (!paused) invoke<HotkeyStatuses>("get_global_shortcut").then(setStatuses, () => {});
   }, []);
 
-  /** Starts Luma hidden in the tray at login so the hotkeys are always live. */
+  /** Starts Luna hidden in the tray at login so the hotkeys are always live. */
   const setLaunchAtLogin = useCallback(async (enabled: boolean) => {
     try {
       setLaunchAtLoginState(await invoke<boolean>("set_launch_at_login", { enabled }));

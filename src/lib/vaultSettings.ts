@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import type { AiChoice, AiProvider } from "./ai";
+import { AI_CHOICES, type AiChoice, type AiProvider } from "./ai";
 
-export const VAULT_SETTINGS_KEY = "luma-vault";
+export const VAULT_SETTINGS_KEY = "luna-vault";
 
 export const CARD_PERIODS = [
   { value: "7d", label: "Past 7 days" },
@@ -17,7 +17,6 @@ export interface VaultSettings {
   aiModel: string;
 }
 
-const AI_CHOICES: readonly AiChoice[] = ["none", "claude", "nim", "omniroute"];
 
 export function parseVaultSettings(raw: string | null): VaultSettings {
   let s: Record<string, unknown> = {};
@@ -62,7 +61,7 @@ export const vaultSettings = {
     return () => void listeners.delete(listener);
   },
   setCardPeriod: (cardPeriod: CardPeriod) => set({ cardPeriod }),
-  setAiProvider: (aiProvider: AiChoice) => set({ aiProvider }),
+  setAiProvider: (aiProvider: AiChoice) => set(aiProvider === state.aiProvider ? {} : { aiProvider, aiModel: "" }),
   setAiModel: (aiModel: string) => set({ aiModel }),
 };
 

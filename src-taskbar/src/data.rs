@@ -61,7 +61,7 @@ parts! {
   Page { id: String, name: String, kind: String }
   Due { id: String, title: String, detail: String, overdue: bool }
   Tasks { today: i64, all: i64, items: Vec<Due> }
-  Today { at: i64, weather: Option<Weather>, github: Option<Github>, events: Vec<Event>, orbit: Option<Orbit>, ledger: Option<Ledger>, mail: Vec<Mail>, money: Option<Money>, study: Option<Study>, gap: Option<Gap>, tasks: Option<Tasks>, packages: Option<Vec<String>>, pages: Vec<Page> }
+  Today { at: i64, weather: Option<Weather>, github: Option<Github>, events: Vec<Event>, orbit: Option<Orbit>, ledger: Option<Ledger>, mail: Vec<Mail>, money: Option<Money>, study: Option<Study>, gap: Option<Gap>, tasks: Option<Tasks>, packages: Option<Vec<String>>, pages: Vec<Page>, repos: Vec<String> }
 
   Stocks { tickers: Vec<String>, pinned_ticker: Option<String>, quote_range: Option<String> }
   Quote { symbol: String, range: String, price: f64, change_pct: f64, currency: Option<String>, points: Vec<f64>, at: i64 }
@@ -159,7 +159,7 @@ mod tests {
   }
 
   #[test]
-  fn an_older_luma_without_rules_or_items_still_reads() {
+  fn an_older_luna_without_rules_or_items_still_reads() {
     let t: Today = read(&json!({ "tasks": { "today": 2, "all": 5 }, "ledger": { "currency": "USD", "fills": [{ "id": "f", "at": 5 }] } }));
     assert_eq!(t.tasks, Some(Tasks { today: 2, all: 5, items: vec![] }));
     let l = t.ledger.unwrap();

@@ -78,13 +78,13 @@ export default function PostsPage() {
   const { comments, loading: commentsLoading, error: commentsError } = useComments(folder, ready);
   const { replies, loading: repliesLoading, error: repliesError } = useReplies(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
-  const [platform, setPlatform] = useStored<Platform>("luma-posts-platform", "x");
+  const [platform, setPlatform] = useStored<Platform>("luna-posts-platform", "x");
   const [tab, setTab] = useState<Tab>("draft");
   const [spot, setSpot] = useState<string | null>(null);
   const [front, setFront] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
-  const [editing, setEditing] = useStored<string | null>("luma-posts-editing", null);
-  const [sent, setSent] = useStored<string[]>("luma-posts-sent", []);
+  const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
+  const [sent, setSent] = useStored<string[]>("luna-posts-sent", []);
   const [importing, setImporting] = useState(false);
   const drafting = useIsMutating({ mutationKey: DRAFTING }) > 0;
   const draft = useMutation({ mutationKey: DRAFTING, mutationFn: (request: DraftRequest) => run("Could not draft posts", () => draftPosts(request)) });

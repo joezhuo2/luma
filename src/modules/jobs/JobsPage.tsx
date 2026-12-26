@@ -32,7 +32,7 @@ import { useNoteActions } from "./useNoteActions";
 type Open = { kind: "new" } | { kind: "edit" | "detail"; path: string } | { kind: "import"; file: CsvFile } | null;
 
 const KEEP_DISMISSED = 300;
-const NEW_FORM = "luma-jobs-form:new";
+const NEW_FORM = "luna-jobs-form:new";
 
 export default function JobsPage() {
   const { jobs, paths, folder, loading, error } = useJobs();
@@ -42,8 +42,8 @@ export default function JobsPage() {
   const { run, change } = actions;
   const [open, setOpen] = useState<Open>(null);
   const [query, setQuery] = useState("");
-  const [dismissed, setDismissed] = useStored<string[]>("luma-jobs-dismissed", []);
-  const [deleted, setDeleted] = useStored<string[]>("luma-jobs-deleted", []);
+  const [dismissed, setDismissed] = useStored<string[]>("luna-jobs-dismissed", []);
+  const [deleted, setDeleted] = useStored<string[]>("luna-jobs-deleted", []);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);

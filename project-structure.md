@@ -23,7 +23,7 @@ server/
 ├── data/                       # The local JSON tables, and the one-time Supabase import (/api/data/*)
 ├── auth/
 │   └── requireUser.ts          # Local token check for every /api route
-├── sidecar.ts                  # Node sidecar (crystal-api): serves the APIs on 127.0.0.1:8787
+├── sidecar.ts                  # Node sidecar (luna-api): serves the APIs on 127.0.0.1:8787
 └── standalone.ts               # Every middleware, shared by dev server, preview, and sidecar
 
 src/
@@ -36,7 +36,7 @@ src/
 │   └── orbit-backdrop.webp     # The Orbit's pale black hole background
 ├── components/
 │   ├── layout/
-│   │   ├── AppSplash.tsx       # "Luma / Loading…" splash while the session restores (Orbit black hole under glass), plus the shared CrystalGem
+│   │   ├── AppSplash.tsx       # "Luna / Loading…" splash while the session restores (Orbit black hole under glass), plus the shared CrystalGem
 │   │   ├── Navigation.tsx      # Sidebar + BottomNav (Terminal/Portal/Nebula/Atmosphere/Archive/Horizon/Engine restyle the sidebar); the sidebar expands over the page
 │   │   ├── BackdropSlot.tsx    # Keeps a left tab's backdrop mounted, hidden and paused, so switching back is instant
 │   │   ├── TerminalStatic.tsx  # Static-noise backdrop for the Terminal tab
@@ -114,7 +114,7 @@ src/
 │   ├── trades/                 # The Ledger: trades, journal, stats, trades not taken, AI feedback
 │   ├── observatory/            # The Observatory: topics and courses, review, PDF reader, question pool, AI chats and marks, Deep Sky
 │   ├── fun/                    # The Arcade: daily games, scores and streaks
-│   ├── taskbar/                # What Luma sends the taskbar, the actions it runs for it, and its settings block
+│   ├── taskbar/                # What Luna sends the taskbar, the actions it runs for it, and its settings block
 │   ├── converter/              # Converter settings block and preset editor
 │   └── terminal/               # manifest.ts + the page and its components
 │       └── TerminalPage.tsx    # Up to 5 PowerShell terminals in tabs, up to 4 split on screen (xterm.js, desktop only)
@@ -186,7 +186,7 @@ src/
 │   ├── hotkey.ts               # Hotkey parsing + combo validation
 │   ├── platform.ts             # isDesktop(), apiUrl(), usesSidecar(), openExternal()
 │   ├── apiRequest.ts           # Authenticated fetch wrapper for server routes; starts the desktop sidecar on first use
-│   ├── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start crystal-api
+│   ├── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
 │   ├── viewLoader.ts           # Every view as a lazy chunk; preloads the most visited after startup
 │   ├── chartGeometry.ts        # Ticks, scales, monotone curves and donut arcs for the SVG charts
 │   ├── motionFeatures.ts       # framer-motion's domMax features, loaded by App's LazyMotion
@@ -198,7 +198,7 @@ src/
 ├── App.tsx                     # Providers + Router setup
 └── main.tsx                    # Entry point
 
-src-taskbar/                    # The taskbar: its own native program (luma-bar.exe, Windows only)
+src-taskbar/                    # The taskbar: its own native program (luna-bar.exe, Windows only)
 ├── src/
 │   ├── main.rs                 # Start, --quit, --restore, and the guard that brings the Windows taskbar back
 │   ├── run.rs                  # Windows, events and timers
@@ -228,7 +228,7 @@ src-tauri/
 │   ├── converter/              # File converter: job queue, commands, Explorer menu entry, drag catch, and the ffmpeg-based engine (Windows only)
 │   ├── installer.rs            # GitHub releases, installer download, build:desktop from a checkout
 │   ├── updater.rs              # Check for updates and install in place (tauri-plugin-updater)
-│   └── sidecar.rs              # Starts crystal-api on the first /api/* request, kills it on exit
+│   └── sidecar.rs              # Starts luna-api on the first /api/* request, kills it on exit
 ├── capabilities/
 │   └── default.json            # App command allowlist by name
 └── tauri.conf.json             # Window, tray, bundle config
@@ -236,7 +236,7 @@ src-tauri/
 
 ## Data storage
 
-Tasks, transactions, categories, habits and review history are stored on your device, one JSON file per table, in `data/` under the app config directory (`%APPDATA%\com.luma.desktop\` on desktop, the project root in development):
+Tasks, transactions, categories, habits and review history are stored on your device, one JSON file per table, in `data/` under the app config directory (`%APPDATA%\com.luna.desktop\` on desktop, the project root in development):
 
 ```sql
 tasks                (id, name, start_date, start_time, end_date,

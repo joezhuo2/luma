@@ -14,7 +14,7 @@ export const WAITING_OPTIONS = (["", "them", "me"] as const).map((w) => ({ value
 
 export function JobDialog({ job, jobs, onSave, onClose }: { job?: Job; jobs: Job[]; onSave: (fields: JobFields, changed: Partial<JobFields>) => Promise<boolean>; onClose: () => void }) {
   const id = useId();
-  const [edits, setEdits] = useStored<Partial<JobFields>>(`luma-jobs-form:${job?.path ?? "new"}`, {});
+  const [edits, setEdits] = useStored<Partial<JobFields>>(`luna-jobs-form:${job?.path ?? "new"}`, {});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const base: JobFields = job ?? EMPTY_JOB;

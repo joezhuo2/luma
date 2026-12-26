@@ -22,7 +22,7 @@
 
 ## Review Focus
 
-1. Stale `luma-portal-theme` key in localStorage from an older version: store must load normally and ignore it. Pinned in Task 5.
+1. Stale `luna-portal-theme` key in localStorage from an older version: store must load normally and ignore it. Pinned in Task 5.
 2. Dialogs, dropdowns and toasts opened from The Portal portal to `<body>`: they must pick up the new palette via `body.portal-theme`, and lose it on leaving the tab. Pinned in Task 3 (class toggle) and checked in Task 6 preview.
 3. Settings search for "portal" or "theme": must not crash or show an empty Portal section; the Performance section (which mentions "portal unload delay") must still match. Pinned in Task 2.
 4. `prefers-reduced-motion`: no Portal rule left animating except the ones already listed under reduced motion. Checked in Task 3/4 CSS.
@@ -516,7 +516,7 @@ Replace the first two cases with:
   });
 
   it("ignores a theme saved by an older version", () => {
-    localStorage.setItem("luma-portal-theme", "stargate");
+    localStorage.setItem("luna-portal-theme", "stargate");
     localStorage.setItem(APPS_KEY, JSON.stringify([discord]));
     portal._reset();
     expect(portal.getState().apps.map((a) => a.id)).toEqual(["discord"]);

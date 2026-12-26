@@ -1,5 +1,5 @@
 // Code-signs one Windows binary. Tauri runs this for every executable it
-// bundles (the app, the crystal-api sidecar and the NSIS installer) through
+// bundles (the app, the luna-api sidecar and the NSIS installer) through
 // `bundle.windows.signCommand` in src-tauri/tauri.bundle.conf.json, passing
 // the file path as the only argument. The working directory is src-tauri.
 //

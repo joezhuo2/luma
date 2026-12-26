@@ -6,7 +6,7 @@ import { firstLine, PLATFORM_LABEL, type Post } from "./model";
 
 export function SentPrompt({ post, onPosted, onNotYet, onAgain }: { post: Post; onPosted: (url: string) => Promise<boolean>; onNotYet: () => void; onAgain: () => void }) {
   const id = useId();
-  const [url, setUrl] = useStored(`luma-posts-url:${post.path}`, "");
+  const [url, setUrl] = useStored(`luna-posts-url:${post.path}`, "");
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
   const submit = async () => {

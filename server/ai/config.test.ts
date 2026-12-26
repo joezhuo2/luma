@@ -19,6 +19,8 @@ describe("ai config", () => {
   it("falls back to the defaults with an empty env", () => {
     expect(createAiConfig({}).status()).toEqual({
       claude: { configured: false, hasKey: false, subscription: false, model: "claude-sonnet-5-6" },
+      codex: { configured: true, model: "" },
+      gemini: { configured: true, model: "" },
       nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
       omniroute: { configured: true, hasKey: false, baseUrl: "http://localhost:20128/v1", model: "auto/coding" },
     });

@@ -6,7 +6,7 @@
 
 ## Context
 
-The Portal tab lets the user connect web apps such as Discord and Instagram and use them inside Luma, signed in, from a small navbar of app pills.
+The Portal tab lets the user connect web apps such as Discord and Instagram and use them inside Luna, signed in, from a small navbar of app pills.
 
 Those sites cannot be embedded the ordinary way. They send `X-Frame-Options: DENY` or a `frame-ancestors` CSP, so an `<iframe>` renders blank. A proxy that strips the headers would break their sign-in and is unacceptable for sites holding the user's accounts.
 
@@ -29,7 +29,7 @@ Rejected alternatives:
 
 ### One data directory per app
 
-Each webview gets `data_directory = %APPDATA%\com.luma.desktop\portal\<id>\`.
+Each webview gets `data_directory = %APPDATA%\com.luna.desktop\portal\<id>\`.
 
 - Sessions persist across restarts and never mix between apps.
 - **Sign out** calls `clear_all_browsing_data` on that webview only.
@@ -39,7 +39,7 @@ Each webview gets `data_directory = %APPDATA%\com.luma.desktop\portal\<id>\`.
 ### Security
 
 - Only `https` home pages are accepted.
-- `capabilities/default.json` has no `remote` entry, so pages loaded from remote origins cannot call any Luma command.
+- `capabilities/default.json` has no `remote` entry, so pages loaded from remote origins cannot call any Luna command.
 - `on_new_window` keeps a site's own popups in the app (sign-in flows) and sends links to other sites to the default browser.
 
 ### Native webviews draw above the page

@@ -121,11 +121,11 @@ describe("mark storage", () => {
     saveMarks("a.pdf", []);
     expect(loadMarks("a.pdf")).toEqual([]);
     expect(loadMarks("b.pdf")).toHaveLength(1);
-    localStorage.setItem("luma-observatory-marks", JSON.stringify({ c: [m("4"), { id: "x" }, { ...m("5"), shape: "zig", w: 9 }] }));
+    localStorage.setItem("luna-observatory-marks", JSON.stringify({ c: [m("4"), { id: "x" }, { ...m("5"), shape: "zig", w: 9 }] }));
     expect(loadMarks("c.pdf")).toEqual([]);
     expect(loadMarks("c")).toHaveLength(2);
     expect(loadMarks("c")[1]).toMatchObject({ shape: "highlight", w: 0.9 });
-    localStorage.setItem("luma-observatory-marks", "not json");
+    localStorage.setItem("luna-observatory-marks", "not json");
     expect(loadMarks("c")).toEqual([]);
   });
 

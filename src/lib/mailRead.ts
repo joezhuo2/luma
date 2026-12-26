@@ -1,6 +1,6 @@
 import { readMark, useReadMark } from "./readMark";
 
-export const MAIL_READ_KEY = "luma-mail-seen-at";
+export const MAIL_READ_KEY = "luna-mail-seen-at";
 
 export const mailRead = readMark(MAIL_READ_KEY);
 

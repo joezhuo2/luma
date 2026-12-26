@@ -105,10 +105,10 @@ export function createPlaidMiddleware(config: PlaidConfig, requireUser?: Require
   async function link(itemId?: string) {
     if (!itemId) await cipher.encrypt("check");
     const { link_token, hosted_link_url } = await call<{ link_token: string; hosted_link_url: string }>("/link/token/create", {
-      client_name: "Luma",
+      client_name: "Luna",
       language: "en",
       country_codes: ["CA", "US"],
-      user: { client_user_id: "luma" },
+      user: { client_user_id: "luna" },
       hosted_link: {},
       ...(itemId
         ? { access_token: await store.tokenOf(await store.get(itemId)) }
@@ -244,7 +244,7 @@ export function createPlaidMiddleware(config: PlaidConfig, requireUser?: Require
 export function plaidApi(config: PlaidConfig, requireUser?: RequireUser): Plugin {
   const middleware = createPlaidMiddleware(config, requireUser);
   return {
-    name: "luma:plaid-api",
+    name: "luna:plaid-api",
     configureServer(server) {
       server.middlewares.use(middleware);
     },

@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { AiChoice, AiProvider } from "@/lib/ai";
+import { AI_CHOICES, type AiChoice, type AiProvider } from "@/lib/ai";
 
 export type ChatStore = "auto" | "vault" | "app";
 
@@ -43,9 +43,8 @@ const FLAGS: Flag[] = [
   "keywordSort", "focusOnTopic", "focusOnResource", "focusOnAnswer", "focusAsk", "focusAutoStop", "reminder",
   "aiSort", "aiDraft", "aiExtract", "aiCaptureAsk", "aiAskAll", "aiAskCourse", "aiAskResource", "aiTopicMap", "deepSkyProjects", "deepSkyRandom", "deepSkyFillHome",
 ];
-const AI_CHOICES: readonly AiChoice[] = ["none", "claude", "nim", "omniroute"];
 
-const KEY = "luma-observatory";
+const KEY = "luna-observatory";
 const DEFAULTS: ObservatorySettings = {
   folder: "Observatory", retention: 0.9, newPerDay: 10, dailyGoal: 3, keywordSort: true,
   focusOnTopic: true, focusOnResource: true, focusOnAnswer: true, focusAsk: true, focusAutoStop: true, idleMinutes: 5,
@@ -123,7 +122,9 @@ export const setObservatoryChatCap = (aiChatCap: number) => update({ aiChatCap: 
 export const setObservatoryChatStore = (aiChatStore: ChatStore) => update({ aiChatStore });
 export const setObservatoryIdleMinutes = (idleMinutes: number) => update({ idleMinutes: cleanIdle(idleMinutes) });
 export const setObservatoryReminderTime = (reminderTime: string) => update({ reminderTime: cleanTime(reminderTime) });
-export const setObservatoryAiProvider = (aiProvider: AiChoice) => update({ aiProvider: cleanProvider(aiProvider) });
+export const setObservatoryAiProvider = (aiProvider: AiChoice) => {
+  if (aiProvider !== state.aiProvider) update({ aiProvider: cleanProvider(aiProvider), aiModel: "" });
+};
 export const setObservatoryAiModel = (aiModel: string) => update({ aiModel: cleanModel(aiModel) });
 export const setObservatoryAiThreshold = (aiThreshold: number) => update({ aiThreshold: cleanThreshold(aiThreshold) });
 export const setObservatoryDeepSkyFolders = (folders: string[]) => update({ deepSkyFolders: cleanFolders(folders) });

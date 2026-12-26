@@ -10,9 +10,9 @@ import { splitQuote, withQuote } from "@/modules/observatory/quote";
 import { applyActions, chatInput, parseActions, readStudio, splitReply, type Applied } from "./chatAi";
 import type { Platform } from "./model";
 
-const DRAFT_KEY = "luma-posts-chat-draft";
-const QUOTE_KEY = "luma-posts-chat-quote";
-const LAST_KEY = "luma-posts-chat-last";
+const DRAFT_KEY = "luna-posts-chat-draft";
+const QUOTE_KEY = "luna-posts-chat-quote";
+const LAST_KEY = "luna-posts-chat-last";
 const PAINT_MS = 60;
 
 export interface LiveReply {

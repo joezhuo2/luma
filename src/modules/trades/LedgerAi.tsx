@@ -10,7 +10,7 @@ import { dateTime, shortDate } from "./format";
 
 const PAINT_MS = 60;
 const PROSE = "prose prose-invert prose-sm max-w-none prose-headings:tracking-tight prose-headings:text-sm prose-a:text-primary";
-export const ANALYSIS_KEY = "luma-ledger-ai-analysis";
+export const ANALYSIS_KEY = "luna-ledger-ai-analysis";
 
 interface Reply {
   text: string;

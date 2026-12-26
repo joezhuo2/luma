@@ -28,7 +28,7 @@ export interface ChatHead { id: string; title: string; pinned: boolean; used: nu
 
 export const ALL_TOPICS = "_all";
 export const SIGNAL_CHATS = "_signal";
-const KEY = "luma-observatory-ask-chats";
+const KEY = "luna-observatory-ask-chats";
 const TYPE = "observatory-chat";
 const MAX_CHARS = 2_500_000;
 const MAX_TITLE = 60;

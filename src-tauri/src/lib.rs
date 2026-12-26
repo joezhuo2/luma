@@ -35,7 +35,10 @@ pub(crate) fn stop_children(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  legacy::migrate(&taskbar::claude::config_dir());
+  if let Err(err) = legacy::migrate(&taskbar::claude::config_dir()) {
+    legacy::tell_locked(&err);
+    return;
+  }
   let app = tauri::Builder::default()
     // Must be registered first. Opening the app while it already runs (for
     // example hidden in the tray after login) shows the existing window
@@ -121,6 +124,7 @@ pub fn run() {
       convert::convert_to_pdf,
       github::github_inbox,
       github::github_activity,
+      github::github_repos,
       terminal::terminal_list,
       terminal::terminal_open,
       terminal::terminal_attach,
@@ -222,7 +226,7 @@ pub fn run() {
         log::error!("[tray] failed to create: {err}");
       }
 
-      // The crystal-api sidecar is not started here: the webview starts it on
+      // The luna-api sidecar is not started here: the webview starts it on
       // its first /api/* request (sidecar.rs).
       Ok(())
     })

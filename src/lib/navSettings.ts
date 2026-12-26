@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 
-export const NAV_SETTINGS_KEY = "luma-nav";
+export const NAV_SETTINGS_KEY = "luna-nav";
 
 /** Every page, in the default order. */
 export const NAV_TABS: readonly TabId[] = MODULE_IDS;

@@ -164,6 +164,6 @@ export class AcpClient {
       });
       return;
     }
-    if (id !== undefined) this.respondError(id, -32601, `Method not supported by Luma: ${method}`);
+    if (id !== undefined) this.respondError(id, -32601, `Method not supported by Luna: ${method}`);
   }
 }

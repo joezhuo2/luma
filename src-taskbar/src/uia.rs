@@ -97,7 +97,7 @@ impl IRawElementProviderSimple_Impl for Root_Impl {
   fn GetPropertyValue(&self, id: UIA_PROPERTY_ID) -> Result<VARIANT> {
     Ok(match id {
       UIA_ControlTypePropertyId => VARIANT::from(UIA_PaneControlTypeId.0),
-      UIA_NamePropertyId => VARIANT::from(BSTR::from("Luma taskbar")),
+      UIA_NamePropertyId => VARIANT::from(BSTR::from("Luna taskbar")),
       UIA_IsKeyboardFocusablePropertyId => VARIANT::from(true),
       _ => VARIANT::default(),
     })

@@ -19,7 +19,7 @@ export function useUpdateNotice() {
     let downloaded = false;
 
     const install = () => {
-      toast.loading(downloaded ? "Installing update. Luma will restart." : "Downloading update. Luma will restart.");
+      toast.loading(downloaded ? "Installing update. Luna will restart." : "Downloading update. Luna will restart.");
       import("@/lib/installerNative")
         .then(({ installUpdate }) => installUpdate())
         .catch((err) => toast.error("Update failed", { description: errorText(err) }));
@@ -30,7 +30,7 @@ export function useUpdateNotice() {
       const update = await checkForUpdate();
       if (cancelled) return;
       if (!update) {
-        if (manual) toast("Luma is up to date");
+        if (manual) toast("Luna is up to date");
         return;
       }
       const ready = await downloadUpdate().then(
@@ -39,7 +39,7 @@ export function useUpdateNotice() {
       );
       downloaded = ready;
       if (cancelled) return;
-      toast(ready ? `Luma ${update.version} is ready to install` : `Luma ${update.version} is available`, {
+      toast(ready ? `Luna ${update.version} is ready to install` : `Luna ${update.version} is available`, {
         id: "update-available",
         description: ready
           ? `You are on ${update.currentVersion}. The update is downloaded; restart to finish, now or later from Settings.`

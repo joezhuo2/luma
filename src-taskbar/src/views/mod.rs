@@ -1,7 +1,7 @@
 pub mod bar;
 pub mod clips;
 pub mod home;
-pub mod luma;
+pub mod luna;
 pub mod over;
 pub mod quick;
 pub mod small;
@@ -56,7 +56,7 @@ pub fn draw(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
     Panel::Start => start::draw(u, a, r),
     Panel::Clips => clips::draw(u, a, r),
     Panel::Quick => quick::draw(u, a, r),
-    Panel::Mail | Panel::Tasks | Panel::Trades | Panel::Financials | Panel::Observatory | Panel::Orbit => luma::card(u, a, panel, r),
+    Panel::Mail | Panel::Tasks | Panel::Trades | Panel::Financials | Panel::Observatory | Panel::Orbit => luna::card(u, a, panel, r),
     Panel::Weather => small::weather(u, a, r),
     Panel::Calendar => small::calendar(u, a, r),
     Panel::Github => small::github(u, a, r),
@@ -193,8 +193,8 @@ pub fn paragraph(u: &Ui, c: &mut Col, s: &str, most: u8, color: Color) {
   u.text(s, r, f, color);
 }
 
-pub fn need_luma(u: &mut Ui, r: Rect, what: &str) -> f32 {
+pub fn need_luna(u: &mut Ui, r: Rect, what: &str) -> f32 {
   let r = rect(r.x, r.y, r.w, 200.0);
-  u.error("open-luma", r, what, Some(("Open Luma", Act::OpenLuma(""))));
+  u.error("open-luna", r, what, Some(("Open Luna", Act::OpenLuna(""))));
   200.0
 }

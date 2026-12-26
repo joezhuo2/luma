@@ -55,14 +55,14 @@ beforeEach(() => {
 });
 
 it("answers, links to what it saved, offers a rule and keeps the chat", async () => {
-  reply(async (_, onEvent) => onEvent({ type: "text", text: 'Saved one.\n```luma\n[{"do":"rule","text":"No lists"}]\n```' }));
+  reply(async (_, onEvent) => onEvent({ type: "text", text: 'Saved one.\n```luna\n[{"do":"rule","text":"No lists"}]\n```' }));
   applyActions.mockResolvedValue({ changes: [{ path: "Posts/a.md", before: null, after: "" }], problems: [], refs: [{ key: "Posts/a.md", code: "post", label: "X draft: Hi" }, { key: "No lists", code: "rule", label: "No lists" }] });
   render();
   ask("Write one");
   fireEvent.click(await screen.findByRole("button", { name: "X draft: Hi" }));
   expect(onOpen).toHaveBeenCalledWith("Posts/a.md");
   expect(onApplied).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText(/luma/)).toBeNull();
+  expect(screen.queryByText(/luna/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Save this rule" }));
   await waitFor(() => expect(onRule).toHaveBeenCalledWith("No lists"));
   expect([...fake.saved.values()]).toMatchObject([{ title: "Write one", turns: [{ role: "user" }, { role: "assistant", text: "Saved one." }] }]);

@@ -26,7 +26,7 @@ use super::{hook, import};
 
 pub(super) const SHOW: u32 = WM_APP + 1;
 pub(super) const HIDE: u32 = WM_APP + 2;
-const CLASS: PCWSTR = w!("LumaDropCatch");
+const CLASS: PCWSTR = w!("LunaDropCatch");
 const TIMER: usize = 1;
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);

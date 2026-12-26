@@ -26,7 +26,7 @@ const id = "7400000000000000001";
 
 const studio = (): Studio => {
   const all = [...files].flatMap(([path, raw]) => postFrom(path, raw) ?? []);
-  return { folder: "Posts", paths: [], posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), comments: [], replies: readReplies(reply), rules: [], lessons: "", priorities: "", facts: "luma, 2 commits", guides: [] };
+  return { folder: "Posts", paths: [], posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), comments: [], replies: readReplies(reply), rules: [], lessons: "", priorities: "", facts: "luna, 2 commits", guides: [] };
 };
 const apply = (list: unknown[]) => applyActions(parseActions(JSON.stringify(list), "x"), studio(), "", now);
 const data = (path: string) => splitNote(files.get(path)!).data;
@@ -35,7 +35,7 @@ beforeEach(() => files.clear());
 
 describe("what the chat shows", () => {
   it("hides the block, also while it is still being written", () => {
-    expect(splitReply('Here.\n\n```luma\n[{"do"')).toEqual({ shown: "Here.", block: '\n[{"do"' });
+    expect(splitReply('Here.\n\n```luna\n[{"do"')).toEqual({ shown: "Here.", block: '\n[{"do"' });
     expect(splitReply("Here.\n``").shown).toBe("Here.\n");
     expect(splitReply("Use `code` here")).toEqual({ shown: "Use `code` here", block: null });
   });

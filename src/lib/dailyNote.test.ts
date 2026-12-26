@@ -39,7 +39,7 @@ describe("mergeToday", () => {
     expect(out).toContain("tags: [journal, daily]");
     expect(out).toContain("aliases: [x]");
     expect(out).toContain("# Saturday\n\nWent for a walk.\n");
-    expect(out.indexOf("Went for a walk")).toBeLessThan(out.indexOf("<!-- luma:today -->"));
+    expect(out.indexOf("Went for a walk")).toBeLessThan(out.indexOf("<!-- luna:today -->"));
     expect(out).toContain("**Reflection:** Good day");
   });
 
@@ -47,7 +47,7 @@ describe("mergeToday", () => {
     const first = mergeToday("# Notes\n\nBefore.\n", entry);
     const edited = first + "\nAdded in Obsidian.\n";
     const second = mergeToday(edited, { focus: "Rest", mood: "great", reflection: "" });
-    expect(second.match(/<!-- luma:today -->/g)).toHaveLength(1);
+    expect(second.match(/<!-- luna:today -->/g)).toHaveLength(1);
     expect(second).toContain("**Focus:** Rest");
     expect(second).not.toContain("Ship the Orbit");
     expect(second).toContain("Before.");
@@ -74,7 +74,7 @@ describe("parseToday", () => {
   });
 
   it("ignores an unknown mood", () => {
-    const raw = "<!-- luma:today -->\n**Mood:** ecstatic\n<!-- /luma:today -->\n";
+    const raw = "<!-- luna:today -->\n**Mood:** ecstatic\n<!-- /luna:today -->\n";
     expect(parseToday(raw).mood).toBeNull();
   });
 });
@@ -89,7 +89,7 @@ describe("mood tags and note", () => {
   });
 
   it("reads hand-written tags in any case, and does not take them for the mood", () => {
-    const parsed = parseToday("<!-- luma:today -->\n**Mood tags:** Tired , ,Gym\n<!-- /luma:today -->");
+    const parsed = parseToday("<!-- luna:today -->\n**Mood tags:** Tired , ,Gym\n<!-- /luna:today -->");
     expect(parsed.moodTags).toEqual(["tired", "gym"]);
     expect(parsed.mood).toBeNull();
   });

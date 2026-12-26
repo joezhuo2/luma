@@ -34,7 +34,7 @@ enum Step {
   Ready(New),
 }
 
-const PARTIAL: [&str; 11] = [".crdownload", ".part", ".partial", ".tmp", ".temp", ".download", ".opdownload", ".aria2", ".!ut", ".!qb", ".luma-part"];
+const PARTIAL: [&str; 11] = [".crdownload", ".part", ".partial", ".tmp", ".temp", ".download", ".opdownload", ".aria2", ".!ut", ".!qb", ".luna-part"];
 const MOST: usize = 500;
 const FAST: u32 = 30;
 const TIRED: u32 = 90;
@@ -234,7 +234,7 @@ fn across(from: &Path, dir: &Path, name: &str) -> Result<PathBuf, String> {
   let bad = |_: io::Error| "The file is in use".to_string();
   let mut held = File::options().read(true).share_mode(FILE_SHARE_READ.0).open(from).map_err(bad)?;
   let was = held.metadata().map_err(bad)?;
-  let part = dir.join(format!("{name}.{}.luma-part", std::process::id()));
+  let part = dir.join(format!("{name}.{}.luna-part", std::process::id()));
   unsafe { CopyFileW(pcw(&deep(from)), pcw(&deep(&part)), true) }.map_err(|e| said(&e))?;
   let checked = (|| {
     let mut copy = File::options().read(true).write(true).open(&part)?;

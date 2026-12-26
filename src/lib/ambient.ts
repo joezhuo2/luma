@@ -5,8 +5,8 @@ import { pomodoro, type PomodoroState } from "@/lib/pomodoro";
 export const BUILT_IN = { brown: "Brown noise", pink: "Pink noise", white: "White noise", rain: "Rain" } as const;
 export type BuiltIn = keyof typeof BUILT_IN;
 
-const KEY = "luma-ambient";
-const DB = "luma-sounds";
+const KEY = "luna-ambient";
+const DB = "luna-sounds";
 const FILE = "file:";
 const VOLUME = 0.25;
 export const MAX_SOUND_BYTES = 20 * 1024 * 1024;

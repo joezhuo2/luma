@@ -15,7 +15,7 @@ import { addDays, toLocalDateStr } from "@/lib/utils";
 export const DAY_START_HOUR = 5;
 export const EVENING_HOUR = 20;
 const MISSED_DAYS = 3;
-const KEY = "luma-orbit-day-drafts";
+const KEY = "luna-orbit-day-drafts";
 
 export interface DayDraft {
   text: string;

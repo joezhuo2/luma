@@ -1,16 +1,16 @@
 (() => {
-  if (window.top !== window || window.__lumaRead) return;
+  if (window.top !== window || window.__lunaRead) return;
   const LIMIT = 200000;
   const POST = '[data-urn*="urn:li:activity:"], [data-id*="urn:li:activity:"]';
   const TEXT = '[data-testid="expandable-text-box"], .update-components-text, .feed-shared-update-v2__description, .feed-shared-inline-show-more-text, .comments-comment-item__main-content';
   const MORE = '[data-testid="expandable-text-button"]';
   const COMMENT = '[componentkey^="replaceableComment_urn:li:comment:"], [id^="replaceableComment_urn:li:comment:"], article[data-id^="urn:li:comment:"]';
-  const comments = window.__lumaWant === "comments";
-  const replies = window.__lumaWant === "replies";
+  const comments = window.__lunaWant === "comments";
+  const replies = window.__lunaWant === "replies";
   const MAX_CARDS = 10;
   const PEOPLE = 'a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]';
   const cards = new Map();
-  const out = (window.__lumaRead = { state: "reading", posts: [], found: 0 });
+  const out = (window.__lunaRead = { state: "reading", posts: [], found: 0 });
   const found = new Map();
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 

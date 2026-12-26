@@ -51,7 +51,7 @@ async function askCategories(ai: NonNullable<ReturnType<typeof vaultAi>>, unique
     const ids = new Set(categories.map((c) => c.id));
     return new Map(unique.flatMap((n) => (typeof picked?.[n] === "string" && ids.has(picked[n] as string) ? [[n, picked[n] as string]] : [])));
   } catch (err) {
-    console.warn("[luma] AI categories failed:", err);
+    console.warn("[luna] AI categories failed:", err);
     return null;
   }
 }

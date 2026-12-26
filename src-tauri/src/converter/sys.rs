@@ -10,7 +10,7 @@ use windows::{
     },
 };
 
-const MENU_KEY: &str = r"Software\Classes\*\shell\Luma.Convert";
+const MENU_KEY: &str = r"Software\Classes\*\shell\Luna.Convert";
 
 fn reg_set(key: &str, name: Option<&str>, value: &str) {
     let data: Vec<u16> = value.encode_utf16().chain(Some(0)).collect();
@@ -33,7 +33,7 @@ pub fn apply(config: &Config) {
         return;
     }
     let exe = env::current_exe().unwrap_or_default();
-    reg_set(MENU_KEY, None, "Convert with Luma");
+    reg_set(MENU_KEY, None, "Convert with Luna");
     reg_set(MENU_KEY, Some("Icon"), &exe.display().to_string());
     reg_set(
         &format!(r"{MENU_KEY}\command"),
@@ -202,11 +202,11 @@ pub fn toast(title: &str, body: &str) {
         Data::Xml::Dom::XmlDocument,
         UI::Notifications::{ToastNotification, ToastNotificationManager},
     };
-    const AUMID: &str = "com.luma.desktop";
+    const AUMID: &str = "com.luna.desktop";
     reg_set(
         &format!(r"Software\Classes\AppUserModelId\{AUMID}"),
         Some("DisplayName"),
-        "Luma",
+        "Luna",
     );
     let xml = format!(
         "<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{}</text><text id=\"2\">{}</text></binding></visual></toast>",

@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-07
 **Status:** Approved, not yet implemented
-**Scope:** Add authentication and per-user data isolation to Luma, and close the
+**Scope:** Add authentication and per-user data isolation to Luna, and close the
 unauthenticated LAN exposure of the Obsidian vault and Google Calendar routes, so the
 repository can be made public.
 
@@ -10,7 +10,7 @@ repository can be made public.
 
 ## 1. Problem
 
-Luma currently has no authentication of any kind. There is not a single
+Luna currently has no authentication of any kind. There is not a single
 `supabase.auth` call in `src/`. Every query in `AppContext.tsx` runs as the Supabase
 `anon` role against five tables: `tasks`, `transactions`, `task_categories`,
 `financial_categories`, and `settings`. Because the application works today, those

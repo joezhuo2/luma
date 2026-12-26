@@ -7,7 +7,7 @@ const TODAY = "2026-12-26";
 const YESTERDAY = "2026-12-25";
 const habit: Habit = { id: "h1", name: "Apply", color: "red", position: 0, createdAt: "2026-12-01T12:00:00", archivedAt: null };
 const mail = (over: Partial<MailItem>) => ({ id: "m", category: "job", jobStatus: "applied", company: "Acme", from: "Acme", receivedAt: `${TODAY}T10:00:00`, url: "https://mail/1", ...over }) as MailItem;
-const committed: AutoFacts = { commits: [{ repo: "luma", count: 2, titles: [] }] };
+const committed: AutoFacts = { commits: [{ repo: "luna", count: 2, titles: [] }] };
 const due = (rule: AutoRule, facts: AutoFacts, checks: { habitId: string; day: string }[] = []) => {
   autoHabits.setRule("h1", rule, YESTERDAY);
   return ticksDue(autoHabits.getState(), [habit], checks, [{ day: YESTERDAY, facts: {} }, { day: TODAY, facts }]);
@@ -28,7 +28,7 @@ describe("ruleMet", () => {
   });
 
   it("ticks a commit and enough focus, and nothing when the source is missing", () => {
-    expect(ruleMet({ kind: "commit" }, TODAY, committed)).toBe("2 commits in luma");
+    expect(ruleMet({ kind: "commit" }, TODAY, committed)).toBe("2 commits in luna");
     expect(ruleMet({ kind: "commit" }, TODAY, {})).toBeNull();
     expect(ruleMet({ kind: "focus", minutes: 30 }, TODAY, { focusMinutes: 29.9 })).toBeNull();
     expect(ruleMet({ kind: "focus", minutes: 30 }, TODAY, { focusMinutes: 30 })).toBe("30 min of focus");
@@ -63,8 +63,8 @@ describe("ticksDue", () => {
   });
 
   it("never ticks again what the user unticked, also after a restart", () => {
-    autoHabits.decide("h1", TODAY, "2 commits in luma");
-    expect(autoWhy(autoHabits.getState().decided, "h1", TODAY)).toBe("2 commits in luma");
+    autoHabits.decide("h1", TODAY, "2 commits in luna");
+    expect(autoWhy(autoHabits.getState().decided, "h1", TODAY)).toBe("2 commits in luna");
     autoHabits.decide("h1", TODAY);
     expect(autoWhy(autoHabits.getState().decided, "h1", TODAY)).toBeUndefined();
     autoHabits._reset();

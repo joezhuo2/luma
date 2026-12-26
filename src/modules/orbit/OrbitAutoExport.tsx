@@ -40,7 +40,7 @@ function AutoExportKind({ kind, period }: { kind: ReviewKind; period: ReviewPeri
           orbitStore.markAutoExported(kind, period.key);
           return;
         }
-        console.warn("[luma] Orbit auto-export failed:", err);
+        console.warn("[luna] Orbit auto-export failed:", err);
       });
   }, [done, loading, study.loading, study.markdown, finished.loading, finished.markdown, review, historyError, period, kind, queryClient]);
 
