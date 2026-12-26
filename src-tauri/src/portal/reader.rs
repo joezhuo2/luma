@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::webview::{NewWindowResponse, WebviewBuilder};
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Runtime, Webview, WebviewUrl};
+use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Runtime, Webview, WebviewUrl};
 
 use super::{data_dir, parse_home, same_site, PortalState, BACKGROUND, BROWSER_ARGS, MAIN, PARKED_OFFSET};
 
@@ -12,9 +12,13 @@ const EVERY: Duration = Duration::from_secs(1);
 const MAX_JSON: usize = 16 * 1024 * 1024;
 const MAX_POSTS: usize = 5000;
 const MAX_TEXT: usize = 30_000;
+const MAX_NAME: usize = 400;
 const SIGNED_OUT: &str = "signed-out";
 
-const RESULT: &str = "(() => { const r = window.__lumaRead; return r && r.state !== 'reading' ? { state: r.state, posts: r.posts } : null; })()";
+const READING: &str = "reading";
+const PROGRESS_EVENT: &str = "posts-progress";
+
+const RESULT: &str = "(() => { const r = window.__lumaRead; return r ? { state: r.state, posts: r.state === 'reading' ? [] : r.posts, found: r.found } : null; })()";
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct ReadPost {
@@ -23,20 +27,39 @@ pub struct ReadPost {
   views: Option<u64>,
   likes: Option<u64>,
   comments: Option<u64>,
+  #[serde(default)]
+  to: Option<String>,
+  #[serde(default)]
+  parent: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct ReadPage {
   state: String,
   posts: Vec<ReadPost>,
+  #[serde(default)]
+  found: u32,
 }
 
-fn source(platform: &str) -> Result<(&'static str, &'static str), String> {
-  match platform {
-    "x" => Ok(("https://x.com/home", include_str!("read_x.js"))),
-    "linkedin" => Ok(("https://www.linkedin.com/in/me/recent-activity/all/", include_str!("read_linkedin.js"))),
-    _ => Err(format!("Luma cannot read posts from {platform:?}")),
-  }
+#[derive(Serialize, Clone)]
+struct Progress {
+  platform: String,
+  what: String,
+  found: u32,
+}
+
+fn source(platform: &str, what: &str) -> Result<(&'static str, String), String> {
+  let (url, script) = match (platform, what) {
+    ("x", "posts" | "comments") => ("https://x.com/home", include_str!("read_x.js")),
+    ("linkedin", "posts") => ("https://www.linkedin.com/in/me/recent-activity/all/", include_str!("read_linkedin.js")),
+    ("linkedin", "comments") => ("https://www.linkedin.com/in/me/recent-activity/comments/", include_str!("read_linkedin.js")),
+    _ => return Err(format!("Luma cannot read {what:?} from {platform:?}")),
+  };
+  Ok((url, format!("window.__lumaWant = \"{what}\";\n{script}")))
+}
+
+fn is_parent(s: &str) -> bool {
+  s.split_once(':').is_some_and(|(kind, id)| matches!(kind, "activity" | "ugcPost") && (10..=24).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// The page is remote, so nothing it returns is trusted.
@@ -47,17 +70,28 @@ fn page_from(json: &str) -> Option<ReadPage> {
   let mut page: ReadPage = serde_json::from_str::<Option<ReadPage>>(json).ok()??;
   page.posts.retain(|p| (10..=24).contains(&p.id.len()) && p.id.bytes().all(|b| b.is_ascii_digit()) && p.text.len() <= MAX_TEXT);
   page.posts.truncate(MAX_POSTS);
+  for p in &mut page.posts {
+    p.to = p.to.take().filter(|t| t.len() <= MAX_NAME);
+    p.parent = p.parent.take().filter(|t| is_parent(t));
+  }
   Some(page)
 }
 
-fn wait<R: Runtime>(webview: &Webview<R>) -> Result<ReadPage, String> {
+fn wait<R: Runtime>(webview: &Webview<R>, tell: impl Fn(u32)) -> Result<ReadPage, String> {
   let end = Instant::now() + MAX_WAIT;
+  let mut told = 0;
   while Instant::now() < end {
     std::thread::sleep(EVERY);
     let (tx, rx) = mpsc::channel();
     webview.eval_with_callback(RESULT, move |json| drop(tx.send(json))).map_err(|e| e.to_string())?;
     if let Some(page) = rx.recv_timeout(EVERY * 5).ok().and_then(|json| page_from(&json)) {
-      return Ok(page);
+      if page.state != READING {
+        return Ok(page);
+      }
+      if page.found != told {
+        told = page.found;
+        tell(told);
+      }
     }
   }
   Err("The page took too long to load. Try again.".into())
@@ -66,13 +100,13 @@ fn wait<R: Runtime>(webview: &Webview<R>) -> Result<ReadPage, String> {
 /// Opens the user's own posts page beside the window, signed in through the
 /// Portal app of the same id, reads it and closes it again.
 #[tauri::command]
-pub async fn posts_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, PortalState>, platform: String) -> Result<ReadPage, String> {
-  let (url, script) = source(&platform)?;
+pub async fn posts_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, PortalState>, platform: String, what: String) -> Result<ReadPage, String> {
+  let (url, script) = source(&platform, &what)?;
   let dir = data_dir(&app, &platform)?;
   if !dir.is_dir() {
-    return Ok(ReadPage { state: SIGNED_OUT.into(), posts: vec![] });
+    return Ok(ReadPage { state: SIGNED_OUT.into(), posts: vec![], found: 0 });
   }
-  let label = format!("reader-{platform}");
+  let label = format!("reader-{platform}-{what}");
   let home = parse_home(url)?;
   let site = home.clone();
   let webview = {
@@ -91,7 +125,10 @@ pub async fn posts_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, P
     window.add_child(builder, LogicalPosition::new(PARKED_OFFSET, 0.0), LogicalSize::new(1280.0, 1600.0)).map_err(|e| e.to_string())?
   };
   let page = webview.clone();
-  let read = tauri::async_runtime::spawn_blocking(move || wait(&page)).await.map_err(|e| e.to_string());
+  let teller = app.clone();
+  let from = platform.clone();
+  let tell = move |found| drop(teller.emit_to(EventTarget::webview(MAIN), PROGRESS_EVENT, Progress { platform: from.clone(), what: what.clone(), found }));
+  let read = tauri::async_runtime::spawn_blocking(move || wait(&page, tell)).await.map_err(|e| e.to_string());
   if let Err(err) = webview.close() {
     log::warn!("[posts] could not close the {platform} page: {err}");
   }
@@ -105,9 +142,10 @@ mod tests {
   #[test]
   fn only_the_two_known_sites_are_read() {
     for name in ["x", "linkedin"] {
-      assert!(parse_home(source(name).unwrap().0).is_ok());
+      assert!(parse_home(source(name, "posts").unwrap().0).is_ok());
+      assert!(source(name, "comments").unwrap().1.starts_with("window.__lumaWant = \"comments\";"));
     }
-    assert!(source("../x").is_err());
+    assert!(source("../x", "posts").is_err() && source("x", "\";alert(1)").is_err());
   }
 
   #[test]
@@ -120,5 +158,6 @@ mod tests {
     );
     let page = page_from(&json).unwrap();
     assert_eq!((page.state.as_str(), page.posts.len(), page.posts[0].views), ("done", 1, Some(12)));
+    assert!(is_parent("activity:7400000000000000000") && !is_parent("activity:1/..") && !is_parent("share:7400000000000000000"));
   }
 }

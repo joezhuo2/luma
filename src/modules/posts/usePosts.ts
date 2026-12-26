@@ -10,6 +10,7 @@ import { readStored, writeStored } from "@/modules/jobs/stored";
 import { EVERY_NOTE, homeFolder } from "@/modules/jobs/useJobs";
 import { errorText } from "@/modules/observatory/errorText";
 import { learnDelay, lessonsNote, LESSONS_FILE, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";
+import { commentsPath, readComments } from "./comments";
 import { postFrom, type Post } from "./model";
 import { learnInput, parseLessons } from "./postsAi";
 import { readRules } from "./rules";
@@ -63,6 +64,11 @@ export function usePosts() {
 
 export const readGuides = async (paths: string[]) =>
   (await Promise.all(paths.slice(0, 4).map((path) => fetchRawNote(path).then((r) => ({ path, text: r.content }), () => null)))).filter((n): n is { path: string; text: string } => !!n);
+
+export function useComments(folder: string, enabled: boolean) {
+  const query = useQuery({ queryKey: ["vault", "comments", folder], queryFn: async () => readComments((await readNoteOrNull(commentsPath(folder)))?.content ?? null), enabled });
+  return { comments: query.data ?? [], loading: enabled && query.isLoading, error: query.data ? null : query.error };
+}
 
 export const lessonsPath = (folder: string) => `${folder}/${LESSONS_FILE}`;
 

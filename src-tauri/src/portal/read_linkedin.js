@@ -2,7 +2,11 @@
   if (window.top !== window || window.__lumaRead) return;
   const LIMIT = 200000;
   const POST = '[data-urn*="urn:li:activity:"], [data-id*="urn:li:activity:"]';
-  const out = (window.__lumaRead = { state: "reading", posts: [] });
+  const TEXT = '[data-testid="expandable-text-box"], .update-components-text, .feed-shared-update-v2__description, .feed-shared-inline-show-more-text, .comments-comment-item__main-content';
+  const MORE = '[data-testid="expandable-text-button"]';
+  const COMMENT = '[componentkey^="replaceableComment_urn:li:comment:"], [id^="replaceableComment_urn:li:comment:"], article[data-id^="urn:li:comment:"]';
+  const comments = window.__lumaWant === "comments";
+  const out = (window.__lumaRead = { state: "reading", posts: [], found: 0 });
   const found = new Map();
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -13,37 +17,86 @@
     return big ? Math.round(Number(m[1].replace(",", ".")) * big) : Number(m[1].replace(/\D/g, ""));
   };
   const near = (text, word) => number(new RegExp(`(\\d[\\d.,]*\\s?[KM]?)\\s+${word}s?\\b`, "i").exec(text)?.[1]);
+  const words = (el) => {
+    const all = [];
+    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode(); ) all.push(walk.currentNode.data.trim());
+    return all.filter(Boolean).join(" ").replace(/\s+/g, " ");
+  };
+  const labelsOf = (el) => [...el.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")).join(" \n ");
+  const slugOf = (link) => decodeURIComponent(/\/(?:in|company|school)\/([^/?#]+)/.exec(link?.getAttribute("href") || "")?.[1] || "").toLowerCase();
+  const me = () => decodeURIComponent(/^\/in\/([^/]+)/.exec(location.pathname)?.[1] || "").toLowerCase();
+  const opened = new WeakSet();
+  const openText = (el) => {
+    for (const more of el.querySelectorAll(MORE)) {
+      if (opened.has(more)) continue;
+      opened.add(more);
+      more.click();
+    }
+  };
   const written = (el) => {
     const copy = el.cloneNode(true);
-    copy.querySelectorAll("button, .visually-hidden").forEach((e) => e.remove());
+    copy.querySelectorAll(`button, .visually-hidden, ${MORE}`).forEach((e) => e.remove());
     copy.querySelectorAll("br").forEach((e) => e.replaceWith("\n"));
+    copy.querySelectorAll("p, div").forEach((e) => e.append("\n"));
     return copy.textContent.replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   };
 
-  const collect = () => {
-    const me = decodeURIComponent(/^\/in\/([^/]+)/.exec(location.pathname)?.[1] || "").toLowerCase();
+  const keep = (id, next) => {
+    const old = found.get(id) || {};
+    const text = old.text && old.text.length > next.text.length ? old.text : next.text;
+    found.set(id, { ...next, id, text, to: next.to || old.to || null, views: next.views ?? old.views ?? null, likes: next.likes ?? old.likes ?? null, comments: next.comments ?? old.comments ?? null });
+  };
+  const keepPost = (id, el) => {
+    openText(el);
+    const box = el.querySelector(TEXT);
+    const [all, labels] = [words(el), labelsOf(el)];
+    keep(id, {
+      text: box ? written(box) : "",
+      views: near(all, "impression"),
+      likes: number(el.querySelector(".social-details-social-counts__reactions-count")?.textContent) ?? near(labels, "reaction") ?? near(all, "reaction"),
+      comments: near(labels, "comment") ?? near(all, "comment"),
+    });
+  };
+  const collectPosts = () => {
     for (const el of document.querySelectorAll(POST)) {
       if (el.parentElement?.closest(POST)) continue;
       const id = /urn:li:activity:(\d+)/.exec(`${el.getAttribute("data-urn")} ${el.getAttribute("data-id")}`)[1];
       const why = el.querySelector(".update-components-header, .feed-shared-header")?.textContent || "";
       if (/\b(reposted|commented|replied|likes?|loves|supports|celebrates|finds)\b/i.test(why)) continue;
-      const actor = el.querySelector('.update-components-actor a[href*="/in/"], [class*="actor"] a[href*="/in/"]');
-      const who = actor && decodeURIComponent(/\/in\/([^/?#]+)/.exec(actor.getAttribute("href"))?.[1] || "").toLowerCase();
-      if (who && me && me !== "me" && !who.startsWith("acoa") && who !== me) continue;
-      const box = el.querySelector(".update-components-text, .feed-shared-update-v2__description, .feed-shared-inline-show-more-text");
-      const text = box ? written(box) : "";
-      const all = (el.textContent || "").replace(/\s+/g, " ");
-      const labels = [...el.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")).join(" \n ");
-      const before = found.get(id);
-      const keep = (now, old) => now ?? old ?? null;
-      found.set(id, {
-        id,
-        text: before && before.text.length > text.length ? before.text : text,
-        views: keep(near(all, "impression"), before?.views),
-        likes: keep(number(el.querySelector(".social-details-social-counts__reactions-count")?.textContent) ?? near(labels, "reaction"), before?.likes),
-        comments: keep(near(labels, "comment") ?? near(all, "comment"), before?.comments),
-      });
+      const who = slugOf(el.querySelector('.update-components-actor a[href*="/in/"], [class*="actor"] a[href*="/in/"]'));
+      if (who && me() && me() !== "me" && !who.startsWith("acoa") && who !== me()) continue;
+      keepPost(id, el);
     }
+    for (const link of document.querySelectorAll('a[href*="/analytics/post-summary/"]')) {
+      const id = /activity:(\d+)/.exec(decodeURIComponent(link.getAttribute("href")))?.[1];
+      if (!id || link.closest(POST)) continue;
+      let card = link.closest('[componentkey^="expanded"]') || link.closest('[role="listitem"]');
+      for (let up = link.parentElement; !card && up && up !== document.body; up = up.parentElement) if (up.querySelector(TEXT)) card = up;
+      if (card) keepPost(id, card);
+    }
+  };
+  const collectComments = () => {
+    for (const el of document.querySelectorAll(COMMENT)) {
+      const key = decodeURIComponent(el.getAttribute("componentkey") || el.id || el.getAttribute("data-id"));
+      const urn = /comment:\((?:urn:li:)?(activity|ugcPost):(\d+),(\d+)\)/.exec(key);
+      if (!urn) continue;
+      const own = (e) => e.closest(COMMENT) === el;
+      const who = slugOf([...el.querySelectorAll('a[href*="/in/"]')].find(own));
+      if (who !== me() && !/•\s*You\b/.test(words(el).slice(0, 300))) continue;
+      openText(el);
+      const box = [...el.querySelectorAll(TEXT)].find(own);
+      const text = box ? written(box) : "";
+      if (!text) continue;
+      const card = el.closest('[componentkey^="expanded"], [role="listitem"], [data-urn*="urn:li:activity:"]');
+      const author = card && [...card.querySelectorAll('a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]')].find((a) => !a.closest(COMMENT) && slugOf(a) !== who && slugOf(a) !== me() && words(a));
+      const labels = labelsOf(el);
+      keep(urn[3], { text, parent: `${urn[1]}:${urn[2]}`, to: author ? words(author).split(" • ")[0].slice(0, 80) : null, views: near(words(el), "impression"), likes: near(labels, "reaction"), comments: null });
+    }
+  };
+  const collect = () => {
+    if (comments) collectComments();
+    else collectPosts();
+    out.found = found.size;
   };
 
   const signedOut = () => /^\/(login|uas|authwall|checkpoint|signup)/.test(location.pathname);
@@ -53,10 +106,10 @@
     let last = "";
     for (let still = 0; still < (found.size ? 5 : 15) && Date.now() < end; ) {
       collect();
-      const posts = document.querySelectorAll(POST);
-      posts[posts.length - 1]?.scrollIntoView({ block: "end" });
+      const cards = document.querySelectorAll(`${POST}, [componentkey^="expanded"], ${COMMENT}`);
+      cards[cards.length - 1]?.scrollIntoView({ block: "end" });
       window.scrollTo(0, document.documentElement.scrollHeight);
-      document.querySelector("button.scaffold-finite-scroll__load-button")?.click();
+      (document.querySelector("button.scaffold-finite-scroll__load-button") || [...document.querySelectorAll("button")].find((b) => /^show more results$/i.test(b.textContent.trim())))?.click();
       await sleep(1200);
       if (signedOut()) return (out.state = "signed-out");
       const now = `${found.size} ${document.documentElement.scrollHeight}`;

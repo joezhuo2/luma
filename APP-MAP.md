@@ -249,7 +249,9 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header with icon-only Run today, Sync posts, Import rules and Write a post, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Page | Header with icon-only Run today, Sync, Import rules and Write a post, tabs by status plus Comments | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Sync button | Widens while it runs and shows how many posts and comments it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
+| Comments tab | Comments you posted, newest first, with a link | `src/modules/posts/CommentCard.tsx` (note: `comments.ts`) | `CommentCard` |
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
 | Import rules dialog | Notes, Claude sessions, files, paste, then the rules to keep | `src/modules/posts/ImportRulesDialog.tsx` | file |
 | Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |

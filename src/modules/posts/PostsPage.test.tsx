@@ -86,6 +86,17 @@ describe("The Signal", () => {
     await waitFor(() => expect(screen.queryByRole("form", { name: /Did you post it/ })).not.toBeInTheDocument());
   });
 
+  it("lists the comments you posted next to Posted", async () => {
+    vault.files.set("Posts/_comments.md", "---\ntype: post-comments\n---\nIntro\n\n## 2026-12-20T10:00 · X · to @ann\n\n[Open](https://x.com/i/status/2000000000000000001) · 9 views · 1 likes\n\n> Nice kernel\n");
+    render();
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Dropped"]);
+    fireEvent.click(tabs[3]);
+    expect(await screen.findByText("Nice kernel")).toBeInTheDocument();
+    expect(screen.getByText("9 views, 1 like")).toBeInTheDocument();
+    expect(screen.getByText("to @ann")).toBeInTheDocument();
+  });
+
   it("asks for missing results and saves them on Enter", async () => {
     vault.files.set("Posts/a.md", '---\ntype: post\nstatus: posted\nposted_at: "2026-01-02T10:00"\n---\nOld one\n');
     render();
