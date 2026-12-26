@@ -6,6 +6,7 @@ import { readUnloadCommandBox } from "@/lib/perfSettings";
 
 const WIDTH = 640;
 const MAX_HEIGHT = 620;
+const MARGIN = 32;
 const FIRST_ANSWER_MS = 5000;
 
 async function hideWindow() {
@@ -69,10 +70,10 @@ export default function CommandBox() {
     if (!el) return;
     let last = 0;
     const observer = new ResizeObserver(() => {
-      const height = Math.min(MAX_HEIGHT, Math.ceil(el.getBoundingClientRect().height) + 2);
+      const height = Math.min(MAX_HEIGHT, Math.ceil(el.getBoundingClientRect().height) + 2) + MARGIN * 2;
       if (height === last) return;
       last = height;
-      void Promise.all([import("@tauri-apps/api/window"), import("@tauri-apps/api/dpi")]).then(([{ getCurrentWindow }, { LogicalSize }]) => getCurrentWindow().setSize(new LogicalSize(WIDTH, height)));
+      void Promise.all([import("@tauri-apps/api/window"), import("@tauri-apps/api/dpi")]).then(([{ getCurrentWindow }, { LogicalSize }]) => getCurrentWindow().setSize(new LogicalSize(WIDTH + MARGIN * 2, height)));
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -87,8 +88,8 @@ export default function CommandBox() {
   }, []);
 
   return (
-    <div className="search-overlay">
-      <div className="search-overlay-panel scrollbar-thin h-screen overflow-y-auto">
+    <div className="search-overlay h-screen" style={{ padding: MARGIN }} onMouseDown={(e) => e.target === e.currentTarget && void hideWindow()}>
+      <div className="search-overlay-panel search-overlay-window scrollbar-thin max-h-full overflow-y-auto rounded-xl">
         <TooltipProvider>
           <div ref={body}>
             <OneBox

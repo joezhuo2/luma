@@ -154,6 +154,8 @@ fn bitmap_props(options: D2D1_BITMAP_OPTIONS) -> D2D1_BITMAP_PROPERTIES1 {
 }
 
 pub const SNOW: char = '\u{2744}';
+pub const PIN: char = '\u{E718}';
+pub const PINNED: char = '\u{E841}';
 pub const PAGE: f32 = 60_000.0;
 
 fn hit(l: &IDWriteTextLayout, text: &str, at: (f32, f32)) -> usize {
@@ -658,6 +660,9 @@ impl<'a> Canvas<'a> {
         self.line((x - sin * a, y - cos * a), (x + sin * a, y + cos * a), (size / 13.0).max(1.0), c);
       }
       return;
+    }
+    if glyph == PINNED {
+      self.icon(PIN, r, size, c);
     }
     let f = Font { icon: true, ..font(size, 400).mid() };
     self.text(glyph.encode_utf8(&mut [0; 4]), r.boxed(r.w.max(size * 2.0), r.h.max(size * 2.0)), f, c);

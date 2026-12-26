@@ -249,7 +249,9 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header with icon-only Run today, Sync posts, Import rules and Write a post, sections by status | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Page | Header with icon-only Run today, Sync, Import rules and Write a post, tabs by status plus Comments | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
+| Sync button | Widens while it runs and shows how many posts and comments it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
+| Comments tab | Comments you posted, newest first, with a link | `src/modules/posts/CommentCard.tsx` (note: `comments.ts`) | `CommentCard` |
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
 | Import rules dialog | Notes, Claude sessions, files, paste, then the rules to keep | `src/modules/posts/ImportRulesDialog.tsx` | file |
 | Draft box | Idea, platform, five drafts | `src/modules/posts/DraftBox.tsx` | file |
@@ -418,7 +420,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Luma cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luma.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
 | Luma tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luma.rs` | `draw` |
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
-| Convert, Stash, System, Stocks, Focus and Notes tabs | One function each | `src-taskbar/src/views/tabs.rs` | `convert`, `stash`, `system`, `stocks`, `focus`, `notes` |
+| Convert, Stash, System, Startup apps, Stocks, Focus and Notes tabs | One function each; in System an app opens into its processes | `src-taskbar/src/views/tabs.rs` (startup entries: `sys/startup.rs`) | `convert`, `stash`, `system`, `startup`, `stocks`, `focus`, `notes` |
 | Start | Apps, search, sums, short commands | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
 | Clipboard history | Search, filters, pinned | `src-taskbar/src/views/clips.rs` | `draw` |
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |

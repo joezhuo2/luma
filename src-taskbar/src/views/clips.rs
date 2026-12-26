@@ -1,5 +1,6 @@
 use super::*;
 use crate::act::Field;
+use crate::canvas::{PIN, PINNED};
 use crate::store::file_name;
 use crate::sys::clip::What;
 use crate::theme::hex;
@@ -69,7 +70,7 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
       u.hit(&k, at, Act::Clip(x.id), Role::Item(i == a.pick), &name).drag = files.map(Drag::Files);
       let y = at.y + (at.h - BUTTON) / 2.0;
       let right = at.r() - S8;
-      u.button(&format!("{k}k"), rect(right - 3.0 * BUTTON - S8, y, BUTTON, BUTTON), b(if x.kept { '\u{E841}' } else { '\u{E718}' }, if x.kept { "Stop keeping" } else { "Keep" }), Act::ClipKeep(x.id));
+      u.button(&format!("{k}k"), rect(right - 3.0 * BUTTON - S8, y, BUTTON, BUTTON), b(if x.kept { PINNED } else { PIN }, if x.kept { "Stop keeping" } else { "Keep" }), Act::ClipKeep(x.id));
       u.button(&format!("{k}c"), rect(right - 2.0 * BUTTON - S4, y, BUTTON, BUTTON), b('\u{E8C8}', "Copy without pasting"), Act::ClipCopy(x.id));
       u.button(&format!("{k}d"), rect(right - BUTTON, y, BUTTON, BUTTON), b('\u{E74D}', "Delete"), Act::ClipDelete(x.id));
     }

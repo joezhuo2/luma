@@ -1,44 +1,78 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { changeNote, type NoteChange } from "@/lib/noteFiles";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
 import { createNote } from "@/modules/jobs/noteBody";
+import { commentFrom, commentsNote, commentsPath, mergeComments, readComments, type SeenComment } from "./comments";
 import { editPost, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform } from "./model";
-import { planSync, type SeenPost } from "./syncPlan";
+import { planSync } from "./syncPlan";
+import { syncProgress, type SyncPart } from "./syncProgress";
 import { isPostNote, loadPosts } from "./usePosts";
 
 interface ReadPage {
   state: "done" | "signed-out" | "changed";
-  posts: SeenPost[];
+  posts: SeenComment[];
 }
 
 export interface SyncResult {
   changes: NoteChange[];
   added: number;
   updated: number;
+  comments: number;
   signedOut: Platform[];
   problems: string[];
 }
 
-async function readPage(platform: Platform): Promise<ReadPage> {
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+async function readAll() {
   const { invoke } = await import("@tauri-apps/api/core");
-  return invoke<ReadPage>("posts_read", { platform });
+  const { listen } = await import("@tauri-apps/api/event");
+  const read = async (platform: Platform, what: SyncPart) => {
+    let found = 0;
+    try {
+      const value = await invoke<ReadPage>("posts_read", { platform, what });
+      found = value.posts.length;
+      return { value, error: null };
+    } catch (err) {
+      return { value: null, error: reason(err) };
+    } finally {
+      syncProgress.finish(platform, what, found);
+    }
+  };
+  syncProgress.start();
+  const stop = await listen<{ platform: Platform; what: SyncPart; found: number }>("posts-progress", ({ payload }) => syncProgress.found(payload.platform, payload.what, payload.found));
+  try {
+    return await Promise.all(
+      PLATFORMS.map(async (platform) => {
+        const posts = await read(platform, "posts");
+        if (posts.value?.state !== "signed-out") return { posts, comments: await read(platform, "comments") };
+        syncProgress.finish(platform, "comments", 0);
+        return { posts, comments: null };
+      }),
+    );
+  } finally {
+    stop();
+  }
 }
 
-/** Reads the user's own posts on both sites and brings the post notes up to date. */
+/** Reads the user's own posts and comments on both sites and brings their notes up to date. */
 export async function syncPosts(folder: string): Promise<SyncResult> {
-  const result: SyncResult = { changes: [], added: 0, updated: 0, signedOut: [], problems: [] };
-  const pages = await Promise.allSettled(PLATFORMS.map(readPage));
+  const result: SyncResult = { changes: [], added: 0, updated: 0, comments: 0, signedOut: [], problems: [] };
+  const pages = await readAll();
+  const seen = [];
   const notes = await fetchVaultNotes();
   const paths = notes.map((n) => n.path);
   const posts = await loadPosts(notes.filter(isPostNote));
   for (const [i, platform] of PLATFORMS.entries()) {
     const name = PLATFORM_LABEL[platform];
-    const page = pages[i];
-    if (page.status === "rejected") {
-      result.problems.push(`${name}: ${page.reason instanceof Error ? page.reason.message : String(page.reason)}`);
+    const { posts: page, comments } = pages[i];
+    if (page.value?.state === "signed-out") {
+      result.signedOut.push(platform);
       continue;
     }
-    if (page.value.state === "signed-out") {
-      result.signedOut.push(platform);
+    if (comments?.value?.state === "done") seen.push(...comments.value.posts.map((c) => commentFrom(platform, c)));
+    else result.problems.push(comments?.error ? `${name} comments: ${comments.error}` : `${name}: Luma could not open your comments.`);
+    if (!page.value) {
+      result.problems.push(`${name}: ${page.error}`);
       continue;
     }
     if (page.value.state !== "done" || !page.value.posts.length) {
@@ -67,6 +101,16 @@ export async function syncPosts(folder: string): Promise<SyncResult> {
       }
     }
     if (failed) result.problems.push(`${name}: ${failed} ${failed === 1 ? "post" : "posts"} could not be saved to your vault.`);
+  }
+  if (seen.length) {
+    const path = commentsPath(folder);
+    try {
+      const { added, updated } = mergeComments(readComments((await readNoteOrNull(path))?.content ?? null), seen);
+      if (added || updated) result.changes.push(await changeNote(path, (raw) => commentsNote(raw, mergeComments(readComments(raw), seen).list)));
+      result.comments = added;
+    } catch (err) {
+      result.problems.push(`Your comments could not be saved to your vault. ${reason(err)}`);
+    }
   }
   return result;
 }

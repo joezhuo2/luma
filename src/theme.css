@@ -372,14 +372,35 @@
   }
 
   .search-overlay-panel {
-    background: color-mix(in srgb, var(--so-surface) 90%, transparent);
-    border: 1px solid color-mix(in srgb, var(--so-accent) 30%, hsl(var(--glass-bg) / 0.08));
+    --so-panel: color-mix(in srgb, var(--so-surface) 90%, transparent);
+    background:
+      linear-gradient(var(--so-panel), var(--so-panel)) padding-box,
+      linear-gradient(
+          160deg,
+          color-mix(in srgb, var(--so-accent) 55%, transparent),
+          color-mix(in srgb, var(--so-accent) 16%, transparent) 32%,
+          color-mix(in srgb, var(--so-accent) 8%, transparent) 62%,
+          color-mix(in srgb, var(--so-accent-2) 34%, transparent)
+        )
+        border-box;
+    border: 1px solid transparent;
     box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--so-bg) 70%, transparent),
       0 24px 80px color-mix(in srgb, var(--so-bg) 75%, transparent),
       0 0 40px color-mix(in srgb, var(--so-accent) 12%, transparent),
       inset 0 1px 0 hsl(var(--glass-bg) / 0.06);
     backdrop-filter: blur(calc(24px * var(--blur-scale, 1))) saturate(1.2);
     -webkit-backdrop-filter: blur(calc(24px * var(--blur-scale, 1))) saturate(1.2);
+  }
+
+  .search-overlay-window {
+    --so-panel: var(--so-surface);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--so-bg) 70%, transparent),
+      0 12px 28px rgb(0 0 0 / 0.45),
+      inset 0 1px 0 hsl(var(--glass-bg) / 0.06);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .search-overlay-divider {

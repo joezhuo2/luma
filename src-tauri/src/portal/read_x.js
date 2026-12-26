@@ -1,7 +1,8 @@
 (() => {
   if (window.top !== window || window.__lumaRead) return;
   const LIMIT = 200000;
-  const out = (window.__lumaRead = { state: "reading", posts: [] });
+  const out = (window.__lumaRead = { state: "reading", posts: [], found: 0 });
+  const comments = window.__lumaWant === "comments";
   const found = new Map();
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
   const until = async (check, ms) => {
@@ -24,8 +25,10 @@
     for (const link of [...(old.entities?.urls || []), ...(long?.entity_set?.urls || [])]) if (link.url && link.expanded_url) text = text.split(link.url).join(link.expanded_url);
     for (const media of old.entities?.media || []) if (media.url) text = text.split(media.url).join("");
     text = text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
-    const skip = !!old.retweeted_status_result || !!old.in_reply_to_status_id_str || /^RT @/.test(old.full_text);
-    found.set(id, { id, author: author.toLowerCase(), skip, text, views: number(tweet.views?.count), likes: number(old.favorite_count), comments: number(old.reply_count) });
+    const reply = !!old.in_reply_to_status_id_str;
+    const to = old.in_reply_to_screen_name || "";
+    const skip = !!old.retweeted_status_result || /^RT @/.test(old.full_text) || reply !== comments || (comments && to.toLowerCase() === author.toLowerCase());
+    found.set(id, { id, author: author.toLowerCase(), skip, text, to: to ? `@${to}` : null, views: number(tweet.views?.count), likes: number(old.favorite_count), comments: number(old.reply_count) });
   };
   const walk = (value) => {
     if (!value || typeof value !== "object") return;
@@ -67,16 +70,22 @@
     const mine = () => [...found.values()].filter((p) => p.author === me && !p.skip);
     link.click();
     if (!(await until(() => location.pathname.toLowerCase() === `/${me}`, 10000))) return (out.state = "changed");
-    await until(() => mine().length, 12000);
+    if (comments) {
+      const tab = await until(() => [...document.querySelectorAll('a[href$="/with_replies"]')].find((a) => a.getAttribute("href").toLowerCase() === `/${me}/with_replies`), 12000);
+      if (!tab) return (out.state = "changed");
+      tab.click();
+    }
+    await until(() => (out.found = mine().length), 12000);
     let last = "";
     for (let still = 0; still < 5 && Date.now() < end; ) {
       window.scrollTo(0, document.documentElement.scrollHeight);
       await sleep(1200);
+      out.found = mine().length;
       const now = `${found.size} ${document.documentElement.scrollHeight}`;
       still = now === last ? still + 1 : 0;
       last = now;
     }
-    out.posts = mine().map(({ id, text, views, likes, comments }) => ({ id, text, views, likes, comments }));
+    out.posts = mine().map(({ id, text, to, views, likes, comments }) => ({ id, text, to, views, likes, comments }));
     out.state = "done";
   };
   const start = () => run().catch(() => (out.state = "changed"));

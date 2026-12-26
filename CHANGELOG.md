@@ -5,7 +5,26 @@ All notable changes to Luma (formerly Crystal OS) are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v0.22.5] - 2026-12-26 - Startup apps, your comments, and LinkedIn sync.
+
+### Added
+
+- **Apps open into their processes** in the taskbar's System tab, grouped like Task Manager: everything an app started counts as that app. Each process has its own End button.
+- **Startup apps** tab in the taskbar, between System and Stocks. A switch per app decides if it opens when you sign in to Windows.
+- **Comments** tab in The Signal, next to Posted: the comments you wrote on X and LinkedIn, with their numbers and a link. Sync brings them in.
+
+### Changed
+
+- The Signal's Sync button widens while it runs and shows how many posts and comments it found.
+- Ending an app in the System tab also ends the processes it started.
+- The Log or Ask box has a new border, and its icon and example glide over when you switch between Log and Ask.
+- Claude features use Opus 5.6 and Sonnet 5.6 in place of the 5.5 models, and Sonnet 5.6 is the default. A 5.5 model you picked yourself stays until you change it.
+
+### Fixed
+
+- The Signal found no LinkedIn posts, because LinkedIn rebuilt its activity page. It reads the new page now.
+- A pinned stock or clip on the taskbar keeps the needle of its pin icon.
+- The Nebula prices Opus 5.6 and Sonnet 5.6 correctly in its cost totals.
 
 ## [v0.22.4] - 2026-12-26 - Use your Claude subscription for every AI feature.
 

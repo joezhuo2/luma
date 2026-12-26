@@ -12,6 +12,7 @@ pub mod net;
 pub mod notes;
 pub mod pictures;
 pub mod settings;
+pub mod startup;
 pub mod stats;
 pub mod timing;
 pub mod tray;

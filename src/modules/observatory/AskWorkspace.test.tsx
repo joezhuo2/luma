@@ -27,7 +27,7 @@ vi.mock("./resources/ingest", () => ({
   ],
 }));
 vi.mock("./useObservatory", () => ({ useCoursesTopics: () => ({ topics: [] }) }));
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), useAiStatus: () => ({ data: { claude: { configured: true, model: "claude-opus-5-5" }, nim: { configured: false }, omniroute: { configured: false } } }) }));
+vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), useAiStatus: () => ({ data: { claude: { configured: true, model: "claude-opus-5-6" }, nim: { configured: false }, omniroute: { configured: false } } }) }));
 
 const { AskWorkspace } = await import("./AskWorkspace");
 const { setObservatoryAiProvider } = await import("./settings");

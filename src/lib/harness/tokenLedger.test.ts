@@ -6,6 +6,7 @@ describe("usage summary", () => {
 
   it("prices Claude models at list rates and leaves other models unpriced", () => {
     expect(costOf({ "claude-opus-5-5": counts(1_000_000, 100_000) })).toBeCloseTo(6);
+    expect(costOf({ "claude-opus-5-6": { ...counts(0, 0), cacheRead: 1_000_000 }, "claude-sonnet-5-6": { ...counts(0, 0), cacheRead: 1_000_000 } })).toBeCloseTo(0.3);
     expect(costOf({ "claude-sonnet-5-5[1m]": { input: 0, output: 0, cacheRead: 1_000_000, cacheWrite: 1_000_000, estimated: false } })).toBeCloseTo(2.6);
     expect(costOf({ "Kimi K3": counts(1_000_000, 1_000_000) })).toBeNull();
     expect(formatCost(null)).toBe("n/a");

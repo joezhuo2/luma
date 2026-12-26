@@ -670,10 +670,10 @@ export const vaultNotes: (VaultNoteDetail & { raw: string })[] = [
   }),
 ];
 
-export const observatorySettings = { aiProvider: "claude", aiModel: "claude-sonnet-5-5", aiDraft: true, deepSkyProjects: true, deepSkyRandom: true };
+export const observatorySettings = { aiProvider: "claude", aiModel: "claude-sonnet-5-6", aiDraft: true, deepSkyProjects: true, deepSkyRandom: true };
 
 export const aiStatus: AiStatus = {
-  claude: { configured: true, model: "claude-sonnet-5-5" },
+  claude: { configured: true, model: "claude-sonnet-5-6" },
   nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
   omniroute: { configured: false, hasKey: false, baseUrl: "http://localhost:20128/v1", model: "auto/coding" },
 };

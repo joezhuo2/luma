@@ -24,7 +24,7 @@ describe("chat", () => {
     expect(url).toBe("https://api.anthropic.com/v1/messages");
     expect(init.headers).toMatchObject({ "x-api-key": "sk-ant-master-key", "anthropic-version": "2023-06-01" });
     expect(JSON.parse(init.body)).toEqual({
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       max_tokens: 32000,
       system: "Be brief",
       messages: [
@@ -78,7 +78,7 @@ describe("chat", () => {
       const { output_config, reasoning_effort } = JSON.parse(fetchMock.mock.lastCall![1].body);
       return output_config?.effort ?? reasoning_effort;
     };
-    expect(await sent("claude", "claude-opus-5-5", "xhigh")).toBe("xhigh");
+    expect(await sent("claude", "claude-opus-5-6", "xhigh")).toBe("xhigh");
     expect(await sent("claude", "claude-sonnet-4-6", "xhigh")).toBe("high");
     expect(await sent("claude", "claude-haiku-4-5", "low")).toBeUndefined();
     expect(await sent("nim", "x/y", "xhigh")).toBe("high");

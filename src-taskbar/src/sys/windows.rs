@@ -105,6 +105,21 @@ fn stated_app(w: HWND) -> Option<String> {
   }
 }
 
+pub fn with_windows() -> std::collections::HashSet<u32> {
+  unsafe extern "system" fn each(w: HWND, out: LPARAM) -> BOOL {
+    unsafe {
+      let tool = WINDOW_EX_STYLE(GetWindowLongPtrW(w, GWL_EXSTYLE) as u32).contains(WS_EX_TOOLWINDOW);
+      if IsWindowVisible(w).as_bool() && !tool && GetWindowTextLengthW(w) > 0 {
+        (*(out.0 as *mut std::collections::HashSet<u32>)).insert(process_of(w));
+      }
+    }
+    true.into()
+  }
+  let mut out = Default::default();
+  let _ = unsafe { EnumWindows(Some(each), LPARAM(&mut out as *mut std::collections::HashSet<u32> as isize)) };
+  out
+}
+
 pub fn belongs_on_bar(w: HWND) -> bool {
   unsafe {
     if !IsWindowVisible(w).as_bool() || GetWindowTextLengthW(w) == 0 {

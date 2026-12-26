@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Read = { state: string; posts: { id: string; text: string; views: number | null; likes: number | null; comments: number | null }[] };
-const page = window as unknown as { __lumaRead?: Read; fetch: unknown };
+type Read = { state: string; posts: { id: string; text: string; views: number | null; likes: number | null; comments: number | null; to?: string | null; parent?: string }[] };
+const page = window as unknown as { __lumaRead?: Read; __lumaWant?: string; fetch: unknown };
 const load = (name: string) => new Function(readFileSync(`src-tauri/src/portal/${name}.js`, "utf8"))();
 
 const finish = async () => {
@@ -18,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   delete page.__lumaRead;
+  delete page.__lumaWant;
   document.body.innerHTML = "";
   history.replaceState(null, "", "/");
 });
@@ -52,8 +53,8 @@ describe("reading X", () => {
     const read = await finish();
     expect(read.state).toBe("done");
     expect(read.posts).toEqual([
-      { id: "1", text: "Tom & Jerry https://example.com", views: 145, likes: 3, comments: 1 },
-      { id: "2", text: "the whole long post", views: 145, likes: 3, comments: 1 },
+      { id: "1", text: "Tom & Jerry https://example.com", to: null, views: 145, likes: 3, comments: 1 },
+      { id: "2", text: "the whole long post", to: null, views: 145, likes: 3, comments: 1 },
     ]);
   });
 
@@ -64,7 +65,59 @@ describe("reading X", () => {
   });
 });
 
+describe("reading your comments on X", () => {
+  it("opens Replies and keeps what you wrote to others", async () => {
+    history.replaceState(null, "", "/home");
+    page.__lumaWant = "comments";
+    const tweet = (id: string, who: string, extra = {}) => ({ rest_id: id, core: { user_results: { result: { core: { screen_name: who } } } }, views: { count: "9" }, legacy: { full_text: `text ${id}`, favorite_count: 1, reply_count: 0, ...extra } });
+    const answer = [
+      tweet("1", "joe"),
+      tweet("2", "joe", { in_reply_to_status_id_str: "8", in_reply_to_screen_name: "Ann" }),
+      tweet("3", "joe", { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "Joe" }),
+      tweet("4", "ann", { in_reply_to_status_id_str: "2", in_reply_to_screen_name: "joe" }),
+    ];
+    page.fetch = vi.fn(async () => ({ url: "https://x.com/i/api/graphql/abc/UserTweetsAndReplies", clone: () => ({ text: async () => JSON.stringify(answer) }) }));
+    document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/Joe"></a><a href="/Joe/with_replies">Replies</a>';
+    const [home, replies] = document.querySelectorAll("a");
+    home.addEventListener("click", (e) => (e.preventDefault(), history.pushState(null, "", "/Joe")));
+    replies.addEventListener("click", (e) => (e.preventDefault(), void window.fetch("https://x.com/i/api/graphql/abc/UserTweetsAndReplies")));
+    load("read_x");
+    expect((await finish()).posts).toEqual([{ id: "2", text: "text 2", to: "@Ann", views: 9, likes: 1, comments: 0 }]);
+  });
+});
+
 describe("reading LinkedIn", () => {
+  it("reads the page LinkedIn uses since late 2026", async () => {
+    history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
+    const card = (id: string, text: string, own: boolean) => `
+      <div componentkey="expanded${id}FeedType_MEMBER">
+        <a href="/in/joe-z"><span>Joe Z</span></a>
+        <p><span data-testid="expandable-text-box">${text}<br>second line<button data-testid="expandable-text-button">… more</button></span></p>
+        <button aria-label="14 reactions">14</button><button aria-label="3 comments">3</button>
+        ${own ? `<a href="https://www.linkedin.com/analytics/post-summary/urn%3Ali%3Aactivity%3A${id}/"><span>1,234</span><span>impressions</span></a>` : ""}
+      </div>`;
+    document.body.innerHTML = card("81", "Mine", true) + card("82", "Someone else's", false);
+    const more = vi.fn();
+    document.querySelector('[data-testid="expandable-text-button"]')!.addEventListener("click", more);
+    load("read_linkedin");
+    expect(await finish()).toMatchObject({ state: "done", posts: [{ id: "81", text: "Mine\nsecond line", views: 1234, likes: 14, comments: 3 }] });
+    expect(page.__lumaRead!.posts).toHaveLength(1);
+    expect(more).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads only your own comments", async () => {
+    history.replaceState(null, "", "/in/joe-z/recent-activity/comments/");
+    page.__lumaWant = "comments";
+    const comment = (id: string, who: string, text: string, inner = "") => `
+      <div componentkey="replaceableComment_urn:li:comment:(urn:li:activity:7400000000000000000,${id})">
+        <a href="https://www.linkedin.com/in/${who}/">${who}</a><span data-testid="expandable-text-box">${text}</span><span aria-label="2 reactions">2</span>${inner}
+      </div>`;
+    document.body.innerHTML = `<div componentkey="expandedXFeedType_COMMENTS"><a href="/in/ann"><span>Ann Lee</span><span>• 2nd</span></a><span data-testid="expandable-text-box">Her post</span>${comment("91", "ann", "Hers", comment("92", "joe-z", "Nice work"))}</div>`;
+    load("read_linkedin");
+    expect(await finish()).toMatchObject({ state: "done", posts: [{ id: "92", text: "Nice work", to: "Ann Lee", parent: "activity:7400000000000000000", likes: 2 }] });
+    expect(page.__lumaRead!.posts).toHaveLength(1);
+  });
+
   it("reads your posts with their numbers and skips reposts", async () => {
     history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
     const post = (id: string, who: string, header: string, body: string) => `
@@ -80,7 +133,7 @@ describe("reading LinkedIn", () => {
     document.body.innerHTML = post("71", "joe-z", "", 'First line<br>second <span class="visually-hidden">hashtag</span>#ai') + post("72", "joe-z", "Joe reposted this", "no") + post("73", "other", "", "no");
     load("read_linkedin");
     const read = await finish();
-    expect(read).toEqual({ state: "done", posts: [{ id: "71", text: "First line\nsecond #ai", views: 12500, likes: 1204, comments: 7 }] });
+    expect(read).toEqual({ state: "done", found: 1, posts: [{ id: "71", text: "First line\nsecond #ai", to: null, views: 12500, likes: 1204, comments: 7 }] });
   });
 
   it("says when you are signed out", async () => {

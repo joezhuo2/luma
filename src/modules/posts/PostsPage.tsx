@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
-import { Import, Play, Plus, RadioTower, RefreshCw } from "lucide-react";
+import { Import, Play, Plus, RadioTower } from "lucide-react";
 import { toast } from "sonner";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
@@ -21,6 +21,7 @@ import { useStored } from "@/modules/jobs/stored";
 import { useNoteActions } from "@/modules/jobs/useNoteActions";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { errorText } from "@/modules/observatory/errorText";
+import { CommentCard } from "./CommentCard";
 import { DraftBox } from "./DraftBox";
 import { draftPosts, type DraftRequest } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
@@ -35,13 +36,17 @@ import { RoutineCards } from "./RoutineCards";
 import { addRules } from "./rules";
 import { SentPrompt } from "./SentPrompt";
 import { SignInToSync } from "./SignInToSync";
+import { SyncButton } from "./SyncButton";
 import { syncPosts } from "./syncPosts";
-import { lessonsPath, useLearning, useLessons, usePosts } from "./usePosts";
+import { lessonsPath, useComments, useLearning, useLessons, usePosts } from "./usePosts";
 
-const TABS: { id: PostStatus; label: string; empty: string }[] = [
+type Tab = PostStatus | "comments";
+
+const TABS: { id: Tab; label: string; empty: string }[] = [
   { id: "draft", label: "Drafts", empty: "No drafts. Draft a bunch above, or write one yourself." },
   { id: "queued", label: "Queue", empty: "Nothing queued. Edit a draft and give it a day and time." },
   { id: "posted", label: "Posted", empty: "Nothing posted yet. Send a draft and it lands here." },
+  { id: "comments", label: "Comments", empty: "No comments yet. Sync to bring in the ones you posted on X and LinkedIn." },
   { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
 ];
 
@@ -50,7 +55,7 @@ const SYNCING = ["posts", "sync"];
 const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
-const byTab = (posts: Post[], tab: PostStatus) =>
+const byTab = (posts: Post[], tab: Tab) =>
   posts.filter((p) => p.status === tab).sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date) || a.path.localeCompare(b.path)));
 
 export default function PostsPage() {
@@ -61,8 +66,9 @@ export default function PostsPage() {
   const openNote = useOpenNote();
   const { run, change, refresh, undoable } = useNoteActions(announce);
   const lessons = useLessons(folder, ready);
+  const { comments, loading: commentsLoading, error: commentsError } = useComments(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
-  const [tab, setTab] = useState<PostStatus>("draft");
+  const [tab, setTab] = useState<Tab>("draft");
   const [editing, setEditing] = useStored<string | null>("luma-posts-editing", null);
   const [sent, setSent] = useStored<string[]>("luma-posts-sent", []);
   const [importing, setImporting] = useState(false);
@@ -75,12 +81,12 @@ export default function PostsPage() {
     mutationFn: () => run("Could not sync your posts", () => syncPosts(folder)),
     onSuccess: (done) => {
       if (!done) return;
-      const { changes, added, updated, signedOut, problems } = done;
-      if (problems.length) toast.error("Some posts were not synced", { description: problems.join(" ") });
+      const { changes, added, updated, comments, signedOut, problems } = done;
+      if (problems.length) toast.error("Not everything was synced", { description: problems.join(" ") });
       if (changes.length) {
-        undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`].filter(Boolean).join(", "));
-        learning.touch();
-      } else if (!problems.length && !signedOut.length) toast.success("Your posts are up to date");
+        undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`].filter(Boolean).join(", "));
+        if (added || updated) learning.touch();
+      } else if (!problems.length && !signedOut.length) toast.success("Your posts and comments are up to date");
     },
   });
   const signedOut = sync.data?.signedOut ?? [];
@@ -115,7 +121,7 @@ export default function PostsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [neverLearned]);
 
-  const count = (s: PostStatus) => posts.filter((p) => p.status === s).length;
+  const count = (s: Tab) => (s === "comments" ? comments.length : posts.filter((p) => p.status === s).length);
   const dueNow = posts.filter((p) => p.status === "queued" && p.scheduled <= localNow(now)).length;
 
   const write = async (platform: Platform, idea: string) => {
@@ -185,7 +191,7 @@ export default function PostsPage() {
         {ready && (
           <div className="flex items-center gap-2">
             {isDesktop() && isInstalled("terminal") && <IconButton icon={Play} label="Run today" hint="Claude looks at X and LinkedIn in Chrome, then drafts posts and comments or says to skip" disabled={routine.isPending} onClick={() => routine.mutate()} />}
-            {isDesktop() && <IconButton icon={RefreshCw} label="Sync posts" hint="Reads your own X and LinkedIn pages" spinning={syncing} disabled={syncing} onClick={() => sync.mutate()} />}
+            {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate()} />}
             <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />
             <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />
           </div>
@@ -235,7 +241,7 @@ export default function PostsPage() {
               />
             </section>
           )}
-          {posts.length === 0 ? (
+          {posts.length === 0 && comments.length === 0 ? (
             <div className="glass-card space-y-3 p-8 text-center">
               <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
               <p className="text-sm font-semibold">Write your first post</p>
@@ -245,9 +251,15 @@ export default function PostsPage() {
             </div>
           ) : (
             <section aria-label="Posts" className="space-y-3">
-              <PillTabs<PostStatus> label="Posts" pillId="signal-tab-pill" value={tab} onChange={setTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
+              <PillTabs<Tab> label="Posts" pillId="signal-tab-pill" value={tab} onChange={setTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
               <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card p-4">
-                {rows.length ? (
+                {tab === "comments" && comments.length ? (
+                  <LazyList key={tab} className="max-h-[44rem] space-y-3" rows={comments.map((c) => <CommentCard key={`${c.url} ${c.at}`} comment={c} />)} />
+                ) : tab === "comments" && commentsLoading ? (
+                  <SkeletonLines count={4} />
+                ) : tab === "comments" && commentsError ? (
+                  <p role="alert" className="text-sm text-destructive">Your comments could not be read. {errorText(commentsError)}</p>
+                ) : rows.length ? (
                   <LazyList
                     key={tab}
                     className="max-h-[44rem] space-y-3"

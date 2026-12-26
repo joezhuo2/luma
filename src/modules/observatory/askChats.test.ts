@@ -42,7 +42,7 @@ const { setObservatoryChatStore } = await import("./settings");
 const KEY = "luma-observatory-ask-chats";
 const pdf = "Observatory/MATH117/resources/textbooks/book.pdf";
 const chatOf = (scope = "MATH117", ask = "What is a limit?") => ({
-  ...newChat(scope, { provider: "claude" as const, model: "claude-opus-5-5", effort: "high" as const }),
+  ...newChat(scope, { provider: "claude" as const, model: "claude-opus-5-6", effort: "high" as const }),
   title: ask,
   turns: [
     { role: "user" as const, text: ask },

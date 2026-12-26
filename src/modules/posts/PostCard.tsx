@@ -65,7 +65,7 @@ export function ResultFields({ post, onSave }: { post: Post; onSave: PostActions
   );
 }
 
-function PostText({ text }: { text: string }) {
+export function PostText({ text }: { text: string }) {
   const [full, setFull] = useState(false);
   const long = text.length > 420 || text.split("\n").length > 7;
   return (
