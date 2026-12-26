@@ -27,7 +27,7 @@ interface Request {
 }
 
 export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { folder: string; paths: string[]; guides: string[]; notes: NoteActions; onSent: (path: string) => void; onOpen: (path: string) => void }) {
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const { run, change, undoable } = notes;
   const busy = useIsMutating({ mutationKey: ANSWERING }) > 0;
   const draft = useMutation({

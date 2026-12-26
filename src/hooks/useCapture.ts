@@ -74,7 +74,7 @@ export function useCapture(): (text: string, items?: CaptureItem[]) => Promise<C
         moodTags: notes ? moodTags : [],
         jobs: (notes ?? []).flatMap((n) => (n.frontmatter?.type === "job" && typeof n.frontmatter.company === "string" ? [{ path: n.path, company: n.frontmatter.company }] : [])),
       };
-      const plan = picked ? { items: picked, ask: null, rest: "", hint: null } : await readPlan(assistantAi(), text, ctx);
+      const plan = picked ? { items: picked, ask: null, rest: "", hint: null } : await readPlan(assistantAi("capture"), text, ctx);
 
       const undos: (() => Promise<unknown>)[] = [];
       const saved: CaptureItem[] = [];

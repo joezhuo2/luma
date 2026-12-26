@@ -179,7 +179,7 @@ interface Props extends RefProps {
 }
 
 export function SignalChat({ folder, guides, platform, onApplied, ...refs }: Props) {
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const client = useQueryClient();
   const { chat, live, draft, quote, focus } = useSignalChat();
   const [past, setPast] = useState(false);

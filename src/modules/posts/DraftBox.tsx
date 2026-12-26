@@ -9,7 +9,7 @@ import { PLATFORM_LABEL, type Platform } from "./model";
 import { useDraftCount } from "./settings";
 
 export function DraftBox({ platform, busy, onDraft }: { platform: Platform; busy: boolean; onDraft: (count: number, idea: string) => Promise<boolean> }) {
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const [idea, setIdea] = useStored("luma-posts-idea", "");
   const count = useDraftCount();
   return (

@@ -23,7 +23,7 @@ const mentions = (text: string, company: string) => new RegExp(`(?<![\\p{L}\\p{N
 
 export function Prep({ job, log, prep, mail, onSave }: { job: Job; log: string; prep: string; mail: MailItem[]; onSave: (edit: JobEdit) => Promise<boolean> }) {
   const id = useId();
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("voyage");
   const hits = useVaultNotes({ q: job.company, limit: 20 }, !!ai);
   const [live, setLive] = useState<string | null>(null);
   const ctl = useRef<AbortController | null>(null);

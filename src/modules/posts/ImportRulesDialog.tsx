@@ -64,7 +64,7 @@ function CopyQuestion() {
 }
 
 export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { paths: string[]; folder: string; known: string[]; onAdd: (rules: string[]) => Promise<boolean>; onClose: () => void }) {
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const [stored, setFound] = useStored<FoundRules | null>("luma-posts-rules-found", null);
   const found = Array.isArray(stored?.rules) ? stored : null;
   const [pasted, setPasted] = useStored("luma-posts-rules-paste", "");

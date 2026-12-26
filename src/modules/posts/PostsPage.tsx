@@ -69,7 +69,7 @@ const byTab = (posts: Post[], tab: Tab) =>
 export default function PostsPage() {
   const { posts, answers, paths, folder, guides, loading, error } = usePosts();
   const ready = !loading && !error;
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const now = useNow();
   const openNote = useOpenNote();
   const notes = useNoteActions(announce);

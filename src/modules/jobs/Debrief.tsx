@@ -21,7 +21,7 @@ const EMPTY = { text: "", notes: null as Notes | null };
 
 export function Debrief({ job, onSave }: { job: Job; onSave: (edit: JobEdit) => Promise<boolean> }) {
   const id = useId();
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("voyage");
   const [draft, setDraft] = useStored(`luma-jobs-debrief:${job.path}`, EMPTY);
   const [busy, setBusy] = useState<"" | "sorting" | "saving">("");
   const { text, notes } = draft;

@@ -96,7 +96,7 @@ const SETTLE_OPEN_MS = 5000;
 const SETTLE_EDIT_MS = 30_000;
 
 export function useLearning({ posts, folder, guides, ready, onLearned }: { posts: Post[]; folder: string; guides: string[]; ready: boolean; onLearned: () => void }) {
-  const ai = useAssistantAi();
+  const ai = useAssistantAi("signal");
   const [pending, setPending] = useState<{ settle: number } | null>(() => (readStored(DIRTY_KEY, false) ? { settle: SETTLE_OPEN_MS } : null));
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const latest = useRef({ posts, folder, guides, ai, onLearned });
