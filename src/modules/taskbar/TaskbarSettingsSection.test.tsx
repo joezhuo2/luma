@@ -79,6 +79,15 @@ describe("TaskbarSettingsSection", () => {
     await waitFor(() => expect(screen.queryByRole("group", { name: "The taskbar is not running" })).toBeNull());
   });
 
+  it("forgets what the Downloads tidy-up learned, and offers it only while it is on", async () => {
+    await mount();
+    fireEvent.click(within(screen.getByRole("group", { name: "What it learned" })).getByRole("button", { name: "Forget" }));
+    await waitFor(() => expect(api.set).toHaveBeenLastCalledWith({ downloadsSince: expect.any(Number) }));
+    flip("Downloads tidy-up");
+    await waitFor(() => expect(api.set).toHaveBeenLastCalledWith({ downloads: false }));
+    expect(screen.queryByRole("group", { name: "What it learned" })).toBeNull();
+  });
+
   it("removes a pinned ticker from both places", async () => {
     await mount();
     fireEvent.click(await screen.findByRole("button", { name: "Remove AAPL" }));

@@ -35,6 +35,8 @@ export const DEFAULT_CONFIG = {
   clipboardHistory: true,
   screenshots: true,
   screenTime: true,
+  downloads: true,
+  downloadsSince: 0,
   limitsFile: "",
 };
 export type TaskbarConfig = typeof DEFAULT_CONFIG;

@@ -15,6 +15,7 @@ import { NativeVaultError, createNoteNative, importVaultFile, listNotesNative, r
 import { TASKBAR_ACTION_EVENT, taskbarApi } from "./api";
 import { attachmentPath, composeNote, focusTasks, parseNoteFile, selectUpcoming } from "./snapshot";
 import { changeTaskbar } from "./store";
+import { pickFolder } from "./tidy";
 import type { NoteAction, Snapshot, TaskbarAction } from "./types";
 import { useMinute, useToday, useTodayActions } from "./useToday";
 
@@ -138,6 +139,8 @@ export default function Bridge() {
         void queryClient.invalidateQueries({ queryKey: ["vault"] });
         return path;
       }
+      case "tidy":
+        return pickFolder(action);
       default:
         return todayAction(action);
     }

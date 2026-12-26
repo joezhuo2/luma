@@ -147,6 +147,7 @@ pub enum Act {
   EndPart(u32, u64, String),
   OpenProcess(String),
   Space(crate::space::Do),
+  Tidy(crate::tidy::Do),
   Startup(String, bool),
   StartupLoad,
   AskEnd(String),

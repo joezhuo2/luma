@@ -191,6 +191,34 @@ fn disk_state(a: &mut App, state: &str, long: bool) {
   }
 }
 
+const TIDY: [&str; 5] = ["one", "many", "private", "moved", "menu"];
+
+fn tidy_state(a: &mut App, state: &str) {
+  use crate::sys::downloads::New;
+  use crate::tidy::{Do, Homes, Told};
+  let root = "C:\\Users\\Me\\";
+  a.moments.clear();
+  a.claude.sessions.clear();
+  (a.cfg.pill.nova, a.luma_up) = (false, true);
+  a.tidy.homes = Homes { downloads: format!("{root}Downloads"), folders: vec![(crate::tidy::Group::Pictures, format!("{root}Pictures")), (crate::tidy::Group::Documents, format!("{root}Documents")), (crate::tidy::Group::Installers, format!("{root}Downloads\\Installers"))] };
+  a.cfg.private = state == "private";
+  let names = ["Quarterly report with a very long name for the board.pdf", "b.pdf", "c.pdf"];
+  let list = names.iter().take(if state == "many" { 3 } else { 1 }).map(|n| New { path: format!("{root}Downloads\\{n}"), name: n.to_string(), site: String::new() }).collect();
+  a.on_tidy(Told::New(list));
+  match state {
+    "moved" => {
+      let o = a.tidy.now.take().unwrap();
+      let moved = crate::tidy::Moved { at: format!("{root}Documents\\{}", names[0]), file: o.files[0].clone() };
+      a.on_tidy(Told::Moved(o, vec![moved], vec![]));
+    }
+    "menu" => {
+      let id = a.tidy.now.as_ref().unwrap().id;
+      a.act(Act::Tidy(Do::Other(id)));
+    }
+    _ => {}
+  }
+}
+
 fn panels() -> Vec<(String, Panel, Tab)> {
   let mut all: Vec<_> = TABS.iter().map(|(t, _, n)| (format!("home-{}", n.to_lowercase()), Panel::Home, *t)).collect();
   all.extend([Panel::Start, Panel::Clips, Panel::Quick, Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Financials, Panel::Observatory, Panel::Orbit, Panel::Weather, Panel::Calendar, Panel::Github, Panel::Time, Panel::Limits, Panel::Wallpaper, Panel::Switcher, Panel::Menu, Panel::Preview, Panel::Shot, Panel::Overflow].map(|p| (format!("{p:?}").to_lowercase(), p, Tab::Now)));
@@ -297,6 +325,16 @@ fn save_every_look() {
           let mut a = demo(dir.path(), kind == "small");
           card_state(&mut a, state);
           a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: None });
+          let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
+          pictures::save_png(&out.join(file), &i).unwrap();
+        }
+      }
+      for state in TIDY {
+        let file = format!("{theme}-{kind}-pill-tidy-{state}.png");
+        if file.contains(&only) {
+          let mut a = demo(dir.path(), kind == "small");
+          tidy_state(&mut a, state);
+          a.open = (state == "menu").then(|| Open { panel: Panel::Menu, screen: 1, from: "pill".into(), at: Some((210.0, 480.0)) });
           let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
           pictures::save_png(&out.join(file), &i).unwrap();
         }

@@ -282,6 +282,18 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
           {toggle("Time per app", "Counted on this PC only.", c.screenTime, (screenTime) => ({ screenTime }))}
           {toggle("Hide money and mail", "", c.private, (hidden) => ({ private: hidden }))}
           {toggle("Sounds", "When Claude or Nova finishes, or needs you.", c.sounds, (sounds) => ({ sounds }))}
+          <Heading>Downloads</Heading>
+          {toggle("Downloads tidy-up", "The pill suggests a folder for each new file. Nothing moves until you press Move.", c.downloads, (downloads) => ({ downloads }))}
+          {c.downloads && (
+            <Row
+              title="What it learned"
+              description={`The folders you picked and the kinds of files it stopped suggesting. Moved files stay where they are.${c.downloadsSince ? ` Last forgotten ${new Date(c.downloadsSince).toLocaleString()}.` : ""}`}
+            >
+              <Button variant="outline" size="sm" onClick={() => void changeTaskbar({ downloadsSince: Date.now() })}>
+                Forget
+              </Button>
+            </Row>
+          )}
           <Heading>Stocks and Claude Code</Heading>
           <StocksRows Row={Row} />
           <HooksRow Row={Row} />

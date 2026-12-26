@@ -42,6 +42,7 @@ pub enum Msg {
   Walls(Option<String>, Vec<String>),
   Startup(Option<String>, Result<Vec<startup::Entry>, String>, Option<String>),
   Space(crate::space::Told),
+  Tidy(crate::tidy::Told),
   Say(String, bool),
 }
 
@@ -217,6 +218,7 @@ pub struct App {
   pub ending: Option<String>,
   pub unfolded: HashSet<String>,
   pub space: crate::space::Space,
+  pub tidy: crate::tidy::Tidy,
   pub startup: Option<Result<Vec<startup::Entry>, String>>,
   pub startup_busy: HashSet<String>,
   pub health: Vec<warnings::Warning>,
@@ -271,6 +273,7 @@ pub struct App {
 pub enum Asked {
   Quiet,
   Tell(String),
+  Folder(u64),
   Quote(String, String),
   Inspect,
   Convert,
@@ -304,7 +307,7 @@ impl App {
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
-      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
+      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), tidy: crate::tidy::Tidy::new(&cache), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
       clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
       luma_up: false, nova_up: false, luma: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
@@ -1246,6 +1249,7 @@ impl App {
         }
       }
       Act::Space(d) => self.space_act(d),
+      Act::Tidy(d) => self.tidy_act(d),
       Act::StartupLoad => {
         self.startup = None;
         self.load_startup(None);
@@ -1774,6 +1778,7 @@ impl App {
         }
       }
       Msg::Space(t) => return self.on_space(t),
+      Msg::Tidy(t) => return self.on_tidy(t),
       Msg::Say(s, bad) => self.say(if bad { '\u{E783}' } else { '\u{E73E}' }, &s, "", if bad { Mood::Bad } else { Mood::Good }),
     }
     true
@@ -1874,6 +1879,7 @@ impl App {
           self.arrange_slots();
         }
         self.want_level();
+        self.tidy_watch();
         self.wants.push(Want::Settings);
         changed = true;
       }
@@ -1930,6 +1936,7 @@ impl App {
     let Some(asked) = self.calls.remove(&id) else { return };
     match (asked, r) {
       (Asked::Quiet, _) => {}
+      (Asked::Folder(id), r) => self.folder_picked(id, r.ok()),
       (Asked::Tell(s), Ok(_)) => {
         if !s.is_empty() && !s.contains("not") {
           self.say('\u{E73E}', &s, "", Mood::Good);
@@ -2204,6 +2211,7 @@ impl App {
     let new_day = when::local(now).day != self.today;
     self.now = now;
     self.moments.retain(|m| m.until > Instant::now());
+    let offered = self.tidy_next();
     if new_day {
       self.today = when::local(now).day;
     }
@@ -2213,7 +2221,7 @@ impl App {
         self.refresh_quotes(self.is_open(Panel::Home));
       }
     }
-    changed || new_day
+    changed || new_day || offered
   }
 
   pub fn next_tick(&self) -> Duration {
@@ -2221,6 +2229,7 @@ impl App {
     if let Some(m) = self.moments.iter().map(|m| m.until.saturating_duration_since(Instant::now())).min() {
       wait = wait.min(m);
     }
+    wait = wait.min(self.tidy.due().unwrap_or(wait));
     let counting = self.luma.pomodoro.running || self.is_open(Panel::Home) && self.tab == Tab::Now && self.playing.as_ref().is_some_and(|p| p.playing);
     if counting {
       wait = wait.min(Duration::from_secs(1));

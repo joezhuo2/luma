@@ -163,7 +163,9 @@ pub fn pick(a: &App) -> Show {
     return s;
   }
   if let Some(m) = a.moments.last() {
-    return moment(m);
+    let mut s = moment(m);
+    a.dress_tidy(&mut s);
+    return s;
   }
   if a.cfg.pill.converter && a.converter.phase == "running" {
     if let Some(j) = &a.converter.job {

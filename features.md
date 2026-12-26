@@ -693,6 +693,14 @@ A taskbar of Luma's own that replaces the Windows one (Windows 11, off by defaul
 - **Stocks, Focus, Notes.** The watchlist with graphs, the timer with its task and focus mode, and tagged notes into the vault with attachments. With no file name a note goes into today's daily note.
 - **Stash.** Files and text to keep at hand: drop them in, drag them out, or send them to the vault, a task, Convert or Claude.
 
+**Downloads tidy-up.** When a download finishes, the pill shows its name and a folder: `Move to Pictures?`. Nothing moves until you press **Move**. The folder button picks another one, **Leave it in Downloads** included, and the cross says not now. After a move the pill offers **Undo** for 12 seconds, which puts the file back under its own name.
+
+- By type, files go to Pictures, Videos, Music and Documents, or to Installers, Archives, Code and Other inside Downloads. Those four are made when they are first used.
+- When you pick another folder, it is remembered for files alike: the same type with similar words in the name or from the same site. The closest match wins. Two times **Not now** in a row for one kind stops its suggestions for 30 days.
+- A file with the same name is never overwritten: the new one becomes `report (2).pdf`. A move to another drive copies the file, compares the copy and only then removes the original.
+- Unfinished downloads and hidden files are ignored. Several files for one folder are offered together.
+- **Settings → Taskbar → Downloads tidy-up** turns it off, and **Forget** clears what it learned. With an AI picked for Downloads in **Settings → The assistant** (off by default), the AI chooses among your folders when nothing learned matches; after 8 seconds the folder for its type is used.
+
 **Keys.** Each can be given back to Windows.
 
 - `Win` opens Start: apps, Steam games, sums, the web, short commands (`task`, `note`, `timer 25`) and Luma's pages, tasks and notes. It also finds every setting in Windows Settings, Control Panel and Windows Security (`desktop icon`, `environment var`), every file and folder on the built-in drives by name or by folder and name (`luma bar.rs`), and words inside the documents that Windows indexes. The list of files is made 30 seconds after the bar first starts and again when Start opens or closes and the list is over an hour old; your own files come before those of Windows and programs. Right-click an app for its menu, which leaves Start open.

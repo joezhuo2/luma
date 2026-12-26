@@ -4,6 +4,7 @@ pub mod caches;
 pub mod clean;
 pub mod clip;
 pub mod colour;
+pub mod downloads;
 pub mod drops;
 pub mod files;
 pub mod find;

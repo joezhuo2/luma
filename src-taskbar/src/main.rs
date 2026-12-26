@@ -21,6 +21,7 @@ mod run;
 mod search;
 mod store;
 mod space;
+mod tidy;
 mod sums;
 mod sys;
 mod theme;

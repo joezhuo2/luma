@@ -336,6 +336,7 @@ impl Host {
     keys::start(move |k| p.send(Msg::Key(k)));
     a.reload_apps();
     a.want_level();
+    a.tidy_watch();
     let mut h = Host {
       a, rx, gpu: Gpu::new()?, panes: vec![], theme, reduced, trial, hold: false, before: 0, pressed: None, sliding: None, drawing: false, hover: None, leaving: None, blink: Instant::now(),
       look_at: None, screens_at: None, repaper: false, shown_hook: HWINEVENTHOOK::default(), tick_at: Instant::now(), drop_over: None, tray_on: false, took: false, dock: dock::start(), guard: None, quit: false, rested: false, gen: 0, frames: 0,
@@ -486,8 +487,11 @@ impl Host {
     self.a.clicked_at = self.panes.iter().find_map(|p| p.on_screen(key)).unwrap_or_default();
     let at = self.panes.iter().find_map(|p| p.memory.mouse.map(|m| (p.screen.id, m)));
     match &act {
-      Act::AppMenu(_) | Act::BarMenu => {
+      Act::AppMenu(_) | Act::BarMenu | Act::Tidy(crate::tidy::Do::Other(_)) => {
         self.a.act(act);
+        if self.a.menu.is_empty() {
+          return;
+        }
         let (screen, m) = at.unwrap_or((self.panes.first().map_or(0, |p| p.screen.id), (S24, S24)));
         self.a.show(Panel::Menu, screen, key, Some(m));
       }

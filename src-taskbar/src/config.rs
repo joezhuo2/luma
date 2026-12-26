@@ -90,6 +90,8 @@ pub struct Config {
   pub clipboard_history: bool,
   pub screenshots: bool,
   pub screen_time: bool,
+  pub downloads: bool,
+  pub downloads_since: i64,
   pub limits_file: String,
 }
 
@@ -118,6 +120,8 @@ impl Default for Config {
       clipboard_history: true,
       screenshots: true,
       screen_time: true,
+      downloads: true,
+      downloads_since: 0,
       limits_file: String::new(),
     }
   }
