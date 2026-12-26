@@ -1,5 +1,7 @@
 pub mod apps;
 pub mod audio;
+pub mod caches;
+pub mod clean;
 pub mod clip;
 pub mod colour;
 pub mod drops;
@@ -13,6 +15,7 @@ pub mod notes;
 pub mod ocr;
 pub mod pictures;
 pub mod settings;
+pub mod space;
 pub mod startup;
 pub mod stats;
 pub mod timing;

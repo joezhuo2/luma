@@ -42,6 +42,7 @@ pub enum Msg {
   Scene(isize, u64, crate::lens::Scene),
   Walls(Option<String>, Vec<String>),
   Startup(Option<String>, Result<Vec<startup::Entry>, String>, Option<String>),
+  Space(crate::space::Told),
   Say(String, bool),
 }
 
@@ -219,6 +220,7 @@ pub struct App {
   pub sort: u8,
   pub ending: Option<String>,
   pub unfolded: HashSet<String>,
+  pub space: crate::space::Space,
   pub startup: Option<Result<Vec<startup::Entry>, String>>,
   pub startup_busy: HashSet<String>,
   pub health: Vec<warnings::Warning>,
@@ -309,7 +311,7 @@ impl App {
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
-      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
+      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
       clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
       luma_up: false, nova_up: false, luma: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
@@ -683,7 +685,10 @@ impl App {
         (self.networks, self.saved.reveal) = (false, None);
         let _ = self.work.sound.send(audio::Ask::Apps(false));
       }
-      Some(Panel::Home) => self.save_state(),
+      Some(Panel::Home) => {
+        self.save_state();
+        self.space.hide();
+      }
       Some(Panel::Start) => {
         let _ = self.work.find.send(String::new());
         self.found = Default::default();
@@ -981,6 +986,9 @@ impl App {
       Act::Tab(t) => {
         self.tab = t;
         self.ending = None;
+        if t != Tab::System {
+          self.space.hide();
+        }
         self.enter_tab();
         self.want_level();
       }
@@ -1253,6 +1261,7 @@ impl App {
           self.unfolded.insert(id);
         }
       }
+      Act::Space(d) => self.space_act(d),
       Act::StartupLoad => {
         self.startup = None;
         self.load_startup(None);
@@ -1853,6 +1862,7 @@ impl App {
           self.say('\u{E783}', &p, "", Mood::Bad);
         }
       }
+      Msg::Space(t) => return self.on_space(t),
       Msg::Say(s, bad) => self.say(if bad { '\u{E783}' } else { '\u{E73E}' }, &s, "", if bad { Mood::Bad } else { Mood::Good }),
     }
     true

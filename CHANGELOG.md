@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Quick links in Start**: `gh luma` opens your repository, `yt lofi` searches YouTube, and `maps`, `wiki`, `npm`, `mdn` and others work the same way.
 - **Copy text from the screen** with Win+Shift+T, or `copy text` in Start: drag over any text, even in a picture or a video, and it is on your clipboard. It is read on your PC. Its switch is in Settings → Taskbar.
 - **Dictation in any app**: hold right Ctrl, speak, and let go. The words are typed where you are, and the taskbar shows when it listens. Speech is written out on your PC. Pick right Alt or turn it off in Settings → Taskbar.
+- **Disk space** in the taskbar's System tab: open the Disks card to see the largest folders and old build caches. Clean one up after a question that shows its path and size: caches are deleted for good, other folders go to the Recycle Bin.
 
 ### Changed
 
