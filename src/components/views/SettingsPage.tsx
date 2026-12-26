@@ -1342,7 +1342,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Orbit reviews"
-            description="When a weekly, monthly or yearly review is ready (6 PM on its last day), or the next time the app opens if you have not opened it yet. Once per review, with an Open button; reviews ready together share one toast."
+            description="When a weekly, monthly or yearly review is ready (6 PM on its last day), or the next time the app opens if you have not opened it yet. Once per review, with an Open button; reviews ready together share one toast. Also covers the day that is ready to write up."
           >
             <Switch checked={notifications.reviews} onCheckedChange={(on) => notifySettings.setFlag("reviews", on)} />
           </Row>

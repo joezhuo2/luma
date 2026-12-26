@@ -2,9 +2,9 @@
 
 Everything Luma does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures, see [screenshots.md](screenshots.md).
 
-**Pages:** [The Pulse](#the-pulse-home) · [The Orbit](#the-orbit-reviews-and-habits) · [The Engine](#the-engine-tasks) · [The Horizon](#the-horizon-google-calendar) · [The Courier](#the-courier-mail) · [The Vault](#the-vault-money) · [The Ledger](#the-ledger-trades) · [The Atmosphere](#the-atmosphere-weather) · [The Archive](#the-archive-obsidian-vault) · [The Observatory](#the-observatory-study) · [The Nebula](#the-nebula-coding-agent) · [The Portal](#the-portal-web-apps) · [The Arcade](#the-arcade-daily-games) · [Terminal](#terminal) · [Settings](#settings)
+**Pages:** [The Pulse](#the-pulse-home) · [The Orbit](#the-orbit-reviews-and-habits) · [The Engine](#the-engine-tasks) · [The Horizon](#the-horizon-google-calendar) · [The Courier](#the-courier-mail) · [The Vault](#the-vault-money) · [The Ledger](#the-ledger-trades) · [The Voyage](#the-voyage-job-hunt) · [The Signal](#the-signal-post-studio) · [The Atmosphere](#the-atmosphere-weather) · [The Archive](#the-archive-obsidian-vault) · [The Observatory](#the-observatory-study) · [The Nebula](#the-nebula-coding-agent) · [The Portal](#the-portal-web-apps) · [The Arcade](#the-arcade-daily-games) · [Terminal](#terminal) · [Settings](#settings)
 
-**Across the app:** [Desktop app](#desktop-app) · [Taskbar](#taskbar) · [Command palette](#command-palette) · [Quick Add](#quick-add) · [Notifications](#notifications) · [Performance](#performance) · [Privacy mode](#privacy-mode) · [Offline queue](#offline-queue) · [Theming and layout](#theming-and-layout)
+**Across the app:** [Log or ask](#log-or-ask) · [Desktop app](#desktop-app) · [Taskbar](#taskbar) · [Command palette](#command-palette) · [Quick Add](#quick-add) · [Notifications](#notifications) · [Performance](#performance) · [Privacy mode](#privacy-mode) · [Offline queue](#offline-queue) · [Theming and layout](#theming-and-layout)
 
 ---
 
@@ -36,6 +36,10 @@ Weekly, monthly and yearly reviews, between Home and the Engine.
 - While a review loads (on opening the page, switching Weekly, Monthly or Yearly, or browsing periods), a shimmer skeleton of its cards stands in until all its data is in, and the Mood card shows skeleton bars while it reads daily notes.
 - **Keyboard shortcuts**: `V` cycles Weekly, Monthly and Yearly.
 - Its own pale black hole backdrop and ice-and-lavender liquid glass, also on the Home greeting card, which opens it.
+- **A day that writes itself**: from 8 PM, and from 5 AM the next morning, a card offers a draft of the day's note from commits, releases, merged pull requests, closed issues, trades, calendar, completed tasks, focus and screen time, and says which source was missing. Fix the text, tap a mood and tags, correct the sleep times, add notes, then **Accept**, **Redo** or **Dismiss**. Nothing is written before Accept, and then only in its own section of the note. Up to three missed days are offered, one at a time. With an assistant picked in Settings it writes a few sentences; otherwise it is a plain list. **Settings → The Orbit → Draft my day** turns it off.
+- **Habits that tick themselves**: the lightning button in the habit manager ticks a habit when an application is sent, on the first PC use by a set time, on a commit, or after some minutes of focus. A small mark says why. A habit you untick stays unticked that day.
+- **Finished**: each review lists releases, merged pull requests, closed issues, tasks, exams written and applications sent, with links; the exported note lists them too. GitHub is read on desktop, for recent periods only.
+- **Sleep and energy**: weekly and monthly reviews show average sleep, bedtime and its drift, a bar per night, and how sleep moves with mood, trading result and focus. Nights are estimated from PC use while Luma's taskbar is on, and can be corrected in Today.
 
 ---
 
@@ -304,6 +308,33 @@ A trade journal built from your Wealthsimple order emails.
 - Trades can be added, edited, hidden or imported from a Wealthsimple CSV.
 - Unrealized P/L is not tracked (it needs live prices).
 - Data stays on your machine in `trades.json`.
+- New fills have a small dot in Closed, Open and Orders until you press **Mark all as read** (left of Sync). The read time is kept on this device.
+- **Rules today** checks your option trades (never shares) against your limits in **Settings → The Ledger**: 2 trades a day, stop after 1 loss, 1% of your account at risk with a 20% stop, and no entries after 11:00 AM New York time by default. It reads fill emails, so it warns after a trade is filled, here and in the taskbar. The risk limit needs your account size.
+
+---
+
+## The Voyage (job hunt)
+
+- One note per application in your vault (`career/jobs`, or `Jobs`), with status, contact, dates, who owes a reply, a log and prep.
+- **Needs you** comes first: no answer for 7 days, a next step due, a reply you owe, a call coming up or one to write down.
+- Tracker grouped by status with counts and search. Add, edit, open in The Archive, or delete with Undo (desktop app).
+- **Import CSV** previews what it will add, never adds the same company and role twice, and keeps your own newer edits. Skipped rows stay out unless you ask for them.
+- Job mails in The Courier become one-click suggestions: track a new application or move its status.
+- **Prep** writes call notes from the application, its mails and vault notes about the company, and saves them in the note.
+- After a call, type or say what happened. The AI turns it into bullets, a next step and a date to check before saving; without an AI it is logged as written.
+- Keys: `N` adds an application, `/` searches.
+
+---
+
+## The Signal (post studio)
+
+- One note per post in your vault (`career/posts`, or `Posts`).
+- Five drafts from your last 7 days on GitHub, your idea, your lessons and your best and worst posts. Numbers that are not in the facts are flagged.
+- Edit with a character count (280 on X, 3,000 on LinkedIn), queue for a time, or drop.
+- **Send** copies the text and opens the X or LinkedIn composer, then asks whether you posted it. Luma never posts for you.
+- A reminder appears when a queued post is due.
+- Add views, likes and comments after 2 days to see medians and your best and worst posts. Lessons in `_lessons.md` update themselves, at most once an hour.
+- Key: `N` writes a post.
 
 ---
 
@@ -564,6 +595,18 @@ The last panel in Settings keeps Luma current without leaving the app.
 
 ---
 
+## Log or ask
+
+One box for both. On desktop `Alt+Shift+C` opens it over any app; the search bar (**Log anything**, **Ask your life**) opens it inside Luma, on the web too.
+
+- **Log**: type or say "gym, bench 115 3x6, tired, follow up with Wafer Monday" and press Enter. Luma files it as habits, a mood, tasks with their day and time, a line in a job application's log, or a note in today's daily note, shows what it saved, and **Undo** takes all of it back. If a part is unclear it asks one question and saves the rest. `focus 25` starts a focus session.
+- **Ask**: one question across notes, daily notes, trades, mail, calendar, tasks and GitHub. The answer lists its sources; click one to open it. It says so when a source could not be read. Follow-up questions work for 10 minutes. Start with `?` to ask without switching.
+- **Talking** is written out on this computer. The speech model (about 80 MB) downloads the first time and leaves memory after 90 seconds.
+- **Settings → The assistant** picks the AI. Without one, Log uses simple rules and Ask is off.
+- Text you have not sent is kept when the box closes, and stays when saving fails.
+
+---
+
 ## Desktop app
 
 Native Tauri window with PowerShell terminal, tray, always-on global hotkeys, and launch-at-login — the web build is unaffected.
@@ -576,7 +619,7 @@ Six combos work from any app:
 - `Alt+Shift+Space` shows Luma and opens the search bar over the current page. Saved as `paletteShortcut`.
 - `Alt+Shift+H` shows Luma if it is hidden and opens the Home page; if the window is already open it just switches to Home, from any tab. Saved as `homeShortcut`.
 - `Alt+Shift+D` turns Do Not Disturb on or off without showing Luma. A toast confirms it while the window is focused; from another app a desktop notification does, even as DND turns on. Saved as `dndShortcut`.
-- `Alt+Shift+C` opens the **command box**: a one-line box over whichever app is in front, without showing Luma. `task buy milk` adds a task for today, `focus 25` starts a 25-minute focus (`focus` alone uses the current length), and anything else (or `note …`) is appended to `Inbox.md` in the vault. Enter runs it and the box says what happened; Esc, or clicking away, closes it. Luma has to be running and signed in. Saved as `commandShortcut`.
+- `Alt+Shift+C` opens the box to **[log or ask](#log-or-ask)** over whichever app is in front, without showing Luma.
 
 Change any of them with **Change** in Settings. All are saved in `%APPDATA%\com.luma.desktop\settings.json`, and no two can share a combo. If another app already owns one, Luma still starts and shows a toast.
 
@@ -774,7 +817,7 @@ What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/co
 - **Still button borders** (not part of Performance mode). The light circling the border of default-theme buttons holds still. Still backdrops stops it too.
 - **No card glow** (not part of Performance mode). Default-theme cards stop lighting up around the cursor, and the pointer listener stops writing the glow position.
 - **Smooth scrolling** (off by default, not part of Performance mode). The mouse wheel eases each scroll to its stop, in the main window, at the same speed on any refresh rate (`src/lib/smoothScrollAll.ts`). It stays off while the system asks for reduced motion; the Terminal and Portal apps always scroll natively.
-- **Unload the command box when closed** (desktop, not part of Performance mode). The command box window is closed each time it is dismissed instead of staying loaded, which frees its memory; it then opens a moment slower.
+- **Unload the log box when closed** (desktop, not part of Performance mode). The box window is closed each time it is dismissed instead of staying loaded, which frees its memory; it then opens a moment slower.
 - **Portal unload delay** (desktop), in seconds: see **Keep loaded in background** above. Arcade games always use it.
 
 Whatever the switches say, hiding the window to the tray or minimising it now stops the backdrop animation loops, freezes CSS animations, and pauses polling (weather refresh, calendar and vault refetches); stale data refetches when the window comes back. Closing the window with its **×** now goes through the same path as the tray and hotkey, so it also trims memory.
