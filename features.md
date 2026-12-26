@@ -696,6 +696,7 @@ A taskbar of Luma's own that replaces the Windows one (Windows 11, off by defaul
 
 - `Win` opens Start: apps, Steam games, sums, the web, short commands (`task`, `note`, `timer 25`) and Luma's pages, tasks and notes. It also finds every setting in Windows Settings, Control Panel and Windows Security (`desktop icon`, `environment var`), every file and folder on the built-in drives by name or by folder and name (`luma bar.rs`), and words inside the documents that Windows indexes. The list of files is made 30 seconds after the bar first starts and again when Start opens or closes and the list is over an hour old; your own files come before those of Windows and programs. Right-click an app for its menu, which leaves Start open.
 - `Alt+Tab` shows live windows. Type to filter, press a number to jump, `Delete` closes one.
+- `Alt` with the key left of `1`, on any keyboard, is the same with only the windows of the app in front. `Shift` goes back, and an app with one window ignores it.
 - `Win+V` is the clipboard history: search, pictures, filters, pinned entries, and paste in place. Copies marked private by password managers are never kept.
 - `Win+A` opens quick settings.
 

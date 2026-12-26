@@ -429,7 +429,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Clipboard history | Search, filters, pinned | `src-taskbar/src/views/clips.rs` | `draw` |
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |
 | Small panels | Weather, calendar with quick add, GitHub, screen time, AI limits, wallpaper | `src-taskbar/src/views/small.rs` | `weather`, `calendar`, `github`, `time`, `limits`, `wallpaper` |
-| Alt+Tab, window previews, menus, hidden tray icons, screenshot card | Over the bar | `src-taskbar/src/views/over.rs` | `switcher`, `preview`, `menu`, `overflow`, `shot` |
+| Alt+Tab, the same for one app, window previews, menus, hidden tray icons, screenshot card | Over the bar | `src-taskbar/src/views/over.rs` | `switcher`, `preview`, `menu`, `overflow`, `shot` |
 | Buttons, fields, lists, tooltips | Shared parts | `src-taskbar/src/ui.rs`, `src-taskbar/src/theme.rs` | `Ui` |
 | Liquid glass | The bent, frosted wallpaper | `src-taskbar/src/lens.rs` | file |
 | Data from Luma | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |

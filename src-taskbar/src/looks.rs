@@ -274,6 +274,13 @@ fn save_every_look() {
   }
 }
 
+fn save_a_look(a: &App, name: &str) {
+  let Some(out) = std::env::var_os("LUMA_LOOKS") else { return };
+  sys::com_worker();
+  let (_, i) = picture(&Gpu::new().unwrap(), a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.25, false, |_| {});
+  pictures::save_png(&std::path::Path::new(&out).join(format!("{name}.png")), &i).unwrap();
+}
+
 #[test]
 fn panels_survive_every_frame_of_opening_and_closing() {
   sys::com_worker();
@@ -760,4 +767,31 @@ fn the_window_switcher_is_one_card_wide_for_one_window() {
   a.windows.push(win::Win { id: one.id + 1000, ..one.clone() });
   a.recent.push(one.id + 1000);
   assert!(crate::views::over::switcher_width(&a, 1920.0) > narrow * 1.8);
+}
+
+#[test]
+fn the_same_app_switcher_shows_only_the_windows_of_the_app_in_front() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  let ids = |a: &App| a.switcher().iter().map(|w| w.id).collect::<Vec<_>>();
+  let all = ids(&a).len();
+  (a.front, a.recent) = (52, vec![52, 11, 51, 53]);
+  a.switch_same(1);
+  assert!(a.is_open(Panel::Switcher));
+  assert_eq!((ids(&a), a.pick), (vec![52, 51, 53], 1));
+  a.open.as_mut().unwrap().screen = 1;
+  save_a_look(&a, "switcher-one-app");
+  a.key(crate::keys::Pressed::SwitchSame(1));
+  a.key(crate::keys::Pressed::SwitchSame(1));
+  assert_eq!(a.pick, 0);
+  a.back();
+  assert_eq!(ids(&a).len(), all);
+  a.switch_same(-1);
+  assert_eq!(a.pick, 2);
+  a.back();
+  for alone in [21, 999] {
+    a.front = alone;
+    a.switch_same(1);
+    assert!(a.open.is_none() && a.same.is_none(), "{alone}");
+  }
 }

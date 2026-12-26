@@ -3,7 +3,7 @@ export type TaskbarItem = (typeof TASKBAR_ITEMS)[number];
 
 export const DEFAULT_CONFIG = {
   enabled: false,
-  takeover: { start: true, switcher: true, clipboard: true, quick: true },
+  takeover: { start: true, switcher: true, sameApp: true, clipboard: true, quick: true },
   edge: "bottom" as "bottom" | "top",
   hide: "never" as "never" | "covered" | "always",
   floating: true,
