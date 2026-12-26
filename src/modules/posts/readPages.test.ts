@@ -159,6 +159,33 @@ describe("reading LinkedIn", () => {
     ]);
   });
 
+  it("follows a flat thread by its indent and mentions, and cleans names", async () => {
+    history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
+    page.__lumaWant = "replies";
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { x: Number(this.closest("[data-x]")?.getAttribute("data-x") ?? 0) } as DOMRect;
+    });
+    const comment = (id: string, who: string, name: string, x: number, to = "") => `
+      <div data-x="${x}" componentkey="replaceableComment_urn:li:comment:(ugcPost:81,${id})">
+        <a href="/in/${who}/"><img></a><a href="/in/${who}/"><span>${name}</span></a><a href="/in/joe-z/recent-activity/all/"></a>
+        <span data-testid="expandable-text-box">Text ${id}</span>${to && `<a href="/in/${to}/">${to}</a>`}
+      </div>`;
+    document.body.innerHTML = `
+      <div componentkey="expanded81FeedType_MEMBER">
+        <a href="/in/joe-z"><span>Joe Z</span></a><span data-testid="expandable-text-box">Mine</span>
+        <button aria-label="Comment">5</button><div id="thread"></div>
+        <a href="https://www.linkedin.com/analytics/post-summary/urn%3Ali%3Aactivity%3A81/">9 impressions</a>
+      </div>`;
+    document.querySelector("button")!.addEventListener("click", () => {
+      document.getElementById("thread")!.innerHTML =
+        comment("91", "ann", "Ann Lee Verified Profile 1st</span><span>Ann Lee", 10) + comment("92", "ann", "Ann Lee", 50, "joe-z") + comment("93", "bob", "Bob Premium Profile Following", 10) + comment("94", "joe-z", "Joe Z", 50, "bob") + comment("95", "acme", "Acme</span><span>Acme 45 followers", 10) + comment("96", "joe-z", "Joe Z", 10);
+    });
+    load("read_linkedin");
+    const { posts } = await finish();
+    expect(posts.map((p) => [p.id, p.from, p.answered])).toEqual([["91", "Ann Lee", true], ["92", "Ann Lee", false], ["93", "Bob", true], ["95", "Acme", false]]);
+    vi.mocked(Element.prototype.getBoundingClientRect).mockRestore();
+  });
+
   it("reads your posts with their numbers and skips reposts", async () => {
     history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
     const post = (id: string, who: string, header: string, body: string) => `
