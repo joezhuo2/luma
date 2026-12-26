@@ -8,7 +8,7 @@ export const AI_FEATURES = [
   { id: "orbit", label: "Evening draft", hint: "Writes the first draft of your daily review." },
   { id: "voyage", label: "The Voyage", hint: "Prepares calls and writes debriefs." },
   { id: "signal", label: "The Signal", hint: "The chat, drafts, responses, lessons and rules." },
-  { id: "downloads", label: "Downloads", hint: "Picks a folder when your own rules do not match. Sends the file name and your folder names." },
+  { id: "downloads", label: "Downloads", hint: "Picks a folder when your own rules do not match. Sends the file name, its website and your folder names." },
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number]["id"];
 
