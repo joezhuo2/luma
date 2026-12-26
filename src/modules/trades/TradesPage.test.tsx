@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ledgerRead } from "@/lib/ledgerRead";
+import { ledgerSettings } from "@/lib/ledgerSettings";
 import type { TradeEvent, TradesData } from "@/lib/trades";
 
 const base = { source: "manual", status: "filled", account: "TFSA", orderType: "Limit", currency: "USD" } as const;
@@ -77,7 +79,44 @@ const render = (ui: ReactElement) =>
     </QueryClientProvider>,
   );
 
+beforeEach(() => {
+  localStorage.clear();
+  ledgerRead._reset();
+  ledgerSettings._reset();
+});
+
 describe("TradesPage", () => {
+  it("marks new fills as read from the button left of Sync", async () => {
+    ledgerRead.markAll(Date.parse("2026-03-01T00:00:00Z"));
+    render(<TradesPage />);
+    const button = screen.getByRole("button", { name: "Mark all as read" });
+    expect(button.nextElementSibling).toBe(screen.getByRole("button", { name: "Sync" }));
+    expect(button).toBeEnabled();
+    expect(screen.queryByRole("img", { name: "New fill" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Orders/ }));
+    expect(await screen.findAllByRole("img", { name: "New fill" })).toHaveLength(1);
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    await waitFor(() => expect(screen.queryByRole("img", { name: "New fill" })).not.toBeInTheDocument());
+  });
+
+  it("shows no unread marks for old fills on the first run", () => {
+    render(<TradesPage />);
+    expect(screen.getByRole("button", { name: "Mark all as read" })).toBeDisabled();
+    expect(screen.queryByRole("img", { name: "New fill" })).not.toBeInTheDocument();
+  });
+
+  it("shows today's rules, where to set the account size, and the off state", () => {
+    render(<TradesPage />);
+    const card = screen.getByRole("region", { name: "Rules today" });
+    expect(card).toHaveTextContent("0 of 2");
+    expect(card).toHaveTextContent("set account size in Settings → The Ledger");
+    expect(card).toHaveTextContent("No option trades today.");
+    act(() => ledgerSettings.setRules({ on: false }));
+    expect(card).toHaveTextContent("The rules check is off.");
+  });
+
   it("shows the stats strip and the closed, incomplete and open positions", () => {
     render(<TradesPage />);
     expect(screen.getByRole("heading", { name: "The Ledger" })).toBeInTheDocument();
