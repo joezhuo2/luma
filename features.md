@@ -679,7 +679,8 @@ A taskbar of Luma's own that replaces the Windows one (Windows 11, off by defaul
 - **Luma.** Today's result and fills, mail that needs you, card payments and budgets, habits and mood, the next exam and a review card, and a task that fits the free time before the next event.
 - **Agents.** Claude Code sessions and Nova chats, with **Allow** and **Deny**, answers to questions, messages that wait for the next step, and file drop. A chat that Nova and the Claude Code hooks both report shows once. Hooks hold a question for 30 seconds, and only while the taskbar runs; then Claude's own prompt takes over. Nova chats need the status channel, off by default in Nova's settings.
 - **Convert.** See [Converter](#converter).
-- **System.** Usage, temperatures, disks, network and battery, and the top processes with a two-step End. Windows' and Luma's own processes are refused.
+- **System.** Usage, temperatures, disks, network and battery, and the top apps. An app with several processes counts everything it started and opens into the list. End asks first, for the whole app or one process. Windows' and Luma's own processes are refused.
+- **Startup apps.** Every app that opens when you sign in to Windows, with a switch. It changes the same setting as Task Manager. An app installed for every user asks for administrator permission.
 - **Stocks, Focus, Notes.** The watchlist with graphs, the timer with its task and focus mode, and tagged notes into the vault with attachments. With no file name a note goes into today's daily note.
 - **Stash.** Files and text to keep at hand: drop them in, drag them out, or send them to the vault, a task, Convert or Claude.
 

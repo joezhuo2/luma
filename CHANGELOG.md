@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [Unreleased]
+### Added
+
+- **Apps open into their processes** in the taskbar's System tab, grouped like Task Manager: everything an app started counts as that app. Each process has its own End button.
+- **Startup apps** tab in the taskbar, between System and Stocks. A switch per app decides if it opens when you sign in to Windows.
 
 ### Changed
 
+- Ending an app in the System tab also ends the processes it started.
+- The Log or Ask box has a new border, and its icon and example glide over when you switch between Log and Ask.
 - Claude features use Opus 5.6 and Sonnet 5.6 in place of the 5.5 models, and Sonnet 5.6 is the default. A 5.5 model you picked yourself stays until you change it.
 
 ### Fixed
