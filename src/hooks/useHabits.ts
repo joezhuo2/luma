@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { db } from "@/lib/localDb";
 import { useAuth } from "@/contexts/AuthContext";
+import { autoHabits } from "@/lib/autoHabits";
 import { HABIT_NAME_MAX, HABIT_UNIT_MAX, isPartial, sortHabits, type Habit, type HabitCheck } from "@/lib/habits";
 import { toLocalDateStr } from "@/lib/utils";
 
@@ -62,7 +63,7 @@ const fromRow = (r: HabitRow): Habit => ({
 const toCheck = (habitId: string, day: string, amount: unknown, target: number | null | undefined): HabitCheck =>
   typeof amount === "number" ? { habitId, day, amount, partial: isPartial(target, amount) } : { habitId, day };
 
-async function fetchHabits(): Promise<HabitsData> {
+export async function fetchHabits(): Promise<HabitsData> {
   const [habits, checks] = await Promise.all([
     db.from("habits").select(HABIT_COLUMNS),
     // A few habits a day for years is still well under this.
@@ -90,9 +91,9 @@ export function useHabitsData() {
   });
 }
 
-function fail(action: string, error: { message: string }) {
+function fail(action: string, error: { message: string }, tell = true) {
   console.error(`[luma] ${action} failed:`, error.message);
-  toast.error(`Could not ${action}`, { description: error.message });
+  if (tell) toast.error(`Could not ${action}`, { description: error.message });
 }
 
 /**
@@ -115,10 +116,10 @@ export function useHabitActions() {
 
   const refetch = useCallback(() => queryClient.invalidateQueries({ queryKey: HABITS_QUERY_KEY }), [queryClient]);
 
-  /** Tick or untick a habit for today. Only today can be changed. */
+  /** Tick or untick a habit, today unless a day is given. `why` marks a tick Luma made itself, which fails quietly. */
   const setToday = useCallback(
-    async (habitId: string, done: boolean) => {
-      const day = toLocalDateStr();
+    async (habitId: string, done: boolean, day = toLocalDateStr(), why = "") => {
+      const undecide = autoHabits.decide(habitId, day, why);
       const undo = patch((d) => ({
         ...d,
         checks: done
@@ -132,17 +133,18 @@ export function useHabitActions() {
         : await db.from("habit_checks").delete().eq("habit_id", habitId).eq("day", day);
       if (error) {
         undo();
-        fail(done ? "tick the habit" : "untick the habit", error);
+        undecide();
+        fail(done ? "tick the habit" : "untick the habit", error, !why);
       }
     },
     [patch],
   );
 
-  /** Logs today's amount for a habit with a target; 0 clears it. */
+  /** Logs the amount for a habit with a target, today unless a day is given; 0 clears it. */
   const setAmount = useCallback(
-    async (habitId: string, amount: number) => {
-      const day = toLocalDateStr();
+    async (habitId: string, amount: number, day = toLocalDateStr(), why = "") => {
       const logged = Math.max(0, Math.round(amount));
+      const undecide = autoHabits.decide(habitId, day, why);
       const undo = patch((d) => {
         const rest = d.checks.filter((c) => !(c.habitId === habitId && c.day === day));
         const target = d.habits.find((h) => h.id === habitId)?.target;
@@ -153,7 +155,8 @@ export function useHabitActions() {
         : await db.from("habit_checks").delete().eq("habit_id", habitId).eq("day", day);
       if (error) {
         undo();
-        fail("log the habit", error);
+        undecide();
+        fail("log the habit", error, !why);
       }
     },
     [patch],

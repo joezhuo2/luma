@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, type TodayEntry } from "./dailyNote";
+import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "./dailyNote";
 
 const entry: TodayEntry = { focus: "Ship the Orbit", mood: "good", reflection: "" };
 
@@ -110,5 +110,30 @@ describe("journal notes", () => {
     expect(parsed.focus).toBe("Ship the Orbit");
     expect(parsed.habitNotes).toEqual({ Run: "5k, felt slow" });
     expect(parsed.tradingNotes).toBe("Long ES at open\n**Focus:** not a field\n\nStopped out");
+  });
+});
+
+describe("slept", () => {
+  it("round-trips across midnight, by hand and as an estimate", () => {
+    const slept = { from: "23:40", to: "07:10", hours: 7.5 };
+    const out = mergeToday(null, { ...entry, slept });
+    expect(out).toContain("**Slept:** 23:40 to 07:10 (7.5 h)\n");
+    expect(parseToday(out).slept).toEqual(slept);
+    const guess = mergeToday(out, { ...entry, slept: { ...slept, estimate: true } });
+    expect(guess).toContain("(7.5 h, estimate)");
+    expect(parseToday(guess).slept).toEqual({ ...slept, estimate: true });
+    expect(parseToday(mergeToday(out, { ...entry, slept: null }))).not.toHaveProperty("slept");
+  });
+
+  it("recounts the hours when the times were edited in the note", () => {
+    expect(parseToday(mergeToday(null, entry).replace("**Mood:**", "**Slept:** 01:00 to 09:00 (3 h)\n**Mood:**")).slept).toEqual({ from: "01:00", to: "09:00", hours: 8 });
+  });
+});
+
+describe("rebaseEntry", () => {
+  it("keeps what was typed and takes the rest from the newer note", () => {
+    const was: TodayEntry = { focus: "Old", mood: null, reflection: "", moodTags: ["tired"] };
+    const note: TodayEntry = { focus: "Old", mood: "great", reflection: "Written elsewhere" };
+    expect(rebaseEntry({ ...was, focus: "Typed" }, was, note)).toEqual({ focus: "Typed", mood: "great", reflection: "Written elsewhere" });
   });
 });

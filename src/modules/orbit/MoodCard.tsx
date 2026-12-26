@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { Smile } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
-import { useRawNotes, useVaultNotes } from "@/hooks/useVault";
-import { dailyNotePath, parseToday, pickDailyFolder, type TodayEntry } from "@/lib/dailyNote";
+import type { TodayEntry } from "@/lib/dailyNote";
 import { correlate, moodScore, pairDays, type Correlation } from "@/lib/moodCorrelation";
 import { type Review } from "@/lib/orbitReview";
 import { useOrbitStore } from "@/lib/orbitStore";
+import { useDayEntries } from "@/modules/orbit/useDayEntries";
 
 const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -83,34 +83,25 @@ function Split({ title, c, low, high }: { title: string; c: Correlation; low: st
 }
 
 export function MoodCard({ review }: { review: Review }) {
-  const notes = useVaultNotes({ limit: 1_000_000 });
-  const folder = notes.data ? pickDailyFolder(notes.data.notes.map((n) => n.path)) : null;
-  const paths = useMemo(() => {
-    if (folder === null || !notes.data) return [];
-    const have = new Set(notes.data.notes.map((n) => n.path));
-    return review.focusByDay.map((d) => ({ day: d.day, path: dailyNotePath(folder, d.day) })).filter((d) => have.has(d.path));
-  }, [folder, notes.data, review.focusByDay]);
-  const raw = useRawNotes(useMemo(() => paths.map((p) => p.path), [paths]));
+  const { entries: days, loading, failed } = useDayEntries(review);
 
   const result = useMemo(() => {
     const moods = new Map<string, number>();
     const entries = new Map<string, TodayEntry>();
     const tagCounts = new Map<string, number>();
-    paths.forEach((p, i) => {
-      if (raw.contents[i] === null) return;
-      const entry = parseToday(raw.contents[i] as string);
-      if (!entry.mood) return;
-      moods.set(p.day, moodScore(entry.mood));
-      entries.set(p.day, entry);
+    for (const [day, entry] of days) {
+      if (!entry.mood) continue;
+      moods.set(day, moodScore(entry.mood));
+      entries.set(day, entry);
       for (const tag of entry.moodTags ?? []) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-    });
+    }
     const topTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 4);
     const habits = correlate(pairDays(moods, review.habitsByDay.map((d) => ({ day: d.day, value: d.done }))));
     const focus = correlate(pairDays(moods, review.focusByDay.map((d) => ({ day: d.day, value: d.minutes }))));
     return { habits, focus, entries, topTags };
-  }, [paths, raw.contents, review.habitsByDay, review.focusByDay]);
+  }, [days, review.habitsByDay, review.focusByDay]);
 
-  if (review.period.kind === "yearly" || notes.isError) return null;
+  if (review.period.kind === "yearly" || failed) return null;
 
   return (
     <section className="orbit-card" aria-labelledby="orbit-mood">
@@ -120,7 +111,7 @@ export function MoodCard({ review }: { review: Review }) {
           <span id="orbit-mood">Mood</span>
         </h2>
       </div>
-      {raw.loading ? (
+      {loading ? (
         <div className="space-y-4" role="status" aria-busy="true" aria-label="Reading daily notes">
           {[0, 1].map((i) => (
             <div key={i} aria-hidden="true">

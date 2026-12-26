@@ -6,7 +6,8 @@ import { createVaultNote, vaultErrorCode } from "@/hooks/useVault";
 import { REVIEW_KINDS, exportPath, kindLabel, latestReadyPeriod, toMarkdown, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { useIsInstalled } from "@/lib/installedModules";
-import { useStudyMarkdown, withStudy } from "@/modules/orbit/useOrbitStudy";
+import { useFinishedMarkdown } from "@/modules/orbit/useFinished";
+import { useStudyMarkdown, withSection } from "@/modules/orbit/useOrbitStudy";
 
 /**
  * Writes one kind of review to the vault once, when it becomes ready (or on
@@ -21,13 +22,14 @@ function AutoExportKind({ kind, period }: { kind: ReviewKind; period: ReviewPeri
   const queryClient = useQueryClient();
   const running = useRef<string | null>(null);
   const done = autoExported[kind] === period.key;
+  const finished = useFinishedMarkdown(period, review, !done);
 
   useEffect(() => {
     // Wait for the full picture; a history error means the numbers would be wrong.
-    if (done || loading || study.loading || !review || historyError || running.current === period.key) return;
+    if (done || loading || study.loading || finished.loading || !review || historyError || running.current === period.key) return;
     running.current = period.key;
     const path = exportPath(period);
-    createVaultNote({ path, content: withStudy(toMarkdown(review), study.markdown), overwrite: false })
+    createVaultNote({ path, content: withSection(withSection(toMarkdown(review), finished.markdown), study.markdown), overwrite: false })
       .then(() => {
         orbitStore.markAutoExported(kind, period.key);
         queryClient.invalidateQueries({ queryKey: ["vault"] });
@@ -40,7 +42,7 @@ function AutoExportKind({ kind, period }: { kind: ReviewKind; period: ReviewPeri
         }
         console.warn("[luma] Orbit auto-export failed:", err);
       });
-  }, [done, loading, study.loading, study.markdown, review, historyError, period, kind, queryClient]);
+  }, [done, loading, study.loading, study.markdown, finished.loading, finished.markdown, review, historyError, period, kind, queryClient]);
 
   return null;
 }
