@@ -24,7 +24,7 @@ const COUNTS = ["views", "likes", "comments"] as const;
 type CountForm = Record<(typeof COUNTS)[number], string>;
 
 export function ResultFields({ post, onSave }: { post: Post; onSave: PostActions["results"] }) {
-  const [edits, setEdits] = useStored<Partial<CountForm>>(`luma-posts-results:${post.path}`, {});
+  const [edits, setEdits] = useStored<Partial<CountForm>>(`luna-posts-results:${post.path}`, {});
   const [wrong, setWrong] = useState(false);
   const form = Object.fromEntries(COUNTS.map((k) => [k, edits[k] ?? (post[k] === null ? "" : String(post[k]))])) as CountForm;
   const changed = COUNTS.some((k) => edits[k] !== undefined && edits[k] !== (post[k] === null ? "" : String(post[k])));

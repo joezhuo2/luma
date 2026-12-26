@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { AI_CHOICES, type AiChoice, type AiProvider } from "./ai";
 
-export const VAULT_SETTINGS_KEY = "luma-vault";
+export const VAULT_SETTINGS_KEY = "luna-vault";
 
 export const CARD_PERIODS = [
   { value: "7d", label: "Past 7 days" },

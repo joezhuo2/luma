@@ -231,7 +231,7 @@ mod tests {
   fn join(port: u16, token: &str) -> (TcpStream, BufReader<TcpStream>) {
     let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
     s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-    line(&mut s, &json!({ "v": 1, "type": "hello", "token": token, "client": "luma" }));
+    line(&mut s, &json!({ "v": 1, "type": "hello", "token": token, "client": "luna" }));
     (s.try_clone().unwrap(), BufReader::new(s))
   }
 

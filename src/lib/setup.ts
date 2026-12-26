@@ -16,7 +16,7 @@ export type EnvStatus = Record<SetupKey, boolean>;
 export const getEnvStatus = () => invoke<EnvStatus>("setup_env_status");
 export const writeEnv = (values: Partial<Record<SetupKey, string>>) => invoke<EnvStatus>("setup_write_env", { values });
 
-const DISMISSED_KEY = "luma-onboarding-dismissed";
+const DISMISSED_KEY = "luna-onboarding-dismissed";
 
 export function onboardingDismissed(): boolean {
   try {

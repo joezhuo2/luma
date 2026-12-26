@@ -64,7 +64,7 @@ export const isSilent = (audio: Float32Array) => audio.every((v) => Math.abs(v) 
 
 export function explain(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError") return "Windows or Luma blocked the microphone. Allow it in Settings, Privacy, Microphone.";
+  if (name === "NotAllowedError") return "Windows or Luna blocked the microphone. Allow it in Settings, Privacy, Microphone.";
   if (name === "NotFoundError") return "No microphone was found";
   if (name === "NotReadableError") return "Another app is using the microphone";
   if (err instanceof TypeError || /fetch|network/i.test(String(err))) return "The speech model could not be downloaded. Check your connection and try again.";

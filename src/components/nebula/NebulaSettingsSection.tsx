@@ -38,7 +38,7 @@ function KeyField({ provider, label, configured }: { provider: "nvidia" | "omnir
     }
   };
   return (
-    <Field label={`${label} API key`} hint={configured ? "Saved. Keys stay in Luma's DeepSeek Harness folder and are never shown again." : "Not set."}>
+    <Field label={`${label} API key`} hint={configured ? "Saved. Keys stay in Luna's DeepSeek Harness folder and are never shown again." : "Not set."}>
       <div className="flex gap-2">
         <Input type="password" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} placeholder={configured ? "••••••••  (enter a new key to replace)" : "Paste key"} />
         <Button onClick={() => void save(value)} disabled={busy || !value.trim()}>

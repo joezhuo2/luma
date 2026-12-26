@@ -267,7 +267,7 @@ fn display_name(name: String) -> String {
   }
 }
 
-const STARTERS: &[&str] = &["explorer", "sihost", "userinit", "taskhostw", "runtimebroker", "luma-bar"];
+const STARTERS: &[&str] = &["explorer", "sihost", "userinit", "taskhostw", "runtimebroker", "luna-bar"];
 
 fn starts_apps(name: &str) -> bool {
   is_protected(name) || STARTERS.contains(&name.to_lowercase().as_str())
@@ -425,7 +425,7 @@ pub fn end_processes(id: &str, name: &str) -> Result<(), String> {
   let list = to_end(&plain_rows(&p.sys), id, |n| is_protected(n) || is_ours(n));
   let ended = list.iter().filter(|pid| p.sys.process(Pid::from_u32(**pid)).is_some_and(|p| p.kill())).count();
   match (list.len(), ended) {
-    (0, _) => Err(format!("{name} is not running, or belongs to Luma")),
+    (0, _) => Err(format!("{name} is not running, or belongs to Luna")),
     (_, 0) => Err(format!("Windows refused to end {name}; it may need administrator rights")),
     _ => Ok(()),
   }
@@ -440,7 +440,7 @@ pub fn end_part(pid: u32, started: u64, name: &str) -> Result<(), String> {
   };
   let exe = display_name(proc.name().to_string_lossy().into_owned());
   if is_protected(&exe) || is_ours(&exe) {
-    return Err(format!("{name} is part of {}, so it was left running", if is_ours(&exe) { "Luma" } else { "Windows" }));
+    return Err(format!("{name} is part of {}, so it was left running", if is_ours(&exe) { "Luna" } else { "Windows" }));
   }
   if proc.kill() { Ok(()) } else { Err(format!("Windows refused to end {name}; it may need administrator rights")) }
 }
@@ -961,11 +961,11 @@ mod tests {
   use super::*;
 
   #[test]
-  fn ending_an_app_takes_its_tree_and_spares_windows_and_luma() {
+  fn ending_an_app_takes_its_tree_and_spares_windows_and_luna() {
     assert!(is_protected("Csrss") && !is_protected("chrome"));
     assert_eq!(display_name("Chrome.EXE".into()), "Chrome");
-    let rows = vec![child(10, 4, "nova"), child(11, 10, "node"), child(12, 11, "svchost"), child(13, 11, "luma-bar"), child(14, 13, "chrome"), child(20, 4, "node")];
-    assert_eq!(to_end(&rows, "nova", |n| is_protected(n) || n == "luma-bar"), [10, 11]);
+    let rows = vec![child(10, 4, "nova"), child(11, 10, "node"), child(12, 11, "svchost"), child(13, 11, "luna-bar"), child(14, 13, "chrome"), child(20, 4, "node")];
+    assert_eq!(to_end(&rows, "nova", |n| is_protected(n) || n == "luna-bar"), [10, 11]);
     assert_eq!(to_end(&rows, "node", is_protected), [20]);
     assert_eq!(to_end(&rows, "chrome", is_protected), [14]);
     assert!(end_part(u32::MAX - 3, 1, "gone").is_err());

@@ -39,7 +39,7 @@ function clean(raw: unknown): Saved {
   return { next: r.next !== false, accounts: [...accounts, ...PLANS.filter((p) => !seen.has(`${p} ${MAIN}`)).map(main)] };
 }
 
-export function createAccounts(root = path.join(homedir(), ".luma", "accounts")) {
+export function createAccounts(root = path.join(homedir(), ".luna", "accounts")) {
   const file = path.join(root, "accounts.json");
   const limited = new Map<string, number>();
   let state: Saved;

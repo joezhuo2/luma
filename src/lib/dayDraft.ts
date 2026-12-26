@@ -8,6 +8,7 @@ import { topApps, type GithubActivity, type PcTimes } from "@/lib/activity";
 import { askAi } from "@/lib/ai";
 import type { AssistantAi } from "@/lib/assistantSettings";
 import { dayOfInstant, formatClockTime, formatMinutes, type CompletionRecord, type FocusRecord } from "@/lib/orbitReview";
+import { renameMarks } from "@/lib/legacy";
 import { estimateSlept, type Slept } from "@/lib/sleep";
 import { buildLedger, ledgerFills } from "@/lib/tradeLedger";
 import { formatMoney, instrumentLabel, type TradeCurrency, type TradesData } from "@/lib/trades";
@@ -59,14 +60,14 @@ export async function gatherDay(day: string, sources: DaySources): Promise<DayFa
     try {
       return (await sources[key]?.()) as Awaited<ReturnType<NonNullable<DaySources[K]>>> | undefined;
     } catch (err) {
-      console.warn(`[luma] Day draft: ${NAMES[key]} failed:`, err);
+      console.warn(`[luna] Day draft: ${NAMES[key]} failed:`, err);
       missing.push(NAMES[key]);
       return undefined;
     }
   };
   const [github, trades, events, history, pc] = await Promise.all([read("github"), read("trades"), read("calendar"), read("history"), read("pc")]);
   const seconds = Object.values(pc?.apps[day] ?? {}).reduce((a, b) => a + b, 0);
-  if (pc && !seconds) missing.push(`${NAMES.pc} (Luma's taskbar was off)`);
+  if (pc && !seconds) missing.push(`${NAMES.pc} (Luna's taskbar was off)`);
   const link = (l: { repo: string; title: string }) => `${l.repo}: ${l.title}`;
   return {
     commits: (github?.commits ?? []).map((c) => ({ ...c, titles: c.titles.slice(0, TITLES) })),
@@ -122,7 +123,7 @@ const AI_WAIT_MS = 60_000;
 const MAX_TEXT = 4000;
 
 /** Drops this file's own markers, so text can never close or open a section. */
-const unmarked = (text: string) => text.replace(/<!--\s*\/?luma:[\s\S]*?-->/g, "").trim();
+const unmarked = (text: string) => text.replace(/<!--\s*\/?(?:luna|luma):[\s\S]*?-->/g, "").trim();
 
 export async function aiDraft(day: string, facts: DayFacts, ai: AssistantAi): Promise<string> {
   const { missing: _missing, slept: _slept, ...known } = facts;
@@ -157,16 +158,16 @@ export async function writeDay(day: string, facts: DayFacts, ai: AssistantAi | n
   try {
     return { text: await aiDraft(day, facts, ai), by: "ai", aiFailed: false };
   } catch (err) {
-    console.warn("[luma] Day draft: the AI failed, using the plain list:", err);
+    console.warn("[luna] Day draft: the AI failed, using the plain list:", err);
     return { text: plain, by: "plain", aiFailed: true };
   }
 }
 
-const OPEN = "<!-- luma:day -->";
-const CLOSE = "<!-- /luma:day -->";
-const SECTION_RE = /<!-- luma:day -->[\s\S]*?<!-- \/luma:day -->/;
+const OPEN = "<!-- luna:day -->";
+const CLOSE = "<!-- /luna:day -->";
+const SECTION_RE = /<!-- luna:day -->[\s\S]*?<!-- \/luna:day -->/;
 
-export const hasDaySection = (raw: string) => SECTION_RE.test(raw);
+export const hasDaySection = (raw: string) => SECTION_RE.test(renameMarks(raw));
 
 /** The note with the day's section written in: replaced where it stands, or added at the end. Empty text changes nothing. */
 export function mergeDay(raw: string, text: string, notes = ""): string {
@@ -174,5 +175,6 @@ export function mergeDay(raw: string, text: string, notes = ""): string {
   const body = [unmarked(text), extra && `**Notes:** ${extra}`].filter(Boolean).join("\n\n");
   if (!body) return raw;
   const section = `${OPEN}\n## The day\n\n${body}\n${CLOSE}`;
-  return hasDaySection(raw) ? raw.replace(SECTION_RE, () => section) : `${raw.replace(/\s*$/, "")}\n\n${section}\n`;
+  const note = renameMarks(raw);
+  return SECTION_RE.test(note) ? note.replace(SECTION_RE, () => section) : `${note.replace(/\s*$/, "")}\n\n${section}\n`;
 }

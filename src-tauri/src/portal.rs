@@ -371,7 +371,7 @@ fn trim_when_idle<R: Runtime>(app: &AppHandle<R>, state: &PortalState, label: &s
 /// memory for no one.
 ///
 /// This covers the main window's own webview too, not just the Portal apps.
-/// Luma's own interface is the largest single page the app runs, and
+/// Luna's own interface is the largest single page the app runs, and
 /// while the window is in the tray none of it is being looked at.
 pub fn set_all_memory_saving<R: Runtime>(app: &AppHandle<R>, saving: bool) {
   let state = app.state::<PortalState>();

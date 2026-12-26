@@ -1,4 +1,4 @@
-export const LAST_VERSION_KEY = "luma-last-version";
+export const LAST_VERSION_KEY = "luna-last-version";
 
 const HEADING = /^## \[v?(\d+(?:\.\d+)*)\][^\n]*$/gm;
 

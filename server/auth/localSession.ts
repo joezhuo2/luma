@@ -26,7 +26,7 @@ export function createSessionMiddleware(token: string): Connect.NextHandleFuncti
 export function localSessionApi(token: string): Plugin {
   const middleware = createSessionMiddleware(token);
   return {
-    name: "luma:local-session",
+    name: "luna:local-session",
     configureServer(server) {
       server.middlewares.use(middleware);
     },

@@ -173,8 +173,8 @@ export default function ProjectSidebar() {
             <AlertDialogTitle>{confirm?.kind === "project" ? `Remove ${confirm.title}?` : `Delete "${confirm?.title}"?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.kind === "project"
-                ? `Its chats are deleted from Luma. The folder ${confirm.path} and its files are left alone.`
-                : "The transcript is deleted from Luma. Files the agent changed stay changed."}
+                ? `Its chats are deleted from Luna. The folder ${confirm.path} and its files are left alone.`
+                : "The transcript is deleted from Luna. Files the agent changed stay changed."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -41,7 +41,7 @@ const DEFAULTS: Record<Amount, number> = {
   opacity: DEFAULT_BACKDROP_OPACITY,
 };
 
-export const settingsKey = (image: BackdropImage) => `luma-backdrop-${image}`;
+export const settingsKey = (image: BackdropImage) => `luna-backdrop-${image}`;
 const imageKey = (image: BackdropImage) => `backdrop-${image}`;
 
 /** Whole number 0–100. Anything unreadable falls back to `fallback`. */

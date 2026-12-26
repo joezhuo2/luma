@@ -123,7 +123,7 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
 export function aiApi(ai: AiConfig, requireUser?: RequireUser): Plugin {
   const middleware = createAiMiddleware(ai, requireUser);
   return {
-    name: "luma:ai-api",
+    name: "luna:ai-api",
     configureServer(server) {
       server.middlewares.use(middleware);
     },

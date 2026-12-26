@@ -158,7 +158,7 @@ pub fn forward_shortcuts<R: Runtime>(webview: &Webview<R>) -> Result<(), String>
     .map_err(|e| e.to_string())
 }
 
-/// Answers location and microphone requests from Luma's own pages without
+/// Answers location and microphone requests from Luna's own pages without
 /// WebView2's own prompt, which opens in the window's top-left corner in the
 /// system theme. Location is asked for in a themed dialog first
 /// (WeatherPage.tsx); the microphone only starts on its button (voice.ts).

@@ -6,7 +6,7 @@ import { isDesktop } from "@/lib/platform";
 
 const KINDS: { kind: AutoKind; label: string; about: string; desktop?: boolean }[] = [
   { kind: "applied", label: "Application sent", about: "Ticks when The Courier sorts a mail as applied, or a job note in the vault says you applied that day." },
-  { kind: "wake", label: "First PC use", about: "Ticks when you first use the PC after the night by this time. Needs Luma's taskbar.", desktop: true },
+  { kind: "wake", label: "First PC use", about: "Ticks when you first use the PC after the night by this time. Needs Luna's taskbar.", desktop: true },
   { kind: "commit", label: "A commit", about: "Ticks on a commit to the default branch of one of your GitHub repos. Needs the GitHub CLI.", desktop: true },
   { kind: "focus", label: "Focus time", about: "Ticks once that much focus is logged in a day." },
 ];
@@ -79,7 +79,7 @@ export function AutoPicker({ habit }: { habit: Habit }) {
         </div>
       )}
       <p className="text-[11px] text-muted-foreground">
-        {rule ? `${KINDS.find((k) => k.kind === rule.kind)?.about} Untick it and it stays unticked that day.` : "Pick something Luma can see, and it ticks this habit for you."}
+        {rule ? `${KINDS.find((k) => k.kind === rule.kind)?.about} Untick it and it stays unticked that day.` : "Pick something Luna can see, and it ticks this habit for you."}
       </p>
     </div>
   );

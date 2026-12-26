@@ -44,7 +44,7 @@ pub fn mode(a: &App) -> Mode {
   if !a.cfg.pill.modes {
     return Mode::Plain;
   }
-  if a.luma.pomodoro.running {
+  if a.luna.pomodoro.running {
     return Mode::Studying;
   }
   if a.pinned_stock().is_some() && when::market_open(a.now) {
@@ -92,14 +92,14 @@ fn asking(a: &App) -> Option<Show> {
 }
 
 fn event(a: &App, within: i64) -> Option<Show> {
-  let e = a.luma.upcoming.iter().filter(|e| e.at / 1000 > a.now - 300 && e.at / 1000 - a.now < within).min_by_key(|e| e.at)?;
+  let e = a.luna.upcoming.iter().filter(|e| e.at / 1000 > a.now - 300 && e.at / 1000 - a.now < within).min_by_key(|e| e.at)?;
   let wait = e.at / 1000 - a.now;
   let when = if wait <= 60 { "Now".into() } else if wait < 3600 { format!("In {} min", (wait + 59) / 60) } else { when::soon(e.at / 1000, a.now) };
   Some(show(format!("event:{}", e.id), if e.kind == "task" { '\u{E73A}' } else { '\u{E787}' }, e.title.clone(), when, tab(Tab::Now)))
 }
 
 fn timer(a: &App) -> Option<Show> {
-  let p = &a.luma.pomodoro;
+  let p = &a.luna.pomodoro;
   if !a.cfg.pill.focus || !p.running {
     return None;
   }
@@ -139,17 +139,17 @@ fn study(a: &App) -> Option<Show> {
     0 => format!("Today {}", when::time(e.at / 1000)),
     1 => "Tomorrow".into(),
     d => format!("In {d} days"),
-  }, tab(Tab::Luma)))
+  }, tab(Tab::Luna)))
 }
 
 fn gap(a: &App) -> Option<Show> {
   let g = a.today_data.gap.as_ref().filter(|g| g.until / 1000 > a.now + 900)?;
   let free = format!("Free until {}", when::soon(g.until / 1000, a.now));
-  Some(show("gap", '\u{E823}', free, g.task.as_ref().map(|t| t.title.clone()).unwrap_or_default(), tab(Tab::Luma)))
+  Some(show("gap", '\u{E823}', free, g.task.as_ref().map(|t| t.title.clone()).unwrap_or_default(), tab(Tab::Luna)))
 }
 
-fn luma(a: &App) -> Show {
-  Show { lead: Lead::Picture(format!("app:{}", a.luma_app().unwrap_or_default()), '\u{E80F}'), ..show("luma", '\u{E80F}', "", "", tab(Tab::Luma)) }
+fn luna(a: &App) -> Show {
+  Show { lead: Lead::Picture(format!("app:{}", a.luna_app().unwrap_or_default()), '\u{E80F}'), ..show("luna", '\u{E80F}', "", "", tab(Tab::Luna)) }
 }
 
 pub fn pick(a: &App) -> Show {
@@ -184,7 +184,7 @@ pub fn pick(a: &App) -> Show {
     .or_else(|| agents(a))
     .or_else(|| a.cfg.pill.events.then(|| study(a)).flatten())
     .or_else(|| a.cfg.pill.modes.then(|| gap(a)).flatten())
-    .unwrap_or_else(|| luma(a))
+    .unwrap_or_else(|| luna(a))
 }
 
 fn moment(m: &crate::app::Moment) -> Show {

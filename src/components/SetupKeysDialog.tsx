@@ -42,7 +42,7 @@ export default function SetupKeysDialog({ open, status, onOpenChange, onSaved }:
             Local API keys
           </DialogTitle>
           <DialogDescription>
-            Saved to .env.local in the Luma settings folder on this device. A field left empty keeps its saved value; saved values are never shown.
+            Saved to .env.local in the Luna settings folder on this device. A field left empty keeps its saved value; saved values are never shown.
           </DialogDescription>
         </DialogHeader>
 

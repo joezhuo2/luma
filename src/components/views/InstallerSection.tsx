@@ -250,7 +250,7 @@ export default function InstallerSection() {
         <div className="space-y-0.5">
           <p className="text-sm font-medium">Check for updates</p>
           <p className="text-xs text-muted-foreground">
-            Downloads the newest release, checks its signature, and installs it. Luma closes while the installer runs and opens again
+            Downloads the newest release, checks its signature, and installs it. Luna closes while the installer runs and opens again
             when it is done.
           </p>
         </div>
@@ -372,7 +372,7 @@ export default function InstallerSection() {
         <div className="space-y-0.5">
           <p className="text-sm font-medium">Build the latest from source</p>
           <p className="text-xs text-muted-foreground">
-            Runs <code className="rounded bg-white/[0.06] px-1 py-0.5">npm run build:desktop</code> in a Luma checkout. Needs Node.js
+            Runs <code className="rounded bg-white/[0.06] px-1 py-0.5">npm run build:desktop</code> in a Luna checkout. Needs Node.js
             and the Rust toolchain, and takes several minutes.
           </p>
         </div>
@@ -405,7 +405,7 @@ export default function InstallerSection() {
             ? "No source folder chosen yet."
             : status.sourceOk
               ? status.sourceDir
-              : `Not a Luma checkout any more: ${status.sourceDir}`}
+              : `Not a Luna checkout any more: ${status.sourceDir}`}
         </p>
 
         {log.length > 0 && (

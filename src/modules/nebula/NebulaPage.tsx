@@ -18,7 +18,7 @@ import { harness, selectActiveChat, selectProjectTokens } from "@/lib/harness/st
 const DiffReviewPane = memo(DiffReview);
 const NebulaCliPane = memo(NebulaCli);
 
-const VIEW_KEY = "luma-nebula-view";
+const VIEW_KEY = "luna-nebula-view";
 type NebulaView = "chat" | "cli" | "codex";
 
 function readView(): NebulaView {

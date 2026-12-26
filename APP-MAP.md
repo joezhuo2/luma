@@ -1,4 +1,4 @@
-# Luma app map
+# Luna app map
 
 Which source file draws each visible part of the screen. Tauri + React (Vite, Tailwind, shadcn).
 
@@ -411,7 +411,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
                       | click
                       v
  +------------------------------------------------------------+
- | Now  Luma  Agents  Convert  System  Stocks  Focus  Notes  Stash |
+ | Now  Luna  Agents  Convert  System  Stocks  Focus  Notes  Stash |
  | active tab                                                 |
  +------------------------------------------------------------+
 ```
@@ -420,11 +420,11 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 |---|---|---|---|
 | Pieces of the bar | Weather, pill, app icons, tray icons, rings, AI plan, status, clock | `src-taskbar/src/views/bar.rs` | `plan`, `draw`, `plan_rings` |
 | What the pill shows | One thing at a time, the most urgent first (dictation: `start_talking`, `written` in `src-taskbar/src/app.rs`, `src/lib/dictation.ts`) | `src-taskbar/src/pill.rs` | `pick`, `mode` |
-| Luma's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luma`, `badge` |
+| Luna's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luna`, `badge` |
 | Main panel, Now tab | Music, next events, timer | `src-taskbar/src/views/home.rs` | `draw`, `media` |
-| Luma cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luma.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
-| Vault card charts | Cash flow and spending side by side, with a tooltip per day and per category | `src-taskbar/src/views/luma.rs` | `charts`, `cash_flow`, `spending` |
-| Luma tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luma.rs` | `draw` |
+| Luna cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luna.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
+| Vault card charts | Cash flow and spending side by side, with a tooltip per day and per category | `src-taskbar/src/views/luna.rs` | `charts`, `cash_flow`, `spending` |
+| Luna tab | Ledger, Courier, cards, Orbit, Observatory, free time | `src-taskbar/src/views/luna.rs` | `draw` |
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
 | Convert, Stash, System, Startup apps, Stocks, Focus and Notes tabs | One function each; in System an app opens into its processes | `src-taskbar/src/views/tabs.rs` (startup entries: `sys/startup.rs`) | `convert`, `stash`, `system`, `startup`, `stocks`, `focus`, `notes` |
 | Start | Apps, search, sums, short commands, quick links | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
@@ -436,7 +436,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Copy text from the screen | All screens dim, the part you drag over stays bright in a white line | `src-taskbar/src/sys/ocr.rs` | `choose`, `paint` |
 | Buttons, fields, lists, tooltips | Shared parts | `src-taskbar/src/ui.rs`, `src-taskbar/src/theme.rs` | `Ui` |
 | Liquid glass | The bent, frosted wallpaper | `src-taskbar/src/lens.rs` | file |
-| Data from Luma | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
+| Data from Luna | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
 
 ## 18. Command palette, log or ask, quick add
 

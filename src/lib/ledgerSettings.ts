@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { AI_CHOICES, type AiChoice, type AiProvider } from "./ai";
 import type { TradeRules } from "./tradeRules";
 
-export const LEDGER_SETTINGS_KEY = "luma-ledger";
+export const LEDGER_SETTINGS_KEY = "luna-ledger";
 
 export type ResultUnit = "dollars" | "r";
 

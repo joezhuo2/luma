@@ -1,17 +1,17 @@
 [workspace]
 
 [package]
-name = "luma-bar"
+name = "luna-bar"
 version = "0.0.0"
 publish = false
-description = "Luma taskbar"
+description = "Luna taskbar"
 authors = ["Joe Zhuo"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"
 
 [[bin]]
-name = "luma-bar"
+name = "luna-bar"
 path = "src/main.rs"
 
 [dependencies]

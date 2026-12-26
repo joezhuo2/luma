@@ -11,7 +11,7 @@ import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postLen
 export type PostEdits = Partial<Pick<Post, "text" | "platform" | "opening" | "scheduled">>;
 export type PostForm = Required<PostEdits>;
 
-const editKey = (path: string | null) => `luma-posts-edit:${path ?? "new"}`;
+const editKey = (path: string | null) => `luna-posts-edit:${path ?? "new"}`;
 
 const PLATFORM_OPTIONS = PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }));
 const OPENING_OPTIONS = OPENINGS.map((o) => ({ value: o, label: OPENING_LABEL[o] }));

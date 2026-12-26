@@ -80,8 +80,8 @@ import { installedModules, useInstalledModules } from "@/lib/installedModules";
 import { buildSettingsNav } from "@/lib/settingsSections";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 
-const SECTION_KEY = "luma-settings-section";
-const NAV_OPEN_KEY = "luma-settings-nav-open";
+const SECTION_KEY = "luna-settings-section";
+const NAV_OPEN_KEY = "luna-settings-nav-open";
 const FLASH_MS = 1600;
 
 const SECTION_ICONS: Record<string, React.ElementType> = {
@@ -599,9 +599,9 @@ function TestNotificationButton() {
   const [sending, setSending] = useState(false);
   const send = () => {
     setSending(true);
-    notify({ title: "Luma", body: "Notifications are working." }, true)
+    notify({ title: "Luna", body: "Notifications are working." }, true)
       .then((shown) => {
-        if (!shown) toast.error("Notifications are blocked. Allow them for Luma in your system settings.");
+        if (!shown) toast.error("Notifications are blocked. Allow them for Luna in your system settings.");
       })
       .finally(() => setSending(false));
   };
@@ -1124,7 +1124,7 @@ export default function SettingsPage() {
             );
           })}
           {!desktop && (
-            <Row title="Open search bar" description="Opens or closes the search bar over any page while Luma is focused. Change it under In-app shortcuts → General.">
+            <Row title="Open search bar" description="Opens or closes the search bar over any page while Luna is focused. Change it under In-app shortcuts → General.">
               <SearchCombo />
             </Row>
           )}
@@ -1146,7 +1146,7 @@ export default function SettingsPage() {
           <Section id="startup" icon={Power} title="Startup">
             <Row
               title="Launch at login"
-              description="Starts hidden in the tray so the hotkeys work right after you sign in. Closing the window keeps Luma in the tray; use Quit in the tray to exit."
+              description="Starts hidden in the tray so the hotkeys work right after you sign in. Closing the window keeps Luna in the tray; use Quit in the tray to exit."
             >
               <Switch checked={hotkeys.launchAtLogin} onCheckedChange={hotkeys.setLaunchAtLogin} />
             </Row>
@@ -1317,7 +1317,7 @@ export default function SettingsPage() {
           )}
           <Row
             title="Show task reminders"
-            description="Once per task and day, or again each time Luma launches while the reminder still applies."
+            description="Once per task and day, or again each time Luna launches while the reminder still applies."
           >
             <Select
               value={notifications.taskReminderRepeat}
@@ -1360,7 +1360,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Portal messages"
-            description="When a Portal app's unread count goes up while Luma is not focused. Turn it off for one app by right-clicking its tab. Only apps that are loaded can report."
+            description="When a Portal app's unread count goes up while Luna is not focused. Turn it off for one app by right-clicking its tab. Only apps that are loaded can report."
           >
             <Switch checked={notifications.portal} onCheckedChange={(on) => notifySettings.setFlag("portal", on)} />
           </Row>
@@ -1390,7 +1390,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Remind habits on every startup"
-            description="Also each time Luma launches, for every habit past its reminder time and not ticked yet, even after its count for the day."
+            description="Also each time Luna launches, for every habit past its reminder time and not ticked yet, even after its count for the day."
           >
             <Switch
               checked={notifications.habitReminderStartup}

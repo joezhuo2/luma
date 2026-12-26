@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Put every piece of Luma data behind an authenticated session — the five Supabase tables via Row Level Security, and the Obsidian vault and Google Calendar HTTP routes via a bearer-token check — so the repository can be published safely.
+**Goal:** Put every piece of Luna data behind an authenticated session — the five Supabase tables via Row Level Security, and the Obsidian vault and Google Calendar HTTP routes via a bearer-token check — so the repository can be published safely.
 
 **Architecture:** Authentication is added as a layer above the existing data layer rather than woven through it. A dedicated `AuthContext` owns the session and nothing else; `AppProvider` becomes a consumer that refuses to fetch until a session exists. On the server, one `requireUser` helper sits in front of both existing Vite middleware plugins without altering their routing logic. Database isolation is enforced by RLS policies on `auth.uid()`, so the client's queries stay almost entirely unchanged.
 
@@ -89,7 +89,7 @@ Record the output. The mappers in `AppContext.tsx` prove which columns are read 
 Create `supabase/migrations/0001_auth_and_rls.sql`:
 
 ```sql
--- Luma: authentication and per-user isolation.
+-- Luna: authentication and per-user isolation.
 --
 -- Every table carries user_id with `default auth.uid()`, so the client never
 -- sends it and the existing mapper functions stay unchanged. RLS is enabled on
@@ -1178,7 +1178,7 @@ export default function LoginPage() {
         className="w-full max-w-sm space-y-5 rounded-2xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl"
       >
         <div className="space-y-1.5">
-          <h1 className="text-xl font-semibold tracking-tight">Luma</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Luna</h1>
           <p className="text-sm text-muted-foreground">Sign in to continue.</p>
         </div>
 

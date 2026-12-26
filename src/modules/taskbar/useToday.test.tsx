@@ -52,9 +52,9 @@ describe("useToday", () => {
   it("sends your repositories, even when the inbox cannot be read", async () => {
     h.desktop = true;
     h.fetchInbox.mockRejectedValue(new Error("rate limit"));
-    h.fetchRepos.mockResolvedValue(["me/luma", "me/nova"]);
+    h.fetchRepos.mockResolvedValue(["me/luna", "me/nova"]);
     const { result } = renderHook(() => useToday(true), { wrapper });
-    await waitFor(() => expect(result.current.repos).toEqual(["me/luma", "me/nova"]));
+    await waitFor(() => expect(result.current.repos).toEqual(["me/luna", "me/nova"]));
     expect(result.current.github).toBeNull();
     h.desktop = false;
   });

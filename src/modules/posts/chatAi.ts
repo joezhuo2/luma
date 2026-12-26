@@ -16,7 +16,7 @@ import { PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
 import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
 
-const FENCE = "```luma";
+const FENCE = "```luna";
 const MAX_ACTIONS = 20;
 const MAX_TURNS = 24;
 const ACTIVITY_MS = 10 * 60_000;

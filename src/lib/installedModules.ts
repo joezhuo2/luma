@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { MODULES, isModuleId, moduleById, type TabId } from "@/modules/registry";
 
-export const INSTALLED_MODULES_KEY = "luma-modules";
+export const INSTALLED_MODULES_KEY = "luna-modules";
 
 export interface InstalledModules {
   uninstalled: TabId[];

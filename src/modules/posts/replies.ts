@@ -27,7 +27,7 @@ export interface Reply {
   state: ReplyState;
 }
 
-const INTRO = "What people wrote under your X and LinkedIn posts, newest first. Luma adds to this list when it syncs. End a heading with \"answered\" or \"skipped\" to take it off the Replies tab.";
+const INTRO = "What people wrote under your X and LinkedIn posts, newest first. Luna adds to this list when it syncs. End a heading with \"answered\" or \"skipped\" to take it off the Replies tab.";
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 

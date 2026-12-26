@@ -24,7 +24,7 @@ export interface AnswerActions {
 }
 
 function AnswerEditor({ id, platform, text, onSave, onClose }: { id: string; platform: Platform; text: string; onSave: (text: string) => Promise<boolean>; onClose: () => void }) {
-  const [edit, setEdit] = useStored<string | null>(`luma-posts-answer:${id}`, null);
+  const [edit, setEdit] = useStored<string | null>(`luna-posts-answer:${id}`, null);
   const [saving, setSaving] = useState(false);
   const value = edit ?? text;
   const tooLong = platform === "linkedin" && postLength(platform, value) > POST_LIMIT.linkedin;

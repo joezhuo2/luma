@@ -6,7 +6,7 @@
 
 ## Context
 
-Luma is a Vite + React SPA. Phase 1 turns it into a native desktop app with a global hotkey (1.2), a tray menu (1.3), and native vault file access (1.4). The web build has to keep working the whole time.
+Luna is a Vite + React SPA. Phase 1 turns it into a native desktop app with a global hotkey (1.2), a tray menu (1.3), and native vault file access (1.4). The web build has to keep working the whole time.
 
 Two features depend on Node code that currently runs only inside the Vite dev/preview server:
 
@@ -31,13 +31,13 @@ Tauri's capability model matters for 1.4: vault access can be scoped to the sing
 
 ### Backend for the packaged app: Node sidecar
 
-The existing middleware is bundled into a standalone executable (`crystal-api`) that Tauri launches and kills alongside the window:
+The existing middleware is bundled into a standalone executable (`luna-api`) that Tauri launches and kills alongside the window:
 
 - `server/obsidian/plugin.ts` and `server/calendar/plugin.ts` export framework-free `create*Middleware` factories. The Vite plugins and the sidecar share them, so there is one implementation.
 - `server/standalone.ts` mounts them on `node:http`; `server/sidecar.ts` is the entry point.
-- `scripts/build-sidecar.mjs` bundles with esbuild and packs a Node Single Executable Application to `src-tauri/binaries/crystal-api-<triple>.exe`.
+- `scripts/build-sidecar.mjs` bundles with esbuild and packs a Node Single Executable Application to `src-tauri/binaries/luna-api-<triple>.exe`.
 - The sidecar binds `127.0.0.1:8787`, keeps the Supabase-JWT gate on every route, and allows CORS only from the Tauri webview origins.
-- It reads `.env.local` from the app config dir (`%APPDATA%\com.luma.desktop\`), not the install dir, so settings survive upgrades and the calendar refresh token can be written back.
+- It reads `.env.local` from the app config dir (`%APPDATA%\com.luna.desktop\`), not the install dir, so settings survive upgrades and the calendar refresh token can be written back.
 
 Alternatives rejected:
 

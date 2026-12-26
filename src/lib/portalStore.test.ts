@@ -30,12 +30,12 @@ describe("portal store", () => {
   });
 
   it("ignores a theme saved by an older version", () => {
-    localStorage.setItem("luma-portal-theme", "stargate");
+    localStorage.setItem("luna-portal-theme", "stargate");
     localStorage.setItem(APPS_KEY, JSON.stringify([discord]));
     portal._reset();
     expect(portal.getState().apps.map((a) => a.id)).toEqual(["discord"]);
     expect(portal.getState()).not.toHaveProperty("theme");
-    expect(localStorage.getItem("luma-portal-theme")).toBe("stargate");
+    expect(localStorage.getItem("luna-portal-theme")).toBe("stargate");
   });
 
   it("adds apps, activates the new one, and persists", () => {

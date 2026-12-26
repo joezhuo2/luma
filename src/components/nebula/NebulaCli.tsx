@@ -9,8 +9,8 @@ import { TerminalPane } from "@/modules/terminal/TerminalPage";
 export type CliKind = "claude" | "codex";
 
 const CLIS: Record<CliKind, { label: string; product: string; folderKey: string }> = {
-  claude: { label: "Claude CLI", product: "Claude Code", folderKey: "luma-nebula-cli-folder" },
-  codex: { label: "Codex CLI", product: "Codex", folderKey: "luma-nebula-codex-folder" },
+  claude: { label: "Claude CLI", product: "Claude Code", folderKey: "luna-nebula-cli-folder" },
+  codex: { label: "Codex CLI", product: "Codex", folderKey: "luna-nebula-codex-folder" },
 };
 
 // Outlives the view, so leaving The Nebula and coming back shows the same session.

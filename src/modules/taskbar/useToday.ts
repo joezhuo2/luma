@@ -234,9 +234,9 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
     const add = async (name: string, day: string, extra: { notes?: string; startTime?: string; endTime?: string } = {}) => {
       if (!installedModules.isInstalled("tasks")) throw new Error("The Engine is not installed, so no task was added");
       if (!name) throw new Error("Type something first");
-      if (loading) throw new Error("Luma is still loading. Try again in a moment");
+      if (loading) throw new Error("Luna is still loading. Try again in a moment");
       const id = await addTask({ ...quickTask(name, taskCategories[0]?.id ?? "", day), ...extra });
-      if (!id) throw new Error("Luma could not save the task. Your text was not added");
+      if (!id) throw new Error("Luna could not save the task. Your text was not added");
       return id;
     };
 
@@ -262,7 +262,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
         if (habit.target) await setAmount(habit.id, action.done ? habit.target : 0);
         else await setToday(habit.id, action.done);
         const { data, error } = await db.from("habit_checks").select("amount").eq("habit_id", habit.id).eq("day", toLocalDateStr());
-        if (error || !!data?.length !== action.done) throw new Error("Luma could not save the habit");
+        if (error || !!data?.length !== action.done) throw new Error("Luna could not save the habit");
         return;
       }
       case "review": {
@@ -300,7 +300,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
         return emit("tab://open", tab);
       }
       default:
-        throw new Error("Luma does not know that action");
+        throw new Error("Luna does not know that action");
     }
   };
 
@@ -309,7 +309,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
   return useCallback(
     (action: TodayAction) =>
       latest.current(action).catch((err: unknown) => {
-        throw new Error(reason(err) || "Luma could not do that");
+        throw new Error(reason(err) || "Luna could not do that");
       }),
     [],
   );

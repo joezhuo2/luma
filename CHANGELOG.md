@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Luma (formerly Crystal OS) are documented in this file.
+All notable changes to Luna (formerly Luma and Crystal OS) are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Luma is now Luna.** The app, installer, tray, taskbar, windows and repository (`joezhuo2/luna`) use the new name. The update installs Luna, moves your settings, chats, saved data and sign-ins over on first launch, and removes Luma. Pin Luna to the Windows taskbar again if you had Luma there.
 - X and LinkedIn are separate in The Signal. A switch at the top changes the whole page.
 - The taskbar's Ledger card and Luma tab list only today's fills.
 

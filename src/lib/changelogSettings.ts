@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export const SHOW_CHANGELOG_KEY = "luma-show-changelog";
+export const SHOW_CHANGELOG_KEY = "luna-show-changelog";
 
 /** Only a stored "true" is on, so the popup stays hidden until it is switched on. */
 export function parseShowChangelog(raw: string | null): boolean {

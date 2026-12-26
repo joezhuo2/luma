@@ -18,7 +18,7 @@ const SIGNED_OUT: &str = "signed-out";
 const READING: &str = "reading";
 const PROGRESS_EVENT: &str = "posts-progress";
 
-const RESULT: &str = "(() => { const r = window.__lumaRead; return r ? { state: r.state, posts: r.state === 'reading' ? [] : r.posts, found: r.found } : null; })()";
+const RESULT: &str = "(() => { const r = window.__lunaRead; return r ? { state: r.state, posts: r.state === 'reading' ? [] : r.posts, found: r.found } : null; })()";
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct ReadPost {
@@ -57,9 +57,9 @@ fn source(platform: &str, what: &str) -> Result<(&'static str, String), String> 
     ("x", "posts" | "comments" | "replies") => ("https://x.com/home", include_str!("read_x.js")),
     ("linkedin", "posts" | "replies") => ("https://www.linkedin.com/in/me/recent-activity/all/", include_str!("read_linkedin.js")),
     ("linkedin", "comments") => ("https://www.linkedin.com/in/me/recent-activity/comments/", include_str!("read_linkedin.js")),
-    _ => return Err(format!("Luma cannot read {what:?} from {platform:?}")),
+    _ => return Err(format!("Luna cannot read {what:?} from {platform:?}")),
   };
-  Ok((url, format!("window.__lumaWant = \"{what}\";\n{script}")))
+  Ok((url, format!("window.__lunaWant = \"{what}\";\n{script}")))
 }
 
 fn is_parent(s: &str) -> bool {
@@ -148,7 +148,7 @@ mod tests {
   fn only_the_two_known_sites_are_read() {
     for name in ["x", "linkedin"] {
       assert!(parse_home(source(name, "posts").unwrap().0).is_ok());
-      assert!(source(name, "comments").unwrap().1.starts_with("window.__lumaWant = \"comments\";"));
+      assert!(source(name, "comments").unwrap().1.starts_with("window.__lunaWant = \"comments\";"));
       assert!(source(name, "replies").is_ok_and(|(url, _)| parse_home(url).is_ok()));
     }
     assert!(source("../x", "posts").is_err() && source("x", "\";alert(1)").is_err());

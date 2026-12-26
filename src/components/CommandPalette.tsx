@@ -1505,7 +1505,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
                     select
                   </span>
                 </div>
-                <span className="search-overlay-brand font-medium text-xs">Luma</span>
+                <span className="search-overlay-brand font-medium text-xs">Luna</span>
               </div>
       </Command>
       </div>

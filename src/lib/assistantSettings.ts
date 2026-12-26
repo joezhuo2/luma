@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { AI_CHOICES, type AiChoice, type AiProvider } from "./ai";
 
-export const ASSISTANT_KEY = "luma-assistant";
+export const ASSISTANT_KEY = "luna-assistant";
 
 export const AI_FEATURES = [
   { id: "capture", label: "Log anything", hint: "Sorts what you type or say and answers questions about your life." },

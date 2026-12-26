@@ -7,7 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export const PRIVACY_MODE_KEY = "luma-privacy-mode";
+export const PRIVACY_MODE_KEY = "luna-privacy-mode";
 
 /** Anything but a stored "false" is on, so the default holds until it is switched off. */
 export function parsePrivacyMode(raw: string | null): boolean {

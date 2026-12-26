@@ -1,7 +1,7 @@
 import { readMark, useReadMark } from "./readMark";
 import type { TradeEvent } from "./trades";
 
-export const LEDGER_READ_KEY = "luma-ledger-read";
+export const LEDGER_READ_KEY = "luna-ledger-read";
 
 export const ledgerRead = readMark(LEDGER_READ_KEY);
 

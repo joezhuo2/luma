@@ -1,7 +1,7 @@
 //! Local error log for the webview: unhandled promise rejections, uncaught
 //! errors, and failed Supabase writes (src/lib/diagnostics.ts). Lines go to
 //! `diagnostics.log` in the app log dir, e.g.
-//! `%LOCALAPPDATA%\com.luma.desktop\logs\diagnostics.log`. When it passes
+//! `%LOCALAPPDATA%\com.luna.desktop\logs\diagnostics.log`. When it passes
 //! [`MAX_BYTES`] it is renamed to `diagnostics.old.log`, replacing the previous
 //! one, so at most two files are kept. Nothing leaves the machine; Settings
 //! reads the tail back for "Copy diagnostics".

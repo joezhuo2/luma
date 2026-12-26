@@ -110,7 +110,7 @@ export async function askPlan(plan: OtherPlan, input: ChatInput, turn: ChatPart[
   const env = planEnv(extra) as NodeJS.ProcessEnv;
   try {
     if (signal?.aborted) throw new AiError("Stopped");
-    dir = await mkdtemp(path.join(tmpdir(), "luma-ai-"));
+    dir = await mkdtemp(path.join(tmpdir(), "luna-ai-"));
     const text = turn.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n\n");
     const system = `${input.system || "Answer the user."}\n\n${NO_TOOLS}`;
     const systemFile = path.join(dir, "system.txt");

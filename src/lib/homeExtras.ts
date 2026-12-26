@@ -22,7 +22,7 @@ export function journalPrompt(date: Date): string {
   return PROMPTS[dayOfYear % PROMPTS.length];
 }
 
-export const SECOND_ZONE_KEY = "luma-home-second-zone";
+export const SECOND_ZONE_KEY = "luna-home-second-zone";
 
 export function isTimeZone(zone: string): boolean {
   if (!zone) return false;

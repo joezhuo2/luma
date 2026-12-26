@@ -123,7 +123,7 @@ jobs:
       - name: Taskbar tests
         working-directory: src-taskbar
         env:
-          LUMA_BAR_SOFTWARE: 1
+          LUNA_BAR_SOFTWARE: 1
         run: cargo test --locked --profile fast
 
   # Playwright smoke test (e2e/smoke.spec.ts) against a throwaway local data

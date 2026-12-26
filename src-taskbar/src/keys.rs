@@ -6,7 +6,7 @@ use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-pub const OURS: usize = 0x4c55_4d41;
+pub const OURS: usize = 0x4c55_4e41;
 const LEFT_OF_ONE: u16 = 0x100;
 const HOLD: Duration = Duration::from_millis(250);
 

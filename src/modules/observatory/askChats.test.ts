@@ -39,7 +39,7 @@ vi.mock("@/lib/vaultNative", async (importOriginal) => {
 const { ALL_TOPICS, chatTitle, deleteChat, listChats, loadChat, newChat, parseChat, renameChatScope, saveChat, serializeChat } = await import("./askChats");
 const { setObservatoryChatStore } = await import("./settings");
 
-const KEY = "luma-observatory-ask-chats";
+const KEY = "luna-observatory-ask-chats";
 const pdf = "Observatory/MATH117/resources/textbooks/book.pdf";
 const chatOf = (scope = "MATH117", ask = "What is a limit?") => ({
   ...newChat(scope, { provider: "claude" as const, model: "claude-opus-5-6", effort: "high" as const }),

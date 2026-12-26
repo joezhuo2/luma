@@ -107,16 +107,16 @@ fn link(text: &str, repos: &[String]) -> Option<(i32, Hit)> {
   Some((2500, plain(find, format!("Search {name}"), '\u{E721}', Act::Url(format!("{search}{}", encoded(find))))))
 }
 
-fn command(text: &str, luma: bool) -> Option<Hit> {
+fn command(text: &str, luna: bool) -> Option<Hit> {
   let (word, rest) = text.split_once(' ').unwrap_or((text, ""));
   let rest = rest.trim();
   Some(match word.to_lowercase().as_str() {
     _ if text.starts_with('>') && text.len() > 1 => plain(text[1..].trim(), "Run command", '\u{E756}', Act::Run(text[1..].trim().into())),
-    "note" if luma && !rest.is_empty() => plain(rest, "Write a note", '\u{E70B}', Act::Luma(json!({ "type": "note", "file": "", "tags": [], "text": rest }))),
-    "task" | "todo" if luma && !rest.is_empty() => plain(rest, "Add to Luma", '\u{E73A}', Act::Luma(json!({ "type": "quick-add", "text": rest }))),
-    "timer" if luma => {
+    "note" if luna && !rest.is_empty() => plain(rest, "Write a note", '\u{E70B}', Act::Luna(json!({ "type": "note", "file": "", "tags": [], "text": rest }))),
+    "task" | "todo" if luna && !rest.is_empty() => plain(rest, "Add to Luna", '\u{E73A}', Act::Luna(json!({ "type": "quick-add", "text": rest }))),
+    "timer" if luna => {
       let minutes: i64 = rest.trim_end_matches(|c: char| c.is_alphabetic()).trim().parse().ok().filter(|m| (1..=600).contains(m))?;
-      plain(format!("{minutes} minute timer"), "Start a focus timer", '\u{E916}', Act::Many(vec![Act::Luma(json!({ "type": "pomodoro-duration", "seconds": minutes * 60 })), Act::Luma(json!({ "type": "pomodoro", "op": "start" }))]))
+      plain(format!("{minutes} minute timer"), "Start a focus timer", '\u{E916}', Act::Many(vec![Act::Luna(json!({ "type": "pomodoro-duration", "seconds": minutes * 60 })), Act::Luna(json!({ "type": "pomodoro", "op": "start" }))]))
     }
     _ if text.len() > 4 && "copy text".starts_with(&text.to_lowercase()) => plain("Copy text from the screen", "Drag over the text to copy", '\u{E8C8}', Act::CopyScreen),
     "lock" => plain("Lock", "Lock this PC", '\u{E72E}', Act::Page("lock")),
@@ -135,7 +135,7 @@ pub struct Shelf<'a> {
   pub settings: &'a [Setting],
   pub pages: &'a [Page],
   pub repos: &'a [String],
-  pub luma: bool,
+  pub luna: bool,
 }
 
 pub fn app_hit(a: &Installed, detail: &str) -> Hit {
@@ -152,7 +152,7 @@ pub fn look(find: &str, s: &Shelf) -> Vec<Hit> {
   if let Some(a) = sums::work_out(find) {
     out.push((3000, plain(a.clone(), "Copy the answer", '\u{E8EF}', Act::CopyText(a))));
   }
-  if let Some(c) = command(find, s.luma) {
+  if let Some(c) = command(find, s.luna) {
     out.push((2500, c));
   }
   out.extend(link(find, s.repos));
@@ -170,15 +170,15 @@ pub fn look(find: &str, s: &Shelf) -> Vec<Hit> {
     };
     Some((n, plain(x.name.clone(), if matches!(x.act, Act::Run(_)) { "Control Panel" } else { "Windows settings" }, '\u{E713}', x.act.clone())))
   }));
-  if s.luma {
+  if s.luna {
     out.extend(s.pages.iter().filter_map(|p| {
       let n = score(&p.name, find);
       let (icon, what) = match p.kind.as_str() {
         "task" => ('\u{E73A}', "Task"),
         "note" => ('\u{E70B}', "Note"),
-        _ => ('\u{E735}', "Luma"),
+        _ => ('\u{E735}', "Luna"),
       };
-      (n > 100).then(|| (n - 20, plain(p.name.clone(), what, icon, Act::Luma(json!({ "type": "open", "kind": p.kind, "id": p.id })))))
+      (n > 100).then(|| (n - 20, plain(p.name.clone(), what, icon, Act::Luna(json!({ "type": "open", "kind": p.kind, "id": p.id })))))
     }));
   }
   out.sort_by_key(|h| -h.0);
@@ -216,10 +216,10 @@ mod tests {
 
   fn first(find: &str) -> Hit {
     let apps = [app("code", "Visual Studio Code"), app("vs", "Visual Studio 2026"), app("calc", "Calculator"), app("nova", "Nova"), app("maps", "Maps"), app("git", "Git Bash")];
-    let repos = ["me/luma", "me/Site.io"].map(String::from);
+    let repos = ["me/luna", "me/Site.io"].map(String::from);
     let games = [app("steam://rungameid/620", "Portal 2")];
     let used = HashMap::from([("code".to_string(), 40)]);
-    look(find, &Shelf { apps: &apps, games: &games, used: &used, files: &[], settings: &[setting("Desktop icon settings", " show hide recycle bin"), setting("Edit the system environment variables", " path")], pages: &[], repos: &repos, luma: true }).remove(0)
+    look(find, &Shelf { apps: &apps, games: &games, used: &used, files: &[], settings: &[setting("Desktop icon settings", " show hide recycle bin"), setting("Edit the system environment variables", " path")], pages: &[], repos: &repos, luna: true }).remove(0)
   }
 
   #[test]
@@ -241,20 +241,20 @@ mod tests {
   #[test]
   fn short_words_open_the_right_page() {
     for (find, url) in [
-      ("gh luma", "https://github.com/me/luma"),
+      ("gh luna", "https://github.com/me/luna"),
       ("GH SITE.IO", "https://github.com/me/Site.io"),
       ("gh rust-lang/rust", "https://github.com/rust-lang/rust"),
-      ("gh luma fork", "https://github.com/search?type=repositories&q=luma%20fork"),
+      ("gh luna fork", "https://github.com/search?type=repositories&q=luna%20fork"),
       ("gh ../x", "https://github.com/search?type=repositories&q=..%2Fx"),
       ("gh a/b/c", "https://github.com/search?type=repositories&q=a%2Fb%2Fc"),
       ("gh", "https://github.com"),
       ("yt lofi & jazz", "https://www.youtube.com/results?search_query=lofi%20%26%20jazz"),
-      ("yt luma", "https://www.youtube.com/results?search_query=luma"),
+      ("yt luna", "https://www.youtube.com/results?search_query=luna"),
       ("maps caf\u{e9}", "https://www.google.com/maps/search/?api=1&query=caf%C3%A9"),
     ] {
       assert_eq!(first(find).act, Act::Url(url.into()), "{find}");
     }
-    assert_eq!((first("gh luma").title.as_str(), first("yt lofi").detail.as_str()), ("me/luma", "Search YouTube"));
+    assert_eq!((first("gh luna").title.as_str(), first("yt lofi").detail.as_str()), ("me/luna", "Search YouTube"));
     assert_eq!((first("maps").title.as_str(), first("g").title.as_str()), ("Maps", "Git Bash"));
     assert!(link("ghost", &[]).is_none() && link("gh", &[]).is_some());
     assert!(LINKS.iter().all(|l| l.2.starts_with("https://") && l.3.starts_with(l.2)));

@@ -17,7 +17,7 @@ const ITEM_LABELS: Record<TaskbarItem, [string, string]> = {
   financials: ["Vault", "Counts card payments due this week."],
   observatory: ["Observatory", "Counts cards to review."],
   orbit: ["Habits", "Counts what is left today."],
-  weather: ["Weather", "In the Luma pill."],
+  weather: ["Weather", "In the Luna pill."],
   cpu: ["CPU ring", "The inner ring is its temperature."],
   ram: ["RAM ring", ""],
   igpu: ["Integrated GPU ring", "Shown only when the PC has one."],
@@ -232,10 +232,10 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
   return (
     <>
       <Row
-        title="Luma taskbar"
-        description={supported ? "Replaces the Windows taskbar. Windows' own comes back when this is off, when Luma quits, and after a crash." : "Needs Windows 11."}
+        title="Luna taskbar"
+        description={supported ? "Replaces the Windows taskbar. Windows' own comes back when this is off, when Luna quits, and after a crash." : "Needs Windows 11."}
       >
-        <Switch checked={c.enabled} disabled={!supported || starting} onCheckedChange={(on) => void enable(on)} aria-label="Luma taskbar" />
+        <Switch checked={c.enabled} disabled={!supported || starting} onCheckedChange={(on) => void enable(on)} aria-label="Luna taskbar" />
       </Row>
       {c.enabled && !running && !starting && (
         <Row title="The taskbar is not running" description="The Windows taskbar is shown instead.">

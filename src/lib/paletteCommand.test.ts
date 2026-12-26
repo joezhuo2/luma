@@ -70,7 +70,7 @@ describe("recent commands", () => {
   });
 
   it("survives broken storage", () => {
-    localStorage.setItem("luma-recent-commands", "{oops");
+    localStorage.setItem("luna-recent-commands", "{oops");
     expect(readRecentCommands()).toEqual([]);
   });
 });

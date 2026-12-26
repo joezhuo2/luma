@@ -35,11 +35,11 @@ pub fn fact(u: &Ui, cell: Rect, value: &str, name: &str, ink: Color) {
 pub fn weather(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let r = r.pad(PAD);
   let Some(w) = &a.today_data.weather else {
-    return PAD * 2.0 + if a.luma_up {
-      u.empty(rect(r.x, r.y, r.w, 160.0), '\u{E753}', "No weather yet", "Choose your city in Luma's settings.");
+    return PAD * 2.0 + if a.luna_up {
+      u.empty(rect(r.x, r.y, r.w, 160.0), '\u{E753}', "No weather yet", "Choose your city in Luna's settings.");
       160.0
     } else {
-      need_luma(u, r, "Luma brings the weather, and it is not running")
+      need_luna(u, r, "Luna brings the weather, and it is not running")
     };
   };
   let mut c = Col::new(r);
@@ -59,7 +59,7 @@ pub fn weather(u: &mut Ui, a: &App, r: Rect) -> f32 {
   }
   if let Some(x) = &w.alert {
     let at = c.take(ROW);
-    row(u, a, "alert", at, Front::Icon('\u{E7BA}', u.t.warn), x, "", Act::OpenLuma("home"));
+    row(u, a, "alert", at, Front::Icon('\u{E7BA}', u.t.warn), x, "", Act::OpenLuna("home"));
   }
   let hours: Vec<_> = w.hours.iter().filter(|h| h.at / 1000 > a.now - 1800).take(7).collect();
   if hours.len() > 2 {
@@ -144,20 +144,20 @@ pub fn calendar(u: &mut Ui, a: &App, r: Rect) -> f32 {
   list.sort_by_key(|e| (!e.all_day, e.at));
   if list.is_empty() {
     let at = c.take(20.0);
-    u.text(if a.today_data.at == 0 { "Open Luma to see your calendar" } else { "Nothing planned" }, at, BODY, u.t.soft);
+    u.text(if a.today_data.at == 0 { "Open Luna to see your calendar" } else { "Nothing planned" }, at, BODY, u.t.soft);
   }
   let shown = list.len().min(5);
   for (i, e) in list.iter().take(shown).enumerate() {
     let at = c.take(ROW);
     let time = if e.all_day { "All day".into() } else if e.end > e.at { format!("{} to {}", when::time(e.at / 1000), when::time(e.end / 1000)) } else { when::time(e.at / 1000) };
-    row(u, a, &format!("e{i}"), at, Front::Icon(if e.kind == "task" { '\u{E73A}' } else { '\u{E787}' }, u.t.text), &e.title, &time, Act::OpenLuma(if e.kind == "task" { "tasks" } else { "calendar" }));
+    row(u, a, &format!("e{i}"), at, Front::Icon(if e.kind == "task" { '\u{E73A}' } else { '\u{E787}' }, u.t.text), &e.title, &time, Act::OpenLuna(if e.kind == "task" { "tasks" } else { "calendar" }));
   }
   if list.len() > shown {
     let at = c.take(BUTTON);
-    let label = format!("{} more in Luma", list.len() - shown);
-    u.line_of_buttons("more", at, false, vec![(words(&label), Act::OpenLuma("calendar"))]);
+    let label = format!("{} more in Luna", list.len() - shown);
+    u.line_of_buttons("more", at, false, vec![(words(&label), Act::OpenLuna("calendar"))]);
   }
-  if a.luma_up {
+  if a.luna_up {
     c.skip(S8);
     let at = c.take(ROW);
     u.field(Field::QuickAdd, at.before(BUTTON + S8), "Add an event, like “lunch at 1pm”", Some('\u{E710}'));
@@ -170,11 +170,11 @@ pub fn calendar(u: &mut Ui, a: &App, r: Rect) -> f32 {
 pub fn github(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let r = r.pad(PAD);
   let Some(g) = &a.today_data.github else {
-    return PAD * 2.0 + if a.luma_up {
+    return PAD * 2.0 + if a.luna_up {
       u.error("connect", rect(r.x, r.y, r.w, 200.0), "Sign in to the GitHub CLI, then try again", Some(("Copy the command", Act::CopyText("gh auth login".into()))));
       200.0
     } else {
-      need_luma(u, r, "Luma reads GitHub, and it is not running")
+      need_luna(u, r, "Luna reads GitHub, and it is not running")
     };
   };
   let body = head(u, r, "GitHub", &match g.today {
@@ -258,7 +258,7 @@ pub fn limits(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let mut c = Col::new(body);
   if let Err(e) = &a.own_limits {
     let at = c.take(ROW);
-    row(u, a, "own", at, Front::Icon('\u{E783}', u.t.bad), e, "", Act::OpenLuma("settings:taskbar"));
+    row(u, a, "own", at, Front::Icon('\u{E783}', u.t.bad), e, "", Act::OpenLuna("settings:taskbar"));
   }
   if list.is_empty() && a.own_limits.is_ok() {
     let at = c.take(160.0);

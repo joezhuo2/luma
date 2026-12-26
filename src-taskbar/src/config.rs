@@ -194,17 +194,17 @@ pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 pub fn dir() -> PathBuf {
-  if let Some(d) = std::env::var_os("LUMA_BAR_DIR") {
+  if let Some(d) = std::env::var_os("LUNA_BAR_DIR") {
     return d.into();
   }
-  PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("com.luma.desktop")
+  PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("com.luna.desktop")
 }
 
 pub fn cache_dir() -> PathBuf {
-  if let Some(d) = std::env::var_os("LUMA_BAR_DIR") {
+  if let Some(d) = std::env::var_os("LUNA_BAR_DIR") {
     return PathBuf::from(d).join("cache");
   }
-  PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("com.luma.desktop").join("taskbar")
+  PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("com.luna.desktop").join("taskbar")
 }
 
 #[cfg(test)]

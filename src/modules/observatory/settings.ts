@@ -44,7 +44,7 @@ const FLAGS: Flag[] = [
   "aiSort", "aiDraft", "aiExtract", "aiCaptureAsk", "aiAskAll", "aiAskCourse", "aiAskResource", "aiTopicMap", "deepSkyProjects", "deepSkyRandom", "deepSkyFillHome",
 ];
 
-const KEY = "luma-observatory";
+const KEY = "luna-observatory";
 const DEFAULTS: ObservatorySettings = {
   folder: "Observatory", retention: 0.9, newPerDay: 10, dailyGoal: 3, keywordSort: true,
   focusOnTopic: true, focusOnResource: true, focusOnAnswer: true, focusAsk: true, focusAutoStop: true, idleMinutes: 5,

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" alt="Luma" width="100%"></p>
+<p align="center"><img src="docs/images/banner.png" alt="Luna" width="100%"></p>
 
 ![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
@@ -10,7 +10,7 @@
 
 > A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette. Your data stays on your device.
 
-<p align="center"><img src="docs/images/luma-tour.avif" alt="A tour of Luma: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Atmosphere, The Observatory, The Archive, The Portal and Settings" width="100%"></p>
+<p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Atmosphere, The Observatory, The Archive, The Portal and Settings" width="100%"></p>
 
 Current release: **v0.22.5** — see [CHANGELOG.md](CHANGELOG.md) for release history.
 
@@ -50,7 +50,7 @@ Across the app: [one box to log or ask anything](features.md#log-or-ask), a [com
 
 ## 💾 Install (Windows)
 
-1. Download `Luma_<version>_x64-setup.exe` from the [latest release](https://github.com/joezhuo2/luma/releases/latest) and run it. It installs for your user only and adds a star icon to the tray.
+1. Download `Luna_<version>_x64-setup.exe` from the [latest release](https://github.com/joezhuo2/luna/releases/latest) and run it. It installs for your user only and adds a star icon to the tray.
 2. On Home, use the **Finish setting up** card to add the keys for the services you want. All of them are optional.
 3. In **The Archive**, choose your Obsidian vault folder if you have one.
 
@@ -69,7 +69,7 @@ There is no account and no sign-in. These keys unlock the connected pages:
 | Bank sync | Plaid client ID and secret | [Bank connections](features.md#bank-connections-plaid) |
 | AI features | Claude, NVIDIA NIM or OmniRoute | **Settings → AI** |
 
-Enter the first two in **Settings → Startup → Local API keys**, then restart from the tray with **Quit Luma**.
+Enter the first two in **Settings → Startup → Local API keys**, then restart from the tray with **Quit Luna**.
 
 > [!NOTE]
 > Coming from v0.16 or older? Your data was in Supabase. The first launch copies it to this device, asking for your old email and password if you were signed out. Nothing is deleted there. **Start fresh without importing** skips it; to be asked again, delete `data\meta.json` in the folder below.
@@ -78,9 +78,9 @@ Enter the first two in **Settings → Startup → Local API keys**, then restart
 
 | What | Where |
 |------|-------|
-| Tasks, money, habits, reviews | `%APPDATA%\com.luma.desktop\data\` |
-| Settings, keys, connected accounts, chats | `%APPDATA%\com.luma.desktop\` |
-| Logs | `%LOCALAPPDATA%\com.luma.desktop\logs\` |
+| Tasks, money, habits, reviews | `%APPDATA%\com.luna.desktop\data\` |
+| Settings, keys, connected accounts, chats | `%APPDATA%\com.luna.desktop\` |
+| Logs | `%LOCALAPPDATA%\com.luna.desktop\logs\` |
 
 > [!IMPORTANT]
 > Nothing is backed up for you. Copy the `data` folder to back up or move your data. [docs/PRIVACY.md](docs/PRIVACY.md) lists everything stored and everything sent, and to whom.
@@ -92,8 +92,8 @@ Enter the first two in **Settings → Startup → Local API keys**, then restart
 To run from source you need Node.js 20 or newer. An Obsidian vault is optional.
 
 ```bash
-git clone https://github.com/joezhuo2/luma.git
-cd luma
+git clone https://github.com/joezhuo2/luna.git
+cd luna
 npm install
 cp .env.example .env.local
 npm run dev

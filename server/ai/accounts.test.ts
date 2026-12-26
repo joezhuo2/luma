@@ -45,7 +45,7 @@ const LIMIT = "You've hit your usage limit. Try again at 6:00 PM.";
 let root: string;
 
 beforeEach(async () => {
-  root = mkdtempSync(path.join(tmpdir(), "luma-accounts-"));
+  root = mkdtempSync(path.join(tmpdir(), "luna-accounts-"));
   const bin = path.join(root, "bin");
   await mkdir(bin);
   for (const name of ["claude", "codex", "agy"]) await writeFile(path.join(bin, process.platform === "win32" ? `${name}.exe` : name), "");
@@ -132,7 +132,7 @@ describe("accounts", () => {
 describe("Codex and Gemini", () => {
   it("runs Codex with no tools, settings or keys of its surroundings", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-from-the-shell");
-    vi.stubEnv("CRYSTAL_API_TOKEN", "secret");
+    vi.stubEnv("LUNA_API_TOKEN", "secret");
     let system = "";
     cli.answer = () => {
       system = readFileSync(JSON.parse(calls[0].args.find((a) => a.startsWith("--config=model_instructions_file="))!.split("=").slice(2).join("=")), "utf8");

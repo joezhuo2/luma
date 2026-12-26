@@ -28,7 +28,7 @@ pub enum Msg {
   Tray(tray::Told),
   Load(load::Told),
   Private(Vec<String>, Vec<String>),
-  Luma(Event),
+  Luna(Event),
   Nova(Event),
   Changed(Vec<String>),
   Shots(Vec<String>),
@@ -75,7 +75,7 @@ pub struct Work {
   pub load: Sender<load::Level>,
   pub find: Sender<String>,
   pub pictures: Sender<String>,
-  pub luma: Option<Arc<Link>>,
+  pub luna: Option<Arc<Link>>,
   pub nova: Option<Arc<Link>>,
 }
 
@@ -85,7 +85,7 @@ impl Work {
     fn dead<T>() -> Sender<T> {
       std::sync::mpsc::channel().0
     }
-    Work { post: Post { tx: dead(), wake: 0 }, media: dead(), sound: dead(), notes: dead(), net: dead(), light: dead(), load: dead(), find: dead(), pictures: dead(), luma: None, nova: None }
+    Work { post: Post { tx: dead(), wake: 0 }, media: dead(), sound: dead(), notes: dead(), net: dead(), light: dead(), load: dead(), find: dead(), pictures: dead(), luna: None, nova: None }
   }
 }
 
@@ -238,9 +238,9 @@ pub struct App {
   pub shot: Option<Shot>,
   pub walls: (Option<String>, Vec<String>),
 
-  pub luma_up: bool,
+  pub luna_up: bool,
   pub nova_up: bool,
-  pub luma: Snapshot,
+  pub luna: Snapshot,
   pub claude: Claude,
   pub today_data: Today,
   pub stocks: Stocks,
@@ -313,7 +313,7 @@ impl App {
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
       load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
       clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
-      luma_up: false, nova_up: false, luma: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
+      luna_up: false, nova_up: false, luna: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
       chats: vec![], nova_limits: vec![], own_limits: Ok(vec![]), picked_session: None, answers: HashMap::new(), shown_quiz: false,
       moments: vec![], seen: HashSet::new(), calls: HashMap::new(), sending: HashSet::new(), talk: (0, false, 0), dropping: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
@@ -379,8 +379,8 @@ impl App {
     }
   }
 
-  pub fn luma_app(&self) -> Option<&str> {
-    self.installed.iter().find(|a| a.name.eq_ignore_ascii_case("Luma")).map(|a| a.id.as_str())
+  pub fn luna_app(&self) -> Option<&str> {
+    self.installed.iter().find(|a| a.name.eq_ignore_ascii_case("Luna")).map(|a| a.id.as_str())
   }
 
   pub fn known_app(&self, id: &str) -> Option<&str> {
@@ -512,7 +512,7 @@ impl App {
   }
 
   pub fn left(&self) -> i64 {
-    let p = &self.luma.pomodoro;
+    let p = &self.luna.pomodoro;
     if p.running && p.ends_at > 0 { (p.ends_at / 1000 - self.now).max(0) } else { p.remaining }
   }
 
@@ -552,14 +552,14 @@ impl App {
   }
 
   pub fn call(&mut self, cmd: &str, args: Value, then: Asked) -> bool {
-    match self.work.luma.as_ref().and_then(|l| l.call(cmd, args)) {
+    match self.work.luna.as_ref().and_then(|l| l.call(cmd, args)) {
       Some(id) => {
         self.calls.insert(id, then);
         true
       }
       None => {
         if then != Asked::Quiet && !matches!(then, Asked::Quote(..)) {
-          self.say('\u{E783}', "Luma is not running", "Open Luma and try again", Mood::Bad);
+          self.say('\u{E783}', "Luna is not running", "Open Luna and try again", Mood::Bad);
         }
         false
       }
@@ -673,7 +673,7 @@ impl App {
   }
 
   fn call_quietly(&mut self, cmd: &str, args: Value) {
-    if self.luma_up {
+    if self.luna_up {
       self.call(cmd, args, Asked::Quiet);
     }
   }
@@ -792,7 +792,7 @@ impl App {
   fn search(&mut self) {
     let find = self.text(Field::Start).to_string();
     let files = if self.found.0 == find.trim() { &self.found.1[..] } else { &[] };
-    self.hits = search::look(&find, &search::Shelf { apps: &self.installed, games: &self.games, used: &self.saved.used, files, settings: &self.settings, pages: &self.today_data.pages, repos: &self.today_data.repos, luma: self.luma_up });
+    self.hits = search::look(&find, &search::Shelf { apps: &self.installed, games: &self.games, used: &self.saved.used, files, settings: &self.settings, pages: &self.today_data.pages, repos: &self.today_data.repos, luna: self.luna_up });
   }
 
   pub fn clips_shown(&self) -> Vec<&clip::Clip> {
@@ -849,7 +849,7 @@ impl App {
     for s in list {
       let fresh = self.quotes.get(&(s.clone(), range.clone())).is_some_and(|q| self.now - q.at < 60);
       let waiting = self.calls.values().any(|c| *c == Asked::Quote(s.clone(), range.clone()));
-      if !fresh && !waiting && self.luma_up {
+      if !fresh && !waiting && self.luna_up {
         self.call("quote", json!({ "symbol": s, "range": range }), Asked::Quote(s.clone(), range.clone()));
       }
     }
@@ -1199,11 +1199,11 @@ impl App {
           }
           "claude" => self.give_session(&s.files),
           "vault" => {
-            self.luma_action(json!({ "type": "note", "file": "", "tags": ["stash"], "text": s.text, "attachments": s.files }), Asked::Tell("Saved to your vault".into()));
+            self.luna_action(json!({ "type": "note", "file": "", "tags": ["stash"], "text": s.text, "attachments": s.files }), Asked::Tell("Saved to your vault".into()));
           }
           _ => {
             let title = if s.text.is_empty() { s.name() } else { s.text.lines().next().unwrap_or_default().to_string() };
-            self.luma_action(json!({ "type": "task", "title": title, "notes": s.files.join("\n") }), Asked::Tell("Task added".into()));
+            self.luna_action(json!({ "type": "task", "title": title, "notes": s.files.join("\n") }), Asked::Tell("Task added".into()));
           }
         }
       }
@@ -1307,13 +1307,13 @@ impl App {
       Act::Call(cmd, args) => {
         self.call(cmd, args, Asked::Tell(String::new()));
       }
-      Act::Luma(v) => {
-        self.luma_action(v, Asked::Tell(String::new()));
+      Act::Luna(v) => {
+        self.luna_action(v, Asked::Tell(String::new()));
       }
-      Act::OpenLuma(tab) => {
+      Act::OpenLuna(tab) => {
         self.shut();
-        if !self.luma_up || !self.call("open_tab", json!({ "tab": tab }), Asked::Quiet) {
-          self.start_luma();
+        if !self.luna_up || !self.call("open_tab", json!({ "tab": tab }), Asked::Quiet) {
+          self.start_luna();
         }
       }
       Act::ClaudePick(id) => self.picked_session = Some(id),
@@ -1396,7 +1396,7 @@ impl App {
           return self.say('\u{E783}', "The note is empty", "", Mood::Warn);
         }
         let v = json!({ "type": "note", "file": file, "tags": d.tags, "text": text, "attachments": d.files });
-        self.luma_action(v, Asked::Clear(Field::NoteText));
+        self.luna_action(v, Asked::Clear(Field::NoteText));
       }
       Act::NoteAttach => {}
       Act::NoteDetach(i) => {
@@ -1408,7 +1408,7 @@ impl App {
         let t = self.text(Field::QuickAdd).trim().to_string();
         if !t.is_empty() {
           let day = self.is_open(Panel::Calendar).then(|| self.day.key());
-          self.luma_action(json!({ "type": "quick-add", "text": t, "day": day }), Asked::Clear(Field::QuickAdd));
+          self.luna_action(json!({ "type": "quick-add", "text": t, "day": day }), Asked::Clear(Field::QuickAdd));
         }
       }
       Act::TaskDone(id) => {
@@ -1473,19 +1473,19 @@ impl App {
     }
   }
 
-  pub fn luma_action(&mut self, action: Value, then: Asked) -> bool {
+  pub fn luna_action(&mut self, action: Value, then: Asked) -> bool {
     self.call("action", json!({ "action": action }), then)
   }
 
-  fn start_luma(&mut self) {
-    let near = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("luma.exe"))).filter(|p| p.exists());
+  fn start_luna(&mut self) {
+    let near = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("luna.exe"))).filter(|p| p.exists());
     match near {
       Some(p) => later(move || {
         apps::open(&p.to_string_lossy(), "", None);
       }),
-      None => match self.luma_app().map(String::from) {
+      None => match self.luna_app().map(String::from) {
         Some(id) => self.launch(&id),
-        None => self.say('\u{E783}', "Luma was not found", "Open it from its folder", Mood::Bad),
+        None => self.say('\u{E783}', "Luna was not found", "Open it from its folder", Mood::Bad),
       },
     }
   }
@@ -1596,7 +1596,7 @@ impl App {
       sw("Bar at the top", c.edge == Edge::Top, "top"),
       sw("Panels float above the bar", c.floating, "floating"),
       item('\u{E9D9}', "Task Manager", Act::TaskManager),
-      item('\u{E713}', "Taskbar settings", Act::OpenLuma("settings:taskbar")),
+      item('\u{E713}', "Taskbar settings", Act::OpenLuna("settings:taskbar")),
     ];
     m.push(Item { danger: true, ..item('\u{E711}', "Turn the bar off", Act::Many(vec![Act::Close, Act::Quit])) });
     self.open_menu(m);
@@ -1659,7 +1659,7 @@ impl App {
 
   pub fn start_talking(&mut self, to: isize) {
     let turn = self.talk.0 + 1;
-    let on = self.luma_action(json!({ "type": "dictate", "op": "start" }), Asked::Mic(turn));
+    let on = self.luna_action(json!({ "type": "dictate", "op": "start" }), Asked::Mic(turn));
     self.talk = (turn, on, to);
     if on {
       self.talk_pill("Turning the microphone on", "", Mood::Plain, 60);
@@ -1671,8 +1671,8 @@ impl App {
     self.talk.1 = false;
     self.moments.retain(|m| m.key != "talk");
     if !keep {
-      self.luma_action(json!({ "type": "dictate", "op": "cancel" }), Asked::Quiet);
-    } else if self.luma_action(json!({ "type": "dictate", "op": "stop" }), Asked::Written(turn, to)) {
+      self.luna_action(json!({ "type": "dictate", "op": "cancel" }), Asked::Quiet);
+    } else if self.luna_action(json!({ "type": "dictate", "op": "stop" }), Asked::Written(turn, to)) {
       self.talk_pill("Writing", "", Mood::Plain, 150);
     }
   }
@@ -1800,7 +1800,7 @@ impl App {
         }
         (self.mic, self.camera) = (mic, camera);
       }
-      Msg::Luma(e) => self.on_luma(e),
+      Msg::Luna(e) => self.on_luna(e),
       Msg::Nova(e) => self.on_nova(e),
       Msg::Changed(names) => return self.on_files(&names),
       Msg::Shots(names) => return self.on_shot(&names),
@@ -1930,7 +1930,7 @@ impl App {
   }
 
   pub fn quiet(&self) -> bool {
-    self.cfg.pill.focus && self.luma.pomodoro.running && self.luma.pomodoro.phase == "focus"
+    self.cfg.pill.focus && self.luna.pomodoro.running && self.luna.pomodoro.phase == "focus"
   }
 
   fn on_clip(&mut self, what: clip::What, from: String) {
@@ -1949,7 +1949,7 @@ impl App {
     let has = |n: &str| names.is_empty() || names.iter().any(|x| x.eq_ignore_ascii_case(n));
     let mut changed = false;
     if has("taskbar-link.json") {
-      if let Some(l) = &self.work.luma {
+      if let Some(l) = &self.work.luna {
         l.look_again();
       }
     }
@@ -1994,20 +1994,20 @@ impl App {
     true
   }
 
-  fn on_luma(&mut self, e: Event) {
+  fn on_luna(&mut self, e: Event) {
     match e {
       Event::Up => {
-        self.luma_up = true;
+        self.luna_up = true;
         self.refresh_quotes(false);
         if !self.convert_files.is_empty() {
           self.inspect();
         }
       }
       Event::Down => {
-        self.luma_up = false;
+        self.luna_up = false;
         self.claude = Default::default();
         self.converter = Default::default();
-        self.luma.pomodoro.running = false;
+        self.luna.pomodoro.running = false;
         self.talk.1 = false;
         self.moments.retain(|m| m.key != "talk");
         self.calls.clear();
@@ -2112,9 +2112,9 @@ impl App {
   pub fn on_state(&mut self, key: &str, v: &Value) {
     match key {
       "snapshot" => {
-        let was = self.luma.pomodoro.clone();
-        self.luma = read(v);
-        let p = &self.luma.pomodoro;
+        let was = self.luna.pomodoro.clone();
+        self.luna = read(v);
+        let p = &self.luna.pomodoro;
         if self.cfg.pill.focus && !was.phase.is_empty() && was.phase != p.phase && was.running {
           let done = was.phase == "focus";
           let text = if done { "Focus done" } else { "Break over" };
@@ -2194,7 +2194,7 @@ impl App {
     for (id, icon, text, detail, tab) in new.into_iter().take(4) {
       self.seen.insert(id.clone());
       if !first || tab != "mail" {
-        self.moment(Moment { key: format!("today:{id}"), icon, picture: None, text, detail, act: Act::OpenLuma(tab), button: None, mood: Mood::Good, until: Instant::now() + LONG });
+        self.moment(Moment { key: format!("today:{id}"), icon, picture: None, text, detail, act: Act::OpenLuna(tab), button: None, mood: Mood::Good, until: Instant::now() + LONG });
       }
     }
     for m in &self.today_data.mail {
@@ -2316,7 +2316,7 @@ impl App {
 
   pub fn tick(&mut self) -> bool {
     let now = when::now();
-    let changed = now / 60 != self.now / 60 || self.moments.iter().any(|m| m.until <= Instant::now()) || self.luma.pomodoro.running;
+    let changed = now / 60 != self.now / 60 || self.moments.iter().any(|m| m.until <= Instant::now()) || self.luna.pomodoro.running;
     let new_day = when::local(now).day != self.today;
     self.now = now;
     self.moments.retain(|m| m.until > Instant::now());
@@ -2337,7 +2337,7 @@ impl App {
     if let Some(m) = self.moments.iter().map(|m| m.until.saturating_duration_since(Instant::now())).min() {
       wait = wait.min(m);
     }
-    let counting = self.luma.pomodoro.running || self.is_open(Panel::Home) && self.tab == Tab::Now && self.playing.as_ref().is_some_and(|p| p.playing);
+    let counting = self.luna.pomodoro.running || self.is_open(Panel::Home) && self.tab == Tab::Now && self.playing.as_ref().is_some_and(|p| p.playing);
     if counting {
       wait = wait.min(Duration::from_secs(1));
     }

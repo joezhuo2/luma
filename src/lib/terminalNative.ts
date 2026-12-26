@@ -64,7 +64,7 @@ export function openTerminal(cols: number, rows: number, cwd?: string, shell: Te
 export const TERMINAL_SHELLS = { default: "PowerShell", cmd: "Command Prompt", bash: "Git Bash", wsl: "WSL" } as const;
 export type TerminalShell = keyof typeof TERMINAL_SHELLS;
 
-const SHELL_KEY = "luma-terminal-shell";
+const SHELL_KEY = "luna-terminal-shell";
 
 export function parseShell(raw: string | null): TerminalShell {
   return raw && Object.keys(TERMINAL_SHELLS).includes(raw) ? (raw as TerminalShell) : "default";

@@ -11,11 +11,11 @@ const MOODS: [&str; 5] = ["Awful", "Bad", "Okay", "Good", "Great"];
 pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let d = &a.today_data;
   if d.at == 0 {
-    return if a.luma_up {
+    return if a.luna_up {
       u.loading(r, 5);
       240.0
     } else {
-      need_luma(u, r, "Luma is not running")
+      need_luna(u, r, "Luna is not running")
     };
   }
   u.scroll("list", r, |u, r| {
@@ -31,7 +31,7 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
         section(u, &mut c, "Free time");
         let at = c.take(TALL_ROW);
         let more = g.task.as_ref().map(|t| if t.minutes > 0 { format!("{} fits, about {}", t.title, span(t.minutes * 60)) } else { format!("{} fits", t.title) }).unwrap_or_default();
-        row(u, a, "gap", at, Front::Icon('\u{E823}', u.t.text), &format!("Free until {}", when::soon(g.until / 1000, a.now)), &more, Act::OpenLuma("tasks"));
+        row(u, a, "gap", at, Front::Icon('\u{E823}', u.t.text), &format!("Free until {}", when::soon(g.until / 1000, a.now)), &more, Act::OpenLuna("tasks"));
       }
     }
     if !d.mail.is_empty() {
@@ -56,9 +56,9 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
 }
 
 fn stale(u: &mut Ui, a: &App, c: &mut Col) {
-  if !a.luma_up {
+  if !a.luna_up {
     let at = c.take(ROW);
-    row(u, a, "stale", at, Front::Icon('\u{E946}', u.t.warn), &format!("From {} ago, Luma is closed", when::ago(a.today_data.at / 1000, a.now)), "", Act::OpenLuma(""));
+    row(u, a, "stale", at, Front::Icon('\u{E946}', u.t.warn), &format!("From {} ago, Luna is closed", when::ago(a.today_data.at / 1000, a.now)), "", Act::OpenLuna(""));
   }
 }
 
@@ -70,7 +70,7 @@ fn result(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger) {
     u.text(&a.gain(pl, &l.currency), at.pad2(S16, 0.0), TITLE, ink);
     u.text("Today", at.pad2(S16, 0.0), SMALL.end(), u.t.soft);
     u.feel("pl", at, ROUND, true);
-    u.hit("pl", at, Act::OpenLuma("trades"), Role::Button, "Profit and loss today");
+    u.hit("pl", at, Act::OpenLuna("trades"), Role::Button, "Profit and loss today");
   }
 }
 
@@ -82,7 +82,7 @@ fn fills(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger, most: usize) {
   for (i, f) in fills_today(a, l).into_iter().take(most).enumerate() {
     let at = c.take(ROW);
     let text = if a.cfg.private { "Order filled" } else { &f.text };
-    row(u, a, &format!("fill{i}"), at, Front::Icon('\u{E9D9}', u.t.text), text, &when::ago(f.at / 1000, a.now), Act::OpenLuma("trades"));
+    row(u, a, &format!("fill{i}"), at, Front::Icon('\u{E9D9}', u.t.text), text, &when::ago(f.at / 1000, a.now), Act::OpenLuna("trades"));
   }
 }
 
@@ -95,7 +95,7 @@ fn mail(u: &mut Ui, a: &App, c: &mut Col, most: usize) {
       _ => '\u{E715}',
     };
     let (t, s) = if a.cfg.private { ("Hidden in privacy mode", "") } else { (m.title.as_str(), m.detail.as_str()) };
-    row(u, a, &format!("mail{i}"), at, Front::Icon(icon, u.t.text), t, s, Act::OpenLuma("mail"));
+    row(u, a, &format!("mail{i}"), at, Front::Icon(icon, u.t.text), t, s, Act::OpenLuna("mail"));
   }
 }
 
@@ -112,7 +112,7 @@ fn money(u: &mut Ui, a: &App, c: &mut Col, m: &Money, cards: usize, budgets: usi
     let ink = if days <= 3 { u.t.warn } else { u.t.text };
     let sum = k.amount.map(|v| format!("{} · ", a.money(v, &m.currency))).unwrap_or_default();
     let name = if a.cfg.private { "Card" } else { &k.name };
-    row(u, a, &format!("card{i}"), at, Front::Icon('\u{E8C7}', ink), name, &format!("{sum}{due}"), Act::OpenLuma("financials"));
+    row(u, a, &format!("card{i}"), at, Front::Icon('\u{E8C7}', ink), name, &format!("{sum}{due}"), Act::OpenLuna("financials"));
   }
   for (i, k) in m.budgets.iter().take(budgets).enumerate() {
     let at = c.take(36.0);
@@ -225,12 +225,12 @@ fn study(u: &mut Ui, a: &App, c: &mut Col, s: &Study) {
       1 => "tomorrow".into(),
       n => format!("in {n} days"),
     };
-    row(u, a, "exam", at, Front::Icon('\u{E7BE}', if days <= 3 { u.t.warn } else { u.t.text }), &e.name, &format!("{left}, {}", when::soon(e.at / 1000, a.now)), Act::OpenLuma("observatory"));
+    row(u, a, "exam", at, Front::Icon('\u{E7BE}', if days <= 3 { u.t.warn } else { u.t.text }), &e.name, &format!("{left}, {}", when::soon(e.at / 1000, a.now)), Act::OpenLuna("observatory"));
   }
   if s.due > 0 {
     let at = c.take(ROW);
     let n = if s.due == 1 { "1 review due".into() } else { format!("{} reviews due", s.due) };
-    row(u, a, "due", at, Front::Icon('\u{E82D}', u.t.text), &n, "", Act::OpenLuma("observatory"));
+    row(u, a, "due", at, Front::Icon('\u{E82D}', u.t.text), &n, "", Act::OpenLuna("observatory"));
   }
   if let Some(q) = &s.quiz {
     let w = c.r.w - S32;
@@ -246,7 +246,7 @@ fn study(u: &mut Ui, a: &App, c: &mut Col, s: &Study) {
     }
     let foot = rect(inner.x, inner.b() - BUTTON, w, BUTTON);
     if a.shown_quiz {
-      let grade = |g: &str| Act::Many(vec![Act::Luma(json!({ "type": "review", "id": q.id, "grade": g })), Act::Reveal(false)]);
+      let grade = |g: &str| Act::Many(vec![Act::Luna(json!({ "type": "review", "id": q.id, "grade": g })), Act::Reveal(false)]);
       u.line_of_buttons("grade", foot, false, vec![(words("Again"), grade("again")), (words("Hard"), grade("hard")), (words("Good").kind(Kind::Main), grade("good")), (words("Easy"), grade("easy"))]);
     } else {
       u.line_of_buttons("grade", foot, false, vec![(words("Show the answer"), Act::Reveal(true))]);
@@ -260,14 +260,14 @@ fn orbit(u: &mut Ui, a: &App, c: &mut Col, o: &Orbit) {
   let cells = at.after(72.0).columns(5, S8);
   for (i, name) in MOODS.iter().enumerate() {
     let on = o.mood == Some(i as i64 + 1);
-    let s = words(name).kind(if on { Kind::Main } else { Kind::Soft }).when(a.luma_up);
-    u.button(&format!("mood{i}"), cells[i].boxed(cells[i].w, BUTTON), s, Act::Luma(json!({ "type": "mood", "value": i + 1 })));
+    let s = words(name).kind(if on { Kind::Main } else { Kind::Soft }).when(a.luna_up);
+    u.button(&format!("mood{i}"), cells[i].boxed(cells[i].w, BUTTON), s, Act::Luna(json!({ "type": "mood", "value": i + 1 })));
   }
   for (i, h) in o.habits.iter().take(12).enumerate() {
     let at = c.take(ROW);
     let more = if h.streak > 1 { format!("{} days in a row", h.streak) } else { String::new() };
     two_lines(u, at.pad2(S12, 0.0).before(56.0), &h.name, &more);
-    u.switch(&format!("habit{i}"), at.pad2(S12, 0.0), h.done, &h.name, Act::Luma(json!({ "type": "habit", "id": h.id, "done": !h.done })));
+    u.switch(&format!("habit{i}"), at.pad2(S12, 0.0), h.done, &h.name, Act::Luna(json!({ "type": "habit", "id": h.id, "done": !h.done })));
   }
 }
 
@@ -283,11 +283,11 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
     _ => ("Orbit", "orbit"),
   };
   if d.at == 0 {
-    return PAD * 2.0 + if a.luma_up {
+    return PAD * 2.0 + if a.luna_up {
       u.loading(r, 4);
       ROW * 4.0 + S8 * 3.0
     } else {
-      need_luma(u, r, "Luma is not running")
+      need_luna(u, r, "Luna is not running")
     };
   }
   let count = |n: usize, one: &str, many: &str| match n {
@@ -305,7 +305,7 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
   let mut body = head(u, r, title, &more);
   let mut above = 0.0;
   if panel == Panel::Tasks && d.tasks.is_some() {
-    above = u.luma_field(a, body);
+    above = u.luna_field(a, body);
     body = rect(body.x, body.y + above, body.w, (body.h - above).max(0.0));
   }
   let area = rect(body.x, body.y, body.w, (body.h - BUTTON - S16).max(0.0));
@@ -320,7 +320,7 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
       Panel::Mail if d.mail.is_empty() => nothing(u, &mut c, '\u{E715}', "Nothing needs you", "Interviews, offers, follow-ups and parcels show here."),
       Panel::Mail => mail(u, a, &mut c, 20),
       Panel::Tasks => match &d.tasks {
-        None => nothing(u, &mut c, '\u{E73E}', "Tasks are not installed", "Add them back in Luma's settings."),
+        None => nothing(u, &mut c, '\u{E73E}', "Tasks are not installed", "Add them back in Luna's settings."),
         Some(t) if t.items.is_empty() && t.today > 0 => nothing(u, &mut c, '\u{E73E}', &count(t.today as usize, "task for today", "tasks for today"), "Open Tasks to see them."),
         Some(t) if t.items.is_empty() => nothing(u, &mut c, '\u{E73E}', "Nothing left for today", if t.all > 0 { "Your other tasks are for later." } else { "" }),
         Some(t) => tasks(u, a, &mut c, t),
@@ -357,7 +357,7 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
     c.used()
   });
   let foot = rect(body.x, r.b() - BUTTON, body.w, BUTTON);
-  u.line_of_buttons("open", foot, true, vec![(words(&format!("Open {title}")), Act::OpenLuma(tab))]);
+  u.line_of_buttons("open", foot, true, vec![(words(&format!("Open {title}")), Act::OpenLuna(tab))]);
   u.full("list") + above + HEAD + BUTTON + S16 + PAD * 2.0
 }
 
@@ -366,7 +366,7 @@ fn tasks(u: &mut Ui, a: &App, c: &mut Col, t: &Tasks) {
     let at = c.take(if x.detail.is_empty() { ROW } else { TALL_ROW - S8 });
     let k = format!("task{}", x.id);
     let gone = a.sending.contains(&format!("task:{}", x.id));
-    let open = if a.luma_up { Act::Many(vec![Act::Close, Act::Luma(json!({ "type": "open", "kind": "task", "id": x.id }))]) } else { Act::OpenLuma("tasks") };
+    let open = if a.luna_up { Act::Many(vec![Act::Close, Act::Luna(json!({ "type": "open", "kind": "task", "id": x.id }))]) } else { Act::OpenLuna("tasks") };
     if !gone {
       u.feel(&k, at, ROUND, true);
     }
@@ -383,7 +383,7 @@ fn tasks(u: &mut Ui, a: &App, c: &mut Col, t: &Tasks) {
       let name = if x.detail.is_empty() { x.title.clone() } else { format!("{}, {}", x.title, x.detail) };
       u.hit(&k, at, open, Role::Item(false), &name);
     }
-    let act = if gone || !a.luma_up { Act::None } else { Act::TaskDone(x.id.clone()) };
+    let act = if gone || !a.luna_up { Act::None } else { Act::TaskDone(x.id.clone()) };
     u.tick(&format!("{k}~done"), at.left(44.0), gone, &format!("Mark {} as done", x.title), act);
   }
   let left = t.today - t.items.iter().filter(|x| !x.overdue).count() as i64;

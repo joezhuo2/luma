@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const PROJECT_INSTRUCTIONS_KEY = "luma-nebula-project-instructions";
+export const PROJECT_INSTRUCTIONS_KEY = "luna-nebula-project-instructions";
 export const INSTRUCTIONS_MAX_CHARS = 8000;
 export const INSTRUCTIONS_PREAMBLE = "Project instructions from the user (follow them for this whole conversation):";
 

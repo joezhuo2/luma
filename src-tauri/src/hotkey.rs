@@ -101,7 +101,7 @@ impl HotkeyAction {
 
   fn label(self) -> &'static str {
     match self {
-      HotkeyAction::Toggle => "show or hide Luma",
+      HotkeyAction::Toggle => "show or hide Luna",
       HotkeyAction::Palette => "open the search bar",
       HotkeyAction::Home => "go to Home",
       HotkeyAction::Dnd => "turn Do Not Disturb on or off",

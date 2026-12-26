@@ -78,15 +78,15 @@ export async function syncPosts(folder: string): Promise<SyncResult> {
       seen.push(...comments.value.posts.map((c) => commentFrom(platform, c)));
       for (const { parent } of comments.value.posts) if (parent?.startsWith("status:")) answered.add(parent.slice(7));
     }
-    else result.problems.push(comments?.error ? `${name} comments: ${comments.error}` : `${name}: Luma could not open your comments.`);
+    else result.problems.push(comments?.error ? `${name} comments: ${comments.error}` : `${name}: Luna could not open your comments.`);
     if (replies?.value?.state === "done") wrote.push(...replies.value.posts.map((r) => replyFrom(platform, r)));
-    else result.problems.push(replies?.error ? `${name} replies: ${replies.error}` : `${name}: Luma could not open the replies to you.`);
+    else result.problems.push(replies?.error ? `${name} replies: ${replies.error}` : `${name}: Luna could not open the replies to you.`);
     if (!page.value) {
       result.problems.push(`${name}: ${page.error}`);
       continue;
     }
     if (page.value.state !== "done" || !page.value.posts.length) {
-      result.problems.push(`${name}: Luma found no posts of yours on the page.`);
+      result.problems.push(`${name}: Luna found no posts of yours on the page.`);
       continue;
     }
     const { edits, adds } = planSync(posts, platform, page.value.posts, new Date());

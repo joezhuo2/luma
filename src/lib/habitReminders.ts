@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export const HABIT_REMINDERS_KEY = "luma-habit-reminders";
+export const HABIT_REMINDERS_KEY = "luna-habit-reminders";
 
 /** Most reminders a day a habit can be set to; 0 means no limit. */
 export const MAX_HABIT_REMINDERS_PER_DAY = 24;

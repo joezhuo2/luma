@@ -1,4 +1,4 @@
-const KEY = "luma-pinned-notes";
+const KEY = "luna-pinned-notes";
 
 export function parsePinned(raw: string | null): string[] {
   try {

@@ -393,7 +393,7 @@ const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.da
  */
 function reportError(action: string, error: { message: string } | null): boolean {
   if (!error) return false;
-  console.error(`[luma] ${action} failed:`, error.message);
+  console.error(`[luna] ${action} failed:`, error.message);
   toast.error(`Could not ${action}`, { description: error.message });
   return true;
 }
@@ -483,7 +483,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const result = await offlineQueue.flush(sendWrite);
     if (!result) return;
     for (const { write, message } of result.failed) {
-      console.error(`[luma] offline ${write.op} on ${write.table} failed:`, message);
+      console.error(`[luna] offline ${write.op} on ${write.table} failed:`, message);
     }
     if (result.failed.length) {
       const more = result.failed.length - 1;

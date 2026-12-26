@@ -15,7 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub type Problem = (&'static str, &'static str);
 const NO_PICTURE: Problem = ("Could not read the screen", "Try again");
 const NO_LANGUAGE: Problem = ("Windows cannot read text yet", "Add a language with text recognition in Windows settings");
-const CLASS: windows::core::PCWSTR = w!("LumaBarText");
+const CLASS: windows::core::PCWSTR = w!("LunaBarText");
 const LEAST: f32 = 6.0;
 const MARGIN: u32 = 24;
 const SHARP: [f32; 3] = [3.0, 2.0, 4.0];
@@ -330,7 +330,7 @@ mod tests {
   fn words_of_chinese_and_japanese_need_no_spaces() {
     let words = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
     assert_eq!(joined(&words("Copy this text")), "Copy this text");
-    assert_eq!(joined(&words("\u{4f60} \u{597d} Luma \u{4e16} \u{754c}")), "\u{4f60}\u{597d} Luma \u{4e16}\u{754c}");
+    assert_eq!(joined(&words("\u{4f60} \u{597d} Luna \u{4e16} \u{754c}")), "\u{4f60}\u{597d} Luna \u{4e16}\u{754c}");
   }
 
   #[test]

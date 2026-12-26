@@ -1,4 +1,4 @@
-//! The `crystal-api` sidecar: a Node executable that serves `/api/obsidian`
+//! The `luna-api` sidecar: a Node executable that serves `/api/obsidian`
 //! and `/api/calendar` for the packaged app (see server/sidecar.ts).
 //!
 //! The webview starts it on its first `/api/*` request through
@@ -37,7 +37,7 @@ impl Default for SidecarState {
 }
 
 /// Starts the sidecar unless it is already running. Reads `.env.local` from
-/// the app config dir, e.g. `%APPDATA%\com.luma.desktop\.env.local`.
+/// the app config dir, e.g. `%APPDATA%\com.luna.desktop\.env.local`.
 #[cfg(not(debug_assertions))]
 fn spawn_if_stopped<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
   use tauri_plugin_shell::{process::CommandEvent, ShellExt};
@@ -53,14 +53,14 @@ fn spawn_if_stopped<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
 
   let (mut rx, child) = app
     .shell()
-    .sidecar("crystal-api")
+    .sidecar("luna-api")
     .map_err(|e| e.to_string())?
     .env("CRYSTAL_CONFIG_DIR", &config_dir)
-    .env("CRYSTAL_API_TOKEN", &state.token)
+    .env("LUNA_API_TOKEN", &state.token)
     .spawn()
     .map_err(|e| e.to_string())?;
   let pid = child.pid();
-  log::info!("[crystal-api] started (pid {pid})");
+  log::info!("[luna-api] started (pid {pid})");
 
   let handle = app.clone();
   tauri::async_runtime::spawn(async move {
@@ -69,7 +69,7 @@ fn spawn_if_stopped<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         CommandEvent::Stdout(line) => log::info!("{}", String::from_utf8_lossy(&line).trim_end()),
         CommandEvent::Stderr(line) => log::warn!("{}", String::from_utf8_lossy(&line).trim_end()),
         CommandEvent::Terminated(status) => {
-          log::error!("[crystal-api] exited: {:?}", status.code);
+          log::error!("[luna-api] exited: {:?}", status.code);
           let state = handle.state::<SidecarState>();
           let mut slot = state.child.lock().unwrap();
           if slot.as_ref().is_some_and(|c| c.pid() == pid) {
@@ -99,7 +99,7 @@ async fn wait_until_listening() -> Result<(), String> {
         return Ok(());
       }
       if Instant::now() >= deadline {
-        return Err("The local API (crystal-api) did not start in time. See the app log for details.".to_string());
+        return Err("The local API (luna-api) did not start in time. See the app log for details.".to_string());
       }
       std::thread::sleep(Duration::from_millis(50));
     }

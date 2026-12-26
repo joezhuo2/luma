@@ -13,7 +13,7 @@ use crate::when;
 const CELL: f32 = 40.0;
 const RING: f32 = 30.0;
 const TRAY_MOST: usize = 10;
-pub const LUMA: [&str; 6] = ["mail", "tasks", "trades", "financials", "observatory", "orbit"];
+pub const LUNA: [&str; 6] = ["mail", "tasks", "trades", "financials", "observatory", "orbit"];
 const KEPT: [&str; 2] = ["clock", "calendar"];
 const TALL_ICON: f32 = 26.0;
 const BADGE: crate::canvas::Font = crate::canvas::font(10.0, 700);
@@ -186,12 +186,12 @@ fn card(item: &str) -> Panel {
   }
 }
 
-fn about_luma(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)> {
+fn about_luna(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)> {
   let d = &a.today_data;
-  if item != "calendar" && (!LUMA.contains(&item) || d.packages.as_ref().is_some_and(|p| !p.iter().any(|p| p == item))) {
+  if item != "calendar" && (!LUNA.contains(&item) || d.packages.as_ref().is_some_and(|p| !p.iter().any(|p| p == item))) {
     return None;
   }
-  let fresh = a.luma_up || when::local(d.at / 1000).day == a.today;
+  let fresh = a.luna_up || when::local(d.at / 1000).day == a.today;
   let count = |n: usize, mood: Mood| Some((n as i64, mood)).filter(|_| n > 0 && fresh);
   let rows = |head: String, list: Vec<String>| if d.at == 0 { head.split('\t').next().unwrap_or_default().into() } else if fresh && !a.cfg.private { list.into_iter().take(3).fold(head, |s, l| s + "\n" + &l) } else { head };
   let day = |at: i64| when::local(at / 1000).day.number() - a.today.number();
@@ -244,7 +244,7 @@ pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
   let d = &a.today_data;
   let system = pill::tab(crate::act::Tab::System);
   for i in &a.cfg.items {
-    if let Some((icon, name, badge)) = about_luma(a, i) {
+    if let Some((icon, name, badge)) = about_luna(a, i) {
       add(i, Some(icon), vec![], String::new(), String::new(), name, Act::Open(card(i)));
       badges.push((i, badge));
       continue;
@@ -480,7 +480,7 @@ fn the_pill(u: &mut Ui, a: &App, p: &Plan) {
   }
   u.feel("pill", r.pad(2.0), r.h / 2.0 - 2.0, true);
   let idle = s.text.is_empty();
-  let hit = u.hit("pill", r, s.act.clone(), Role::Button, &if idle { "Luma".into() } else { format!("{} {}", s.text, s.detail) });
+  let hit = u.hit("pill", r, s.act.clone(), Role::Button, &if idle { "Luna".into() } else { format!("{} {}", s.text, s.detail) });
   hit.tip = idle;
   hit.menu = Some(Act::BarMenu);
   if s.key == "shot" {

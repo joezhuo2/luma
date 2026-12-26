@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const MAIL_AUTO_FETCH_KEY = "luma-mail-auto-fetch";
+export const MAIL_AUTO_FETCH_KEY = "luna-mail-auto-fetch";
 export const MAX_MAIL_AUTO_FETCH_MINUTES = 1440;
 
 export function parseMailAutoFetchMinutes(raw: string | null): number | null {

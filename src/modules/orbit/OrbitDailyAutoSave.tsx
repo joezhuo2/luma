@@ -37,7 +37,7 @@ export default function OrbitDailyAutoSave() {
           queryClient.invalidateQueries({ queryKey: ["vault"] });
           toast.success(`Saved the Today entry for ${day}`, { description: draft.path });
         } catch (err) {
-          console.warn("[luma] Daily note auto-save failed:", err);
+          console.warn("[luna] Daily note auto-save failed:", err);
         }
       }
     })();

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const KEY = "luma-observatory";
+const KEY = "luna-observatory";
 
 beforeEach(() => {
   localStorage.clear();

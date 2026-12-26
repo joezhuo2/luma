@@ -412,7 +412,7 @@ export function nearestCity(
 /** A readable reason the position could not be had. */
 export function locationErrorMessage(err: unknown): string {
   const code = (err as GeolocationPositionError | null)?.code;
-  if (code === 1) return "Location access is off. Allow it for Luma in your system settings.";
+  if (code === 1) return "Location access is off. Allow it for Luna in your system settings.";
   if (code === 3) return "Finding your location took too long. Try again.";
   return "Your location could not be found.";
 }

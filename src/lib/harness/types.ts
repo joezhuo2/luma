@@ -1,5 +1,5 @@
 /**
- * Shared types for the Nebula tab (ADR 0003). Chats are stored by Luma;
+ * Shared types for the Nebula tab (ADR 0003). Chats are stored by Luna;
  * dsh and claude only hold the session ids needed to resume.
  */
 

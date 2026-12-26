@@ -69,7 +69,7 @@ fn bar(trial: bool) {
   if !trial && !config::Config::load(&config::dir()).enabled {
     return;
   }
-  if !guard::single("LumaBar") {
+  if !guard::single("LunaBar") {
     return;
   }
   let _ = unsafe { windows::Win32::System::Ole::OleInitialize(None) };

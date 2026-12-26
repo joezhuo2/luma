@@ -44,7 +44,7 @@ interface GoogleList<T> {
 /**
  * The event shape the client works with. Google's `start`/`end` union (a `date`
  * for all-day events, a `dateTime` for timed ones) is flattened here into the
- * "YYYY-MM-DD" + "HH:MM" strings the rest of Luma already uses, so the
+ * "YYYY-MM-DD" + "HH:MM" strings the rest of Luna already uses, so the
  * month grid can keep comparing dates as strings.
  */
 export interface AppEvent {

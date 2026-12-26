@@ -9,14 +9,14 @@ import { useSyncExternalStore } from "react";
 import { REVIEW_KINDS, type ReviewKind } from "@/lib/orbitReview";
 import { DEFAULT_MOOD_LABELS, MOODS, MOOD_TAGS, type Mood } from "@/lib/dailyNote";
 
-const AUTO_EXPORT_KEY = "luma-orbit-auto-export";
-const SEEN_KEY = "luma-orbit-seen";
-const EXPORTED_KEY = "luma-orbit-auto-exported";
-const NOTIFIED_KEY = "luma-orbit-notified";
-const VIEW_KEY = "luma-orbit-view";
-const MOOD_LABELS_KEY = "luma-orbit-mood-labels";
-const MOOD_TAGS_KEY = "luma-orbit-mood-tags";
-const AUTO_SAVE_KEY = "luma-orbit-auto-save-daily";
+const AUTO_EXPORT_KEY = "luna-orbit-auto-export";
+const SEEN_KEY = "luna-orbit-seen";
+const EXPORTED_KEY = "luna-orbit-auto-exported";
+const NOTIFIED_KEY = "luna-orbit-notified";
+const VIEW_KEY = "luna-orbit-view";
+const MOOD_LABELS_KEY = "luna-orbit-mood-labels";
+const MOOD_TAGS_KEY = "luna-orbit-mood-tags";
+const AUTO_SAVE_KEY = "luna-orbit-auto-save-daily";
 
 type ByKind = Partial<Record<ReviewKind, string>>;
 

@@ -82,8 +82,8 @@ import { splitByParent } from "@/lib/subtasks";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useToday } from "@/hooks/useToday";
 
-const CALENDAR_STORAGE_KEY = "luma-google-calendar";
-const VIEW_STORAGE_KEY = "luma-horizon-view";
+const CALENDAR_STORAGE_KEY = "luna-google-calendar";
+const VIEW_STORAGE_KEY = "luna-horizon-view";
 
 type HorizonView = "month" | "week" | "day" | "agenda";
 const VIEWS: readonly HorizonView[] = ["month", "week", "day", "agenda"];

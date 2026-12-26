@@ -7,7 +7,7 @@
  */
 
 import { upsertFrontmatterTags } from "@/lib/vaultCore";
-import { LEGACY_TODAY_MARK } from "@/lib/legacy";
+import { renameMarks } from "@/lib/legacy";
 import { formatSlept, parseSlept, type Slept } from "@/lib/sleep";
 
 export const MOODS = ["rough", "low", "okay", "good", "great"] as const;
@@ -35,11 +35,11 @@ export interface TodayEntry {
 
 export const DAILY_TAG = "daily";
 const FALLBACK_FOLDER = "Daily";
-const OPEN = "<!-- luma:today -->";
-const CLOSE = "<!-- /luma:today -->";
+const OPEN = "<!-- luna:today -->";
+const CLOSE = "<!-- /luna:today -->";
 const TRADING_HEAD = "**Trading notes:**";
 const HABIT_NOTE_RE = /^\*\*Habit note — (.+?):\*\*[ \t]*(.*)$/gm;
-const BLOCK_RE = /<!-- luma:today -->[\s\S]*?<!-- \/luma:today -->/;
+const BLOCK_RE = /<!-- luna:today -->[\s\S]*?<!-- \/luna:today -->/;
 const DAY_FILE_RE = /^(?:(.*)\/)?(\d{4}-\d{2}-\d{2})\.md$/i;
 
 export const EMPTY_ENTRY: TodayEntry = { focus: "", mood: null, reflection: "" };
@@ -91,7 +91,7 @@ function renderBlock({ focus, mood, reflection, moodTags, moodNote, tradingNotes
 /** The note with the Today block written in (replaced, or appended) and the daily tag added. */
 export function mergeToday(raw: string | null, entry: TodayEntry): string {
   const block = renderBlock(entry);
-  const tagged = upsertFrontmatterTags((raw ?? "").replace(LEGACY_TODAY_MARK, "<!-- $1luma:today -->"), [DAILY_TAG]).content;
+  const tagged = upsertFrontmatterTags(renameMarks(raw ?? ""), [DAILY_TAG]).content;
   if (BLOCK_RE.test(tagged)) return tagged.replace(BLOCK_RE, () => block);
   const body = tagged.replace(/\s*$/, "");
   return `${body}\n\n${block}\n`;
@@ -99,7 +99,7 @@ export function mergeToday(raw: string | null, entry: TodayEntry): string {
 
 /** The Today block's fields, or an empty entry when the note has none. */
 export function parseToday(raw: string): TodayEntry {
-  const whole = raw.replace(LEGACY_TODAY_MARK, "<!-- $1luma:today -->").match(BLOCK_RE)?.[0];
+  const whole = renameMarks(raw).match(BLOCK_RE)?.[0];
   if (!whole) return { ...EMPTY_ENTRY };
   const body = whole.slice(OPEN.length, -CLOSE.length);
   const split = body.indexOf(`\n${TRADING_HEAD}`);

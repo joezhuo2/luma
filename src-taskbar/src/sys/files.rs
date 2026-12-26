@@ -374,11 +374,11 @@ mod tests {
   #[test]
   #[ignore]
   fn time_this_computer() {
-    let at = std::env::temp_dir().join("luma-build").join("files.list");
+    let at = std::env::temp_dir().join("luna-build").join("files.list");
     let t = std::time::Instant::now();
     list(&drives(), &at).unwrap();
     println!("listed {:?} in {:?}, {} MB", drives(), t.elapsed(), std::fs::metadata(&at).unwrap().len() >> 20);
-    for find in ["in", "index", "hosts", "luma bar.rs", "readme", "taskbar settings", "zzqqxx"] {
+    for find in ["in", "index", "hosts", "luna bar.rs", "readme", "taskbar settings", "zzqqxx"] {
       let t = std::time::Instant::now();
       let got = search(&at, find, 40);
       println!("{find}: {} in {:?}: {:?}", got.len(), t.elapsed(), got.iter().take(4).map(|f| &f.path).collect::<Vec<_>>());

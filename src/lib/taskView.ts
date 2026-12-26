@@ -10,7 +10,7 @@ import { useSyncExternalStore } from "react";
 import type { Priority, Task } from "@/contexts/AppContext";
 import { addDays, isTaskOverdue, taskFallsOnDate } from "@/lib/utils";
 
-export const TASK_VIEW_KEY = "luma-task-view";
+export const TASK_VIEW_KEY = "luna-task-view";
 
 export const SORT_KEYS = ["default", "due", "start", "priority", "estimate", "name", "created"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];

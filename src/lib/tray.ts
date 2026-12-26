@@ -33,7 +33,7 @@ export function trayPomodoroView(s: PomodoroState): TrayPomodoroView {
   const status = s.running ? `${phase} ${clock}` : `${phase} ${clock} (paused)`;
   return {
     label: status,
-    tooltip: `Luma · ${status}`,
+    tooltip: `Luna · ${status}`,
     running: s.running,
   };
 }
@@ -68,7 +68,7 @@ export function initTrayBridge(): () => void {
       if (key === lastSent) return;
       lastSent = key;
       invoke("update_tray_pomodoro", { view }).catch((err) =>
-        console.warn("[luma] tray update failed:", err),
+        console.warn("[luna] tray update failed:", err),
       );
     };
 

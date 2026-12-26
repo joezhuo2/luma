@@ -103,7 +103,7 @@ export function createDataMiddleware(
 export function dataApi(config: DataConfig, requireUser?: RequireUser): Plugin {
   const middleware = createDataMiddleware(config, requireUser);
   return {
-    name: "luma:data-api",
+    name: "luna:data-api",
     configureServer(server) {
       server.middlewares.use(middleware);
     },

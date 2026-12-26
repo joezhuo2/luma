@@ -22,7 +22,7 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
     let mut inner = Ui { c, t, m, fields, off, bounds, alive };
     used = match a.tab {
       Tab::Now => now(&mut inner, a, area),
-      Tab::Luma => luma::draw(&mut inner, a, area),
+      Tab::Luna => luna::draw(&mut inner, a, area),
       Tab::Agents => tabs::agents(&mut inner, a, area),
       Tab::Convert => tabs::convert(&mut inner, a, area),
       Tab::Stash => tabs::stash(&mut inner, a, area),
@@ -83,7 +83,7 @@ pub fn bars(c: &Canvas, live: &mut Anims, r: Rect, levels: &[f32; 5], ink: Color
 }
 
 fn now(u: &mut Ui, a: &App, r: Rect) -> f32 {
-  let add = u.luma_field(a, r);
+  let add = u.luna_field(a, r);
   let list = rect(r.x, r.y + add, r.w, r.h - add);
   u.scroll("list", list, |u, r| {
     let mut c = Col::new(r);
@@ -91,7 +91,7 @@ fn now(u: &mut Ui, a: &App, r: Rect) -> f32 {
       let at = c.take(96.0);
       media(u, a, at);
     }
-    let coming: Vec<_> = a.luma.upcoming.iter().take(4).collect();
+    let coming: Vec<_> = a.luna.upcoming.iter().take(4).collect();
     if !coming.is_empty() {
       section(u, &mut c, "Next");
       for (i, e) in coming.iter().enumerate() {
@@ -99,13 +99,13 @@ fn now(u: &mut Ui, a: &App, r: Rect) -> f32 {
         let when = when::soon(e.at / 1000, a.now);
         let icon = if e.kind == "task" { '\u{E73A}' } else { '\u{E787}' };
         let ink = u.t.text;
-        let act = if e.kind == "task" { Act::OpenLuma("tasks") } else { Act::Open(Panel::Calendar) };
+        let act = if e.kind == "task" { Act::OpenLuna("tasks") } else { Act::Open(Panel::Calendar) };
         row(u, a, &format!("next{i}"), at.pad2(0.0, -2.0), Front::Icon(icon, ink), &e.title, &when, act);
       }
     }
     if a.notes_denied {
       section(u, &mut c, "Notifications");
-      paragraph(u, &mut c, "Windows has not let Luma read notifications.", 2, u.t.soft);
+      paragraph(u, &mut c, "Windows has not let Luna read notifications.", 2, u.t.soft);
       let at = c.take(BUTTON);
       u.line_of_buttons("allow", at, false, vec![(words("Open the setting"), Act::Page("privacy-notifications"))]);
     } else if !a.notes.is_empty() {
@@ -136,8 +136,8 @@ fn now(u: &mut Ui, a: &App, r: Rect) -> f32 {
 }
 
 impl Ui<'_, '_> {
-  pub fn luma_field(&mut self, a: &App, r: Rect) -> f32 {
-    if !a.luma_up {
+  pub fn luna_field(&mut self, a: &App, r: Rect) -> f32 {
+    if !a.luna_up {
       return 0.0;
     }
     let at = rect(r.x, r.y, r.w - BUTTON - S8, ROW);
@@ -149,5 +149,5 @@ impl Ui<'_, '_> {
 }
 
 pub fn pomodoro(op: &str) -> Act {
-  Act::Luma(json!({ "type": "pomodoro", "op": op }))
+  Act::Luna(json!({ "type": "pomodoro", "op": op }))
 }

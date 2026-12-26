@@ -26,24 +26,24 @@ export const DEFAULT_ACCELERATORS: Record<HotkeyAction, string> = {
 
 export const HOTKEY_COPY: Record<HotkeyAction, { title: string; description: string }> = {
   toggle: {
-    title: "Show / hide Luma",
-    description: "Shows Luma from any app. Press it again while Luma is focused to hide it.",
+    title: "Show / hide Luna",
+    description: "Shows Luna from any app. Press it again while Luna is focused to hide it.",
   },
   palette: {
     title: "Open search bar",
-    description: "Shows Luma from any app and opens the search bar over the current page. Press it again while Luma is focused to close the bar.",
+    description: "Shows Luna from any app and opens the search bar over the current page. Press it again while Luna is focused to close the bar.",
   },
   home: {
     title: "Go to Home",
-    description: "Shows Luma from any app and opens the Home page, from whichever tab you were on.",
+    description: "Shows Luna from any app and opens the Home page, from whichever tab you were on.",
   },
   dnd: {
     title: "Do Not Disturb",
-    description: "Turns Do Not Disturb on or off from any app, without showing Luma.",
+    description: "Turns Do Not Disturb on or off from any app, without showing Luna.",
   },
   command: {
     title: "Log or ask",
-    description: "Opens a small box over any app. Type or say what happened and Luma files it, or ask a question. \"focus 25\" starts a focus session.",
+    description: "Opens a small box over any app. Type or say what happened and Luna files it, or ask a question. \"focus 25\" starts a focus session.",
   },
   convertSelection: {
     title: "Convert the Explorer selection",

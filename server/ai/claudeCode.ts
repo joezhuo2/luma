@@ -104,7 +104,7 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
   };
   try {
     if (signal?.aborted) throw new AiError("Stopped");
-    dir = await mkdtemp(path.join(tmpdir(), "luma-claude-"));
+    dir = await mkdtemp(path.join(tmpdir(), "luna-claude-"));
     const systemFile = path.join(dir, "system.txt");
     await writeFile(systemFile, input.system || "Answer the user.", { mode: 0o600 });
 

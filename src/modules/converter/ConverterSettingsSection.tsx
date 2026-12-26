@@ -398,7 +398,7 @@ export function ConverterSettingsSection({ Row }: { Row: RowComponent }) {
       <Row title="Copy when done" description="Copies the converted files to the clipboard.">
         <Switch checked={config.copy_to_clipboard} onCheckedChange={(copy_to_clipboard) => update({ copy_to_clipboard })} aria-label="Copy when done" />
       </Row>
-      <Row title="Explorer menu" description={`Adds Convert with Luma to the right-click menu in File Explorer.${usable ? "" : ` ${KEYS_NOTE}`}`}>
+      <Row title="Explorer menu" description={`Adds Convert with Luna to the right-click menu in File Explorer.${usable ? "" : ` ${KEYS_NOTE}`}`}>
         <Switch checked={config.context_menu} disabled={!usable} onCheckedChange={(context_menu) => update({ context_menu })} aria-label="Explorer menu" />
       </Row>
       <Alert text={error} />

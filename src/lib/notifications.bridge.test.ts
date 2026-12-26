@@ -79,7 +79,7 @@ describe("Portal notification bridge", () => {
     expect(toasted()).toEqual(["Discord"]);
   });
 
-  it("stays quiet while Luma itself has focus", async () => {
+  it("stays quiet while Luna itself has focus", async () => {
     focus.handler?.({ payload: true });
     documentFocused = true;
     portal.setTitle("discord", "(1) Discord");

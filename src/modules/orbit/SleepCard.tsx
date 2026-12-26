@@ -96,7 +96,7 @@ export function SleepCard({ review }: { review: Review }) {
         <p className="orbit-empty">
           {times.isError
             ? "The PC times could not be read, and no sleep is set in Today."
-            : "No nights yet. Luma reads them from PC use while its taskbar is on, or set them in Today."}
+            : "No nights yet. Luna reads them from PC use while its taskbar is on, or set them in Today."}
         </p>
       ) : (
         <>

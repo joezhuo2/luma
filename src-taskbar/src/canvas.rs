@@ -133,7 +133,7 @@ impl Surface {
 
 fn make_d3d() -> Result<ID3D11Device> {
   let mut last = windows::core::Error::empty();
-  let order = if std::env::var_os("LUMA_BAR_SOFTWARE").is_some() { [D3D_DRIVER_TYPE_WARP, D3D_DRIVER_TYPE_HARDWARE] } else { [D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP] };
+  let order = if std::env::var_os("LUNA_BAR_SOFTWARE").is_some() { [D3D_DRIVER_TYPE_WARP, D3D_DRIVER_TYPE_HARDWARE] } else { [D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP] };
   let how = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
   for driver in order {
     let mut device = None;

@@ -58,7 +58,7 @@ function PlanRow({ Row, plan, children }: { Row: RowType; plan: AiPlan; children
 
   return (
     <div className="space-y-2 py-3 first:pt-0">
-      <Row title={title} description={plans.isError ? `Could not check ${program}: ${plans.error.message}` : state && !state.installed ? `Needs ${program} on this computer. ${about}` : `${about} Luma never sees the sign-in.`}>
+      <Row title={title} description={plans.isError ? `Could not check ${program}: ${plans.error.message}` : state && !state.installed ? `Needs ${program} on this computer. ${about}` : `${about} Luna never sees the sign-in.`}>
         {state && !state.installed && (
           <Button size="sm" variant="outline" onClick={() => void openExternal(get)}>
             Get {program}
@@ -126,7 +126,7 @@ export function AiPlans({ Row, claudeSwitch }: { Row: RowType; claudeSwitch: Rea
         </PlanRow>
       ))}
       {several && (
-        <Row title="Try the next account at a limit" description="When an account reaches its plan limit, the next one of the same plan answers. The first in each list is used first. Luma never moves to another provider by itself.">
+        <Row title="Try the next account at a limit" description="When an account reaches its plan limit, the next one of the same plan answers. The first in each list is used first. Luna never moves to another provider by itself.">
           <Switch
             checked={plans.data?.next ?? true}
             onCheckedChange={(on) => act.mutate({ action: "next", on }, { onError: (err) => toast.error("Could not save that", { description: err.message }) })}

@@ -159,7 +159,7 @@ mod tests {
   }
 
   #[test]
-  fn an_older_luma_without_rules_or_items_still_reads() {
+  fn an_older_luna_without_rules_or_items_still_reads() {
     let t: Today = read(&json!({ "tasks": { "today": 2, "all": 5 }, "ledger": { "currency": "USD", "fills": [{ "id": "f", "at": 5 }] } }));
     assert_eq!(t.tasks, Some(Tasks { today: 2, all: 5, items: vec![] }));
     let l = t.ledger.unwrap();

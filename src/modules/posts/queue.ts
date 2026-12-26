@@ -2,7 +2,7 @@ import type { PlannedAlert } from "@/lib/notifications";
 import { localNow } from "@/modules/jobs/noteBody";
 import { firstLine, PLATFORM_LABEL, type Post } from "./model";
 
-export const POSTS_CHANGED = "luma-posts-changed";
+export const POSTS_CHANGED = "luna-posts-changed";
 
 type Queued = Pick<Post, "path" | "status" | "scheduled" | "platform" | "text">;
 
