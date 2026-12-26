@@ -11,7 +11,8 @@ import { EVERY_NOTE, homeFolder } from "@/modules/jobs/useJobs";
 import { errorText } from "@/modules/observatory/errorText";
 import { learnDelay, lessonsNote, LESSONS_FILE, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";
 import { commentsPath, readComments } from "./comments";
-import { postFrom, type Post } from "./model";
+import { COMMENT_TYPE, postFrom, type Post } from "./model";
+import { readReplies, repliesPath, type Reply } from "./replies";
 import { learnInput, parseLessons } from "./postsAi";
 import { readRules } from "./rules";
 
@@ -20,6 +21,7 @@ type Listed = Pick<VaultNote, "path" | "mtime" | "frontmatter">;
 const cache = new Map<string, { mtime: number; post: Post | null }>();
 
 export const isPostNote = (n: Listed) => n.frontmatter.type === "post";
+export const isAnswerNote = (n: Listed) => n.frontmatter.type === COMMENT_TYPE;
 
 export async function loadPosts(notes: Listed[]): Promise<Post[]> {
   const posts = await Promise.all(
@@ -36,13 +38,14 @@ export async function loadPosts(notes: Listed[]): Promise<Post[]> {
 }
 
 const NO_POSTS: Post[] = [];
+const NO_REPLIES: Reply[] = [];
 
 export function usePosts() {
   const listing = useVaultNotes(EVERY_NOTE);
   const notes = listing.data?.notes;
   const { listed, paths, folder, guides, signature } = useMemo(() => {
     const all = (notes ?? []).map((n) => n.path);
-    const posts = (notes ?? []).filter(isPostNote);
+    const posts = (notes ?? []).filter((n) => isPostNote(n) || isAnswerNote(n));
     return {
       listed: posts,
       paths: all,
@@ -52,8 +55,13 @@ export function usePosts() {
     };
   }, [notes]);
   const query = useQuery({ queryKey: ["vault", "posts", signature], queryFn: () => loadPosts(listed), enabled: !!notes, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000 });
+  const { posts, answers } = useMemo(() => {
+    const all = query.data ?? NO_POSTS;
+    return { posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment") };
+  }, [query.data]);
   return {
-    posts: query.data ?? NO_POSTS,
+    posts,
+    answers,
     paths,
     folder,
     guides,
@@ -68,6 +76,11 @@ export const readGuides = async (paths: string[]) =>
 export function useComments(folder: string, enabled: boolean) {
   const query = useQuery({ queryKey: ["vault", "comments", folder], queryFn: async () => readComments((await readNoteOrNull(commentsPath(folder)))?.content ?? null), enabled });
   return { comments: query.data ?? [], loading: enabled && query.isLoading, error: query.data ? null : query.error };
+}
+
+export function useReplies(folder: string, enabled: boolean) {
+  const query = useQuery({ queryKey: ["vault", "post-replies", folder], queryFn: async () => readReplies((await readNoteOrNull(repliesPath(folder)))?.content ?? null), enabled });
+  return { replies: query.data ?? NO_REPLIES, loading: enabled && query.isLoading, error: query.data ? null : query.error };
 }
 
 export const lessonsPath = (folder: string) => `${folder}/${LESSONS_FILE}`;

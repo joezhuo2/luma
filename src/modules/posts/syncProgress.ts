@@ -1,15 +1,16 @@
 import { PLATFORMS, type Platform } from "./model";
 
-export type SyncPart = "posts" | "comments";
+export type SyncPart = "posts" | "comments" | "replies";
 
 export interface SyncProgress {
   posts: number;
   comments: number;
+  replies: number;
   part: number;
 }
 
-const STEPS = PLATFORMS.length * 2;
-const NONE: SyncProgress = { posts: 0, comments: 0, part: 0 };
+const STEPS = PLATFORMS.length * 3;
+const NONE: SyncProgress = { posts: 0, comments: 0, replies: 0, part: 0 };
 const listeners = new Set<() => void>();
 const seen = new Map<string, { what: SyncPart; found: number; done: boolean }>();
 let now = NONE;
@@ -17,7 +18,7 @@ let now = NONE;
 const tell = () => {
   const steps = [...seen.values()];
   const sum = (what: SyncPart) => steps.reduce((n, s) => n + (s.what === what ? s.found : 0), 0);
-  now = { posts: sum("posts"), comments: sum("comments"), part: steps.filter((s) => s.done).length / STEPS };
+  now = { posts: sum("posts"), comments: sum("comments"), replies: sum("replies"), part: steps.filter((s) => s.done).length / STEPS };
   listeners.forEach((l) => l());
 };
 

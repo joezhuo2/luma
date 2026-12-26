@@ -23,6 +23,10 @@ export const OPENING_LABEL: Record<Opening, string> = {
 };
 
 export interface PostFields {
+  kind: "post" | "comment";
+  to: string;
+  target: string;
+  about: string;
   platform: Platform;
   status: PostStatus;
   scheduled: string;
@@ -47,6 +51,10 @@ export interface Post extends PostFields {
 }
 
 export const EMPTY_POST: PostFields = {
+  kind: "post",
+  to: "",
+  target: "",
+  about: "",
   platform: "x",
   status: "draft",
   scheduled: "",
@@ -76,6 +84,8 @@ export const toOpening = (value: unknown): Opening => {
   return OPENINGS.find((o) => o === text) ?? "other";
 };
 
+export const COMMENT_TYPE = "post-comment";
+
 export function postFrom(path: string, raw: string): Post | null {
   let data: Record<string, unknown>;
   let body: string;
@@ -84,12 +94,16 @@ export function postFrom(path: string, raw: string): Post | null {
   } catch {
     return null;
   }
-  if (data.type !== "post") return null;
+  if (data.type !== "post" && data.type !== COMMENT_TYPE) return null;
   const status = plain(data.status) as PostStatus;
   const posted_at = timeOf(data.posted_at);
   const scheduled = timeOf(data.scheduled);
   return {
     path,
+    kind: data.type === COMMENT_TYPE ? "comment" : "post",
+    to: plain(data.to),
+    target: plain(data.target),
+    about: typeof data.about === "string" ? data.about : "",
     text: body.trim(),
     date: posted_at || scheduled || (/\d{4}-\d{2}-\d{2}/.exec(path.split("/").pop() ?? "")?.[0] ?? ""),
     platform: plain(data.platform).toLowerCase() === "linkedin" ? "linkedin" : "x",
@@ -110,10 +124,10 @@ export function postFrom(path: string, raw: string): Post | null {
   };
 }
 
-const clean = (fields: Partial<PostFields>) =>
+const clean = ({ kind: _kind, ...fields }: Partial<PostFields>) =>
   Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v === "" || v === null || (Array.isArray(v) && !v.length) ? undefined : v]));
 
-export const postNote = (fields: PostFields, text: string) => note({ type: "post", ...clean(fields) }, `${text.trim()}\n`);
+export const postNote = (fields: PostFields, text: string) => note({ type: fields.kind === "comment" ? COMMENT_TYPE : "post", ...clean(fields) }, `${text.trim()}\n`);
 
 export function editPost(raw: string | null, fields: Partial<PostFields>, text?: string): string {
   if (raw === null) throw new Error("This post is no longer in your vault");
@@ -131,6 +145,18 @@ export const postSlug = (fields: Pick<PostFields, "idea">, text: string, today: 
 export const postLength = (platform: Platform, text: string) => [...(platform === "x" ? text.replace(/https?:\/\/\S+/g, "x".repeat(23)) : text)].length;
 
 const URL_MAX = 1900;
+
+export const idIn = (url: string) => /\d{15,}/.exec(url)?.[0] ?? "";
+
+export const noteId = (path: string) => (path.split("/").pop() ?? path).replace(/\.md$/i, "");
+
+export function answerUrl({ platform, target, text }: Pick<Post, "platform" | "target" | "text">): { url: string; filled: boolean } {
+  const id = platform === "x" ? idIn(target) : "";
+  if (!id) return { url: target, filled: false };
+  const base = `https://x.com/intent/post?in_reply_to=${id}`;
+  const url = `${base}&text=${encodeURIComponent(text)}`;
+  return url.length <= URL_MAX ? { url, filled: true } : { url: base, filled: false };
+}
 
 export function composeUrl(platform: Platform, text: string): { url: string; filled: boolean } {
   const base = platform === "x" ? "https://x.com/intent/post" : "https://www.linkedin.com/feed/?shareActive=true";

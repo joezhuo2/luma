@@ -5,8 +5,6 @@ import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, POST_LIMIT, toOpening, type Opening, type Platform, type Post } from "./model";
 import type { Lessons, Rated } from "./lessons";
 
-export const DRAFTS = 5;
-
 export function activityText(a: GithubActivity): string {
   const links = (title: string, items: GithubLink[]) => (items.length ? [`${title}:`, ...items.slice(0, 25).map((l) => `- ${l.repo}: ${l.title}`)] : []);
   return [
@@ -17,13 +15,14 @@ export function activityText(a: GithubActivity): string {
   ].join("\n");
 }
 
-const postLine = (p: Post) =>
+export const postLine = (p: Post) =>
   `${p.date.slice(0, 10)} ${PLATFORM_LABEL[p.platform]}, opens with ${OPENING_LABEL[p.opening].toLowerCase()}, ${p.text.length} characters${p.views === null ? "" : `, ${p.views} views, ${p.likes ?? "?"} likes, ${p.comments ?? "?"} comments`}:\n${p.text.slice(0, 500)}`;
 
-const MAX_RULES = 15_000;
-const ruleList = (rules: string[]) => rules.map((r) => `- ${r}`).join("\n");
+export const MAX_RULES = 15_000;
+export const ruleList = (rules: string[]) => rules.map((r) => `- ${r}`).join("\n");
 
 export interface DraftSources {
+  count: number;
   platform: Platform;
   idea: string;
   facts: string;
@@ -35,16 +34,18 @@ export interface DraftSources {
   notes: { path: string; text: string }[];
 }
 
-const draftSystem = (platform: Platform) =>
+export const VOICE = "First person, casual, plain words, short sentences. No hype, no em dashes, at most one hashtag and usually none.";
+
+const draftSystem = (platform: Platform, count: number) =>
   [
     `You draft ${PLATFORM_LABEL[platform]} posts for the user, about work they really did.`,
     DATA_RULE,
     "Rules for every post:",
     "- Claim only what <facts> or <idea> says. Never invent a number, a result, a reason or a feeling. A post without a number is fine.",
-    "- First person, casual, plain words, short sentences. No hype, no em dashes, at most one hashtag and usually none.",
+    `- ${VOICE}`,
     "- The first line has to work alone: the point or a question, never background.",
     platform === "x" ? `- Aim for under ${POST_LIMIT.x} characters.` : `- Aim for 400 to 1300 characters, with blank lines between short paragraphs. Never over ${POST_LIMIT.linkedin}.`,
-    `Write ${DRAFTS} drafts about different things or with different openings. Keep to <rules>, which the user picked, wherever they do not clash with the rules above. Follow <lessons>, <numbers> and the user's own <note>s about what works: lean on what did well, avoid what failed or was dropped.`,
+    `Write ${count} ${count === 1 ? "draft" : "drafts about different things or with different openings"}. Keep to <rules>, which the user picked, wherever they do not clash with the rules above. Follow <lessons>, <numbers> and the user's own <note>s about what works: lean on what did well, avoid what failed or was dropped.`,
     `Reply with JSON only: an array of {"idea": string, "opening": ${OPENINGS.map((o) => `"${o}"`).join(" | ")}, "text": string}. idea is a label of up to 8 words.`,
   ].join("\n");
 
@@ -59,7 +60,7 @@ export function draftInput(ai: AssistantAi, s: DraftSources): AskAiInput {
     s.worst.length && wrap("posts", `Worst:\n${s.worst.map(postLine).join("\n\n")}`, 4000),
     ...s.notes.map((n) => wrap("note", `${n.path}\n${n.text}`, 6000)),
   ].filter(Boolean);
-  return { ...ai, system: draftSystem(s.platform), messages: [{ role: "user", content: `Draft ${DRAFTS} ${PLATFORM_LABEL[s.platform]} posts.\n\n${parts.join("\n\n")}` }], maxTokens: 8000 };
+  return { ...ai, system: draftSystem(s.platform, s.count), messages: [{ role: "user", content: `Draft ${s.count} ${PLATFORM_LABEL[s.platform]} ${s.count === 1 ? "post" : "posts"}.\n\n${parts.join("\n\n")}` }], maxTokens: Math.max(8000, s.count * 1600) };
 }
 
 export interface Draft {
@@ -68,10 +69,12 @@ export interface Draft {
   opening: Opening;
 }
 
-const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const noDashes = (text: string) => text.replace(/[ \t]*—[ \t]*/g, ", ");
+export const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+export const noDashes = (text: string) => text.replace(/[ \t]*—[ \t]*/g, ", ");
 
-export function parseDrafts(reply: string, platform: Platform): Draft[] {
+export const fitsPlatform = (platform: Platform, text: string) => !!text && [...text].length <= (platform === "linkedin" ? POST_LIMIT.linkedin : 4000);
+
+export function parseDrafts(reply: string, platform: Platform, count: number): Draft[] {
   const parsed = parseJsonReply<unknown>(reply);
   const list = Array.isArray(parsed) ? parsed : Array.isArray((parsed as Record<string, unknown>)?.drafts) ? ((parsed as Record<string, unknown>).drafts as unknown[]) : [];
   const seen = new Set<string>();
@@ -79,11 +82,11 @@ export function parseDrafts(reply: string, platform: Platform): Draft[] {
     .filter((d): d is Record<string, unknown> => !!d && typeof d === "object")
     .map((d) => ({ text: noDashes(str(d.text)), idea: noDashes(str(d.idea)).replace(/\s+/g, " ").slice(0, 100), opening: toOpening(d.opening) }))
     .filter((d) => {
-      const fits = d.text && [...d.text].length <= (platform === "linkedin" ? POST_LIMIT.linkedin : 4000) && !seen.has(d.text);
+      const fits = fitsPlatform(platform, d.text) && !seen.has(d.text);
       seen.add(d.text);
       return fits;
     })
-    .slice(0, DRAFTS);
+    .slice(0, count);
   if (!drafts.length) throw new Error("The AI reply had no usable drafts");
   return drafts;
 }

@@ -6,6 +6,10 @@
   const MORE = '[data-testid="expandable-text-button"]';
   const COMMENT = '[componentkey^="replaceableComment_urn:li:comment:"], [id^="replaceableComment_urn:li:comment:"], article[data-id^="urn:li:comment:"]';
   const comments = window.__lumaWant === "comments";
+  const replies = window.__lumaWant === "replies";
+  const MAX_CARDS = 10;
+  const PEOPLE = 'a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]';
+  const cards = new Map();
   const out = (window.__lumaRead = { state: "reading", posts: [], found: 0 });
   const found = new Map();
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -47,6 +51,7 @@
     found.set(id, { ...next, id, text, to: next.to || old.to || null, views: next.views ?? old.views ?? null, likes: next.likes ?? old.likes ?? null, comments: next.comments ?? old.comments ?? null });
   };
   const keepPost = (id, el) => {
+    cards.set(id, el);
     openText(el);
     const box = el.querySelector(TEXT);
     const [all, labels] = [words(el), labelsOf(el)];
@@ -75,10 +80,10 @@
       if (card) keepPost(id, card);
     }
   };
+  const commentUrn = (el) => /comment:\((?:urn:li:)?(activity|ugcPost):(\d+),(\d+)\)/.exec(decodeURIComponent(el.getAttribute("componentkey") || el.id || el.getAttribute("data-id")));
   const collectComments = () => {
     for (const el of document.querySelectorAll(COMMENT)) {
-      const key = decodeURIComponent(el.getAttribute("componentkey") || el.id || el.getAttribute("data-id"));
-      const urn = /comment:\((?:urn:li:)?(activity|ugcPost):(\d+),(\d+)\)/.exec(key);
+      const urn = commentUrn(el);
       if (!urn) continue;
       const own = (e) => e.closest(COMMENT) === el;
       const who = slugOf([...el.querySelectorAll('a[href*="/in/"]')].find(own));
@@ -93,10 +98,56 @@
       keep(urn[3], { text, parent: `${urn[1]}:${urn[2]}`, to: author ? words(author).split(" • ")[0].slice(0, 80) : null, views: near(words(el), "impression"), likes: near(labels, "reaction"), comments: null });
     }
   };
+  const nameOf = (el, own) => {
+    const link = [...el.querySelectorAll(PEOPLE)].find((a) => own(a) && words(a));
+    return link ? words(link).split(" • ")[0].slice(0, 80) : "";
+  };
+  const ownWords = (el) => {
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll(COMMENT).forEach((e) => e.remove());
+    return words(copy);
+  };
+  const isMine = (el, own) => slugOf([...el.querySelectorAll(PEOPLE)].find(own)) === me() || /•\s*You\b/.test(ownWords(el).slice(0, 300));
+  const readReplies = (card) => {
+    const thread = [...card.querySelectorAll(COMMENT)].flatMap((el) => {
+      const urn = commentUrn(el);
+      const own = (e) => e.closest(COMMENT) === el;
+      if (!urn) return [];
+      openText(el);
+      const box = [...el.querySelectorAll(TEXT)].find(own);
+      return [{ id: urn[3], parent: `${urn[1]}:${urn[2]}`, el, mine: isMine(el, own), from: nameOf(el, own), text: box ? written(box) : "" }];
+    });
+    const answered = new Set();
+    for (const own of thread.filter((c) => c.mine)) {
+      const above = own.el.parentElement?.closest(COMMENT);
+      const to = thread.find((c) => !c.mine && c.from && own.text.replace(/^@/, "").startsWith(c.from)) || thread.find((c) => c.el === above);
+      if (to) answered.add(to.id);
+    }
+    for (const { id, parent, el, mine, from, text } of thread) if (!mine && text) keep(id, { text, parent, from, answered: answered.has(id), views: null, likes: near(labelsOf(el), "reaction"), comments: null });
+  };
+  const openReplies = async (end) => {
+    for (const card of [...cards.values()].slice(0, MAX_CARDS)) {
+      if (Date.now() > end) return;
+      const buttons = () => [...card.querySelectorAll('button, [role="button"]')].filter((b) => !b.closest(COMMENT));
+      const called = (b) => `${b.getAttribute("aria-label") || ""} ${b.textContent || ""}`.trim();
+      if (!near(labelsOf(card), "comment") && !near(words(card), "comment")) continue;
+      card.scrollIntoView({ block: "center" });
+      if (!card.querySelector(COMMENT)) (buttons().find((b) => /^\d[\d.,]*\s*[KM]?\s+comments?\b/i.test(called(b))) || buttons().find((b) => /^comment\b/i.test(called(b))))?.click();
+      for (let i = 0; i < 16 && !card.querySelector(COMMENT); i++) await sleep(500);
+      for (let i = 0; i < 5; i++) {
+        const more = [...card.querySelectorAll("button")].filter((b) => /^(load|show|see|view) (more|previous)( comments| replies)|^(load|show|see|view) \d+ (more |previous )?repl/i.test(b.textContent.trim()));
+        if (!more.length) break;
+        more.forEach((b) => b.click());
+        await sleep(1200);
+      }
+      readReplies(card);
+      out.found = found.size;
+    }
+  };
   const collect = () => {
     if (comments) collectComments();
     else collectPosts();
-    out.found = found.size;
+    out.found = replies ? 0 : found.size;
   };
 
   const signedOut = () => /^\/(login|uas|authwall|checkpoint|signup)/.test(location.pathname);
@@ -104,10 +155,10 @@
     if (signedOut()) return (out.state = "signed-out");
     const end = Date.now() + LIMIT;
     let last = "";
-    for (let still = 0; still < (found.size ? 5 : 15) && Date.now() < end; ) {
+    for (let still = 0; still < (found.size ? 5 : 15) && Date.now() < end && !(replies && cards.size >= MAX_CARDS); ) {
       collect();
-      const cards = document.querySelectorAll(`${POST}, [componentkey^="expanded"], ${COMMENT}`);
-      cards[cards.length - 1]?.scrollIntoView({ block: "end" });
+      const seen = document.querySelectorAll(`${POST}, [componentkey^="expanded"], ${COMMENT}`);
+      seen[seen.length - 1]?.scrollIntoView({ block: "end" });
       window.scrollTo(0, document.documentElement.scrollHeight);
       (document.querySelector("button.scaffold-finite-scroll__load-button") || [...document.querySelectorAll("button")].find((b) => /^show more results$/i.test(b.textContent.trim())))?.click();
       await sleep(1200);
@@ -117,6 +168,10 @@
       last = now;
     }
     collect();
+    if (replies) {
+      found.clear();
+      await openReplies(end);
+    }
     out.posts = [...found.values()];
     out.state = "done";
   };

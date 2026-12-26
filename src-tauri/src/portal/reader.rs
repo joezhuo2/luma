@@ -31,6 +31,10 @@ pub struct ReadPost {
   to: Option<String>,
   #[serde(default)]
   parent: Option<String>,
+  #[serde(default)]
+  from: Option<String>,
+  #[serde(default)]
+  answered: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
@@ -50,8 +54,8 @@ struct Progress {
 
 fn source(platform: &str, what: &str) -> Result<(&'static str, String), String> {
   let (url, script) = match (platform, what) {
-    ("x", "posts" | "comments") => ("https://x.com/home", include_str!("read_x.js")),
-    ("linkedin", "posts") => ("https://www.linkedin.com/in/me/recent-activity/all/", include_str!("read_linkedin.js")),
+    ("x", "posts" | "comments" | "replies") => ("https://x.com/home", include_str!("read_x.js")),
+    ("linkedin", "posts" | "replies") => ("https://www.linkedin.com/in/me/recent-activity/all/", include_str!("read_linkedin.js")),
     ("linkedin", "comments") => ("https://www.linkedin.com/in/me/recent-activity/comments/", include_str!("read_linkedin.js")),
     _ => return Err(format!("Luma cannot read {what:?} from {platform:?}")),
   };
@@ -59,7 +63,7 @@ fn source(platform: &str, what: &str) -> Result<(&'static str, String), String> 
 }
 
 fn is_parent(s: &str) -> bool {
-  s.split_once(':').is_some_and(|(kind, id)| matches!(kind, "activity" | "ugcPost") && (10..=24).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()))
+  s.split_once(':').is_some_and(|(kind, id)| matches!(kind, "activity" | "ugcPost" | "status") && (10..=24).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// The page is remote, so nothing it returns is trusted.
@@ -72,6 +76,7 @@ fn page_from(json: &str) -> Option<ReadPage> {
   page.posts.truncate(MAX_POSTS);
   for p in &mut page.posts {
     p.to = p.to.take().filter(|t| t.len() <= MAX_NAME);
+    p.from = p.from.take().filter(|t| t.len() <= MAX_NAME);
     p.parent = p.parent.take().filter(|t| is_parent(t));
   }
   Some(page)
@@ -144,6 +149,7 @@ mod tests {
     for name in ["x", "linkedin"] {
       assert!(parse_home(source(name, "posts").unwrap().0).is_ok());
       assert!(source(name, "comments").unwrap().1.starts_with("window.__lumaWant = \"comments\";"));
+      assert!(source(name, "replies").is_ok_and(|(url, _)| parse_home(url).is_ok()));
     }
     assert!(source("../x", "posts").is_err() && source("x", "\";alert(1)").is_err());
   }
@@ -158,6 +164,6 @@ mod tests {
     );
     let page = page_from(&json).unwrap();
     assert_eq!((page.state.as_str(), page.posts.len(), page.posts[0].views), ("done", 1, Some(12)));
-    assert!(is_parent("activity:7400000000000000000") && !is_parent("activity:1/..") && !is_parent("share:7400000000000000000"));
+    assert!(is_parent("status:2000000000000000000") && is_parent("activity:7400000000000000000") && !is_parent("activity:1/..") && !is_parent("share:7400000000000000000"));
   }
 }

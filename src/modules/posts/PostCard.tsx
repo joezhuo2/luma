@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Clock, ExternalLink, FileText, ImagePlay, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, Clock, ExternalLink, FileText, ImagePlay, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ export interface PostActions {
   restore: (post: Post) => void;
   results: (post: Post, values: Pick<PostFields, "views" | "likes" | "comments">) => Promise<boolean>;
   open: (post: Post) => void;
+  ask: (post: Post) => void;
 }
 
 const COUNTS = ["views", "likes", "comments"] as const;
@@ -80,13 +81,12 @@ export function PostText({ text }: { text: string }) {
   );
 }
 
-export function PostCard({ post, actions, editing, onEdit, now }: { post: Post; actions: PostActions; editing: boolean; onEdit: (path: string | null) => void; now: Date }) {
+export function PostCard({ post, actions, editing, onEdit, now, spot = false }: { spot?: boolean; post: Post; actions: PostActions; editing: boolean; onEdit: (path: string | null) => void; now: Date }) {
   const check = stillUnknown(post);
   const late = post.status === "queued" && post.scheduled <= localNow(now);
   return (
-    <li className="space-y-3 rounded-lg border border-border/50 bg-background/20 p-4">
+    <li data-path={post.path} className={`space-y-3 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 ${spot ? "ring-2 ring-primary/60" : ""}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{PLATFORM_LABEL[post.platform]}</span>
         <span>{OPENING_LABEL[post.opening]}</span>
         {post.idea && <span className="min-w-0 truncate">{post.idea}</span>}
         {post.status === "queued" && (
@@ -115,6 +115,7 @@ export function PostCard({ post, actions, editing, onEdit, now }: { post: Post; 
           <div className="flex flex-wrap items-center justify-between gap-2">
             {post.status === "posted" ? <ResultFields post={post} onSave={actions.results} /> : <Counter platform={post.platform} text={post.text} />}
             <div className="flex flex-wrap items-center gap-1.5">
+              <IconButton icon={MessageCircleQuestion} label="Ask about this post" variant="ghost" onClick={() => actions.ask(post)} />
               <IconButton icon={FileText} label="Open the note" hint={post.path} variant="ghost" onClick={() => actions.open(post)} />
               {post.url && <IconButton icon={ExternalLink} label="Open the post" variant="ghost" onClick={() => openLink(post.url)} />}
               {post.status === "dropped" ? (

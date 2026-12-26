@@ -17,7 +17,8 @@ vi.mock("./usePosts", async (original) => {
     ...(await original<typeof import("./usePosts")>()),
     usePosts: () => {
       const q = useQuery({ queryKey: ["vault", "posts"], queryFn: () => [...vault.files].flatMap(([path, raw]) => postFrom(path, raw) ?? []) as Post[] });
-      return { posts: q.data ?? [], paths: [], folder: "Posts", guides: [], loading: vault.loading || q.isLoading, error: vault.error };
+      const all = q.data ?? [];
+      return { posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), paths: [], folder: "Posts", guides: [], loading: vault.loading || q.isLoading, error: vault.error };
     },
     useLessons: () => ({ learned: "", updated: "", rules: readRules(vault.files.get("Posts/_lessons.md") ?? null), read: true }),
   };
@@ -66,7 +67,7 @@ describe("The Signal", () => {
     vault.error = null;
     render();
     expect(await screen.findByText("Write your first post")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Draft 5 posts/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Draft 5 X posts" })).toBeDisabled();
   });
 
   it("sends a post by opening the composer, then marks it posted with its link", async () => {
@@ -90,11 +91,40 @@ describe("The Signal", () => {
     vault.files.set("Posts/_comments.md", "---\ntype: post-comments\n---\nIntro\n\n## 2026-12-20T10:00 · X · to @ann\n\n[Open](https://x.com/i/status/2000000000000000001) · 9 views · 1 likes\n\n> Nice kernel\n");
     render();
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Dropped"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Replies", "Dropped"]);
     fireEvent.click(tabs[3]);
     expect(await screen.findByText("Nice kernel")).toBeInTheDocument();
     expect(screen.getByText("9 views, 1 like")).toBeInTheDocument();
     expect(screen.getByText("to @ann")).toBeInTheDocument();
+  });
+
+  it("shows only the site picked at the top, and keeps the pick", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nFor X\n");
+    vault.files.set("Posts/b.md", "---\ntype: post\nstatus: draft\nplatform: linkedin\n---\nFor LinkedIn\n");
+    const first = render();
+    expect(await screen.findByText("For X")).toBeInTheDocument();
+    expect(screen.queryByText("For LinkedIn")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "LinkedIn" }));
+    expect(await screen.findByText("For LinkedIn")).toBeInTheDocument();
+    expect(screen.queryByText("For X")).toBeNull();
+    first.unmount();
+    render();
+    expect(await screen.findByText("For LinkedIn")).toBeInTheDocument();
+  });
+
+  it("answers someone who commented, then takes them off the list", async () => {
+    vault.files.set("Posts/_replies.md", "---\ntype: post-replies\n---\nIntro\n\n## 2026-12-20T10:00 · X · from @ann\n\n[Open](https://x.com/i/status/2000000000000000001)\n\n> How fast?\n");
+    vault.files.set("Posts/r.md", '---\ntype: post-comment\nplatform: x\nstatus: draft\nto: "@ann"\ntarget: https://x.com/i/status/2000000000000000001\n---\nTwice as fast\n');
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+    render();
+    fireEvent.click(await screen.findByRole("tab", { name: /Replies/ }));
+    expect(await screen.findByText("How fast?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(open).toHaveBeenCalledWith("https://x.com/intent/post?in_reply_to=2000000000000000001&text=Twice%20as%20fast", "_blank", "noopener");
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, posted" }));
+    await waitFor(() => expect(vault.files.get("Posts/_replies.md")).toContain("from @ann · answered"));
+    expect(await screen.findByText(/Nobody is waiting/)).toBeInTheDocument();
   });
 
   it("asks for missing results and saves them on Enter", async () => {

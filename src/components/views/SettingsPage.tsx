@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -64,6 +64,7 @@ import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledger
 import { useVaultSettings, vaultSettings } from "@/lib/vaultSettings";
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
+import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
 import { RuleNumberInput } from "@/modules/trades/RuleNumberInput";
 
 const ZONE_OPTIONS = [
@@ -83,6 +84,7 @@ const NAV_OPEN_KEY = "luma-settings-nav-open";
 const FLASH_MS = 1600;
 
 const SECTION_ICONS: Record<string, React.ElementType> = {
+  signal: RadioTower,
   shortcuts: Keyboard,
   keymap: Keyboard,
   modules: Package,
@@ -932,6 +934,7 @@ export default function SettingsPage() {
   const ledger = useLedgerSettings();
   const vault = useVaultSettings();
   const assistant = useAssistantSettings();
+  const drafts = useDraftCount();
   const { uninstalled } = useInstalledModules();
   const has = (id: TabId) => !uninstalled.includes(id);
 
@@ -1474,6 +1477,14 @@ export default function SettingsPage() {
             </Row>
             <Row title="AI model" description="Blank uses the provider's default model from the AI section.">
               <AiModelInput provider={vault.aiProvider} value={vault.aiModel} onCommit={vaultSettings.setAiModel} label="Vault AI model" />
+            </Row>
+          </Section>
+        )}
+
+        {has("posts") && (
+          <Section id="signal" icon={RadioTower} title="The Signal">
+            <Row title="Drafts at a time" description="How many posts Draft a bunch writes, up to 10.">
+              <NumberInput value={drafts} min={1} max={MAX_DRAFTS} unit="posts" label="Drafts at a time" onCommit={draftCount.set} />
             </Row>
           </Section>
         )}

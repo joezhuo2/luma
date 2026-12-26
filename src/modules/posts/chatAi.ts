@@ -1,0 +1,302 @@
+import { fetchVaultNotes } from "@/hooks/useVault";
+import { fetchGithubActivity } from "@/lib/activity";
+import { parseJsonReply, type AiMessage, type AskAiInput } from "@/lib/ai";
+import type { AssistantAi } from "@/lib/assistantSettings";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
+import { addDays, toLocalDateStr } from "@/lib/utils";
+import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBody";
+import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
+import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
+import { readComments, commentsPath, type Comment } from "./comments";
+import { numbers, numbersText, readLessons } from "./lessons";
+import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postNote, postSlug, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
+import { activityText, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, str, unknownNumbers, VOICE } from "./postsAi";
+import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
+import { PRIORITIES_FILE } from "./routine";
+import { cleanRule, readRules } from "./rules";
+import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
+
+const FENCE = "```luma";
+const MAX_ACTIONS = 20;
+const MAX_TURNS = 24;
+const ACTIVITY_MS = 10 * 60_000;
+
+export interface Studio {
+  folder: string;
+  paths: string[];
+  posts: Post[];
+  answers: Post[];
+  comments: Comment[];
+  replies: Reply[];
+  rules: string[];
+  lessons: string;
+  priorities: string;
+  facts: string;
+  guides: { path: string; text: string }[];
+}
+
+let recent: { at: number; day: string; facts: string } | null = null;
+
+async function recentWork(): Promise<string> {
+  const day = toLocalDateStr();
+  if (recent?.day === day && Date.now() - recent.at < ACTIVITY_MS) return recent.facts;
+  const facts = await fetchGithubActivity(addDays(day, -6), day).then(activityText, () => null);
+  if (facts === null) return "";
+  recent = { at: Date.now(), day, facts };
+  return facts;
+}
+
+export async function readStudio(folder: string, guides: string[]): Promise<Studio> {
+  const read = async (path: string) => (await readNoteOrNull(path))?.content ?? null;
+  const notes = await fetchVaultNotes();
+  const [all, comments, replies, learned, priorities, facts, guideTexts] = await Promise.all([
+    loadPosts(notes.filter((n) => isPostNote(n) || isAnswerNote(n))),
+    read(commentsPath(folder)),
+    read(repliesPath(folder)),
+    read(lessonsPath(folder)),
+    read(`${folder}/${PRIORITIES_FILE}`),
+    recentWork(),
+    readGuides(guides),
+  ]);
+  return {
+    folder,
+    paths: notes.map((n) => n.path),
+    posts: all.filter((p) => p.kind === "post"),
+    answers: all.filter((p) => p.kind === "comment"),
+    comments: readComments(comments),
+    replies: readReplies(replies),
+    rules: readRules(learned),
+    lessons: readLessons(learned).learned,
+    priorities: priorities ?? "",
+    facts,
+    guides: guideTexts,
+  };
+}
+
+const newest = <T extends { date: string }>(list: T[]) => list.slice().sort((a, b) => b.date.localeCompare(a.date));
+
+const draftText = (p: Post) =>
+  [
+    `id ${noteId(p.path)}, ${PLATFORM_LABEL[p.platform]} ${p.kind === "comment" ? `comment${p.to ? ` to ${p.to}` : ""}` : "post"}, ${p.status}${p.status === "queued" ? ` for ${p.scheduled}` : ""}`,
+    p.about && `Answers: ${firstLine(p.about, 300)}`,
+    p.text,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+const replyText = (r: Reply, s: Studio) => {
+  const post = postOf(r, s.posts);
+  return `id ${replyId(r)}, ${PLATFORM_LABEL[r.platform]}, ${r.at}, from ${r.from}${post ? `, under "${firstLine(post.text, 120)}"` : ""}\n${r.text.slice(0, 1000)}`;
+};
+
+const commentLine = (c: Comment) => `${c.at.slice(0, 10)} ${PLATFORM_LABEL[c.platform]}${c.to ? ` to ${c.to}` : ""}${c.views === null ? "" : `, ${c.views} views`}${c.likes === null ? "" : `, ${c.likes} likes`}\n${c.text.slice(0, 400)}`;
+
+export function studioText(s: Studio): string {
+  const open = [...s.posts, ...s.answers].filter((p) => p.status === "draft" || p.status === "queued");
+  const waiting = s.replies.filter((r) => r.state === "open");
+  return [
+    s.priorities && wrap("priorities", s.priorities, 4000),
+    s.rules.length && wrap("rules", ruleList(s.rules), MAX_RULES),
+    s.lessons && wrap("lessons", s.lessons, 5000),
+    wrap("facts", s.facts, 12_000),
+    wrap("numbers", numbersText(numbers(s.posts)), 4000),
+    wrap("posts", newest(s.posts.filter((p) => p.status === "posted")).slice(0, 40).map(postLine).join("\n\n"), 24_000),
+    wrap("drafts", newest(open).slice(0, 40).map(draftText).join("\n\n"), 24_000),
+    waiting.length && wrap("replies", waiting.slice(0, 40).map((r) => replyText(r, s)).join("\n\n"), 16_000),
+    s.comments.length && wrap("comments", s.comments.slice(0, 20).map(commentLine).join("\n\n"), 8000),
+    ...s.guides.map((n) => wrap("note", `${n.path}\n${n.text}`, 6000)),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+export const chatSystem = (platform: Platform, now: Date) =>
+  [
+    "You are the chat inside The Signal, the user's own studio for X and LinkedIn posts. You answer questions about how their posts, comments and replies did, and you write posts, comments and responses with them.",
+    DATA_RULE,
+    `It is ${now.toLocaleDateString("en-US", { weekday: "long" })} ${localNow(now)}. The user is looking at ${PLATFORM_LABEL[platform]}, so write for ${PLATFORM_LABEL[platform]} unless they say otherwise.`,
+    "How to answer:",
+    "- Short and direct, in plain words. Use the real numbers and name the post you mean. Say so when the numbers are too few to tell.",
+    "- <posts> are published, <drafts> are not, <replies> are people waiting for an answer, <comments> are what the user wrote under other people's posts, <facts> is their work of the last 7 days.",
+    "Rules for everything you write for them:",
+    "- Claim only what <facts>, their posts or the user in this chat says. Never invent a number, a result, a reason or a feeling. When something is missing, ask.",
+    `- ${VOICE}`,
+    "- The first line of a post has to work alone.",
+    `- X posts, comments and responses: aim for under ${POST_LIMIT.x} characters. LinkedIn posts: 400 to 1300 characters with blank lines between short paragraphs. LinkedIn comments: under 600.`,
+    "- Follow <rules>, then <lessons>.",
+    "You cannot publish anything. To save or change something in The Signal, end your answer with one block like this and nothing after it:",
+    `${FENCE}`,
+    `[{"do": "post", "platform": "x", "idea": "label of up to 8 words", "opening": "${OPENINGS.join("|")}", "text": "..."}]`,
+    "```",
+    "The block is a JSON array of any of these:",
+    '- {"do": "post", "platform": "x" or "linkedin", "idea", "opening", "text"} saves a new post draft.',
+    '- {"do": "reply", "id": id from <replies>, "text"} saves a response to that person.',
+    '- {"do": "comment", "platform", "to": who, "link": link to their post when known, "about": what they wrote, "text"} saves a comment on someone else\'s post.',
+    '- {"do": "edit", "id": id from <drafts>, "text"?, "status"?: "draft", "queued" or "dropped", "scheduled"?: "YYYY-MM-DDTHH:MM"} changes a saved draft. queued needs a time that is still ahead, and only posts can be queued. text is always the whole new text.',
+    '- {"do": "rule", "text": one short sentence} offers a rule for every later draft. Offer it when the user corrects your writing in a way that should last, and never for a one-off wish.',
+    "Use the block only when the user asked for something to be written or changed, or when you offer a rule. Do not repeat the text of a draft in your answer: the user sees what was saved below it. Never say something is posted.",
+  ].join("\n");
+
+const HOSTS = /^https:\/\/(?:[\w-]+\.)?(?:x\.com|twitter\.com|linkedin\.com)\//i;
+
+export type ChatAction =
+  | { do: "post"; platform: Platform; idea: string; opening: Opening; text: string }
+  | { do: "comment"; platform: Platform; to: string; link: string; about: string; text: string }
+  | { do: "reply"; id: string; text: string }
+  | { do: "edit"; id: string; text: string; status: "draft" | "queued" | "dropped" | null; scheduled: string }
+  | { do: "rule"; text: string };
+
+/** What to show, and the block of changes when it has started. */
+export function splitReply(text: string): { shown: string; block: string | null } {
+  const at = text.indexOf(FENCE);
+  if (at >= 0) return { shown: text.slice(0, at).trimEnd(), block: text.slice(at + FENCE.length) };
+  return { shown: text.replace(/`{1,3}(?:l(?:u(?:m)?)?)?$/, ""), block: null };
+}
+
+export function parseActions(block: string, platform: Platform): ChatAction[] {
+  const parsed = parseJsonReply<unknown>(block);
+  const list = Array.isArray(parsed) ? parsed : [parsed];
+  return list.slice(0, MAX_ACTIONS).flatMap((v): ChatAction[] => {
+    if (!v || typeof v !== "object") return [];
+    const a = v as Record<string, unknown>;
+    const text = noDashes(str(a.text));
+    const site = PLATFORMS.find((p) => p === str(a.platform).toLowerCase()) ?? platform;
+    const id = typeof a.id === "number" ? String(a.id) : str(a.id);
+    switch (a.do) {
+      case "post":
+        return fitsPlatform(site, text) ? [{ do: "post", platform: site, idea: noDashes(str(a.idea)).replace(/\s+/g, " ").slice(0, 100), opening: toOpening(a.opening), text }] : [];
+      case "comment":
+        return fitsPlatform(site, text) ? [{ do: "comment", platform: site, to: str(a.to).replace(/\s+/g, " ").slice(0, 80), link: HOSTS.test(str(a.link)) ? str(a.link) : "", about: str(a.about).slice(0, 1000), text }] : [];
+      case "reply":
+        return id && text ? [{ do: "reply", id, text }] : [];
+      case "edit": {
+        const status = (["draft", "queued", "dropped"] as const).find((s) => s === a.status) ?? null;
+        const scheduled = timeOf(a.scheduled);
+        return id && (text || status || scheduled) ? [{ do: "edit", id, text, status, scheduled }] : [];
+      }
+      case "rule":
+        return cleanRule(text) ? [{ do: "rule", text: cleanRule(text) }] : [];
+      default:
+        return [];
+    }
+  });
+}
+
+export interface Applied {
+  changes: NoteChange[];
+  refs: AskSource[];
+  problems: string[];
+}
+
+export async function applyActions(actions: ChatAction[], s: Studio, said: string, now: Date): Promise<Applied> {
+  const done: Applied = { changes: [], refs: [], problems: [] };
+  const paths = [...s.paths];
+  const known = `${studioText(s)}\n${said}`;
+  const add = async (fields: PostFields, text: string, slug: string) => {
+    const after = postNote(fields, text);
+    const path = await createNote(s.folder, slug, after, paths);
+    paths.push(path);
+    done.changes.push({ path, before: null, after });
+    done.refs.push({ key: path, code: fields.kind, label: `${PLATFORM_LABEL[fields.platform]} ${fields.kind === "post" ? "draft" : fields.to ? `response to ${fields.to}` : "comment"}: ${firstLine(text, 90)}` });
+  };
+  const edit = async (post: Post, fields: Partial<PostFields>, text: string, label: string) => {
+    done.changes.push(await changeNote(post.path, (raw) => editPost(raw, { ...fields, ...(text && { check: unknownNumbers(text, known) }) }, text || undefined)));
+    done.refs.push({ key: post.path, code: "edit", label: `${label}: ${firstLine(text || post.text, 90)}` });
+  };
+  const today = toLocalDateStr(now);
+  for (const a of actions) {
+    try {
+      if (a.do === "rule") done.refs.push({ key: a.text, code: "rule", label: a.text });
+      else if (a.do === "post") {
+        const fields: PostFields = { ...EMPTY_POST, platform: a.platform, idea: a.idea, opening: a.opening, drafted_by: "assistant", check: unknownNumbers(a.text, known) };
+        await add(fields, a.text, postSlug(fields, a.text, today));
+      } else if (a.do === "comment") {
+        const fields: PostFields = { ...EMPTY_POST, kind: "comment", platform: a.platform, to: a.to, target: a.link, about: a.about, drafted_by: "assistant", check: unknownNumbers(a.text, known) };
+        await add(fields, a.text, postSlug({ idea: `comment ${a.to}` }, a.text, today));
+      } else if (a.do === "reply") {
+        const reply = s.replies.find((r) => replyId(r) === a.id);
+        if (!reply) {
+          done.problems.push("A response was written for someone who is not in your replies.");
+          continue;
+        }
+        if (!fitsPlatform(reply.platform, a.text)) {
+          done.problems.push(`The response to ${reply.from} is too long.`);
+          continue;
+        }
+        const old = answerTo(reply, s.answers);
+        if (old) await edit(old, {}, a.text, `Response to ${reply.from}`);
+        else {
+          const fields = answerFields(reply, unknownNumbers(a.text, known));
+          await add(fields, a.text, postSlug({ idea: `response ${reply.from}` }, a.text, today));
+        }
+      } else {
+        const post = [...s.posts, ...s.answers].find((p) => noteId(p.path) === a.id && p.status !== "posted");
+        if (!post) {
+          done.problems.push("A change was meant for a draft that is not there any more.");
+          continue;
+        }
+        if (a.text && !fitsPlatform(post.platform, a.text)) {
+          done.problems.push(`The new text is too long for ${PLATFORM_LABEL[post.platform]}.`);
+          continue;
+        }
+        const queue = a.status === "queued" || (!a.status && !!a.scheduled);
+        const scheduled = a.scheduled || post.scheduled;
+        if (queue && (post.kind === "comment" || scheduled <= localNow(now))) {
+          done.problems.push(post.kind === "comment" ? "Only posts can be queued." : "The time to queue it for has passed.");
+          if (!a.text) continue;
+        }
+        const canQueue = queue && post.kind === "post" && scheduled > localNow(now);
+        const fields: Partial<PostFields> = canQueue ? { status: "queued", scheduled } : a.status && a.status !== "queued" ? { status: a.status, scheduled: "" } : {};
+        await edit(post, fields, a.text, canQueue ? `Queued for ${formatWhen(scheduled)}` : fields.status === "dropped" ? "Dropped" : "Changed");
+      }
+    } catch (err) {
+      done.problems.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+  return done;
+}
+
+export const answerTo = (reply: Pick<Reply, "url">, answers: Post[]) => answers.find((a) => a.status === "draft" && a.target === reply.url);
+
+export const answerFields = (reply: Reply, check: string[] = [], by = "assistant"): PostFields => ({ ...EMPTY_POST, kind: "comment", platform: reply.platform, to: reply.from, target: reply.url, about: reply.text, drafted_by: by, check });
+
+const saved = (refs: AskSource[]) => refs.map((r) => (r.code === "rule" ? `[Offered as a rule: ${r.label}]` : `[Saved as ${noteId(r.key)}. ${r.label}]`)).join("\n");
+
+export function chatInput(ai: AssistantAi, s: Studio, turns: AskTurn[], platform: Platform, now: Date): AskAiInput {
+  const kept = turns.slice(-MAX_TURNS);
+  while (kept[0]?.role === "assistant") kept.shift();
+  const messages: AiMessage[] = kept.map((t) => ({ role: t.role, content: [t.text, t.sources?.length ? saved(t.sources) : ""].filter(Boolean).join("\n\n") || "Done." }));
+  messages[0] = { role: "user", content: `${studioText(s)}\n\nThe user says:\n${messages[0]!.content as string}` };
+  return { ...ai, system: chatSystem(platform, now), messages, maxTokens: 8000 };
+}
+
+export function answersInput(ai: AssistantAi, s: Studio, replies: Reply[], platform: Platform): AskAiInput {
+  const system = [
+    `You write the user's responses to people who commented on their ${PLATFORM_LABEL[platform]} posts.`,
+    DATA_RULE,
+    "- Answer what the person said or asked, like one person talking to another. One to three short sentences, never a pitch, never only a thank you when there is something to answer.",
+    "- Claim only what <facts> or the user's own posts say. Never invent a number, a result or a reason. When you do not know, say what you would check or ask back.",
+    `- ${VOICE} No hashtags. Under ${platform === "x" ? POST_LIMIT.x : 600} characters.`,
+    "- Follow <rules>.",
+    'Reply with JSON only: an array of {"id": id from <replies>, "text": string}. Leave a person out when the comment is spam or needs no answer.',
+  ].join("\n");
+  const parts = [
+    wrap("replies", replies.map((r) => replyText(r, s)).join("\n\n"), 24_000),
+    wrap("posts", replies.flatMap((r) => postOf(r, s.posts) ?? []).filter((p, i, all) => all.indexOf(p) === i).map((p) => p.text).join("\n\n---\n\n"), 16_000),
+    s.rules.length && wrap("rules", ruleList(s.rules), MAX_RULES),
+    wrap("facts", s.facts, 8000),
+    s.comments.length && wrap("comments", `How the user writes comments:\n\n${s.comments.slice(0, 10).map((c) => c.text.slice(0, 400)).join("\n\n")}`, 5000),
+  ].filter(Boolean);
+  return { ...ai, system, messages: [{ role: "user", content: `Write the responses.\n\n${parts.join("\n\n")}` }], maxTokens: 8000 };
+}
+
+export function parseAnswers(reply: string, replies: Reply[]): ChatAction[] {
+  const parsed = parseJsonReply<unknown>(reply);
+  const list = Array.isArray(parsed) ? parsed : [];
+  return replies.flatMap((r): ChatAction[] => {
+    const found = list.find((v) => v && typeof v === "object" && String((v as Record<string, unknown>).id) === replyId(r)) as Record<string, unknown> | undefined;
+    const text = noDashes(str(found?.text));
+    return text ? [{ do: "reply", id: replyId(r), text }] : [];
+  });
+}
+

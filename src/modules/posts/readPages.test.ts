@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type Read = { state: string; posts: { id: string; text: string; views: number | null; likes: number | null; comments: number | null; to?: string | null; parent?: string }[] };
+type Read = { state: string; posts: { id: string; text: string; views: number | null; likes: number | null; comments: number | null; to?: string | null; from?: string; parent?: string; answered?: boolean }[] };
 const page = window as unknown as { __lumaRead?: Read; __lumaWant?: string; fetch: unknown };
 const load = (name: string) => new Function(readFileSync(`src-tauri/src/portal/${name}.js`, "utf8"))();
 
@@ -82,7 +82,24 @@ describe("reading your comments on X", () => {
     home.addEventListener("click", (e) => (e.preventDefault(), history.pushState(null, "", "/Joe")));
     replies.addEventListener("click", (e) => (e.preventDefault(), void window.fetch("https://x.com/i/api/graphql/abc/UserTweetsAndReplies")));
     load("read_x");
-    expect((await finish()).posts).toEqual([{ id: "2", text: "text 2", to: "@Ann", views: 9, likes: 1, comments: 0 }]);
+    expect((await finish()).posts).toEqual([{ id: "2", text: "text 2", to: "@Ann", parent: "status:8", views: 9, likes: 1, comments: 0 }]);
+  });
+
+  it("searches for the replies to you and keeps other people's", async () => {
+    history.replaceState(null, "", "/search?q=to%3Ajoe&f=live");
+    page.__lumaWant = "replies";
+    const tweet = (id: string, who: string, extra = {}) => ({ rest_id: id, core: { user_results: { result: { core: { screen_name: who } } } }, legacy: { full_text: `text ${id}`, favorite_count: 1, reply_count: 0, entities: {}, ...extra } });
+    const answer = [
+      tweet("1", "Ann", { in_reply_to_status_id_str: "90", in_reply_to_screen_name: "Joe", conversation_id_str: "80" }),
+      tweet("2", "joe", { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "joe" }),
+      tweet("3", "bob", { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "ann" }),
+      tweet("4", "bob"),
+    ];
+    page.fetch = vi.fn(async () => ({ url: "https://x.com/i/api/graphql/abc/SearchTimeline", clone: () => ({ text: async () => JSON.stringify(answer) }) }));
+    document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/Joe"></a>';
+    load("read_x");
+    void window.fetch("https://x.com/i/api/graphql/abc/SearchTimeline");
+    expect((await finish()).posts).toEqual([{ id: "1", text: "text 1", to: "@Joe", from: "@Ann", parent: "status:80", views: null, likes: 1, comments: 0 }]);
   });
 });
 
@@ -116,6 +133,30 @@ describe("reading LinkedIn", () => {
     load("read_linkedin");
     expect(await finish()).toMatchObject({ state: "done", posts: [{ id: "92", text: "Nice work", to: "Ann Lee", parent: "activity:7400000000000000000", likes: 2 }] });
     expect(page.__lumaRead!.posts).toHaveLength(1);
+  });
+
+  it("opens the comments under your posts and sees which you answered", async () => {
+    history.replaceState(null, "", "/in/joe-z/recent-activity/all/");
+    page.__lumaWant = "replies";
+    const comment = (id: string, who: string, name: string, text: string, inner = "") => `
+      <div componentkey="replaceableComment_urn:li:comment:(urn:li:activity:81,${id})">
+        <a href="/in/${who}/"><img></a><a href="/in/${who}/">${name} • 2nd</a><span data-testid="expandable-text-box">${text}</span>${inner}
+      </div>`;
+    document.body.innerHTML = `
+      <div componentkey="expanded81FeedType_MEMBER">
+        <a href="/in/joe-z"><span>Joe Z</span></a><span data-testid="expandable-text-box">Mine</span>
+        <button aria-label="3 comments">3</button><div id="thread"></div>
+        <a href="https://www.linkedin.com/analytics/post-summary/urn%3Ali%3Aactivity%3A81/">9 impressions</a>
+      </div>`;
+    document.querySelector("button")!.addEventListener("click", () => {
+      document.getElementById("thread")!.innerHTML = comment("91", "ann", "Ann Lee", "How fast?", comment("92", "joe-z", "Joe Z", "Twice as fast")) + comment("93", "bob", "Bob", "Nice");
+    });
+    load("read_linkedin");
+    const read = await finish();
+    expect(read.posts).toMatchObject([
+      { id: "91", from: "Ann Lee", text: "How fast?", parent: "activity:81", answered: true },
+      { id: "93", from: "Bob", text: "Nice", parent: "activity:81", answered: false },
+    ]);
   });
 
   it("reads your posts with their numbers and skips reposts", async () => {

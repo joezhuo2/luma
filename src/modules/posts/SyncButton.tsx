@@ -5,13 +5,13 @@ import { GlassTip } from "@/components/ui/glass-tooltip";
 import { syncProgress } from "./syncProgress";
 
 const GLIDE = "duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
-const many = (n: number, what: string) => `${n} ${n === 1 ? what : `${what}s`}`;
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
 export function SyncButton({ busy, onSync }: { busy: boolean; onSync: () => void }) {
-  const { posts, comments, part } = useSyncExternalStore(syncProgress.subscribe, syncProgress.get);
-  const text = part >= 1 ? "Saving" : !posts && !comments ? "Opening your pages" : [posts && many(posts, "post"), comments && many(comments, "comment")].filter(Boolean).join(", ");
+  const { posts, comments, replies, part } = useSyncExternalStore(syncProgress.subscribe, syncProgress.get);
+  const text = part >= 1 ? "Saving" : !posts && !comments && !replies ? "Opening your pages" : [posts && many(posts, "post"), comments && many(comments, "comment"), replies && many(replies, "reply", "replies")].filter(Boolean).join(", ");
   return (
-    <GlassTip label={busy ? "Syncing" : "Sync posts and comments"} hint={busy ? "You can keep working" : "Reads your own X and LinkedIn pages"}>
+    <GlassTip label={busy ? "Syncing" : "Sync posts and comments"} hint={busy ? "You can keep working" : "Reads your own X and LinkedIn pages, and the replies to you"}>
       <Button
         type="button"
         variant="outline"
