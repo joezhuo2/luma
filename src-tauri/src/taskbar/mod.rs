@@ -19,6 +19,7 @@ const FILE: &str = "taskbar.json";
 const ACTION_EVENT: &str = "taskbar://action";
 const CHANGED_EVENT: &str = "taskbar://changed";
 const ANSWER_WAIT: Duration = Duration::from_secs(20);
+const DICTATE_WAIT: Duration = Duration::from_secs(150);
 const START_WAIT: Duration = Duration::from_secs(8);
 const BAR: &str = if cfg!(windows) { "luma-bar.exe" } else { "luma-bar" };
 
@@ -220,10 +221,11 @@ fn asked<T>(work: impl FnOnce(&mut HashMap<u64, mpsc::Sender<Answer>>) -> T) -> 
 
 fn ask(app: &AppHandle, action: Value) -> Answer {
   let id = NEXT.fetch_add(1, Ordering::Relaxed);
+  let wait = if action["type"] == "dictate" { DICTATE_WAIT } else { ANSWER_WAIT };
   let (tx, rx) = mpsc::channel();
   asked(|a| a.insert(id, tx));
   let sent = app.emit_to("main", ACTION_EVENT, json!({ "id": id, "action": action })).map_err(|e| e.to_string());
-  let answer = sent.and_then(|()| rx.recv_timeout(ANSWER_WAIT).unwrap_or_else(|_| Err("Luma did not answer. Open it and try again.".into())));
+  let answer = sent.and_then(|()| rx.recv_timeout(wait).unwrap_or_else(|_| Err("Luma did not answer. Open it and try again.".into())));
   asked(|a| a.remove(&id));
   answer
 }
