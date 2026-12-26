@@ -55,6 +55,11 @@ describe("mail suggestions", () => {
     expect(mailSuggestions([mail({ confident: false })], [], [])).toEqual([]);
   });
 
+  it("does not bring back a company you deleted, but still moves one you track", () => {
+    expect(mailSuggestions([mail({})], [], [], ["acme"])).toEqual([]);
+    expect(mailSuggestions([mail({ jobStatus: "rejected" })], [job({})], [], ["acme"])).toHaveLength(1);
+  });
+
   it("does not take the company for the role", () => {
     expect(roleFromSubject("Thank you for applying to Acme", "Acme Inc.")).toBe("");
     expect(roleFromSubject("Welcome", "Acme")).toBe("");

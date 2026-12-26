@@ -36,7 +36,7 @@ function canMove(job: Job, status: JobStatus, day: string): boolean {
   return RANK[status] > RANK[job.status] && day >= last;
 }
 
-export function mailSuggestions(items: MailItem[], jobs: Job[], dismissed: readonly string[]): MailSuggestion[] {
+export function mailSuggestions(items: MailItem[], jobs: Job[], dismissed: readonly string[], deleted: readonly string[] = []): MailSuggestion[] {
   const byCompany = new Map<string, MailItem[]>();
   for (const item of newestFirst(items, "job")) {
     const key = companyKey(jobCompany(item));
@@ -51,6 +51,7 @@ export function mailSuggestions(items: MailItem[], jobs: Job[], dismissed: reado
     const status = FROM_MAIL[item.jobStatus ?? "update"];
     const known = jobs.filter((j) => companyKey(j.company) === key);
     if (!known.length) {
+      if (deleted.includes(key)) continue;
       out.push({ item, company, role: roleFromSubject(item.subject, company), status, jobs: [] });
       continue;
     }
