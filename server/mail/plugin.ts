@@ -4,7 +4,7 @@ import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as MailError } from "../calendar/errors";
 import { readJsonBody, sendCallbackPage, sendJson } from "../calendar/plugin";
-import { cleanApiKey, cleanModel, createAiConfig, saveEnv, type AiChoice, type AiConfig } from "../ai/config";
+import { AI_PROVIDERS, cleanApiKey, cleanModel, createAiConfig, saveEnv, type AiChoice, type AiConfig } from "../ai/config";
 import { createMailAi } from "./ai";
 import { createMailCache } from "./cache";
 import { createDigest } from "./digest";
@@ -42,11 +42,11 @@ export interface MailMiddlewareOptions {
   searchAccount?: (account: StoredAccount, query: string) => Promise<FetchedMessage[]>;
 }
 
-const AI_CHOICES: readonly AiChoice[] = ["claude", "nim", "omniroute", "none"];
+const AI_CHOICES: readonly AiChoice[] = [...AI_PROVIDERS, "none"];
 
 function cleanChoice(v: unknown): AiChoice | undefined {
   if (v === undefined) return undefined;
-  if (!AI_CHOICES.includes(v as AiChoice)) throw new MailError("provider must be claude, nim, omniroute or none");
+  if (!AI_CHOICES.includes(v as AiChoice)) throw new MailError(`provider must be one of ${AI_CHOICES.join(", ")}`);
   return v as AiChoice;
 }
 

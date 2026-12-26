@@ -17,7 +17,9 @@ vi.mock("@/hooks/useMail", () => ({
 vi.mock("@/lib/ai", async (orig) => ({
   ...(await orig<object>()),
   useAiStatus: () => ({ data: null }),
-  useClaudeLogin: () => ({ data: undefined }),
+  AI_PLANS: ["claude", "codex", "gemini"],
+  useAiPlans: () => ({ data: undefined }),
+  useAccountAction: () => ({ mutate: () => undefined, isPending: false }),
   useSaveAiConfig: () => ({ mutate: () => {}, isPending: false }),
 }));
 

@@ -102,12 +102,12 @@ describe("Claude on a subscription", () => {
 
   it("reports the sign-in without the account's details", async () => {
     cli.status = JSON.stringify({ loggedIn: true, authMethod: "claude.ai", subscriptionType: "max", email: "me@example.com" });
-    expect(await claudeLogin("claude")).toEqual({ installed: true, signedIn: true, plan: "max" });
+    expect(await claudeLogin({}, "claude")).toEqual({ installed: true, signedIn: true, plan: "max" });
     cli.status = JSON.stringify({ loggedIn: true, authMethod: "api_key" });
-    expect(await claudeLogin("claude")).toEqual({ installed: true, signedIn: false });
+    expect(await claudeLogin({}, "claude")).toEqual({ installed: true, signedIn: false });
     cli.status = "not json";
-    expect(await claudeLogin("claude")).toEqual({ installed: true, signedIn: false });
-    expect(await claudeLogin(null)).toEqual({ installed: false, signedIn: false });
+    expect(await claudeLogin({}, "claude")).toEqual({ installed: true, signedIn: false });
+    expect(await claudeLogin({}, null)).toEqual({ installed: false, signedIn: false });
   });
 
   it("finds the program and keeps a moved Claude folder", () => {

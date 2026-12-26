@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { AiError } from "./config";
+import { AiError } from "./errors";
 
 export interface ClaudeLogin {
   installed: boolean;
@@ -56,10 +56,10 @@ export function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort">, sys
   ];
 }
 
-export function claudeLogin(bin = findClaude()): Promise<ClaudeLogin> {
+export function claudeLogin(extra: Env = {}, bin = findClaude()): Promise<ClaudeLogin> {
   if (!bin) return Promise.resolve({ installed: false, signedIn: false });
   return new Promise((resolve) => {
-    execFile(bin, ["auth", "status"], { env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: 20_000 }, (_err, stdout) => {
+    execFile(bin, ["auth", "status"], { env: { ...claudeEnv(), ...extra } as NodeJS.ProcessEnv, windowsHide: true, timeout: 20_000 }, (_err, stdout) => {
       let status: Record<string, unknown> = {};
       try {
         status = (JSON.parse(stdout) ?? {}) as Record<string, unknown>;
@@ -76,7 +76,7 @@ export function claudeLogin(bin = findClaude()): Promise<ClaudeLogin> {
 let running = 0;
 const waiting: (() => void)[] = [];
 
-async function takeSlot(): Promise<() => void> {
+export async function takeSlot(): Promise<() => void> {
   if (running < MAX_RUNNING) running += 1;
   else await new Promise<void>((resolve) => waiting.push(resolve));
   return () => {
@@ -94,7 +94,7 @@ interface ClaudeLine {
   result?: unknown;
 }
 
-export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal, bin = findClaude()): Promise<Response> {
+export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal, extra: Env = {}, bin = findClaude()): Promise<Response> {
   if (!bin) throw new AiError(NOT_INSTALLED);
   const release = await takeSlot();
   let dir = "";
@@ -108,7 +108,7 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
     const systemFile = path.join(dir, "system.txt");
     await writeFile(systemFile, input.system || "Answer the user.", { mode: 0o600 });
 
-    const child = spawn(bin, claudeArgs(input, systemFile), { cwd: dir, env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
+    const child = spawn(bin, claudeArgs(input, systemFile), { cwd: dir, env: { ...claudeEnv(), ...extra } as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
       start(controller) {

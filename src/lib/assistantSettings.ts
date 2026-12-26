@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { AI_PROVIDER_LABELS, type AiChoice, type AiProvider } from "./ai";
+import { AI_CHOICES, type AiChoice, type AiProvider } from "./ai";
 
 export const ASSISTANT_KEY = "luma-assistant";
 
@@ -23,11 +23,10 @@ export interface AssistantSettings extends FeatureAi {
 
 const OFF_BY_DEFAULT: readonly AiFeature[] = ["downloads"];
 
-const CHOICES = Object.keys(AI_PROVIDER_LABELS) as AiChoice[];
 const DEFAULTS: AssistantSettings = { aiProvider: "none", aiModel: "", features: {} };
 
 const one = (v: Partial<FeatureAi> | null | undefined): FeatureAi => ({
-  aiProvider: CHOICES.includes(v?.aiProvider as AiChoice) ? (v!.aiProvider as AiChoice) : "none",
+  aiProvider: AI_CHOICES.includes(v?.aiProvider as AiChoice) ? (v!.aiProvider as AiChoice) : "none",
   aiModel: typeof v?.aiModel === "string" && /^[\w.:/-]{0,120}$/.test(v.aiModel.trim()) ? v.aiModel.trim() : "",
 });
 

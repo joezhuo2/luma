@@ -26,8 +26,9 @@ import ObservatoryFolderInput, {
 import InstallerSection from "@/components/views/InstallerSection";
 import { Button } from "@/components/ui/button";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
-import { openClaudeLogin } from "@/lib/claudeLogin";
-import { CLAUDE_MODELS, useAiStatus, useClaudeLogin, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
+import { AiPlans } from "@/components/AiPlans";
+import { AssistantFeatures } from "@/components/AssistantFeatures";
+import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
 import { AiModelInput, AiProviderSelect, CommitInput } from "@/components/AiAreaFields";
 import { Input } from "@/components/ui/input";
 import { NumberInput as ThemedNumberInput } from "@/components/ui/number-input";
@@ -731,53 +732,6 @@ function KeyForm({ label, saved, placeholder, disabled, onSave, onRemove }: { la
 
 const SAVED_HERE = "Saved to .env.local on this computer and never shown again.";
 
-function ClaudeSubscriptionRow({ on, disabled, onChange }: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
-  const login = useClaudeLogin();
-  const navigate = useContext(NoteNavigateContext);
-  const [opening, setOpening] = useState(false);
-  const { installed, signedIn, plan } = login.data ?? {};
-  const signIn = async () => {
-    setOpening(true);
-    try {
-      await openClaudeLogin();
-      if (!on) onChange(true);
-      navigate?.("terminal");
-    } catch (err) {
-      toast.error("Could not open the sign-in", { description: err instanceof Error ? err.message : String(err) });
-    } finally {
-      setOpening(false);
-    }
-  };
-  const state = login.isError
-    ? `Could not check Claude Code: ${login.error.message}`
-    : !login.data
-      ? "Checking Claude Code..."
-      : !installed
-        ? "Needs Claude Code on this computer."
-        : signedIn
-          ? `Signed in to Claude Code${plan ? ` on the ${plan[0].toUpperCase()}${plan.slice(1)} plan` : ""}.`
-          : "Claude Code is signed out.";
-
-  return (
-    <Row
-      title="Claude subscription"
-      description={`${state} Runs everything set to Claude, The Courier included, through your own Claude Code and on your plan, not the API key. Luma never sees the sign-in. Your Claude account's privacy settings apply.`}
-    >
-      {login.data && !installed && (
-        <Button size="sm" variant="outline" onClick={() => void openExternal("https://code.claude.com/docs/en/setup")}>
-          Get Claude Code
-        </Button>
-      )}
-      {installed && !signedIn && isDesktop() && (
-        <Button size="sm" onClick={() => void signIn()} disabled={disabled || opening}>
-          Sign in
-        </Button>
-      )}
-      {(signedIn || on) && <Switch checked={on} onCheckedChange={onChange} disabled={disabled} aria-label="Use my Claude subscription" />}
-    </Row>
-  );
-}
-
 function AiSettings() {
   const status = useAiStatus();
   const save = useSaveAiConfig();
@@ -809,11 +763,23 @@ function AiSettings() {
 
   return (
     <>
-      <ClaudeSubscriptionRow
-        on={Boolean(ai?.claude.subscription)}
-        disabled={disabled}
-        onChange={(subscription) => submit({ claude: { subscription } }, subscription ? "Claude runs on your subscription" : "Claude subscription turned off")}
+      <AiPlans
+        Row={Row}
+        claudeSwitch={
+          <Switch
+            checked={Boolean(ai?.claude.subscription)}
+            onCheckedChange={(subscription) => submit({ claude: { subscription } }, subscription ? "Claude runs on your subscription" : "Claude subscription turned off")}
+            disabled={disabled}
+            aria-label="Use my Claude subscription"
+          />
+        }
       />
+      <Row title="Codex model" description="Leave empty to use the model your Codex picks.">
+        {textInput("codex", "model", "Codex model", ai?.codex.model)}
+      </Row>
+      <Row title="Gemini model" description="Such as gemini-4-hydrogen-low. Leave empty to use the model set in Antigravity.">
+        {textInput("gemini", "model", "Gemini model", ai?.gemini.model)}
+      </Row>
       <Row
         title="Claude API key"
         description={status.isError ? `Could not load settings: ${(status.error as Error).message}` : `The default Claude key, used whenever an area leaves its own key blank. ${SAVED_HERE}`}
@@ -885,7 +851,7 @@ function CourierAiSettings() {
         title="AI provider"
         description={status.isError ? `Could not load settings: ${(status.error as Error).message}` : `Sorts the emails the keyword rules are unsure about by sending their sender, subject and preview to this provider. None keeps keyword sorting only.${missingKey}`}
       >
-        <AiProviderSelect value={ai?.provider} onChange={(provider) => submit({ provider }, "Courier AI provider saved")} disabled={disabled} label="Courier AI provider" />
+        <AiProviderSelect value={ai?.provider} onChange={(provider) => submit({ provider, model: "" }, "Courier AI provider saved")} disabled={disabled} label="Courier AI provider" />
       </Row>
       <Row title="Model" description="Blank uses the provider's default model from the AI section. A small, cheap model is enough for sorting mail.">
         <AiModelInput provider={ai?.provider} value={ai?.model ?? ""} onCommit={(model) => submit({ model }, "Courier model saved")} disabled={disabled} label="Courier AI model" />
@@ -1206,11 +1172,12 @@ export default function SettingsPage() {
 
         <Section id="assistant" icon={MessageCircleQuestion} title="The assistant">
           <Row title="AI provider" description="Sorts what you log, answers questions about your life, writes your evening draft, prepares calls and drafts posts. The notes, trades, mail subjects and events a request needs are sent to this provider. None keeps these on simple rules.">
-            <AiProviderSelect value={assistant.aiProvider} onChange={(aiProvider) => assistantSettings.set({ aiProvider })} label="Assistant AI provider" />
+            <AiProviderSelect value={assistant.aiProvider} onChange={(aiProvider) => assistantSettings.set({ aiProvider, aiModel: "" })} label="Assistant AI provider" />
           </Row>
           <Row title="AI model" description="Leave empty to use the provider's default model from the AI section.">
             <AiModelInput provider={assistant.aiProvider} value={assistant.aiModel} onCommit={(aiModel) => assistantSettings.set({ aiModel })} label="Assistant AI model" />
           </Row>
+          <AssistantFeatures Row={Row} desktop={desktop} />
         </Section>
 
         {desktop && (has("archive") || has("observatory")) && (

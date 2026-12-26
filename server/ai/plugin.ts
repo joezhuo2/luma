@@ -3,8 +3,10 @@ import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { readJsonBody, sendJson } from "../calendar/plugin";
 import { chat, chatStream, parseChatInput } from "./chat";
+import { MAIN, PLANS, type Plan } from "./accounts";
 import { claudeLogin } from "./claudeCode";
 import { AiError, type AiConfig } from "./config";
+import { planLogin } from "./planCli";
 
 const ROUTE_PREFIX = "/api/ai";
 const MAX_CHAT_BYTES = 15 * 1024 * 1024;
@@ -17,6 +19,21 @@ function sendError(res: ServerResponse, err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   console.error("[ai] request failed:", message);
   sendJson(res, 500, { error: message });
+}
+
+async function plans(ai: AiConfig) {
+  const one = async (plan: Plan) => {
+    const accounts = await Promise.all(
+      ai.accounts.of(plan).map(async (a) => {
+        const env = ai.accounts.env(a);
+        const login = plan === "claude" ? await claudeLogin(env) : await planLogin(plan, env);
+        return { id: a.id, name: a.name, main: a.id === MAIN, env, limited: ai.accounts.isLimited(a), ...login };
+      }),
+    );
+    return { installed: accounts.some((a) => a.installed), accounts };
+  };
+  const [claude, codex, gemini] = await Promise.all(PLANS.map(one));
+  return { next: ai.accounts.next(), claude, codex, gemini };
 }
 
 export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Connect.NextHandleFunction {
@@ -37,9 +54,24 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
           return;
         }
 
-        if (route === "/claude-login") {
+        if (route === "/plans") {
           if (method !== "GET") throw new AiError("Use GET", 405);
-          sendJson(res, 200, await claudeLogin());
+          sendJson(res, 200, await plans(ai));
+          return;
+        }
+
+        if (route === "/accounts") {
+          if (method !== "POST") throw new AiError("Use POST", 405);
+          const { action, plan, id, name, on } = ((await readJsonBody(req)) ?? {}) as Record<string, unknown>;
+          let added: { id: string; env: Record<string, string> } | null = null;
+          if (action === "add") {
+            const account = ai.accounts.add(plan, name);
+            added = { id: account.id, env: ai.accounts.env(account) };
+          } else if (action === "first") ai.accounts.first(plan, id);
+          else if (action === "remove") await ai.accounts.remove(plan, id);
+          else if (action === "next" && typeof on === "boolean") ai.accounts.setNext(on);
+          else throw new AiError("Unknown account action");
+          sendJson(res, 200, { added });
           return;
         }
 

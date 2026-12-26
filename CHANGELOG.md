@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The chat offers a rule when you correct its writing. Save it and every later draft follows it.
 - **Replies** tab in The Signal: who commented on your X and LinkedIn posts and has no answer yet. **Draft responses** writes one for each. Sync brings them in.
 - Settings → The Signal: how many posts **Draft a bunch** writes, from 1 to 10. The default stays 5.
+- **Codex and Gemini plans** in Settings → AI. Any AI feature can run on your ChatGPT plan through Codex, or on your Google plan through Antigravity, with no API key.
+- **Several accounts per plan.** Add more Claude or Codex accounts. When one reaches its limit, the next one answers. A switch turns that off.
+- **An AI per feature** in Settings → The assistant: pick another AI and model for logging, the evening draft, The Voyage, The Signal and Downloads.
 - **Cash flow and spending charts** on the taskbar's Vault card, side by side. Hover a day or a category for its numbers. They cover the past 7 days, or the period you pick in Settings → The Vault.
 
 ### Changed

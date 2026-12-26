@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { AiChoice, AiProvider } from "./ai";
+import { AI_CHOICES, type AiChoice, type AiProvider } from "./ai";
 import type { TradeRules } from "./tradeRules";
 
 export const LEDGER_SETTINGS_KEY = "luma-ledger";
@@ -19,7 +19,6 @@ const DEFAULT_RULES: TradeRules = { on: true, maxTrades: 2, maxLosses: 1, riskPc
 
 export const DEFAULT_LEDGER_SETTINGS: LedgerSettings = { unit: "dollars", accountSize: null, benchmark: "SPY", aiProvider: "none", aiModel: "", rules: DEFAULT_RULES };
 
-const AI_CHOICES: readonly AiChoice[] = ["none", "claude", "nim", "omniroute"];
 const cleanProvider = (v: unknown): AiChoice => (AI_CHOICES.includes(v as AiChoice) ? (v as AiChoice) : "none");
 const cleanModel = (v: unknown) => (typeof v === "string" && /^[\w.:/-]{0,120}$/.test(v.trim()) ? v.trim() : "");
 
@@ -98,7 +97,7 @@ export const ledgerSettings = {
   },
   setUnit: (unit: ResultUnit) => set({ unit }),
   setAccountSize: (accountSize: number | null) => set({ accountSize: accountSize !== null && accountSize > 0 && Number.isFinite(accountSize) ? accountSize : null }),
-  setAiProvider: (aiProvider: AiChoice) => set({ aiProvider: cleanProvider(aiProvider) }),
+  setAiProvider: (aiProvider: AiChoice) => set(aiProvider === state.aiProvider ? {} : { aiProvider: cleanProvider(aiProvider), aiModel: "" }),
   setAiModel: (aiModel: string) => set({ aiModel: cleanModel(aiModel) }),
   setRules(patch: Partial<TradeRules>) {
     const rules = cleanRules({ ...state.rules, ...patch }, state.rules);
