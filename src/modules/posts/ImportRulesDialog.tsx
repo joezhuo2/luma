@@ -24,6 +24,7 @@ const MAX_FILE_BYTES = 1024 * 1024;
 const LIKELY_PROJECT = /^Claude app chats$|job|career|post|social|linkedin|twitter/i;
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const noteName = (path: string) => (path.split("/").pop() ?? path).replace(/\.md$/, "");
 const toggled = (map: Record<string, boolean>, key: string, on: boolean) => ({ ...map, [key]: on });
 
 function CheckRow({ checked, disabled, onChange, title, children }: { checked: boolean; disabled?: boolean; onChange: (on: boolean) => void; title?: string; children: ReactNode }) {
@@ -150,67 +151,70 @@ export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { pa
         </>
       ) : (
         <>
-          <fieldset disabled={find.isPending} className="-mx-2 min-h-0 flex-1 space-y-4 overflow-y-auto px-2 scrollbar-thin">
-            <Group title="Vault notes">
-              <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find another note" aria-label="Find a note" />
-              {listed.length ? (
-                <LazyList
-                  key={query}
-                  className="max-h-40"
-                  rows={listed.map((path) => (
-                    <CheckRow key={path} title={path} checked={isPicked(path)} onChange={(on) => setNoteChoice((now) => toggled(now, path, on))}>
-                      <span className="min-w-0 truncate">{path.replace(/\.md$/, "")}</span>
-                    </CheckRow>
-                  ))}
-                />
-              ) : (
-                <p className="text-xs text-muted-foreground">{query ? "No note has that name." : "No note is named after posts. Search for one."}</p>
-              )}
-            </Group>
-            {isDesktop() && (
-              <Group title="Claude sessions on this PC">
-                {projects.isPending ? (
-                  <p role="status" className="text-xs text-muted-foreground">
-                    Looking for sessions...
-                  </p>
-                ) : projects.error ? (
-                  <p role="alert" className="text-xs text-amber-400">
-                    Could not read the sessions: {errorText(projects.error)}
-                  </p>
-                ) : projects.data.length ? (
+          <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 py-1 scrollbar-thin">
+            <fieldset disabled={find.isPending} className="min-w-0 space-y-4">
+              <Group title="Vault notes">
+                <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find another note" aria-label="Find a note" />
+                {listed.length ? (
                   <LazyList
+                    key={query}
                     className="max-h-40"
-                    rows={projects.data.map((p) => (
-                      <CheckRow key={p.name} title={p.name} checked={usesProject(p.name)} disabled={!ai} onChange={(on) => setProjectChoice((now) => toggled(now, p.name, on))}>
-                        <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                        <span className="shrink-0 text-xs leading-5 text-muted-foreground">{count(p.sessions, "session")}</span>
+                    rows={listed.map((path) => (
+                      <CheckRow key={path} title={path} checked={isPicked(path)} onChange={(on) => setNoteChoice((now) => toggled(now, path, on))}>
+                        <span className="min-w-0 shrink-0 max-w-[70%] truncate">{noteName(path)}</span>{" "}
+                        <span className="min-w-0 truncate text-xs leading-5 text-muted-foreground">{path.split("/").slice(0, -1).join("/")}</span>
                       </CheckRow>
                     ))}
                   />
                 ) : (
-                  <p className="text-xs text-muted-foreground">No Claude sessions were found.</p>
+                  <p className="text-xs text-muted-foreground">{query ? "No note has that name." : "No note is named after posts. Search for one."}</p>
                 )}
               </Group>
-            )}
-            <Group title="Files" action={<IconButton icon={FilePlus2} label="Add files" hint="Markdown or text" variant="ghost" onClick={() => fileRef.current?.click()} />}>
-              <input ref={fileRef} type="file" multiple accept=".md,.markdown,.txt,text/plain,text/markdown" aria-label="Add files with rules" className="sr-only" tabIndex={-1} onChange={(e) => void addFiles(e.target.files)} />
-              {files.length > 0 && (
-                <ul className="space-y-1">
-                  {files.map((f) => (
-                    <li key={f.name} className="flex items-center justify-between gap-2 pl-2 text-sm">
-                      <span className="min-w-0 truncate" title={f.name}>
-                        {f.name}
-                      </span>
-                      <IconButton icon={X} label={`Remove ${f.name}`} variant="ghost" onClick={() => setFiles((now) => now.filter((x) => x !== f))} />
-                    </li>
-                  ))}
-                </ul>
+              {isDesktop() && (
+                <Group title="Claude sessions on this PC">
+                  {projects.isPending ? (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      Looking for sessions...
+                    </p>
+                  ) : projects.error ? (
+                    <p role="alert" className="text-xs text-amber-400">
+                      Could not read the sessions: {errorText(projects.error)}
+                    </p>
+                  ) : projects.data.length ? (
+                    <LazyList
+                      className="max-h-40"
+                      rows={projects.data.map((p) => (
+                        <CheckRow key={p.name} title={p.name} checked={usesProject(p.name)} disabled={!ai} onChange={(on) => setProjectChoice((now) => toggled(now, p.name, on))}>
+                          <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                          <span className="shrink-0 text-xs leading-5 text-muted-foreground">{count(p.sessions, "session")}</span>
+                        </CheckRow>
+                      ))}
+                    />
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No Claude sessions were found.</p>
+                  )}
+                </Group>
               )}
-            </Group>
-            <Group title="Paste" action={<CopyQuestion />}>
-              <Textarea rows={4} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Rules from Cowork or anywhere else" aria-label="Pasted rules" />
-            </Group>
-          </fieldset>
+              <Group title="Files" action={<IconButton icon={FilePlus2} label="Add files" hint="Markdown or text" variant="ghost" onClick={() => fileRef.current?.click()} />}>
+                <input ref={fileRef} type="file" multiple accept=".md,.markdown,.txt,text/plain,text/markdown" aria-label="Add files with rules" className="sr-only" tabIndex={-1} onChange={(e) => void addFiles(e.target.files)} />
+                {files.length > 0 && (
+                  <ul className="space-y-1">
+                    {files.map((f) => (
+                      <li key={f.name} className="flex items-center justify-between gap-2 pl-2 text-sm">
+                        <span className="min-w-0 truncate" title={f.name}>
+                          {f.name}
+                        </span>
+                        <IconButton icon={X} label={`Remove ${f.name}`} variant="ghost" onClick={() => setFiles((now) => now.filter((x) => x !== f))} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Group>
+              <Group title="Paste" action={<CopyQuestion />}>
+                <Textarea rows={4} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Rules from Cowork or anywhere else" aria-label="Pasted rules" />
+              </Group>
+            </fieldset>
+          </div>
           <div className="space-y-2">
             {ai ? <p className="text-xs text-muted-foreground">{AI_PROVIDER_LABELS[ai.provider]} reads what you pick. From sessions, only messages about posts.</p> : <AssistantHint what="Without an AI, only bullet lines are taken over and sessions are off." />}
             {find.error && (

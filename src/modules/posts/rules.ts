@@ -7,7 +7,7 @@ const KEYS = /\b(?:sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|xox[a-z]-[
 
 export const hideKeys = (text: string) => text.replace(KEYS, "[key]");
 
-export const isAboutPosts = (path: string) => /(^|[^a-z])(posts?|linkedin|tweets?|scoreboard|social)([^a-z]|$)/i.test(path.split("/").pop() ?? "");
+export const isAboutPosts = (path: string) => !path.startsWith("Observatory/") && /(^|[^a-z])(posts?|linkedin|tweets?|scoreboard|social)([^a-z]|$)/i.test(path.split("/").pop() ?? "");
 
 export const cleanRule = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, MAX_RULE);
 
