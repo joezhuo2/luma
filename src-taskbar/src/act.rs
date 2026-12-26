@@ -121,6 +121,7 @@ pub enum Act {
   DismissAll,
   NoteOpen(u32),
   CopyText(String),
+  CopyScreen,
   Clip(u64),
   ClipCopy(u64),
   ClipKeep(u64),

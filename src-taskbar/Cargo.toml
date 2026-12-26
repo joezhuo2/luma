@@ -39,6 +39,7 @@ features = [
   "Graphics_Imaging",
   "Management_Deployment",
   "Media_Control",
+  "Media_Ocr",
   "Networking_Connectivity",
   "Storage",
   "Storage_Streams",

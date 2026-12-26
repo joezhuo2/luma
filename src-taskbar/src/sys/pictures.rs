@@ -73,6 +73,14 @@ pub fn from_bytes(bytes: &[u8], limit: u32) -> Result<Image> {
   }
 }
 
+pub fn resized(i: &Image, w: u32, h: u32) -> Result<Image> {
+  unsafe {
+    let f = wic()?;
+    let source = f.CreateBitmapFromMemory(i.w, i.h, &GUID_WICPixelFormat32bppPBGRA, i.w * 4, &i.bgra)?;
+    pixels(&f, &source.cast()?, 0, Some((w, h)))
+  }
+}
+
 pub fn save_png(path: &std::path::Path, image: &Image) -> Result<()> {
   unsafe {
     let f = wic()?;

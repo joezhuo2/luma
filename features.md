@@ -694,12 +694,13 @@ A taskbar of Luma's own that replaces the Windows one (Windows 11, off by defaul
 
 **Keys.** Each can be given back to Windows.
 
-- `Win` opens Start: apps, Steam games, sums, the web, short commands (`task`, `note`, `timer 25`), quick links and Luma's pages, tasks and notes. It also finds every setting in Windows Settings, Control Panel and Windows Security (`desktop icon`, `environment var`), every file and folder on the built-in drives by name or by folder and name (`luma bar.rs`), and words inside the documents that Windows indexes. The list of files is made 30 seconds after the bar first starts and again when Start opens or closes and the list is over an hour old; your own files come before those of Windows and programs. Right-click an app for its menu, which leaves Start open.
+- `Win` opens Start: apps, Steam games, sums, the web, short commands (`task`, `note`, `timer 25`, `copy text`), quick links and Luma's pages, tasks and notes. It also finds every setting in Windows Settings, Control Panel and Windows Security (`desktop icon`, `environment var`), every file and folder on the built-in drives by name or by folder and name (`luma bar.rs`), and words inside the documents that Windows indexes. The list of files is made 30 seconds after the bar first starts and again when Start opens or closes and the list is over an hour old; your own files come before those of Windows and programs. Right-click an app for its menu, which leaves Start open.
 - Quick links in Start: a short word and what to look for opens the right page (`yt lofi`, `wiki tides`), and the word alone opens the site. The words are `gh`, `yt`, `g`, `maps`, `wiki`, `r` (Reddit), `x`, `li` (LinkedIn), `npm`, `crates`, `mdn`, `amazon` and `translate`. `gh luma` opens your own repository of that name, `gh owner/repo` that one, and anything else searches GitHub. Your repositories are read through the GitHub CLI, at most once an hour.
 - `Alt+Tab` shows live windows. Type to filter, press a number to jump, `Delete` closes one.
 - `Alt` with the key left of `1`, on any keyboard, is the same with only the windows of the app in front. `Shift` goes back, and an app with one window ignores it.
 - `Win+V` is the clipboard history: search, pictures, filters, pinned entries, and paste in place. Copies marked private by password managers are never kept.
 - `Win+A` opens quick settings.
+- `Win+Shift+T` copies text from the screen. The picture freezes and dims on every screen; drag over the text and it is on the clipboard, line by line, with its first words in the pill. `Esc`, a right click or a tiny drag cancels. Windows' own text recognition reads it on this PC, in the languages of your Windows profile, and the picture is never saved. Private mode keeps the words out of the pill.
 
 **Calendar quick add** reads a day and time at the end of the text: `Lunch tomorrow at 1pm`, `Call mom friday 9:30`. Without a time the task gets 9:00.
 
@@ -711,6 +712,7 @@ The bar is a native program (`src-taskbar/`, `luma-bar.exe`), not a web page. It
 
 - Windows 11 only. It starts with Luma, so the Windows taskbar shows for a moment after signing in.
 - GitHub shows reviews and issues, not a contribution count.
+- Copying text needs a Windows language with text recognition, and can misread single characters such as `O` and `0`.
 
 ---
 
