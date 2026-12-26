@@ -3,6 +3,7 @@ import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { readJsonBody, sendJson } from "../calendar/plugin";
 import { chat, chatStream, parseChatInput } from "./chat";
+import { claudeLogin } from "./claudeCode";
 import { AiError, type AiConfig } from "./config";
 
 const ROUTE_PREFIX = "/api/ai";
@@ -33,6 +34,12 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
         if (route === "/status") {
           if (method !== "GET") throw new AiError("Use GET", 405);
           sendJson(res, 200, ai.status());
+          return;
+        }
+
+        if (route === "/claude-login") {
+          if (method !== "GET") throw new AiError("Use GET", 405);
+          sendJson(res, 200, await claudeLogin());
           return;
         }
 

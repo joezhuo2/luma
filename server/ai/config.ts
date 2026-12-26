@@ -8,7 +8,7 @@ export type AiChoice = AiProvider | "none";
 export const AI_PROVIDERS: readonly AiProvider[] = ["claude", "nim", "omniroute"];
 
 const ENV_NAMES = {
-  claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL" },
+  claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL", subscription: "AI_CLAUDE_SUBSCRIPTION" },
   nim: { apiKey: "NVIDIA_API_KEY", baseUrl: "NVIDIA_BASE_URL", model: "NVIDIA_MODEL" },
   omniroute: { apiKey: "OMNIROUTE_API_KEY", baseUrl: "OMNIROUTE_BASE_URL", model: "OMNIROUTE_MODEL" },
 } as const;
@@ -28,10 +28,11 @@ export interface ProviderConfig {
   apiKey?: string;
   baseUrl: string;
   model: string;
+  subscription?: boolean;
 }
 
 export interface AiStatus {
-  claude: { configured: boolean; model: string };
+  claude: { configured: boolean; hasKey: boolean; subscription: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
   omniroute: { configured: boolean; hasKey: boolean; baseUrl: string; model: string };
 }
@@ -98,16 +99,17 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd()) {
       apiKey: env[names.apiKey]?.trim() || undefined,
       baseUrl: baseUrl || AI_DEFAULTS[provider].baseUrl,
       model: env[names.model]?.trim() || AI_DEFAULTS[provider].model,
+      ...("subscription" in names ? { subscription: env[names.subscription] === "1" } : {}),
     };
   };
   let state: Record<AiProvider, ProviderConfig> = { claude: seed("claude"), nim: seed("nim"), omniroute: seed("omniroute") };
 
   const configured = (provider: AiProvider, keyOverride?: string) =>
-    provider === "omniroute" ? Boolean(state.omniroute.baseUrl) : Boolean(keyOverride || state[provider].apiKey);
+    provider === "omniroute" ? Boolean(state.omniroute.baseUrl) : Boolean(keyOverride || state[provider].apiKey || state[provider].subscription);
 
   function status(): AiStatus {
     return {
-      claude: { configured: configured("claude"), model: state.claude.model },
+      claude: { configured: configured("claude"), hasKey: Boolean(state.claude.apiKey), subscription: Boolean(state.claude.subscription), model: state.claude.model },
       nim: { configured: configured("nim"), baseUrl: state.nim.baseUrl, model: state.nim.model },
       omniroute: { configured: configured("omniroute"), hasKey: Boolean(state.omniroute.apiKey), baseUrl: state.omniroute.baseUrl, model: state.omniroute.model },
     };
@@ -135,6 +137,11 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd()) {
       if (model !== undefined) {
         next[provider].model = model || AI_DEFAULTS[provider].model;
         changes.push([names.model, model || null]);
+      }
+      if ("subscription" in names && p.subscription !== undefined) {
+        if (typeof p.subscription !== "boolean") throw new AiError("subscription must be true or false");
+        next[provider].subscription = p.subscription;
+        changes.push([names.subscription, p.subscription ? "1" : null]);
       }
     }
     state = next;

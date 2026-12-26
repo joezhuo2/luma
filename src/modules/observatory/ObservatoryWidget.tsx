@@ -41,7 +41,7 @@ export function ObservatoryWidget({ onClick, onDeepSky }: { onClick?: () => void
 
   if (reviewing)
     return (
-      <div className="glass-card p-4 h-full overflow-y-auto" data-private>
+      <div className="glass-card p-4 h-full overflow-y-auto overscroll-auto" data-private>
         <ReviewView compact courses={reviewSky ? SKY : live} onClose={() => setReviewing(false)} />
       </div>
     );

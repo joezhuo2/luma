@@ -22,7 +22,7 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButt
         size="icon"
         variant={variant}
         aria-label={label}
-        className={cn("h-8 w-8 [&>svg]:transition-transform [&>svg]:duration-150 motion-safe:active:[&>svg]:scale-75 motion-safe:active:[&>svg]:-rotate-12", className)}
+        className={cn("h-8 w-8 [&>svg]:transition-transform [&>svg]:[transition-duration:150ms] motion-safe:active:[&>svg]:scale-75 motion-safe:active:[&>svg]:-rotate-12", className)}
         {...props}
       >
         <Icon className={spinning ? "motion-safe:animate-spin" : undefined} aria-hidden="true" />

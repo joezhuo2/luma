@@ -18,7 +18,7 @@ afterAll(async () => {
 describe("ai config", () => {
   it("falls back to the defaults with an empty env", () => {
     expect(createAiConfig({}).status()).toEqual({
-      claude: { configured: false, model: "claude-sonnet-5-5" },
+      claude: { configured: false, hasKey: false, subscription: false, model: "claude-sonnet-5-5" },
       nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
       omniroute: { configured: true, hasKey: false, baseUrl: "http://localhost:20128/v1", model: "auto/coding" },
     });
@@ -45,6 +45,7 @@ describe("ai config", () => {
     [{ nim: { baseUrl: "https://nim.example\nEVIL=1" } }],
     [{ nim: { model: "ok/model" }, omniroute: { model: "bad model" } }],
     [{ claude: "key" }],
+    [{ claude: { subscription: "yes" } }],
   ])("rejects %j without applying anything", (patch) => {
     const ai = createAiConfig({});
     expect(() => ai.update(patch)).toThrow();
@@ -57,17 +58,28 @@ describe("ai config", () => {
       claude: { apiKey: "sk-ant-test-key-123", model: "claude-haiku-5-5" },
       omniroute: { baseUrl: "http://127.0.0.1:9000/v1/", model: "auto/coding" },
     });
-    expect(ai.status().claude).toEqual({ configured: true, model: "claude-haiku-5-5" });
+    expect(ai.status().claude).toEqual({ configured: true, hasKey: true, subscription: false, model: "claude-haiku-5-5" });
     expect(ai.status().omniroute.baseUrl).toBe("http://127.0.0.1:9000/v1");
     let env = await readFile(path.join(dir, ".env.local"), "utf-8");
     expect(env).toContain("ANTHROPIC_API_KEY=sk-ant-test-key-123");
     expect(env).toContain("OMNIROUTE_BASE_URL=http://127.0.0.1:9000/v1");
 
     await ai.update({ claude: { apiKey: null, model: "" }, omniroute: { baseUrl: "" } });
-    expect(ai.status().claude).toEqual({ configured: false, model: "claude-sonnet-5-5" });
+    expect(ai.status().claude).toEqual({ configured: false, hasKey: false, subscription: false, model: "claude-sonnet-5-5" });
     expect(ai.status().omniroute.baseUrl).toBe("http://localhost:20128/v1");
     env = await readFile(path.join(dir, ".env.local"), "utf-8");
     expect(env).not.toContain("ANTHROPIC_API_KEY");
     expect(env).not.toContain("OMNIROUTE_BASE_URL");
+  });
+
+  it("remembers the Claude subscription and needs no key for it", async () => {
+    const ai = createAiConfig({}, dir);
+    await ai.update({ claude: { subscription: true } });
+    expect(ai.status().claude).toMatchObject({ configured: true, hasKey: false, subscription: true });
+    expect(await readFile(path.join(dir, ".env.local"), "utf-8")).toContain("AI_CLAUDE_SUBSCRIPTION=1");
+    expect(createAiConfig({ AI_CLAUDE_SUBSCRIPTION: "1" }).configured("claude")).toBe(true);
+    await ai.update({ claude: { subscription: false } });
+    expect(ai.configured("claude")).toBe(false);
+    expect(await readFile(path.join(dir, ".env.local"), "utf-8")).not.toContain("AI_CLAUDE_SUBSCRIPTION");
   });
 });

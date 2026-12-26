@@ -35,7 +35,7 @@ export default function NebulaSetupCard() {
         </Button>
       </div>
       {installLog.length > 0 && (
-        <pre className="max-h-48 overflow-auto rounded-lg bg-black/50 p-3 text-[11px] leading-relaxed text-white/60 scrollbar-thin">{installLog.join("\n")}</pre>
+        <pre className="max-h-48 overflow-auto overscroll-auto rounded-lg bg-black/50 p-3 text-[11px] leading-relaxed text-white/60 scrollbar-thin">{installLog.join("\n")}</pre>
       )}
     </div>
   );

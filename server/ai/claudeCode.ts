@@ -1,0 +1,172 @@
+import { execFile, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import path from "node:path";
+import { AiError } from "./config";
+
+export interface ClaudeLogin {
+  installed: boolean;
+  signedIn: boolean;
+  plan?: string;
+}
+
+export interface ClaudeCodeInput {
+  model: string;
+  effort?: string;
+  system?: string;
+  content: unknown[];
+}
+
+type Env = Record<string, string | undefined>;
+
+const TIMEOUT = 10 * 60 * 1000;
+const MAX_RUNNING = 2;
+const NOT_INSTALLED = "Claude Code is not installed on this computer. Install it, then sign in from Settings → AI.";
+const SIGNED_OUT = "Claude Code is signed out. Sign in again in Settings → AI.";
+
+export function findClaude(env: Env = process.env, home = homedir(), windows = process.platform === "win32"): string | null {
+  const dirs = (env.PATH ?? env.Path ?? "").split(path.delimiter).filter((dir) => path.isAbsolute(dir));
+  const name = windows ? "claude.exe" : "claude";
+  const places = dirs.flatMap((dir) => [path.join(dir, name), ...(windows ? [path.join(dir, "node_modules", "@anthropic-ai", "claude-code", "bin", name)] : [])]);
+  return [...places, path.join(home, ".local", "bin", name)].find((file) => existsSync(file)) ?? null;
+}
+
+export function claudeEnv(env: Env = process.env): Env {
+  const kept = Object.entries(env).filter(([name]) => !/^(ANTHROPIC|CLAUDE|CRYSTAL)/i.test(name) || name.toUpperCase() === "CLAUDE_CONFIG_DIR");
+  return { ...Object.fromEntries(kept), CLAUDE_CODE_DISABLE_ATTACHMENTS: "1" };
+}
+
+export function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort">, systemFile: string): string[] {
+  return [
+    "-p",
+    "--input-format=stream-json",
+    "--output-format=stream-json",
+    "--include-partial-messages",
+    "--verbose",
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--setting-sources=",
+    "--tools=",
+    `--system-prompt-file=${systemFile}`,
+    `--model=${input.model}`,
+    ...(input.effort ? [`--effort=${input.effort}`] : []),
+  ];
+}
+
+export function claudeLogin(bin = findClaude()): Promise<ClaudeLogin> {
+  if (!bin) return Promise.resolve({ installed: false, signedIn: false });
+  return new Promise((resolve) => {
+    execFile(bin, ["auth", "status"], { env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: 20_000 }, (_err, stdout) => {
+      let status: Record<string, unknown> = {};
+      try {
+        status = (JSON.parse(stdout) ?? {}) as Record<string, unknown>;
+      } catch {
+        status = {};
+      }
+      const signedIn = status.loggedIn === true && status.authMethod === "claude.ai";
+      const plan = signedIn && typeof status.subscriptionType === "string" && /^\w{1,20}$/.test(status.subscriptionType) ? status.subscriptionType : undefined;
+      resolve({ installed: true, signedIn, ...(plan ? { plan } : {}) });
+    });
+  });
+}
+
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function takeSlot(): Promise<() => void> {
+  if (running < MAX_RUNNING) running += 1;
+  else await new Promise<void>((resolve) => waiting.push(resolve));
+  return () => {
+    const next = waiting.shift();
+    if (next) next();
+    else running -= 1;
+  };
+}
+
+interface ClaudeLine {
+  type?: string;
+  event?: unknown;
+  error?: unknown;
+  is_error?: boolean;
+  result?: unknown;
+}
+
+export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal, bin = findClaude()): Promise<Response> {
+  if (!bin) throw new AiError(NOT_INSTALLED);
+  const release = await takeSlot();
+  let dir = "";
+  const cleanUp = () => {
+    release();
+    if (dir) void rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined);
+  };
+  try {
+    if (signal?.aborted) throw new AiError("Stopped");
+    dir = await mkdtemp(path.join(tmpdir(), "luma-claude-"));
+    const systemFile = path.join(dir, "system.txt");
+    await writeFile(systemFile, input.system || "Answer the user.", { mode: 0o600 });
+
+    const child = spawn(bin, claudeArgs(input, systemFile), { cwd: dir, env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let buffer = "";
+        let answered = false;
+        let ended = false;
+        let signedOut = false;
+        const send = (event: unknown) => !ended && controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n`));
+        const fail = (message: string) => {
+          answered = true;
+          send({ type: "error", error: { message } });
+        };
+        const line = (raw: string) => {
+          let d: ClaudeLine;
+          try {
+            d = JSON.parse(raw) as ClaudeLine;
+          } catch {
+            return;
+          }
+          if (d.type === "stream_event") send(d.event);
+          if (d.type === "assistant" && d.error === "authentication_failed") signedOut = true;
+          if (d.type !== "result") return;
+          if (d.is_error) fail(signedOut ? SIGNED_OUT : typeof d.result === "string" && d.result ? d.result.slice(0, 300) : "Claude Code gave no answer");
+          answered = true;
+        };
+        const finish = () => {
+          if (ended) return;
+          if (buffer.trim()) line(buffer);
+          if (!answered) fail("Claude Code closed before it answered. Update it with `claude update` and try again.");
+          ended = true;
+          try {
+            controller.close();
+          } catch {
+            return;
+          }
+        };
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", (chunk: string) => {
+          const lines = (buffer + chunk).split("\n");
+          buffer = lines.pop() ?? "";
+          lines.forEach(line);
+        });
+        child.stderr.resume();
+        child.stdin.on("error", () => undefined);
+        child.on("error", finish);
+        child.on("close", () => {
+          finish();
+          cleanUp();
+        });
+        child.stdin.end(`${JSON.stringify({ type: "user", message: { role: "user", content: input.content } })}\n`);
+      },
+      cancel() {
+        child.kill();
+      },
+    });
+    return new Response(body);
+  } catch (err) {
+    cleanUp();
+    throw err;
+  }
+}

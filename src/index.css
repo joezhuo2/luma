@@ -4324,6 +4324,10 @@ html.perf-no-blur .obsidian-crystal-reflect {
     background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / 0.8);
   }
 
+  html.perf-no-blur [role="dialog"].glass-card {
+    background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background));
+  }
+
   :where(html.perf-no-blur) .glass-card-hover {
     background: var(--glass-hover-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / 0.8);
   }

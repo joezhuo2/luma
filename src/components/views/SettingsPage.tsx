@@ -26,7 +26,8 @@ import ObservatoryFolderInput, {
 import InstallerSection from "@/components/views/InstallerSection";
 import { Button } from "@/components/ui/button";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
-import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
+import { openClaudeLogin } from "@/lib/claudeLogin";
+import { CLAUDE_MODELS, useAiStatus, useClaudeLogin, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
 import { AiModelInput, AiProviderSelect, CommitInput } from "@/components/AiAreaFields";
 import { Input } from "@/components/ui/input";
 import { NumberInput as ThemedNumberInput } from "@/components/ui/number-input";
@@ -43,7 +44,7 @@ import { HOTKEY_COPY, formatAccelerator, type HotkeyAction } from "@/lib/hotkey"
 import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, searchShortcutLabel, setBinding, useKeymapOverrides, type KeymapCategory } from "@/lib/keymap";
 import { findConflict } from "@/lib/keymapConflicts";
 import { SEARCH_ACTION_ID } from "@/lib/keymaps/general";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop, openExternal } from "@/lib/platform";
 import { themeSettings, useThemeSettings, type Theme } from "@/lib/themeSettings";
 import { clearCalendarCache } from "@/hooks/useGoogleCalendar";
 import { type BlurLevel, MAX_CACHE_MINUTES, MAX_UNLOAD_DELAY, perfSettings, usePerfSettings } from "@/lib/perfSettings";
@@ -70,6 +71,7 @@ const ZONE_OPTIONS = [
   ...((Intl as unknown as { supportedValuesOf?(key: string): string[] }).supportedValuesOf?.("timeZone") ?? []).map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })),
 ];
 import { appUi, useAppUi } from "@/lib/appUi";
+import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { TAB_INFO, tabAvailable } from "@/components/layout/Navigation";
 import { ALWAYS_SHOWN, navSettings, useNavSettings } from "@/lib/navSettings";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
@@ -727,6 +729,53 @@ function KeyForm({ label, saved, placeholder, disabled, onSave, onRemove }: { la
 
 const SAVED_HERE = "Saved to .env.local on this computer and never shown again.";
 
+function ClaudeSubscriptionRow({ on, disabled, onChange }: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
+  const login = useClaudeLogin();
+  const navigate = useContext(NoteNavigateContext);
+  const [opening, setOpening] = useState(false);
+  const { installed, signedIn, plan } = login.data ?? {};
+  const signIn = async () => {
+    setOpening(true);
+    try {
+      await openClaudeLogin();
+      if (!on) onChange(true);
+      navigate?.("terminal");
+    } catch (err) {
+      toast.error("Could not open the sign-in", { description: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setOpening(false);
+    }
+  };
+  const state = login.isError
+    ? `Could not check Claude Code: ${login.error.message}`
+    : !login.data
+      ? "Checking Claude Code..."
+      : !installed
+        ? "Needs Claude Code on this computer."
+        : signedIn
+          ? `Signed in to Claude Code${plan ? ` on the ${plan[0].toUpperCase()}${plan.slice(1)} plan` : ""}.`
+          : "Claude Code is signed out.";
+
+  return (
+    <Row
+      title="Claude subscription"
+      description={`${state} Runs everything set to Claude, The Courier included, through your own Claude Code and on your plan, not the API key. Luma never sees the sign-in. Your Claude account's privacy settings apply.`}
+    >
+      {login.data && !installed && (
+        <Button size="sm" variant="outline" onClick={() => void openExternal("https://code.claude.com/docs/en/setup")}>
+          Get Claude Code
+        </Button>
+      )}
+      {installed && !signedIn && isDesktop() && (
+        <Button size="sm" onClick={() => void signIn()} disabled={disabled || opening}>
+          Sign in
+        </Button>
+      )}
+      {(signedIn || on) && <Switch checked={on} onCheckedChange={onChange} disabled={disabled} aria-label="Use my Claude subscription" />}
+    </Row>
+  );
+}
+
 function AiSettings() {
   const status = useAiStatus();
   const save = useSaveAiConfig();
@@ -758,11 +807,16 @@ function AiSettings() {
 
   return (
     <>
+      <ClaudeSubscriptionRow
+        on={Boolean(ai?.claude.subscription)}
+        disabled={disabled}
+        onChange={(subscription) => submit({ claude: { subscription } }, subscription ? "Claude runs on your subscription" : "Claude subscription turned off")}
+      />
       <Row
         title="Claude API key"
         description={status.isError ? `Could not load settings: ${(status.error as Error).message}` : `The default Claude key, used whenever an area leaves its own key blank. ${SAVED_HERE}`}
       >
-        {keyForm("claude", "Claude API key", Boolean(ai?.claude.configured), "sk-ant-...")}
+        {keyForm("claude", "Claude API key", Boolean(ai?.claude.hasKey), "sk-ant-...")}
       </Row>
       <Row title="Claude model" description="The default Claude model, used whenever an area leaves its model blank.">
         <Select value={claudeModel} onValueChange={(model) => submit({ claude: { model } }, "Claude model saved")} disabled={disabled}>
@@ -821,7 +875,7 @@ function CourierAiSettings() {
       },
       onError: (err) => toast.error("Could not save The Courier settings", { description: (err as Error).message }),
     });
-  const missingKey = ai && ai.provider !== "none" && !ai.configured ? " No key is set for this provider yet: add one in the AI section or below." : "";
+  const missingKey = ai && ai.provider !== "none" && !ai.configured ? " This provider is not set up yet: do that in the AI section, or add a key below." : "";
 
   return (
     <>
@@ -1020,7 +1074,7 @@ export default function SettingsPage() {
         )}
 
         <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <nav aria-label="Settings sections" className="md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:w-52 md:shrink-0 md:overflow-y-auto">
+        <nav aria-label="Settings sections" className="md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:w-52 md:shrink-0 md:overflow-y-auto md:overscroll-auto">
           <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-x-visible md:pb-0">
             {nav.map((entry) => {
               const Icon = SECTION_ICONS[entry.id] ?? Settings;

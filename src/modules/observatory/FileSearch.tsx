@@ -76,7 +76,7 @@ export function FileSearch({ codes, label }: { codes: string[]; label: string })
       {terms.length > 0 && (
         <div className="glass-card p-1.5" role="region" aria-label="File search results">
           {hits.length > 0 ? (
-            <ul className="max-h-80 overflow-y-auto">
+            <ul className="max-h-80 overflow-y-auto overscroll-auto">
               {hits.map((h) => (
                 <li key={`${h.r.pdf}#${h.page ?? 0}`}>
                   <button type="button" onClick={() => open(h)} className="w-full rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

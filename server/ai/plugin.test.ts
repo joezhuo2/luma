@@ -37,7 +37,7 @@ const post = (route: string, body: unknown) => realFetch(`${base}${route}`, { me
 
 describe("ai middleware", () => {
   it("rejects requests without a user", async () => {
-    for (const route of ["/status", "/config", "/chat"]) expect((await realFetch(`${base}${route}`)).status).toBe(401);
+    for (const route of ["/status", "/config", "/chat", "/claude-login"]) expect((await realFetch(`${base}${route}`)).status).toBe(401);
   });
 
   it("leaves other routes alone", async () => {
@@ -46,7 +46,7 @@ describe("ai middleware", () => {
 
   it("reports status and saves config without ever returning a key", async () => {
     const status = await (await realFetch(`${base}/status`, { headers })).text();
-    expect(JSON.parse(status).claude).toEqual({ configured: true, model: "claude-sonnet-5-5" });
+    expect(JSON.parse(status).claude).toEqual({ configured: true, hasKey: true, subscription: false, model: "claude-sonnet-5-5" });
     expect(status).not.toContain("sk-ant-secret-key-1");
 
     expect((await post("/config", { nim: { baseUrl: "javascript:alert(1)" } })).status).toBe(400);

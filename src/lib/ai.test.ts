@@ -33,8 +33,8 @@ describe("askAi", () => {
   });
 
   it("surfaces the server's error message", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "No Claude API key is set." }), { status: 400 })));
-    await expect(askAi({ provider: "claude", messages: [{ role: "user", content: "hi" }] })).rejects.toThrow("No Claude API key is set.");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "Claude is not set up." }), { status: 400 })));
+    await expect(askAi({ provider: "claude", messages: [{ role: "user", content: "hi" }] })).rejects.toThrow("Claude is not set up.");
   });
 });
 

@@ -90,7 +90,7 @@ describe("chat", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(chat(createAiConfig({}), { provider: "claude", messages: [{ role: "user", content: "hi" }] })).rejects.toMatchObject({
       status: 400,
-      message: expect.stringMatching(/Claude API key/),
+      message: expect.stringMatching(/Claude is not set up/),
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });

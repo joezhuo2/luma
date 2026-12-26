@@ -1,3 +1,4 @@
+import { askClaudeCode } from "./claudeCode";
 import { AI_PROVIDERS, AiError, type AiConfig, type AiProvider } from "./config";
 
 export type ChatPart = { type: "text"; text: string } | { type: "image"; mediaType: "image/png" | "image/jpeg"; data: string };
@@ -25,7 +26,7 @@ const MAX_TOKENS = 32000;
 const DEFAULT_TOKENS = 2048;
 const LABELS: Record<AiProvider, string> = { claude: "Claude", nim: "NVIDIA NIM", omniroute: "OmniRoute" };
 const MISSING: Record<AiProvider, string> = {
-  claude: "No Claude API key is set. Add one in Settings → AI.",
+  claude: "Claude is not set up. Sign in with your subscription or add an API key in Settings → AI.",
   nim: "No NVIDIA NIM API key is set. Add one in Settings → AI.",
   omniroute: "No OmniRoute endpoint is set. Add one in Settings → AI.",
 };
@@ -71,12 +72,22 @@ export function parseChatInput(body: unknown): Omit<ChatInput, "apiKey"> {
   };
 }
 
-function claudeContent(content: ChatMessage["content"]) {
-  if (typeof content === "string") return content;
-  return content.map((p) =>
-    p.type === "text" ? p : { type: "image", source: { type: "base64", media_type: p.mediaType, data: p.data } },
-  );
+const messageParts = (parts: ChatPart[]) =>
+  parts.map((p) => (p.type === "text" ? p : { type: "image", source: { type: "base64", media_type: p.mediaType, data: p.data } }));
+
+const claudeContent = (content: ChatMessage["content"]) => (typeof content === "string" ? content : messageParts(content));
+
+const textPart = (text: string): ChatPart => ({ type: "text", text });
+
+export function oneTurn(messages: ChatMessage[]): unknown[] {
+  return messages.flatMap((m, i) => {
+    const parts = (typeof m.content === "string" ? [textPart(m.content)] : m.content).filter((p) => p.type !== "text" || p.text.trim()).map((p) => (p.type === "text" && p.text.trimStart().startsWith("/") ? textPart(`Message: ${p.text}`) : p));
+    const label = i === messages.length - 1 ? "Answer this message now:" : m.role === "user" ? "Earlier in this chat the user wrote:" : "Earlier in this chat you answered:";
+    return messageParts(messages.length > 1 ? [textPart(label), ...parts] : parts);
+  });
 }
+
+const onSubscription = (ai: AiConfig, input: ChatInput) => input.provider === "claude" && !input.apiKey && Boolean(ai.get("claude").subscription);
 
 function openAiContent(content: ChatMessage["content"]) {
   if (typeof content === "string") return content;
@@ -115,6 +126,7 @@ async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: Ab
   const apiKey = input.apiKey || config.apiKey;
   if (!ai.configured(provider, input.apiKey)) throw new AiError(MISSING[provider]);
   const model = input.model || config.model;
+  if (onSubscription(ai, input)) return askClaudeCode({ model, effort: input.effort, system: input.system, content: oneTurn(input.messages) }, signal);
   const maxTokens = Math.min(MAX_TOKENS, Math.max(1, input.maxTokens ?? DEFAULT_TOKENS));
 
   const request: { url: string; headers: Record<string, string>; body: unknown } =
@@ -232,6 +244,15 @@ export async function chatStream(ai: AiConfig, input: ChatInput, emit: (e: Strea
 
 export async function chat(ai: AiConfig, input: ChatInput): Promise<{ text: string; usage?: Usage }> {
   const { provider } = input;
+  if (onSubscription(ai, input)) {
+    let text = "";
+    let used: Usage | undefined;
+    await chatStream(ai, input, (e) => {
+      if (e.type === "text") text += e.text;
+      if (e.type === "usage") used = { input: e.input, output: e.output };
+    });
+    return { text, ...(used ? { usage: used } : {}) };
+  }
   const res = await send(ai, input, false);
   const data: unknown = await res.json().catch(() => null);
   const used = usageOf((data as { usage?: unknown } | null)?.usage);

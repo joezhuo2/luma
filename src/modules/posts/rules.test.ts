@@ -43,7 +43,7 @@ describe("rules", () => {
 
   it("finds notes about posts by name", () => {
     expect(["career/x-scoreboard.md", "career/linkedin-and-x-posts.md", "career/post-queue.md"].every(isAboutPosts)).toBe(true);
-    expect(["posts/trade-log.md", "me/postgres.md", "me/github.md"].some(isAboutPosts)).toBe(false);
+    expect(["posts/trade-log.md", "me/postgres.md", "me/github.md", "Observatory/COMM101/post-reading.md"].some(isAboutPosts)).toBe(false);
   });
 
   it("keeps the user's rules when the lessons are written again", () => {

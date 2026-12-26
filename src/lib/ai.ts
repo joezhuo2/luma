@@ -19,7 +19,7 @@ export const CLAUDE_MODELS = [
 ];
 
 export interface AiStatus {
-  claude: { configured: boolean; model: string };
+  claude: { configured: boolean; hasKey: boolean; subscription: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
   omniroute: { configured: boolean; hasKey: boolean; baseUrl: string; model: string };
 }
@@ -28,6 +28,7 @@ interface ProviderPatch {
   apiKey?: string | null;
   baseUrl?: string;
   model?: string;
+  subscription?: boolean;
 }
 
 export type AiConfigPatch = Partial<Record<AiProvider, ProviderPatch>>;
@@ -65,6 +66,16 @@ const STATUS_KEY = ["ai", "status"];
 
 export function useAiStatus(enabled = true) {
   return useQuery({ queryKey: STATUS_KEY, queryFn: () => request<AiStatus>("/api/ai/status"), enabled });
+}
+
+export interface ClaudeLogin {
+  installed: boolean;
+  signedIn: boolean;
+  plan?: string;
+}
+
+export function useClaudeLogin() {
+  return useQuery({ queryKey: ["ai", "claude-login"], queryFn: () => request<ClaudeLogin>("/api/ai/claude-login"), refetchOnMount: "always", refetchOnWindowFocus: "always" });
 }
 
 export function useSaveAiConfig() {
