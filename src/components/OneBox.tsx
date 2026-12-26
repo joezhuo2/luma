@@ -10,10 +10,12 @@ const EXAMPLE: Record<BoxMode, string> = {
   log: "gym, bench 115 3x6, tired, follow up with Wafer Monday",
   ask: "How do I trade on days I slept badly?",
 };
-const MODES: { id: BoxMode; label: string }[] = [
-  { id: "log", label: "Log" },
-  { id: "ask", label: "Ask" },
+const MODES: { id: BoxMode; label: string; icon: React.ElementType; iconAway: string; textAway: string }[] = [
+  { id: "log", label: "Log", icon: PenLine, iconAway: "-rotate-45 scale-50", textAway: "-translate-x-4" },
+  { id: "ask", label: "Ask", icon: MessageCircleQuestion, iconAway: "rotate-45 scale-50", textAway: "translate-x-4" },
 ];
+const GLIDE = "duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+const swap = (on: boolean, away: string) => `col-start-1 row-start-1 transition-[opacity,transform,filter] ${GLIDE} ${on ? "" : `opacity-0 blur-[3px] ${away}`}`;
 
 const readDraft = () => {
   try {
@@ -97,8 +99,6 @@ export function OneBox({
 
   const status = phase === "listening" ? "Listening. Click the square when you are done." : phase === "writing" ? "Writing it down on this PC. The first time it downloads the speech model (about 80 MB)." : phase === "starting" ? "Starting the microphone" : heard;
 
-  const Lead = mode === "ask" ? MessageCircleQuestion : PenLine;
-
   return (
     <div
       className="flex min-h-0 flex-col text-foreground"
@@ -117,25 +117,37 @@ export function OneBox({
           send();
         }}
       >
-        <Lead className="mt-1.5 h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
-        <textarea
-          ref={input}
-          autoFocus
-          rows={1}
-          value={text}
-          maxLength={4000}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          aria-label={mode === "ask" ? "Ask about your life" : "Log anything"}
-          aria-describedby="box-status"
-          placeholder={EXAMPLE[mode]}
-          className="min-h-8 w-full resize-none bg-transparent py-1 text-base leading-6 outline-none scrollbar-thin placeholder:text-muted-foreground/40"
-        />
+        <span className="mt-1.5 grid h-5 w-5 shrink-0 text-muted-foreground/60" aria-hidden="true">
+          {MODES.map(({ id, icon: Icon, iconAway }) => (
+            <Icon key={id} className={`h-5 w-5 ${swap(mode === id, iconAway)}`} />
+          ))}
+        </span>
+        <div className="relative min-w-0 flex-1">
+          <div className={`pointer-events-none absolute inset-x-0 top-0 grid select-none overflow-hidden py-1 text-base leading-6 text-muted-foreground/50 transition-opacity duration-100 ${text ? "opacity-0" : ""}`} aria-hidden="true">
+            {MODES.map(({ id, textAway }) => (
+              <span key={id} className={`truncate ${swap(mode === id, textAway)}`}>
+                {EXAMPLE[id]}
+              </span>
+            ))}
+          </div>
+          <textarea
+            ref={input}
+            autoFocus
+            rows={1}
+            value={text}
+            maxLength={4000}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            aria-label={mode === "ask" ? "Ask about your life" : "Log anything"}
+            aria-describedby="box-status"
+            className="relative block min-h-8 w-full resize-none bg-transparent py-1 text-base leading-6 outline-none scrollbar-thin"
+          />
+        </div>
         <IconButton
           icon={phase === "off" ? Mic : phase === "listening" ? Square : Loader2}
           label={VOICE_LABEL[phase]}
@@ -155,7 +167,7 @@ export function OneBox({
 
       <div className="flex min-h-9 items-center gap-3 px-5 py-3">
         <div className="relative grid shrink-0 grid-cols-2 rounded-xl border border-foreground/10 bg-foreground/5 p-1" role="radiogroup" aria-label="What to do with the text">
-          <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none ${mode === "ask" ? "translate-x-full" : ""}`} />
+          <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-primary shadow-sm transition-transform ${GLIDE} ${mode === "ask" ? "translate-x-full" : ""}`} />
           {MODES.map((m) => (
             <button
               key={m.id}
