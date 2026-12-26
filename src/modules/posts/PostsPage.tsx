@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
-import { Plus, RadioTower } from "lucide-react";
+import { Plus, RadioTower, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
+import { IconButton } from "@/components/ui/icon-button";
 import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useAssistantAi } from "@/lib/assistantSettings";
+import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { createNote, formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { SectionTitle, VaultProblem } from "@/modules/jobs/shared";
@@ -24,6 +25,8 @@ import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { SentPrompt } from "./SentPrompt";
+import { SignInToSync } from "./SignInToSync";
+import { syncPosts } from "./syncPosts";
 import { lessonsPath, useLearning, useLessons, usePosts } from "./usePosts";
 
 const TABS: { id: PostStatus; label: string; empty: string }[] = [
@@ -34,6 +37,8 @@ const TABS: { id: PostStatus; label: string; empty: string }[] = [
 ];
 
 const DRAFTING = ["posts", "draft"];
+const SYNCING = ["posts", "sync"];
+const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
 const byTab = (posts: Post[], tab: PostStatus) =>
@@ -45,7 +50,7 @@ export default function PostsPage() {
   const ai = useAssistantAi();
   const now = useNow();
   const openNote = useOpenNote();
-  const { run, change, refresh } = useNoteActions(announce);
+  const { run, change, refresh, undoable } = useNoteActions(announce);
   const lessons = useLessons(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
   const [tab, setTab] = useState<PostStatus>("draft");
@@ -53,6 +58,22 @@ export default function PostsPage() {
   const [sent, setSent] = useStored<string[]>("luma-posts-sent", []);
   const drafting = useIsMutating({ mutationKey: DRAFTING }) > 0;
   const draft = useMutation({ mutationKey: DRAFTING, mutationFn: (request: DraftRequest) => run("Could not draft posts", () => draftPosts(request)) });
+
+  const syncing = useIsMutating({ mutationKey: SYNCING }) > 0;
+  const sync = useMutation({
+    mutationKey: SYNCING,
+    mutationFn: () => run("Could not sync your posts", () => syncPosts(folder)),
+    onSuccess: (done) => {
+      if (!done) return;
+      const { changes, added, updated, signedOut, problems } = done;
+      if (problems.length) toast.error("Some posts were not synced", { description: problems.join(" ") });
+      if (changes.length) {
+        undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`].filter(Boolean).join(", "));
+        learning.touch();
+      } else if (!problems.length && !signedOut.length) toast.success("Your posts are up to date");
+    },
+  });
+  const signedOut = sync.data?.signedOut ?? [];
 
   useShortcut("signal.new", () => setEditing("new"), ready);
 
@@ -133,9 +154,10 @@ export default function PostsPage() {
           </p>
         </div>
         {ready && (
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus /> Write a post
-          </Button>
+          <div className="flex items-center gap-2">
+            {isDesktop() && <IconButton icon={RefreshCw} label="Sync posts" hint="Reads your own X and LinkedIn pages" spinning={syncing} disabled={syncing} onClick={() => sync.mutate()} />}
+            <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />
+          </div>
         )}
       </div>
 
@@ -152,6 +174,7 @@ export default function PostsPage() {
         <VaultProblem error={error} what="Posts" />
       ) : (
         <>
+          {signedOut.length > 0 && !syncing && <SignInToSync platforms={signedOut} onClose={sync.reset} />}
           {asking.map((post) => (
             <SentPrompt key={post.path} post={post} onPosted={(url) => posted(post, url)} onNotYet={() => answered(post.path)} onAgain={() => actions.send(post)} />
           ))}

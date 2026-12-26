@@ -44,6 +44,7 @@ fn main() {
     "portal_rebuild",
     "portal_unload",
     "portal_prune",
+    "posts_read",
     "harness_env_status",
     "harness_install_runtime",
     "harness_get_config",

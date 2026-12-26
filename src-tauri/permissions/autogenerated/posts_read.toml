@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-posts-read"
+description = "Enables the posts_read command without any pre-configured scope."
+commands.allow = ["posts_read"]
+
+[[permission]]
+identifier = "deny-posts-read"
+description = "Denies the posts_read command without any pre-configured scope."
+commands.deny = ["posts_read"]

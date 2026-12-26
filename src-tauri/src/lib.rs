@@ -138,6 +138,7 @@ pub fn run() {
       portal::portal_rebuild,
       portal::portal_unload,
       portal::portal_prune,
+      portal::reader::posts_read,
       harness::harness_env_status,
       harness::harness_install_runtime,
       harness::harness_get_config,

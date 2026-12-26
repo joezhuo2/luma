@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { changeNote, undoNoteChange, type NoteChange } from "@/lib/noteFiles";
-import { undoToast } from "@/lib/undo";
+import { changeNote, type NoteChange } from "@/lib/noteFiles";
 import { errorText } from "@/modules/observatory/errorText";
 import { fieldsFromMail, mailLog, moveFields, type MailSuggestion } from "./fromMail";
 import { editJob, jobNote, jobSlug } from "./model";
@@ -45,14 +44,9 @@ export function useMailUpdates({ found, folder, paths, onHandled, actions }: { f
       await actions.refresh();
       if (done.length < next.length) toast.error(`Could not update ${count(next.length - done.length)} from your mail`, { description: errorText(failed) });
       if (!done.length) return;
-      undoToast(
+      actions.undoable(
+        done.map((d) => d.change),
         `${count(done.length)} updated from your mail`,
-        () =>
-          void actions.run("Could not undo all of it", async () => {
-            const undone = await Promise.allSettled(done.map((d) => undoNoteChange(d.change)));
-            const bad = undone.find((r): r is PromiseRejectedResult => r.status === "rejected");
-            if (bad) throw bad.reason;
-          }),
         done.map((d) => d.from.company).join(", "),
       );
     })();
