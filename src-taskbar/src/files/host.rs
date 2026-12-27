@@ -291,7 +291,6 @@ pub struct Host {
   rx: Receiver<Msg>,
   gpu: Option<Gpu>,
   sheets: Vec<Sheet>,
-  main: HWND,
   theme: Theme,
   reduced: bool,
   blink: Instant,
@@ -339,7 +338,7 @@ impl Host {
     a.know(super::drives::known(), super::drives::clouds());
     work::places(&post);
     let (theme, reduced) = look(a.set.tone, APPS_TONE);
-    let mut h = Host { a, rx, gpu: None, sheets: vec![], main, theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false };
+    let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false };
     if luna.is_some() {
       h.gpu = Gpu::new().ok();
       h.adopt(luna);

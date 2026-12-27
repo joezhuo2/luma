@@ -16,6 +16,7 @@ pub struct Ask {
   pub path: PathBuf,
   pub size: i32,
   pub thumb: bool,
+  pub kind: Option<String>,
 }
 
 struct Slot {
@@ -36,8 +37,9 @@ pub struct Icons {
 }
 
 pub fn ask_for(path: &Path, ext: &str, size: i32, thumb: bool, when: i64) -> Ask {
-  let key = if thumb { format!("t{size}:{when}:{}", path.display()) } else if OWN.contains(&ext) { format!("p{size}:{when}:{}", path.display()) } else { format!("e{size}:{ext}") };
-  Ask { key, path: path.into(), size, thumb }
+  let kind = (!thumb && !OWN.contains(&ext)).then(|| ext.to_string());
+  let key = if thumb { format!("t{size}:{when}:{}", path.display()) } else if kind.is_none() { format!("p{size}:{when}:{}", path.display()) } else { format!("e{size}:{ext}") };
+  Ask { key, path: path.into(), size, thumb, kind }
 }
 
 impl Icons {
@@ -60,7 +62,13 @@ impl Icons {
           }
         };
         let name = ask.path.to_string_lossy();
-        let made = pictures::from_shell(&name, ask.size, ask.thumb).map(|i| smaller(i, ask.size as u32));
+        let own = || pictures::from_shell(&name, ask.size, ask.thumb);
+        let made = match &ask.kind {
+          Some(k) if ask.size <= 48 => pictures::of_type(k, ask.size),
+          Some(k) => own().or_else(|| pictures::of_type(k, 48)),
+          None => own(),
+        };
+        let made = made.map(|i| smaller(i, ask.size as u32));
         post.send(Msg::Icon(ask.key, made));
       });
     }
@@ -165,7 +173,7 @@ mod tests {
     for n in 0..40 {
       i.put(format!("t:{n}"), picture(512));
       i.end_frame();
-      i.get(Ask { key: "t:0".into(), path: "x".into(), size: 1, thumb: true });
+      i.get(Ask { key: "t:0".into(), path: "x".into(), size: 1, thumb: true, kind: None });
     }
     assert!(i.bytes <= MOST_BYTES && i.slots.contains_key("t:0") && !i.slots.contains_key("t:1"));
     let sum: usize = i.slots.values().filter_map(|s| s.image.as_ref()).map(|p| p.bgra.len()).sum();

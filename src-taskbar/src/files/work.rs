@@ -44,11 +44,6 @@ impl Post {
       let _ = unsafe { PostMessageW(Some(HWND(self.wake as _)), WM_APP, Default::default(), Default::default()) };
     }
   }
-
-  #[cfg(test)]
-  pub fn quiet() -> Post {
-    Post { tx: channel().0, wake: 0 }
-  }
 }
 
 const KIDS: usize = 500;

@@ -47,7 +47,7 @@ pub fn line(icon: char, name: &str, act: Do) -> Line {
 
 pub enum Over {
   Menu { at: (f32, f32), lines: Vec<Line>, pick: Option<usize> },
-  Clash { job: u64, clash: Clash, every: bool, tell: Sender<Option<(Choice, bool)>> },
+  Clash { clash: Clash, every: bool, tell: Sender<Option<(Choice, bool)>> },
   Erase(Vec<PathBuf>),
   Jump,
   Name,
@@ -181,6 +181,7 @@ pub struct App {
   pub cut: HashSet<String>,
   cut_at: u32,
   pub again: Option<Job>,
+  asks: Vec<(u64, Clash, Sender<Option<(Choice, bool)>>)>,
   pub save_at: Option<Instant>,
   pub live: bool,
   pub keep: bool,
@@ -210,7 +211,7 @@ pub fn thousands(n: usize) -> String {
 impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
     let (set, state) = (Settings::load(&dir), State::load(&dir));
-    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, save_at: None, live, keep: true, next: 0 }
+    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
   }
 
   fn id(&mut self) -> u64 {
@@ -1218,16 +1219,7 @@ impl App {
         j.at = p;
         return j.since.elapsed() >= JOB_SHOWN;
       }
-      Msg::Ask(job, clash, tell) => {
-        let w = self.jobs.iter().find(|j| j.id == job).map(|j| j.window).and_then(|id| self.win(id));
-        let Some(w) = w else {
-          let _ = tell.send(None);
-          return false;
-        };
-        self.leave_field(w);
-        self.wins[w].over = Some(Over::Clash { job, clash, every: false, tell });
-        self.wants.push(Want::Front(self.wins[w].id));
-      }
+      Msg::Ask(job, clash, tell) => self.asks.push((job, clash, tell)),
       Msg::Done(id, r) => self.done(id, r),
       Msg::Suggest(window, text, list) => {
         let Some(w) = self.win(window).map(|w| &mut self.wins[w]).filter(|w| w.typing == Some(Field::Address) && w.text(Field::Address) == text) else { return false };
@@ -1330,7 +1322,7 @@ impl App {
 
   pub fn timers(&mut self, next: &mut Vec<Duration>) -> bool {
     let now = Instant::now();
-    let mut dirty = false;
+    let mut dirty = self.ask_next();
     let due = |at: Instant, next: &mut Vec<Duration>| {
       if at <= now {
         return true;
@@ -1377,6 +1369,26 @@ impl App {
       }
     }
     dirty
+  }
+
+  fn ask_next(&mut self) -> bool {
+    let mut any = false;
+    for (job, clash, tell) in std::mem::take(&mut self.asks) {
+      let w = self.jobs.iter().find(|j| j.id == job).map(|j| j.window).and_then(|id| self.win(id));
+      let Some(w) = w else {
+        let _ = tell.send(None);
+        continue;
+      };
+      if matches!(self.wins[w].over, Some(Over::Clash { .. })) {
+        self.asks.push((job, clash, tell));
+        continue;
+      }
+      self.leave_field(w);
+      self.wins[w].over = Some(Over::Clash { clash, every: false, tell });
+      self.wants.push(Want::Front(self.wins[w].id));
+      any = true;
+    }
+    any
   }
 
   pub fn close(&mut self, w: usize) {

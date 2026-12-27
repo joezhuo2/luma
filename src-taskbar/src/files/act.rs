@@ -166,6 +166,7 @@ type Fits = fn(&Seen) -> bool;
 
 pub struct Action {
   pub cmd: Cmd,
+  #[allow(dead_code)]
   pub id: &'static str,
   pub name: &'static str,
   pub icon: char,

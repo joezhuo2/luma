@@ -8,7 +8,7 @@ use std::fs::OpenOptions;
 use std::os::windows::ffi::OsStringExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, HANDLE, LPARAM, SYSTEMTIME};
@@ -48,10 +48,6 @@ impl Entry {
 
   pub fn online_only(&self) -> bool {
     self.looks & KEPT_ELSEWHERE != 0
-  }
-
-  pub fn seconds(&self) -> i64 {
-    self.when / TICKS - TO_UNIX
   }
 }
 
@@ -287,7 +283,7 @@ pub fn type_name(ext: &str, folder: bool) -> String {
   let sample = wide(&if ext.is_empty() { "file".into() } else { format!("x.{ext}") });
   let how = SHGFI_TYPENAME | SHGFI_USEFILEATTRIBUTES;
   let done = unsafe { SHGetFileInfoW(pcw(&sample), FILE_ATTRIBUTE_NORMAL, Some(&mut info), size_of::<SHFILEINFOW>() as u32, how) };
-  let name = Some(crate::sys::text(&info.szTypeName)).filter(|n| done != 0 && !n.is_empty()).unwrap_or_else(|| if ext.is_empty() { "File".into() } else { format!("{} file", ext.to_uppercase()) });
+  let name = Some(crate::sys::text(&info.szTypeName)).filter(|n| done != 0 && !n.is_empty() && !n.contains('.')).unwrap_or_else(|| if ext.is_empty() { "File".into() } else { format!("{} file", ext.to_uppercase()) });
   if let Ok(mut k) = known.lock() {
     k.insert(ext.into(), name.clone());
   }
@@ -499,10 +495,6 @@ pub fn mostly_pictures(l: &Listing) -> bool {
 
 pub type Shared = Arc<Listing>;
 
-pub fn path_of(folder: &Path, l: &Listing, i: usize) -> PathBuf {
-  folder.join(l.os(i))
-}
-
 #[cfg(test)]
 pub mod tests {
   use super::*;
@@ -529,7 +521,7 @@ pub mod tests {
     let l = read(dir.path(), &AtomicBool::new(false), |_| {}).unwrap();
     let at = |n: &str| l.all[l.find(n).unwrap()];
     assert_eq!((l.len(), at("ü file.txt").size, at("SUB").folder(), at("door").link(), at("sub").link()), (3, 5, true, true, false));
-    assert!((at("sub").seconds() - crate::when::now()).abs() < 60);
+    assert!(((at("sub").when - now()) / TICKS).abs() < 60);
     assert_eq!(read(&dir.path().join("gone"), &AtomicBool::new(false), |_| {}), Err(Fail::Gone));
     assert_eq!(read(&dir.path().join("ü file.txt"), &AtomicBool::new(false), |_| {}), Err(Fail::Gone));
     assert_eq!(Listing::from_bytes(&l.to_bytes()).unwrap().all.len(), 3);

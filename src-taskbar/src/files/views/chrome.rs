@@ -121,7 +121,7 @@ fn address(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   u.c.fill(r, ROUND, t.field);
   u.hit("address", r, act(Do::Run(Cmd::Address)), Role::Button, "Address. Press to type");
   let parts = paths::parts(win.book.pane().place.folder());
-  let widths: Vec<f32> = parts.iter().map(|p| fit(u, &p.0, BODY, 200.0) + S16).collect();
+  let widths: Vec<f32> = parts.iter().map(|p| fit(u, &p.0, STRONG, 200.0) + S16).collect();
   let room = r.w - S16 - 40.0;
   let mut from = 0;
   let sum = |from: usize| widths[from..].iter().sum::<f32>() + (widths.len() - from) as f32 * 14.0;

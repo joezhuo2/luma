@@ -41,6 +41,7 @@ pub struct Hooks {
   pub tell: Arc<dyn Fn(Progress) + Send + Sync>,
 }
 
+#[cfg(test)]
 impl Hooks {
   pub fn quiet() -> Hooks {
     Hooks { window: 0, admin: false, stop: Default::default(), tell: Arc::new(|_| ()) }

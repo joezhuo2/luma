@@ -11,6 +11,8 @@ mod icons;
 mod ipc;
 mod list;
 mod look;
+#[cfg(test)]
+mod looks;
 mod model;
 mod ops;
 mod paths;
