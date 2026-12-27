@@ -297,6 +297,7 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
   };
   let more = match panel {
     Panel::Mail => count(d.mail.len(), "needs you", "need you"),
+    Panel::Tasks if d.tasks.as_ref().is_some_and(|t| t.upcoming > 0) => "Nothing left today".into(),
     Panel::Tasks => count(d.tasks.as_ref().map_or(0, |t| t.today.max(0) as usize), "for today", "for today"),
     Panel::Trades => count(d.ledger.as_ref().and_then(|l| l.unread).unwrap_or(0).max(0) as usize, "new fill", "new fills"),
     Panel::Orbit => d.orbit.as_ref().filter(|o| !o.habits.is_empty()).map_or(String::new(), |o| format!("{} of {} done", o.habits.iter().filter(|h| h.done).count(), o.habits.len())),
@@ -362,6 +363,9 @@ pub fn card(u: &mut Ui, a: &App, panel: Panel, r: Rect) -> f32 {
 }
 
 fn tasks(u: &mut Ui, a: &App, c: &mut Col, t: &Tasks) {
+  if t.upcoming > 0 {
+    section(u, c, "Upcoming");
+  }
   for x in &t.items {
     let at = c.take(if x.detail.is_empty() { ROW } else { TALL_ROW - S8 });
     let k = format!("task{}", x.id);
@@ -386,7 +390,7 @@ fn tasks(u: &mut Ui, a: &App, c: &mut Col, t: &Tasks) {
     let act = if gone || !a.luna_up { Act::None } else { Act::TaskDone(x.id.clone()) };
     u.tick(&format!("{k}~done"), at.left(44.0), gone, &format!("Mark {} as done", x.title), act);
   }
-  let left = t.today - t.items.iter().filter(|x| !x.overdue).count() as i64;
+  let left = t.today + t.upcoming - t.items.iter().filter(|x| !x.overdue).count() as i64;
   if left > 0 {
     let at = c.take(20.0);
     u.text(&format!("{left} more in Tasks"), at, SMALL, u.t.soft);

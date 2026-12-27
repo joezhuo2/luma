@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The taskbar's **Tasks card** shows upcoming tasks, with their day and time, once nothing is left for today.
+
 ## [v0.22.6] - 2026-12-26 - Luma becomes Luna, with dictation, screen text and more AI plans.
 
 ### Added

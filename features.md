@@ -682,7 +682,7 @@ A taskbar of Luna's own that replaces the Windows one (Windows 11, off by defaul
 
 **Hiding.** The bar moves away for fullscreen apps. With **Hide while apps are open** it also hides while any window is open on that screen; point at the edge to show it. An empty desktop always shows it.
 
-**The Vault card** opens from the Vault icon and shows cash flow and spending side by side, above the card payments and budgets. Hover a day or a category for its numbers. It covers the past 7 days; **Settings → The Vault → Taskbar charts** changes that to 30 days, this month or 3 months. US dollars are converted to Canadian. Private mode hides the charts. **The Ledger card** lists only the fills of today.
+**The Vault card** opens from the Vault icon and shows cash flow and spending side by side, above the card payments and budgets. Hover a day or a category for its numbers. It covers the past 7 days; **Settings → The Vault → Taskbar charts** changes that to 30 days, this month or 3 months. US dollars are converted to Canadian. Private mode hides the charts. **The Ledger card** lists only the fills of today. **The Tasks card** lists what is due today and overdue; once that is done it shows the upcoming tasks of the next 14 days with their day and time.
 
 **Main panel tabs**
 

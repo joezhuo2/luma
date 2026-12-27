@@ -75,6 +75,7 @@ export interface TodayGap {
 export interface TodayTasks {
   today: number;
   all: number;
+  upcoming: number;
   items: { id: string; title: string; detail: string; overdue: boolean }[];
 }
 

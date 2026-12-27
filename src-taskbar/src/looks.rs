@@ -150,6 +150,7 @@ const CARDS: [Panel; 6] = [Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Fina
 fn card_state(a: &mut App, state: &str) {
   match state {
     "empty" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 4 }, "orbit": { "habits": [] } })),
+    "upcoming" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 12, "upcoming": 10, "items": [{ "id": "u1", "title": "Finish the lab report on operational amplifiers and hand it in", "detail": "Tomorrow, 9:00 AM" }, { "id": "u2", "title": "Pay rent", "detail": "Sat, Dec 12" }] } })),
     "private" => a.cfg.private = true,
     "closed" => (a.luna_up, a.today_data.at) = (false, a.now * 1000 - 7_200_000),
     "never" => (a.luna_up, a.today_data) = (false, Default::default()),
@@ -160,7 +161,7 @@ fn card_state(a: &mut App, state: &str) {
   }
 }
 
-const STATES: [&str; 7] = ["empty", "private", "closed", "never", "loading", "ticked", "answer"];
+const STATES: [&str; 8] = ["empty", "upcoming", "private", "closed", "never", "loading", "ticked", "answer"];
 
 const DISKS: [&str; 7] = ["open", "scanning", "first", "delete", "bin", "none", "private"];
 
