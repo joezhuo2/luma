@@ -151,7 +151,7 @@ fn side(p: &str, size: u64, days: i64) -> Side {
 fn running(id: u64, part: f32) -> Running {
   let job = Job::Put(Kind::Copy, vec!["C:\\a\\recording.mp4".into(), "C:\\a\\song.mp3".into()], "D:\\Backup".into());
   let since = Instant::now() - Duration::from_secs(8);
-  Running { id, window: 1, pane: 0, job: Some(job), hooks: Hooks::quiet(), at: Progress { part, size: (400 << 20, 900 << 20), items: (3, 12) }, since, rename: false, cut: false }
+  Running { id, window: 1, pane: 0, job: Some(job), hooks: Hooks::quiet(), at: Progress { part, size: (400 << 20, 900 << 20), items: (3, 12) }, since, rename: false, cut: None }
 }
 
 fn painted(w: u32, h: u32) -> Rc<Image> {

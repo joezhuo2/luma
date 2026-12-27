@@ -55,6 +55,10 @@ pub fn whole(path: &Path) -> PathBuf {
   out.into()
 }
 
+pub fn slips(path: &Path) -> bool {
+  path.components().any(|c| matches!(c, Component::Normal(n) if n.to_string_lossy().ends_with(['.', ' '])))
+}
+
 pub fn tidy(path: &Path) -> PathBuf {
   let path = plain(path);
   let text = path.to_string_lossy();
@@ -291,6 +295,16 @@ mod tests {
     assert_eq!(plain(odd), odd);
     assert_eq!(parts(Path::new("C:\\a\\b")).iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), ["C:", "a", "b"]);
     assert_eq!(parts(Path::new("\\\\srv\\share\\x")).iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), ["share on srv", "x"]);
+  }
+
+  #[test]
+  fn paths_that_windows_reads_as_another_one_are_caught() {
+    for bad in ["C:\\foo.", "C:\\foo ", "C:\\foo.\\a.txt", "C:\\a\\ \\b", "\\\\srv\\share\\x..", "\\\\?\\C:\\foo."] {
+      assert!(slips(Path::new(bad)), "{bad}");
+    }
+    for good in ["C:\\", "C:\\foo", "C:\\.git\\a.b", "C:\\a b\\..\\c", "\\\\srv\\share\\x", "C:\\foo\\"] {
+      assert!(!slips(Path::new(good)), "{good}");
+    }
   }
 
   #[test]

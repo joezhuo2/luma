@@ -322,6 +322,10 @@ fn register() {
   }
 }
 
+fn turn_folders(on: bool) -> bool {
+  ipc::testing() || ipc::takeover().zip(std::env::current_exe().ok()).is_some_and(|(t, exe)| if on { t.take(&exe) } else { t.give_back() }.is_ok() && t.on(&exe) == on)
+}
+
 impl Host {
   fn new(luna: Option<u32>) -> windows::core::Result<Host> {
     register();
@@ -376,11 +380,11 @@ impl Host {
     self.luna = self.luna.filter(|p| alive(*p));
     let want = self.kept();
     if want != self.took {
-      let done = ipc::takeover().zip(std::env::current_exe().ok()).map(|(t, exe)| if want { t.take(&exe) } else { t.give_back() });
-      if let Some(Err(e)) = done {
-        eprintln!("the folder setting could not be changed: {e}");
+      if turn_folders(want) {
+        self.took = want;
+      } else {
+        eprintln!("the folder setting could not be changed");
       }
-      self.took = want;
       self.win_e(want);
     }
     let (theme, reduced) = look(self.a.set.tone, APPS_TONE);
@@ -403,11 +407,12 @@ impl Host {
   fn leave(&mut self) {
     keys::take(Default::default());
     self.a.save();
-    if self.took {
-      if let Some(t) = ipc::takeover() {
-        let _ = t.give_back();
+    for wait in [0, 50, 200] {
+      std::thread::sleep(Duration::from_millis(wait));
+      if turn_folders(false) {
+        self.took = false;
+        break;
       }
-      self.took = false;
     }
   }
 

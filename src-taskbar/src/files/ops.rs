@@ -1,8 +1,8 @@
 use super::engine::{self, Hooks, Step, Why};
 use super::fresh::{self, What};
-use super::{bin, names, paths};
+use super::{bin, names, paths, store};
 use crate::canvas::{pcw, wide};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVE_FILE_FLAGS};
@@ -79,6 +79,7 @@ pub struct Report {
   pub made: Vec<PathBuf>,
   pub stopped: bool,
   pub again: Option<Job>,
+  pub left: Option<Record>,
 }
 
 pub type Ask<'a> = &'a mut dyn FnMut(&Clash) -> Option<(Choice, bool)>;
@@ -129,6 +130,18 @@ impl Record {
 }
 
 impl Job {
+  fn slips(&self) -> Vec<PathBuf> {
+    let (list, to): (&[PathBuf], Option<&PathBuf>) = match self {
+      Job::Put(_, l, to) | Job::Pack(l, to) => (l, Some(to)),
+      Job::Bin(l) | Job::Erase(l) => (l, None),
+      Job::NewFolder(to, _) | Job::NewFile(to, ..) => (&[], Some(to)),
+      Job::Unpack(f, _, to) => (std::slice::from_ref(f), Some(to)),
+      Job::Lend(f, ..) => (std::slice::from_ref(f), None),
+      Job::Rename(..) | Job::Names(_) | Job::Restore(_) | Job::Clear(_) | Job::Undo(_) | Job::Redo(_) => (&[], None),
+    };
+    list.iter().chain(to).filter(|p| paths::slips(p)).cloned().collect()
+  }
+
   pub fn doing(&self) -> String {
     match self {
       Job::Put(Kind::Copy, l, to) => format!("Copying {} to {}", count(l.len()), paths::name(to)),
@@ -189,6 +202,7 @@ struct Planner<'a> {
   ask: Ask<'a>,
   always: [Option<Choice>; 2],
   todo: Vec<Todo>,
+  replaced: HashSet<String>,
   misses: Vec<Miss>,
 }
 
@@ -246,7 +260,12 @@ impl Planner<'_> {
           self.todo.push(Todo::Empty(from.into()));
         }
       }
-      Choice::Replace => self.todo.push(Todo::Put(from.into(), dir.into(), name.into(), true)),
+      Choice::Replace => {
+        let first = self.replaced.insert(store::key(&to));
+        let name = if first { name.into() } else { paths::free_name(name, source.is_dir(), false, |n| taken(n) || self.replaced.contains(&store::key(&dir.join(n)))) };
+        self.replaced.insert(store::key(&dir.join(&name)));
+        self.todo.push(Todo::Put(from.into(), dir.into(), name, first));
+      }
     }
     true
   }
@@ -258,7 +277,7 @@ impl Planner<'_> {
 }
 
 fn put(kind: Kind, list: &[(PathBuf, PathBuf, String)], ask: Ask, hooks: &Hooks) -> Report {
-  let mut p = Planner { kind, ask, always: [None; 2], todo: vec![], misses: vec![] };
+  let mut p = Planner { kind, ask, always: [None; 2], todo: vec![], replaced: HashSet::new(), misses: vec![] };
   for (from, dir, name) in list {
     if from.file_name().is_none() {
       p.misses.push(Miss { path: from.clone(), why: Why::Inside });
@@ -274,7 +293,7 @@ fn put(kind: Kind, list: &[(PathBuf, PathBuf, String)], ask: Ask, hooks: &Hooks)
     for (path, done) in old.iter().zip(to_bin(&old, hooks)) {
       match done {
         Ok(bin) => swapped.push((path.clone(), bin)),
-        Err(why) => _ = held.insert(path.clone(), why),
+        Err(why) => _ = held.insert(path.clone(), if why == Why::NoBin { Why::Kept } else { why }),
       }
     }
   }
@@ -404,7 +423,7 @@ fn rename(from: &Path, name: &str, hooks: &Hooks) -> Report {
   if there(&to).is_some() && !own {
     return miss(Why::Taken);
   }
-  if own && !hooks.admin {
+  if (own || paths::slips(from) || paths::slips(&to)) && !hooks.admin {
     return match move_free(from, &to) {
       Ok(()) => Report { record: Some(Record::Rename(from.into(), to.clone())), made: vec![to], ..Default::default() },
       Err(why) => miss(why),
@@ -434,72 +453,126 @@ fn undo(r: &Record, hooks: &Hooks) -> Report {
   let mut out = Report::default();
   let mut misses: Vec<Miss> = vec![];
   let mut miss = |path: &Path, why| misses.push(Miss { path: path.into(), why });
+  let whole = |done: bool| if done { (Some(r.clone()), None) } else { (None, Some(r.clone())) };
   match r {
     Record::Put { kind, pairs, swapped, emptied } => {
+      let (mut done, mut left) = ((vec![], vec![]), (vec![], vec![]));
       if *kind == Kind::Copy {
-        let here: Vec<PathBuf> = pairs.iter().map(|p| p.1.clone()).filter(|p| there(p).is_some()).collect();
+        let (here, gone): (Vec<Pair>, Vec<Pair>) = pairs.iter().cloned().partition(|p| there(&p.1).is_some());
+        done.0 = gone;
+        let list: Vec<PathBuf> = here.iter().map(|p| p.1.clone()).collect();
         if !here.is_empty() {
-          for (p, done) in here.iter().zip(to_bin(&here, hooks)) {
-            if let Err(why) = done {
-              miss(p, why);
+          for (p, binned) in here.into_iter().zip(to_bin(&list, hooks)) {
+            match binned {
+              Ok(_) => done.0.push(p),
+              Err(why) => {
+                miss(&p.1, why);
+                left.0.push(p);
+              }
             }
           }
         }
       } else {
         emptied.iter().rev().for_each(|d| _ = std::fs::create_dir_all(paths::whole(d)));
-        let mut steps = vec![];
-        for (from, to) in pairs {
+        let (mut steps, mut on) = (vec![], vec![]);
+        for p @ (from, to) in pairs {
           let (Some(dir), Some(name)) = (from.parent(), from.file_name()) else { continue };
           if there(from).is_some() {
             miss(to, Why::Taken);
+            left.0.push(p.clone());
           } else {
             let _ = std::fs::create_dir_all(paths::whole(dir));
             steps.push(Step::Move(to.clone(), dir.into(), name.to_string_lossy().into_owned()));
+            on.push(p.clone());
           }
         }
         if !steps.is_empty() {
-          for (s, done) in steps.iter().zip(engine::run(&steps, hooks).done) {
-            if let (Step::Move(p, ..), Err(c)) = (s, done) {
-              miss(p, Why::from(c));
+          let ran = engine::run(&steps, hooks);
+          for (n, (p, moved)) in on.into_iter().zip(ran.done).enumerate() {
+            let why = moved.err().or_else(|| ran.inner.iter().find(|i| i.0 == n).map(|i| i.2)).map(Why::from);
+            match why {
+              None => done.0.push(p),
+              Some(why) => {
+                miss(&p.1, why);
+                if there(&p.1).is_some() {
+                  left.0.push(p);
+                }
+              }
             }
           }
         }
-        out.made = pairs.iter().map(|p| p.0.clone()).collect();
+        out.made = done.0.iter().map(|p: &Pair| p.0.clone()).collect();
       }
-      for (path, bin) in swapped {
-        if let Err(why) = from_bin(path, bin) {
-          miss(path, why);
+      for s @ (path, bin) in swapped {
+        match from_bin(path, bin) {
+          Ok(()) => done.1.push(s.clone()),
+          Err(why) => {
+            miss(path, why);
+            if there(bin).is_some() {
+              left.1.push(s.clone());
+            }
+          }
         }
       }
+      let record = |(pairs, swapped): (Vec<Pair>, Vec<Pair>)| (!pairs.is_empty() || !swapped.is_empty()).then(|| Record::Put { kind: *kind, pairs, swapped, emptied: emptied.clone() });
+      (out.record, out.left) = (record(done), record(left));
     }
     Record::Bin(l) => {
-      for (path, bin) in l {
+      let (mut done, mut left) = (vec![], vec![]);
+      for p @ (path, bin) in l {
         match from_bin(path, bin) {
-          Ok(()) => out.made.push(path.clone()),
-          Err(why) => miss(path, why),
+          Ok(()) => {
+            out.made.push(path.clone());
+            done.push(p.clone());
+          }
+          Err(why) => {
+            miss(path, why);
+            if there(bin).is_some() {
+              left.push(p.clone());
+            }
+          }
         }
       }
+      let record = |l: Vec<Pair>| (!l.is_empty()).then_some(Record::Bin(l));
+      (out.record, out.left) = (record(done), record(left));
     }
     Record::Rename(a, b) => {
       let done = rename(b, &a.file_name().unwrap_or_default().to_string_lossy(), hooks);
       (misses, out.made) = (done.misses, done.made);
+      if misses.is_empty() || there(b).is_some() {
+        (out.record, out.left) = whole(misses.is_empty());
+      }
     }
-    Record::New(p) | Record::Made(_, p) if there(p).is_some() => misses = delete(std::slice::from_ref(p), hooks).misses,
+    Record::New(p) | Record::Made(_, p) if there(p).is_some() => {
+      misses = delete(std::slice::from_ref(p), hooks).misses;
+      (out.record, out.left) = whole(misses.is_empty());
+    }
     Record::New(_) | Record::Made(..) => {}
     Record::File(p, _) => {
       let r = if there(p).is_some() { delete(std::slice::from_ref(p), hooks) } else { Report::default() };
       let kept = if let Some(Record::Bin(l)) = r.record { l.into_iter().next().map(|x| x.1) } else { None };
-      (misses, out.record) = (r.misses, Some(Record::File(p.clone(), kept)));
+      if r.misses.is_empty() {
+        out.record = Some(Record::File(p.clone(), kept));
+      } else {
+        out.left = whole(false).1;
+      }
+      misses = r.misses;
     }
     Record::Names(g) => return names::play(&names::turned(g), hooks),
     Record::Back(l, swapped) => {
       let list: Vec<PathBuf> = l.iter().map(|p| p.0.clone()).collect();
       misses = delete(&list, hooks).misses;
-      for (path, bin) in swapped {
+      let kept: Vec<Pair> = l.iter().filter(|p| misses.iter().any(|m| m.path == p.0)).filter(|p| there(&p.0).is_some()).cloned().collect();
+      let mut held = vec![];
+      for s @ (path, bin) in swapped {
         if let Err(why) = from_bin(path, bin) {
           misses.push(Miss { path: path.clone(), why });
+          if there(bin).is_some() {
+            held.push(s.clone());
+          }
         }
       }
+      out.left = (!kept.is_empty() || !held.is_empty()).then_some(Record::Back(kept, held));
     }
   }
   Report { misses, ..out }
@@ -536,6 +609,10 @@ pub fn left(job: &Job, at: &[PathBuf]) -> Option<Job> {
 }
 
 pub fn run(job: &Job, ask: Ask, hooks: &Hooks) -> Report {
+  let slips = job.slips();
+  if !slips.is_empty() {
+    return Report { misses: slips.into_iter().map(|path| Miss { path, why: Why::Slips }).collect(), ..Default::default() };
+  }
   let mut r = match job {
     Job::Put(kind, from, to) => {
       let list: Vec<_> = from.iter().map(|f| (f.clone(), to.clone(), paths::name(f))).collect();
@@ -588,7 +665,7 @@ const REMEMBERED: usize = 100;
 impl History {
   pub fn done(&mut self, job: &Job, report: &Report) {
     match job {
-      Job::Undo(Record::Back(..)) => {}
+      Job::Undo(Record::Back(..)) => self.undo.extend(report.left.clone()),
       Job::Undo(Record::Names(all)) => {
         let undone = if let Some(Record::Names(g)) = &report.record { names::turned(g) } else { vec![] };
         let done: std::collections::HashSet<&PathBuf> = undone.iter().map(|g| &g[0].0).collect();
@@ -596,7 +673,10 @@ impl History {
         self.undo.extend((!left.is_empty()).then_some(Record::Names(left)));
         self.redo.extend((!undone.is_empty()).then_some(Record::Names(undone)));
       }
-      Job::Undo(r) => self.redo.push(report.record.as_ref().filter(|x| matches!(x, Record::File(..))).unwrap_or(r).clone()),
+      Job::Undo(r) => {
+        self.undo.extend(report.left.clone());
+        self.redo.extend(report.record.clone().or_else(|| report.misses.is_empty().then(|| r.clone())));
+      }
       Job::Redo(_) => self.undo.extend(report.record.clone()),
       _ => {
         if let Some(r) = &report.record {
@@ -834,6 +914,57 @@ pub mod tests {
     assert_eq!(back.misses, [Miss { path: b.at("a.txt"), why: Why::Taken }]);
     assert_eq!(b.all(), ["a.txt=someone else's", "d/", "d/x=X", "stay="]);
     forget(&r);
+  }
+
+  #[test]
+  fn two_of_one_name_replace_the_old_one_once_and_both_arrive() {
+    let b = Box::new(&[("x/a.txt", "one"), ("y/A.TXT", "two"), ("to/a.txt", "old"), ("to/a (2).txt", "other")]);
+    if !b.bin_works() {
+      return;
+    }
+    let before = b.all();
+    let (r, _) = go_with(put_job(Kind::Move, &b, &["x/a.txt", "y/A.TXT"], "to"), Choice::Replace, true);
+    assert_eq!((r.misses.len(), b.all()), (0, ["to/", "to/A (3).TXT=two", "to/a (2).txt=other", "to/a.txt=one", "x/", "y/"].map(String::from).to_vec()));
+    assert_eq!((go(Job::Undo(r.record.unwrap())).misses, b.all()), (vec![], before));
+  }
+
+  #[test]
+  fn an_undo_that_stops_halfway_keeps_the_rest() {
+    let b = Box::new(&[("a.txt", "A"), ("b.txt", "B"), ("to/", "")]);
+    let before = b.all();
+    let mut h = History::default();
+    let job = put_job(Kind::Move, &b, &["a.txt", "b.txt"], "to");
+    h.done(&job, &go(job.clone()));
+    let step = |h: &mut History| {
+      let j = Job::Undo(h.undo.pop().unwrap());
+      let r = go(j.clone());
+      h.done(&j, &r);
+      r.misses.len()
+    };
+    let held = hold(&b.at("to/b.txt"));
+    assert_eq!(step(&mut h), 1);
+    drop(held);
+    assert_eq!(b.all(), ["a.txt=A", "to/", "to/b.txt=B"]);
+    let pairs = |r: &Record| if let Record::Put { pairs, .. } = r { pairs.iter().map(|p| paths::name(&p.0)).collect::<Vec<_>>() } else { vec![] };
+    assert_eq!((h.undo.iter().map(pairs).collect::<Vec<_>>(), h.redo.iter().map(pairs).collect::<Vec<_>>()), (vec![vec!["b.txt".to_string()]], vec![vec!["a.txt".to_string()]]));
+    assert_eq!((step(&mut h), b.all(), h.undo.len(), h.redo.len()), (0, before, 0, 2));
+  }
+
+  #[test]
+  fn a_name_that_ends_with_a_dot_never_reaches_its_neighbour() {
+    let b = Box::new(&[("foo", "keep"), ("bar.txt", "B"), ("to/", "")]);
+    let odd = b.at("foo.");
+    std::fs::write(paths::whole(&odd), "odd").unwrap();
+    let list = vec![odd.clone(), b.at("bar.txt")];
+    for job in [Job::Bin(list.clone()), Job::Erase(list.clone()), Job::Put(Kind::Move, list.clone(), b.at("to")), Job::Put(Kind::Copy, vec![b.at("bar.txt")], odd.clone())] {
+      let r = go(job);
+      assert_eq!((r.misses, r.record), (vec![Miss { path: odd.clone(), why: Why::Slips }], None));
+    }
+    assert_eq!(b.all().iter().filter(|n| *n == "foo=keep" || *n == "bar.txt=B").count(), 2);
+    assert!(engine::item(&odd).is_err() && engine::item(&b.at("foo")).is_ok());
+    assert_eq!(go(Job::Rename(odd.clone(), "odd.txt".into())).made, [b.at("odd.txt")]);
+    assert_eq!((std::fs::read_to_string(b.at("odd.txt")).unwrap().as_str(), std::fs::read_to_string(b.at("foo")).unwrap().as_str()), ("odd", "keep"));
+    assert!(there(&odd).is_none());
   }
 
   #[test]
