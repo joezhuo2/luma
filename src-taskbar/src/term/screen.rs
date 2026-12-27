@@ -14,8 +14,10 @@ use alacritty_terminal::vte::ansi::Rgb;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 pub const HISTORY: usize = 10_000;
+const SETTLES: Duration = Duration::from_secs(2);
 pub static DARK: AtomicBool = AtomicBool::new(true);
 
 pub struct Cells {
@@ -53,6 +55,26 @@ pub struct Held {
   pump: Pump,
   pub marks: Marks,
   pub title: String,
+  settling: Option<(i32, Instant)>,
+}
+
+impl Held {
+  fn cursor_cell(&self) -> i32 {
+    let c = &self.term.grid().cursor;
+    c.point.line.0 * self.term.columns() as i32 + c.point.column.0 as i32 + c.input_needs_wrap as i32
+  }
+
+  fn settle(&mut self) {
+    let Some((typed, _)) = self.settling.filter(|s| s.1.elapsed() < SETTLES) else { return };
+    if self.term.mode().contains(TermMode::ALT_SCREEN) {
+      return;
+    }
+    let (wide, from) = (self.term.columns() as i32, self.cursor_cell() - typed);
+    let line = self.marks.dropped + self.term.history_size() as i64 + from.div_euclid(wide) as i64;
+    if let Some(last) = self.marks.list.last_mut().filter(|r| r.output.is_none() && r.end.is_none()) {
+      (last.prompt, last.command) = (line, Some((line, from.rem_euclid(wide) as usize)));
+    }
+  }
 }
 
 pub struct Pick {
@@ -94,7 +116,7 @@ impl Pane {
     let made = shell.start(&program);
     let proxy = Proxy::default();
     let term = Term::new(Config { scrolling_history: HISTORY, ..Default::default() }, &Cells { cols: cells.0, rows: cells.1 }, proxy.clone());
-    let held = Arc::new(Mutex::new(Held { term, pump: Pump::default(), marks: Marks::default(), title: String::new() }));
+    let held = Arc::new(Mutex::new(Held { term, pump: Pump::default(), marks: Marks::default(), title: String::new(), settling: None }));
     let told = Arc::new(AtomicBool::new(false));
     let (h, t, post) = (held.clone(), told.clone(), post.clone());
     let answer: Arc<Mutex<Option<std::sync::mpsc::Sender<Vec<u8>>>>> = Arc::default();
@@ -105,6 +127,7 @@ impl Pane {
         let mut h = h.lock().unwrap();
         let Held { term, pump, marks, .. } = &mut *h;
         pump.feed(term, marks, b);
+        h.settle();
         let events = std::mem::take(&mut *proxy.0.lock().unwrap());
         for e in events {
           let text = match e {
@@ -162,6 +185,7 @@ impl Pane {
   }
 
   pub fn write(&self, bytes: impl Into<Vec<u8>>) {
+    self.hold().settling = None;
     let _ = self.pty.keys().send(bytes.into());
   }
 
@@ -192,10 +216,7 @@ impl Pane {
     }
     {
       let mut h = self.hold();
-      let typed = self.input_start(&h).map(|s| {
-        let c = h.term.grid().cursor.point;
-        (c.line.0 - s.line.0) * self.cells.0 as i32 + c.column.0 as i32 - s.column.0 as i32
-      });
+      let typed = self.input_start(&h).map(|s| h.cursor_cell() - s.line.0 * self.cells.0 as i32 - s.column.0 as i32);
       let past = h.term.history_size();
       h.term.resize(Cells { cols: self.cells.0, rows: cells.1 });
       let pulled = past.saturating_sub(h.term.history_size());
@@ -208,12 +229,8 @@ impl Pane {
       h.term.resize(Cells { cols: cells.0, rows: cells.1 });
       if cells.0 != self.cells.0 {
         h.marks.lose_places();
-        let (c, wide) = (h.term.grid().cursor.point, cells.0 as i32);
-        let base = h.marks.dropped + h.term.history_size() as i64;
-        if let Some((from, last)) = typed.map(|n| c.line.0 * wide + c.column.0 as i32 - n).zip(h.marks.list.last_mut()) {
-          let line = base + from.div_euclid(wide) as i64;
-          (last.prompt, last.command) = (line, Some((line, from.rem_euclid(wide) as usize)));
-        }
+        h.settling = typed.map(|n| (n, Instant::now()));
+        h.settle();
       }
     }
     self.cells = cells;
@@ -497,7 +514,6 @@ pub fn matches(text: &[char], what: &[char]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use std::time::{Duration, Instant};
 
   fn wait(p: &mut Pane, what: &str, ok: impl Fn(&Pane) -> bool) {
     let until = Instant::now() + Duration::from_secs(30);
@@ -512,8 +528,15 @@ mod tests {
     if shell.program(false).is_none() {
       return;
     }
-    let dir = tempfile::tempdir().unwrap();
-    let here = dir.path().canonicalize().unwrap().to_string_lossy().trim_start_matches("\\\\?\\").to_string();
+    std::thread::scope(|s| [50, 51, 59, 63, 72].into_iter().for_each(|n| _ = s.spawn(move || talks_in(shell, n))));
+  }
+
+  fn talks_in(shell: Shell, long: usize) {
+    let base = tempfile::tempdir().unwrap();
+    let root = base.path().canonicalize().unwrap().to_string_lossy().trim_start_matches("\\\\?\\").len();
+    let dir = base.path().join("d".repeat(long.saturating_sub(root + 1).max(1)));
+    std::fs::create_dir(&dir).unwrap();
+    let here = dir.canonicalize().unwrap().to_string_lossy().trim_start_matches("\\\\?\\").to_string();
     let (post, _rx) = Post::quiet();
     let mut p = Pane::open(1, shell, false, Path::new(&here), (100, 30), &post).unwrap();
     wait(&mut p, "prompt", |p| p.typed().is_some());
@@ -525,7 +548,7 @@ mod tests {
       p.resize((wide, tall));
       std::thread::sleep(Duration::from_millis(400));
       p.heard();
-      assert_eq!(p.typed().as_deref(), Some("echo moon"), "{wide}x{tall}");
+      assert_eq!(p.typed().as_deref(), Some("echo moon"), "{wide}x{tall} {}", here.len());
     }
     if shell.unix() {
       p.write("\x05");
