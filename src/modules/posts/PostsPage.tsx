@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useIsMutating, useMutation } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +10,6 @@ import { PillTabs } from "@/components/ui/pill-tabs";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useAssistantAi } from "@/lib/assistantSettings";
-import { isInstalled } from "@/lib/installedModules";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { changeNote } from "@/lib/noteFiles";
@@ -23,20 +22,19 @@ import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { errorText } from "@/modules/observatory/errorText";
 import { AnswerCard, ReplyCard } from "./AnswerCard";
 import { answerTo, type Applied } from "./chatAi";
-import { signalChat } from "./chatStore";
+import { signalChat, useSignalRunning } from "./chatStore";
 import { CommentCard } from "./CommentCard";
 import { DraftBox } from "./DraftBox";
 import { draftPosts, type DraftRequest } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
-import { LessonsCard, Results } from "./Insights";
+import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
 import { composeUrl, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { postOf } from "./replies";
-import { runRoutine } from "./routine";
-import { RoutineCards } from "./RoutineCards";
+import { LastRun, Priorities } from "./RoutineCards";
 import { addRules } from "./rules";
 import { SentPrompt } from "./SentPrompt";
 import { SignalChat } from "./SignalChat";
@@ -46,15 +44,20 @@ import { syncPosts } from "./syncPosts";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 
-type Tab = PostStatus | "comments" | "replies";
+type Info = "last-run" | "priorities" | "results" | "lessons";
+type Tab = PostStatus | "comments" | "replies" | Info;
 
-const TABS: { id: Tab; label: string; empty: string }[] = [
+const TABS: { id: Tab; label: string; empty?: string }[] = [
   { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, draft a bunch above, or write one yourself." },
   { id: "queued", label: "Queue", empty: "Nothing queued. Edit a draft and give it a day and time." },
   { id: "posted", label: "Posted", empty: "Nothing posted yet. Send a draft and it lands here." },
   { id: "comments", label: "Comments", empty: "No comments yet. Sync brings in the ones you posted, and the chat can draft new ones." },
   { id: "replies", label: "Replies", empty: "Nobody is waiting for an answer. Sync looks for new replies to your posts." },
   { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
+  { id: "last-run", label: "Last run" },
+  { id: "priorities", label: "Priorities" },
+  { id: "results", label: "Results" },
+  { id: "lessons", label: "Lessons" },
 ];
 
 const DRAFTING = ["posts", "draft"];
@@ -79,7 +82,7 @@ export default function PostsPage() {
   const { replies, loading: repliesLoading, error: repliesError } = useReplies(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
   const [platform, setPlatform] = useStored<Platform>("luna-posts-platform", "x");
-  const [tab, setTab] = useState<Tab>("draft");
+  const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
   const [spot, setSpot] = useState<string | null>(null);
   const [front, setFront] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -106,16 +109,11 @@ export default function PostsPage() {
   const signedOut = sync.data?.signedOut ?? [];
 
   const navigate = useContext(NoteNavigateContext);
-  const routine = useMutation({
-    mutationFn: () => runRoutine(folder),
-    onSuccess: ({ created }) => {
-      if (created) {
-        toast("The steps are in a note you can change", { description: created });
-        void refresh();
-      }
-    },
-    onError: (err) => toast.error("Could not start today's run", { description: errorText(err) }),
-  });
+  const client = useQueryClient();
+  const running = useSignalRunning();
+  const runToday = () => {
+    if (!running) void signalChat.run({ folder, onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
+  };
 
   const saveRules = async (rules: string[]) => {
     const saved = await run("Could not save the rules", () => changeNote(lessonsPath(folder), (raw) => addRules(raw, rules)));
@@ -248,10 +246,20 @@ export default function PostsPage() {
     }
     return !!saved;
   };
-  const asking = sent.flatMap((path) => [...posts, ...answers].find((p) => p.path === path && (p.status === "draft" || p.status === "queued")) ?? []);
+  const asking = sent.flatMap((path) => posts.find((p) => p.path === path && (p.status === "draft" || p.status === "queued")) ?? []);
 
   const unanswered = waiting.filter((r) => !answerTo(r, answers)).slice(0, MAX_AT_ONCE);
-  const edits = { actions: answer.actions, editing, onEdit: setEditing };
+  const edits = {
+    actions: answer.actions,
+    editing,
+    onEdit: setEditing,
+    sent,
+    onPosted: (a: Post) => posted(a, ""),
+    onNotYet: (a: Post) => {
+      answered(a.path);
+      return true;
+    },
+  };
   const answerCard = (a: Post) => <AnswerCard key={a.path} answer={a} spot={spot === a.path} {...edits} />;
   const cards = [
     ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editing === post.path} onEdit={setEditing} now={now} spot={spot === post.path} /> })),
@@ -268,6 +276,17 @@ export default function PostsPage() {
     .sort((a, b) => Number(b.path === front) - Number(a.path === front))
     .map((c) => c.card);
 
+  const info =
+    tab === "last-run" ? (
+      <LastRun folder={folder} onOpen={openNote} />
+    ) : tab === "priorities" ? (
+      <Priorities folder={folder} onOpen={openNote} />
+    ) : tab === "results" ? (
+      <Results posts={here} />
+    ) : tab === "lessons" ? (
+      <Lessons rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />
+    ) : null;
+
   return (
     <div ref={page} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -280,7 +299,17 @@ export default function PostsPage() {
         {ready && (
           <div className="flex flex-wrap items-center gap-2">
             <PillTabs<Platform> radio label="Platform" pillId="signal-platform-pill" value={platform} onChange={setPlatform} items={PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p], count: due(p) }))} />
-            {isDesktop() && isInstalled("terminal") && <IconButton icon={Play} label="Run today" hint="Claude looks at X and LinkedIn in Chrome, then drafts posts and comments or says to skip" disabled={routine.isPending} onClick={() => routine.mutate()} />}
+            {isDesktop() && (
+              <IconButton
+                icon={running === "run" ? Loader2 : Play}
+                spinning={running === "run"}
+                label={running === "run" ? "Claude is working in the chat" : "Run today"}
+                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : "Claude looks at X and LinkedIn in Chrome, then drafts posts and comments or says to skip"}
+                aria-disabled={!!running}
+                className={running === "chat" ? "opacity-50" : ""}
+                onClick={runToday}
+              />
+            )}
             {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate()} />}
             <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />
             <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />
@@ -310,7 +339,7 @@ export default function PostsPage() {
               <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
             </section>
           )}
-          <SignalChat folder={folder} guides={guides} platform={platform} rules={lessons.rules} onApplied={applied} onOpen={show} onRule={(rule) => saveRules([rule])} />
+          <SignalChat folder={folder} guides={guides} platform={platform} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />
           <DraftBox platform={platform} busy={drafting} onDraft={write} />
           {missing.length > 0 && (
             <section className="glass-card space-y-3 p-5">
@@ -332,49 +361,46 @@ export default function PostsPage() {
               />
             </section>
           )}
-          {posts.length + answers.length + comments.length + replies.length === 0 ? (
-            <div className="glass-card space-y-3 p-8 text-center">
-              <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
-              <p className="text-sm font-semibold">Write your first post</p>
-              <p className="mx-auto max-w-md text-xs text-muted-foreground">
-                Each post is one note in <span className="break-all">{folder}</span>. Pick one of the drafts, change it, send it, then add its views so the next drafts get better.
-              </p>
-            </div>
-          ) : (
-            <section aria-label="Posts" className="space-y-3">
-              <PillTabs<Tab> label="Posts" pillId="signal-tab-pill" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
-              <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card p-4">
-                {tab === "replies" && unanswered.length > 0 && (
-                  <div className="mb-3 flex items-center justify-end">
-                    <IconButton
-                      icon={answer.busy ? Loader2 : Sparkles}
-                      spinning={answer.busy}
-                      label={answer.busy ? "Drafting responses..." : `Draft ${unanswered.length} ${unanswered.length === 1 ? "response" : "responses"}`}
-                      hint={answer.canDraft ? undefined : "Pick an AI in Settings, The assistant"}
-                      variant="default"
-                      aria-disabled={!answer.canDraft || answer.busy}
-                      className={answer.canDraft && !answer.busy ? "" : "opacity-50"}
-                      onClick={() => answer.draft(platform, unanswered)}
-                    />
-                  </div>
-                )}
-                {(tab === "comments" && commentsLoading) || (tab === "replies" && repliesLoading) ? (
-                  <SkeletonLines count={4} />
-                ) : (tab === "comments" && commentsError) || (tab === "replies" && repliesError) ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    {tab === "comments" ? "Your comments" : "The replies to you"} could not be read. {errorText(tab === "comments" ? commentsError : repliesError)}
+          <section aria-label="Posts" className="space-y-3">
+            <PillTabs<Tab> even label="Posts" pillId="signal-tab-pill" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
+            <div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col p-4">
+              {tab === "replies" && unanswered.length > 0 && (
+                <div className="mb-3 flex items-center justify-end">
+                  <IconButton
+                    icon={answer.busy ? Loader2 : Sparkles}
+                    spinning={answer.busy}
+                    label={answer.busy ? "Drafting responses..." : `Draft ${unanswered.length} ${unanswered.length === 1 ? "response" : "responses"}`}
+                    hint={answer.canDraft ? undefined : "Pick an AI in Settings, The assistant"}
+                    variant="default"
+                    aria-disabled={!answer.canDraft || answer.busy}
+                    className={answer.canDraft && !answer.busy ? "" : "opacity-50"}
+                    onClick={() => answer.draft(platform, unanswered)}
+                  />
+                </div>
+              )}
+              {info ? (
+                <div tabIndex={0} className="-mr-2 min-h-0 flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">{info}</div>
+              ) : (tab === "comments" && commentsLoading) || (tab === "replies" && repliesLoading) ? (
+                <SkeletonLines count={4} />
+              ) : (tab === "comments" && commentsError) || (tab === "replies" && repliesError) ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {tab === "comments" ? "Your comments" : "The replies to you"} could not be read. {errorText(tab === "comments" ? commentsError : repliesError)}
+                </p>
+              ) : cards.length ? (
+                <LazyList key={platform} className="-mr-2 min-h-0 flex-1 space-y-3 pr-2" rows={cards} />
+              ) : posts.length + answers.length + comments.length + replies.length === 0 ? (
+                <div className="m-auto space-y-3 text-center">
+                  <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
+                  <p className="text-sm font-semibold">Write your first post</p>
+                  <p className="mx-auto max-w-md text-xs text-muted-foreground">
+                    Each post is one note in <span className="break-all">{folder}</span>. Pick one of the drafts, change it, send it, then add its views so the next drafts get better.
                   </p>
-                ) : cards.length ? (
-                  <LazyList key={`${platform} ${tab}`} className="max-h-[44rem] space-y-3" rows={cards} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">{TABS.find((t) => t.id === tab)?.empty}</p>
-                )}
-              </div>
-            </section>
-          )}
-          <RoutineCards folder={folder} onOpen={openNote} />
-          <Results posts={here} />
-          {(posts.length > 0 || lessons.rules.length > 0) && <LessonsCard rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">{TABS.find((t) => t.id === tab)?.empty}</p>
+              )}
+            </div>
+          </section>
         </>
       )}
       <AnimatePresence>

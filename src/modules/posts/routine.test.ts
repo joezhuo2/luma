@@ -1,43 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const shell = vi.hoisted(() => ({ asked: [] as { shell?: string; dir?: string; run?: string }[], vault: "C:\\vault" as string | null }));
+const vault = vi.hoisted(() => ({ path: "C:\\vault" as string | null }));
 const notes = vi.hoisted(() => new Map<string, string>());
-vi.mock("@/lib/terminalNative", () => ({ openTerminalWindow: async (ask: (typeof shell.asked)[number]) => void shell.asked.push(ask) }));
-vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), getVaultStatus: async () => ({ path: shell.vault }) }));
+vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), getVaultStatus: async () => ({ path: vault.path }) }));
 vi.mock("@/lib/noteFiles", () => ({
   readNoteOrNull: async (path: string) => (notes.has(path) ? { content: notes.get(path) } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => void notes.set(path, change(notes.get(path) ?? null)),
 }));
 
 import { postFrom } from "./model";
-import { latestRun, routineCommand, routineNote, runRoutine } from "./routine";
+import { latestRun, readyRoutine, routineNote, runPrompt, vaultFolder } from "./routine";
 
 beforeEach(() => {
-  shell.asked = [];
-  shell.vault = "C:\\vault";
+  vault.path = "C:\\vault";
   notes.clear();
 });
 
+const example = (text: string) => /```\n([\s\S]+?)```/.exec(text)![1];
+
 describe("routine", () => {
-  it("never puts characters the shell would read into the command", () => {
-    const command = routineCommand("career/posts");
-    expect(command).toContain("Follow career/posts/_routine.md in this vault.\"");
-    expect(command).toMatch(/^Remove-Item Env:ANTHROPIC_API_KEY.*Start-Process chrome.*claude --chrome "/);
-    expect(command).not.toContain("\n");
-    for (const bad of ['a"; rm x', "a$(x)", "a`b", "a%b%"]) expect(routineCommand(bad)).toContain("the _routine.md note in my posts folder");
+  it("shows note formats The Signal can read", () => {
+    expect(postFrom("Posts/2026-12-26-a.md", example(routineNote("Posts")))).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences" });
+    const prompt = runPrompt("Posts", "", new Date(2026, 11, 27, 9));
+    expect(prompt).toContain("Follow Posts/_routine.md in this vault. It is Sunday 2026-12-27T09:00.");
+    expect(postFrom("Posts/2026-12-26-b.md", example(prompt))).toMatchObject({ kind: "comment", status: "draft", to: "@name", target: "link to the comment or post it answers", about: "What they wrote, on one line" });
   });
 
-  it("shows a draft format The Signal can read", () => {
-    const example = /```\n([\s\S]+?)```/.exec(routineNote("Posts"))![1];
-    expect(postFrom("Posts/2026-12-26-a.md", example)).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences" });
-  });
-
-  it("makes the note once, keeps the user's own steps, and runs in the vault", async () => {
-    expect(await runRoutine("Posts")).toEqual({ created: "Posts/_routine.md" });
+  it("makes the notes once and keeps the user's own steps", async () => {
+    expect(await readyRoutine("Posts")).toBe("Posts/_routine.md");
     notes.set("Posts/_routine.md", "mine");
-    expect(await runRoutine("Posts")).toEqual({ created: null });
-    expect(shell.asked[1]).toEqual({ shell: "powershell", dir: "C:\\vault", run: routineCommand("Posts") });
+    expect(await readyRoutine("Posts")).toBeNull();
     expect(notes.get("Posts/_routine.md")).toBe("mine");
+    expect(notes.has("Posts/_priorities.md")).toBe(true);
   });
 
   it("reads the newest day of the log", () => {
@@ -47,7 +41,7 @@ describe("routine", () => {
   });
 
   it("needs a vault", async () => {
-    shell.vault = null;
-    await expect(runRoutine("Posts")).rejects.toThrow("Connect your vault");
+    vault.path = null;
+    await expect(vaultFolder()).rejects.toThrow("Connect your vault");
   });
 });

@@ -3,12 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { assistantSettings } from "@/lib/assistantSettings";
-import type { AskAiInput, AiStreamEvent } from "@/lib/ai";
+import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
-const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn() }));
+const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn() }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream }));
+vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run }));
+vi.mock("./routine", async (original) => ({ ...(await original<typeof import("./routine")>()), openChrome: fake.chrome, readyRoutine: async () => null, vaultFolder: async () => "C:\\vault" }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({
   ...(await original<typeof import("@/modules/observatory/askChats")>()),
   saveChat: async (_: string, chat: AskChat) => void fake.saved.set(chat.id, structuredClone(chat)),
@@ -20,19 +21,22 @@ vi.mock("./chatAi", async (original) => ({
   ...(await original<typeof import("./chatAi")>()),
   readStudio: async () => ({ folder: "Posts", paths: [], posts: [], answers: [], comments: [], replies: [], rules: [], lessons: "", priorities: "", facts: "", guides: [] }),
   applyActions,
+  recentWork: async () => "Merged a PR",
+  draftRefs: async (_: string, paths: Iterable<string>) => [...paths].map((key) => ({ key, code: "post", label: "X draft: Hi" })),
 }));
 
 import { signalChat } from "./chatStore";
 import { SignalChat } from "./SignalChat";
 
 const onApplied = vi.fn(async () => undefined);
+const onRan = vi.fn(async () => undefined);
 const onOpen = vi.fn();
 const onRule = vi.fn(async () => true);
 const render = () =>
   rtlRender(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
-        <SignalChat folder="Posts" guides={[]} platform="x" rules={[]} onApplied={onApplied} onOpen={onOpen} onRule={onRule} />
+        <SignalChat folder="Posts" guides={[]} platform="x" rules={[]} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -48,6 +52,7 @@ beforeEach(() => {
   localStorage.clear();
   fake.saved.clear();
   vi.clearAllMocks();
+  fake.chrome.mockResolvedValue(true);
   assistantSettings.set({ aiProvider: "claude" });
   signalChat.start();
   signalChat.setDraft("");
@@ -97,4 +102,55 @@ it("lists past chats and opens one", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Past chats" }));
   fireEvent.click(await screen.findByText("Old chat"));
   expect(await screen.findByText("Old answer")).toBeInTheDocument();
+});
+
+type Run = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal: AbortSignal) => Promise<void>;
+const claude = (work: Run) => fake.run.mockImplementation(work);
+const startRun = () => act(async () => void signalChat.run({ folder: "Posts", onSaved: () => undefined, onRan }));
+
+it("runs today inside the chat, shows each step, and goes on in the same session without an API provider", async () => {
+  assistantSettings.set({ aiProvider: "none" });
+  let done = () => {};
+  claude((_, onEvent) => new Promise((ok) => {
+    onEvent({ type: "step", text: "Opening x.com…" });
+    done = () => (onEvent({ type: "file", path: "Posts/a.md" }), onEvent({ type: "done", text: "Skip today" }), ok());
+  }));
+  render();
+  await startRun();
+  expect(await screen.findByText("Opening x.com…")).toHaveClass("text-shimmer");
+  expect(signalChat.running()).toBe("run");
+  const first = fake.run.mock.calls[0][0] as ClaudeRunInput;
+  expect(first).toMatchObject({ dir: "C:\\vault", folder: "Posts", resume: false });
+  expect(first.text).toContain("Merged a PR");
+  await act(async () => done());
+  expect(await screen.findByText("Skip today")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "X draft: Hi" })).toBeInTheDocument();
+  expect(onRan).toHaveBeenCalledTimes(1);
+
+  claude(async (_, onEvent) => onEvent({ type: "done", text: "Because it is Sunday" }));
+  ask("Why?");
+  expect(await screen.findByText("Because it is Sunday")).toBeInTheDocument();
+  expect(fake.run.mock.calls[1][0]).toMatchObject({ session: first.session, resume: true, text: "The user says:\nWhy?" });
+  expect(fake.stream).not.toHaveBeenCalled();
+});
+
+it("starts one run for two quick presses, and leaves no empty chat when it could not start", async () => {
+  fake.chrome.mockRejectedValue(new Error("no Chrome"));
+  claude(async () => Promise.reject(new Error("Claude Code is not installed")));
+  render();
+  await act(async () => {
+    void signalChat.run({ folder: "Posts", onSaved: () => undefined, onRan });
+    void signalChat.run({ folder: "Posts", onSaved: () => undefined, onRan });
+  });
+  await waitFor(() => expect(signalChat.running()).toBeNull());
+  expect(fake.run).toHaveBeenCalledTimes(1);
+  expect(signalChat.get().chat.turns).toEqual([]);
+  expect(fake.saved.size).toBe(0);
+});
+
+it("says a run stopped when Luna closed in the middle, and can go on with it", async () => {
+  render();
+  act(() => signalChat.show({ ...signalChat.get().chat, id: "cut", session: "s", turns: [{ role: "user", text: "Run today" }] }));
+  expect(await screen.findByText(/This stopped before it was done/)).toBeInTheDocument();
+  expect(box()).toHaveValue("");
 });

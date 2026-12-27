@@ -107,8 +107,8 @@ function Live({ live }: { live: LiveReply }) {
         </div>
       )}
       {(live.saving || !live.text) && (
-        <p role="status" className="text-xs text-muted-foreground motion-safe:animate-pulse">
-          {live.saving ? "Writing it into your lists…" : live.thinking ? "Thinking…" : "Reading your posts…"}
+        <p role="status" className="text-shimmer text-xs">
+          {live.step ?? (live.saving ? "Writing it into your lists…" : live.thinking ? "Thinking…" : "Reading your posts…")}
         </p>
       )}
     </div>
@@ -176,9 +176,10 @@ interface Props extends RefProps {
   guides: string[];
   platform: Platform;
   onApplied: (done: Applied) => Promise<void>;
+  onRan: () => Promise<void>;
 }
 
-export function SignalChat({ folder, guides, platform, onApplied, ...refs }: Props) {
+export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs }: Props) {
   const ai = useAssistantAi("signal");
   const client = useQueryClient();
   const { chat, live, draft, quote, focus } = useSignalChat();
@@ -189,6 +190,7 @@ export function SignalChat({ folder, guides, platform, onApplied, ...refs }: Pro
   const [stick] = useState(() => stickBottom());
   const answering = live?.chat === chat.id ? live : null;
   const { id, turns } = chat;
+  const canAsk = !!ai || !!chat.session;
 
   useEffect(() => {
     const last = signalChat.lastId();
@@ -226,7 +228,7 @@ export function SignalChat({ folder, guides, platform, onApplied, ...refs }: Pro
   }, [focus, seenFocus]);
 
   const send = () => {
-    if (ai) void signalChat.send({ ai, folder, guides, platform, onApplied, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
+    if (canAsk) void signalChat.send({ ai, folder, guides, platform, onApplied, onRan, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
   };
 
   return (
@@ -256,7 +258,7 @@ export function SignalChat({ folder, guides, platform, onApplied, ...refs }: Pro
         )}
       </AnimatePresence>
       {(turns.length > 0 || answering) && (
-        <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="max-h-[28rem] space-y-4 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" data-private>
+        <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="-mx-2 max-h-[28rem] space-y-4 overflow-y-auto overscroll-auto rounded-lg px-2 py-1 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" data-private>
           {turns.map((t, i) => (
             <Turn key={`${id} ${i}`} turn={t} {...refs} />
           ))}
@@ -297,10 +299,10 @@ export function SignalChat({ folder, guides, platform, onApplied, ...refs }: Pro
         {live ? (
           <IconButton icon={Square} label="Stop the answer" onClick={signalChat.stop} />
         ) : (
-          <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!ai || !draft.trim()} />
+          <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!canAsk || !draft.trim()} />
         )}
       </form>
-      {!ai && <AssistantHint what="The chat needs an AI." />}
+      {!canAsk && <AssistantHint what="The chat needs an AI." />}
     </section>
   );
 }
