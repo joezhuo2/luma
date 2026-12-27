@@ -85,7 +85,7 @@ pub struct Running {
   pub at: Progress,
   pub since: Instant,
   pub rename: bool,
-  pub cut: bool,
+  pub cut: Option<u32>,
 }
 
 pub enum Want {
@@ -378,6 +378,7 @@ impl App {
 
   pub fn go(&mut self, w: usize, id: u64, to: Place, reveal: Option<String>) {
     self.leave_field(w);
+    self.wins[w].into = None;
     self.with(w, id, |a, p| {
       if p.place == to && matches!(p.got, Got::Ready) {
         return p.reveal.extend(reveal);
@@ -413,6 +414,7 @@ impl App {
   }
 
   pub fn step(&mut self, w: usize, id: u64, forward: bool) {
+    self.wins[w].into = None;
     self.with(w, id, |a, p| {
       let v = if forward { p.next.pop() } else { p.back.pop() };
       let Some(v) = v else { return };
@@ -486,6 +488,9 @@ impl App {
   }
 
   pub fn act(&mut self, w: usize, d: Do, at: (f32, f32)) {
+    if !matches!(d, Do::Run(_) | Do::Menu(menu::Do::Wait)) {
+      self.wins[w].into = None;
+    }
     let was = if let Some(Over::Menu { at, .. }) = &self.wins[w].over { Some(*at) } else { None };
     if was.is_some() && !matches!(d, Do::Menu(menu::Do::Wait)) {
       self.wins[w].over = None;
@@ -1021,10 +1026,11 @@ impl App {
     let Some((files, cut)) = clip::read_moving(HWND(self.wins[w].id as _)) else {
       return self.wins[w].say("The clipboard is busy. Try again", true, None);
     };
+    let at = unsafe { GetClipboardSequenceNumber() };
     let list = files.into_iter().map(PathBuf::from).collect();
     self.start(w, Job::Put(if cut { Kind::Move } else { Kind::Copy }, list, to), false);
     if let Some(j) = self.jobs.last_mut() {
-      j.cut = cut;
+      j.cut = cut.then_some(at);
     }
   }
 
@@ -1051,7 +1057,7 @@ impl App {
     let post = self.post.clone();
     let hooks = Hooks { window: self.wins[w].id, admin, stop: Default::default(), tell: std::sync::Arc::new(move |p| post.send(Msg::Progress(id, p))) };
     let pane = self.wins[w].book.pane().id;
-    self.jobs.push(Running { id, window: self.wins[w].id, pane, job, hooks, at: Progress::default(), since: Instant::now(), rename: false, cut: false });
+    self.jobs.push(Running { id, window: self.wins[w].id, pane, job, hooks, at: Progress::default(), since: Instant::now(), rename: false, cut: None });
     id
   }
 
@@ -1099,7 +1105,7 @@ impl App {
     }
     self.lent_done(w, &j, &r);
     self.tags_follow(&j, &r);
-    if j.cut && r.misses.is_empty() && !r.stopped {
+    if j.cut.is_some_and(|n| n == unsafe { GetClipboardSequenceNumber() }) && r.misses.is_empty() && !r.stopped {
       clip::empty(HWND(j.window as _));
       self.cut.clear();
     }
@@ -1314,8 +1320,12 @@ impl App {
       return self.go(w, id, Place::Bin, None);
     }
     let here = self.wins[w].book.pane().place.here();
+    work::typed(&self.post, self.wins[w].id, id, text.into(), here);
+  }
+
+  fn typed_came(&mut self, w: usize, id: u64, here: PathBuf, what: Typed) {
     let window = self.wins[w].id;
-    match paths::read(text, &here) {
+    match what {
       Typed::Nothing => self.wins[w].stop_typing(),
       Typed::Folder(p) => self.go(w, id, self.place(p), None),
       Typed::File(p) if archive::kind(&paths::name(&p)).is_some() => self.go(w, id, self.place(p), None),
@@ -1343,6 +1353,7 @@ impl App {
   }
 
   pub fn back(&mut self, w: usize) {
+    self.wins[w].into = None;
     match self.wins[w].over.take() {
       Some(Over::Clash { tell, .. }) => _ = tell.send(None),
       Some(_) => {}
@@ -1433,6 +1444,10 @@ impl App {
         let Some(w) = self.win(window).map(|w| &mut self.wins[w]).filter(|w| w.typing == Some(Field::Address) && w.text(Field::Address) == text) else { return false };
         w.found = Found { text, list, pick: None };
       }
+      Msg::Typed(window, pane, text, here, what) => {
+        let Some(w) = self.win(window).filter(|w| self.wins[*w].typing == Some(Field::Address) && self.wins[*w].text(Field::Address) == text && self.wins[*w].book.pane().id == pane) else { return false };
+        self.typed_came(w, pane, here, what);
+      }
       Msg::Found(window, text, list) => {
         let Some(w) = self.win(window).map(|w| &mut self.wins[w]).filter(|w| w.typing == Some(Field::Jump) && w.text(Field::Jump) == text) else { return false };
         w.found = Found { pick: (!list.is_empty()).then_some(0), text, list };
@@ -1458,8 +1473,9 @@ impl App {
       Msg::Closed(id, done) => self.on_closed(id, done),
       Msg::Windows(id, told) => self.on_windows(id, told),
       Msg::Settings => {
+        let Some(set) = Settings::again(&self.dir) else { return false };
         self.plan = Plan::load(&self.dir);
-        let old = std::mem::replace(&mut self.set, Settings::load(&self.dir));
+        let old = std::mem::replace(&mut self.set, set);
         if old == self.set {
           return false;
         }

@@ -63,8 +63,8 @@ interface ImportContext {
   rules: CategoryRule[];
   history: Transaction[];
   categories: Pick<FinancialCategory, "id" | "name">[];
-  addTransaction: (tx: Omit<Transaction, "id">) => Promise<void>;
-  updateTransaction: (id: string, updates: Partial<Transaction>) => void | Promise<void>;
+  addTransaction: (tx: Omit<Transaction, "id">) => Promise<unknown>;
+  updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<unknown>;
 }
 
 async function loggedTransactions(): Promise<Transaction[]> {
@@ -90,10 +90,12 @@ async function importMail({ items, transfers, known, rules, history, categories,
     entries.push({ ...e, categoryId: categorise(e.name, rules, history) });
   }
   const guessed = await aiCategories(entries.filter((e) => !e.categoryId).map((e) => e.name), categories);
+  const added: string[] = [];
   for (const e of entries) {
-    await addTransaction({ name: e.name, amount: e.amount, type: e.type, categoryId: e.categoryId || guessed.get(e.name) || "", date: e.date, sourceId: e.sourceId, ...(e.currency ? { currency: e.currency } : {}) });
+    const saved = await addTransaction({ name: e.name, amount: e.amount, type: e.type, categoryId: e.categoryId || guessed.get(e.name) || "", date: e.date, sourceId: e.sourceId, ...(e.currency ? { currency: e.currency } : {}) });
+    if (saved !== false) added.push(e.name);
   }
-  return entries.map((e) => e.name);
+  return added;
 }
 
 export const isImported = (sourceId?: string | null) => !!sourceId && (sourceId.startsWith("mail:") || sourceId.startsWith("order:") || isBankId(sourceId));

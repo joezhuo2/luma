@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BREAK, DEFAULT_WORK, formatClock, pomodoro, selectFocusMuted } from "./pomodoro";
 
+const saved = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (key: string) => saved.get(key) ?? null,
+  setItem: (key: string, value: string) => void saved.set(key, value),
+  removeItem: (key: string) => void saved.delete(key),
+});
+
 beforeEach(() => {
   vi.useFakeTimers();
   pomodoro._reset();
@@ -316,5 +323,59 @@ describe("formatClock", () => {
   it("pads minutes and seconds", () => {
     expect(formatClock(1500)).toBe("25:00");
     expect(formatClock(65)).toBe("01:05");
+  });
+});
+
+describe("pomodoro after a restart", () => {
+  const KEY = "luna-pomodoro";
+  const restart = async () => {
+    vi.resetModules();
+    return (await import("./pomodoro")).pomodoro;
+  };
+  const quitAfter = (ms: number) => {
+    const kept = saved.get(KEY)!;
+    pomodoro._reset();
+    saved.set(KEY, kept);
+    vi.setSystemTime(Date.now() + ms);
+  };
+
+  it("keeps the lengths, the linked task and a paused time", async () => {
+    pomodoro.setDuration(40 * 60);
+    pomodoro.setTask({ id: "t1", title: "Essay" });
+    pomodoro.start();
+    vi.advanceTimersByTime(90_000);
+    pomodoro.pause();
+    quitAfter(3_600_000);
+    const next = await restart();
+    expect(next.getState()).toMatchObject({ running: false, workDuration: 2400, remaining: 2310, task: { id: "t1", title: "Essay" } });
+    next._reset();
+  });
+
+  it("carries on a session that is still running", async () => {
+    pomodoro.start();
+    quitAfter(60_000);
+    const next = await restart();
+    expect(next.getState()).toMatchObject({ running: true, phase: "focus", remaining: DEFAULT_WORK - 60 });
+    next._reset();
+  });
+
+  it("logs a session that ended while closed once, and waits on the break", async () => {
+    pomodoro.start();
+    quitAfter(2 * 3_600_000);
+    const next = await restart();
+    const recorder = vi.fn();
+    next.setRecorder(recorder);
+    next.setRecorder(recorder);
+    expect(recorder).toHaveBeenCalledTimes(1);
+    expect(recorder.mock.calls[0][0]).toMatchObject({ seconds: DEFAULT_WORK });
+    expect(next.getState()).toMatchObject({ running: false, phase: "break", remaining: DEFAULT_BREAK });
+    next._reset();
+  });
+
+  it.each(["{", "7", "null", '{"workDuration":"x","remaining":-4,"running":true,"endsAt":"soon","task":3}'])("starts fresh from bad data: %s", async (raw) => {
+    saved.set(KEY, raw);
+    const next = await restart();
+    expect(next.getState()).toMatchObject({ running: false, phase: "focus", remaining: DEFAULT_WORK, workDuration: DEFAULT_WORK, task: null });
+    next._reset();
   });
 });

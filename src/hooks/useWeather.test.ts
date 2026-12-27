@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AVAILABLE_CITIES,
+  degrees,
   distanceKm,
   locationErrorMessage,
   nearestCity,
@@ -122,5 +123,15 @@ describe("weatherAlerts and precipitationNext", () => {
     const hours = precipitationNext(hourly);
     expect(hours).toHaveLength(12);
     expect(hours[0].chance).toBe(100);
+  });
+});
+
+describe("missing readings", () => {
+  it("stay missing instead of reading 0", () => {
+    const data = parseWeatherData({ properties: { currentConditions: {} } });
+    expect(data.current.temperature).toBeNull();
+    expect(data.current.humidity).toBeNull();
+    expect(degrees(data.current.temperature)).toBe("--");
+    expect(degrees(0)).toBe("0°");
   });
 });

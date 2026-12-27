@@ -123,11 +123,24 @@ export function createApiHandler({ env, requireUser, rootDir }: ApiHandlerOption
       return;
     }
 
+    try {
+      new URL(req.url ?? "", "http://localhost");
+    } catch {
+      sendJson(res, 400, { error: "That address is not valid" });
+      return;
+    }
+
     const path = (req.url ?? "").split("?")[0];
     if (path === "/api/health") {
       sendJson(res, 200, { ok: true });
       return;
     }
+
+    const fail = (err: unknown) => {
+      console.error("[luna-api] request failed:", err instanceof Error ? err.message : String(err));
+      if (res.headersSent) res.destroy();
+      else sendJson(res, 500, { error: "Luna could not answer that request. Try again." });
+    };
 
     let index = 0;
     const next = () => {
@@ -136,8 +149,12 @@ export function createApiHandler({ env, requireUser, rootDir }: ApiHandlerOption
         sendJson(res, 404, { error: `Unknown route: ${path}` });
         return;
       }
-      middleware(req as Connect.IncomingMessage, res, next);
+      Promise.resolve(middleware(req as Connect.IncomingMessage, res, next) as unknown).catch(fail);
     };
-    next();
+    try {
+      next();
+    } catch (err) {
+      fail(err);
+    }
   };
 }

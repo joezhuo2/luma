@@ -47,6 +47,10 @@ const server = createServer((req, res) => {
   handle(req, res);
 });
 
+process.on("unhandledRejection", (err) => {
+  console.error("[luna-api] background work failed:", err instanceof Error ? err.message : String(err));
+});
+
 server.on("error", (err) => {
   console.error("[luna-api] failed to start:", err.message);
   process.exit(1);

@@ -2,6 +2,7 @@ import { CalendarError as DataError } from "../calendar/errors";
 import { type Db, type Row, TABLES } from "./query";
 
 const PAGE = 1000;
+const TIMEOUT_MS = 30_000;
 const TIMESTAMPS = ["created_at", "completed_at", "started_at", "ended_at", "archived_at"];
 
 export type Credentials = { refreshToken: string } | { email: string; password: string };
@@ -29,7 +30,15 @@ export async function importFromSupabase({ url, anonKey, credentials, fetch: sen
   const grant = "refreshToken" in credentials ? "refresh_token" : "password";
   const body = "refreshToken" in credentials ? { refresh_token: credentials.refreshToken } : credentials;
 
-  const auth = await send(`${base}/auth/v1/token?grant_type=${grant}`, {
+  const request = async (target: string, init: RequestInit) => {
+    try {
+      return await send(target, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch {
+      throw new DataError("Supabase did not answer. Check your connection, then try again.", 502);
+    }
+  };
+
+  const auth = await request(`${base}/auth/v1/token?grant_type=${grant}`, {
     method: "POST",
     headers: { apikey: anonKey, "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -45,7 +54,7 @@ export async function importFromSupabase({ url, anonKey, credentials, fetch: sen
   for (const table of TABLES) {
     const rows: Row[] = [];
     for (let offset = 0; ; offset += PAGE) {
-      const res = await send(`${base}/rest/v1/${table}?select=*&order=id&limit=${PAGE}&offset=${offset}`, { headers });
+      const res = await request(`${base}/rest/v1/${table}?select=*&order=id&limit=${PAGE}&offset=${offset}`, { headers });
       if (res.status === 404) break;
       if (!res.ok) throw new DataError(`Could not read ${table} from Supabase (status ${res.status})`, 502);
       const page = (await res.json()) as Row[];

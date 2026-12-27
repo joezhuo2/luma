@@ -1,5 +1,5 @@
-import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { loadJson, serial, setAside, writeAtomic } from "../files";
 import type { Dividend, FxConversion, MissedTrade, TradeEvent, TradeJournal, TradesData } from "./types";
 
 const FILE = "trades.json";
@@ -40,45 +40,34 @@ export function toTradesData(state: TradesState): Pick<TradesData, "events" | "f
 
 export function createTradesStore(rootDir: string) {
   const file = path.join(rootDir, FILE);
-  let queue: Promise<unknown> = Promise.resolve();
 
-  async function read(): Promise<TradesState> {
-    let raw: string;
-    try {
-      raw = await readFile(file, "utf-8");
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return emptyState();
-      throw err;
-    }
-    try {
-      const p = JSON.parse(raw) as Partial<TradesState> | null;
-      return {
-        known: p?.known && typeof p.known === "object" ? p.known : {},
-        events: Array.isArray(p?.events) ? p.events : [],
-        fx: Array.isArray(p?.fx) ? p.fx : [],
-        dividends: Array.isArray(p?.dividends) ? p.dividends : [],
-        edits: p?.edits && typeof p.edits === "object" ? p.edits : {},
-        journal: p?.journal && typeof p.journal === "object" ? p.journal : {},
-        missed: Array.isArray(p?.missed) ? p.missed : [],
-        sectors: isRecord(p?.sectors) ? p.sectors : {},
-        lastSync: typeof p?.lastSync === "string" ? p.lastSync : null,
-      };
-    } catch {
-      return emptyState();
-    }
+  async function load(): Promise<TradesState> {
+    const loaded = await loadJson(file, isRecord);
+    if (loaded.state === "damaged") await setAside(file);
+    if (loaded.state !== "ok") return emptyState();
+    const p: Partial<TradesState> = loaded.value;
+    return {
+      known: p.known && typeof p.known === "object" ? p.known : {},
+      events: Array.isArray(p.events) ? p.events : [],
+      fx: Array.isArray(p.fx) ? p.fx : [],
+      dividends: Array.isArray(p.dividends) ? p.dividends : [],
+      edits: p.edits && typeof p.edits === "object" ? p.edits : {},
+      journal: p.journal && typeof p.journal === "object" ? p.journal : {},
+      missed: Array.isArray(p.missed) ? p.missed : [],
+      sectors: isRecord(p.sectors) ? p.sectors : {},
+      lastSync: typeof p.lastSync === "string" ? p.lastSync : null,
+    };
   }
 
+  const read = () => serial(file, load);
+
   function update<T>(fn: (state: TradesState) => T): Promise<T> {
-    const run = queue.then(async () => {
-      const state = await read();
+    return serial(file, async () => {
+      const state = await load();
       const result = fn(state);
-      const tmp = `${file}.tmp`;
-      await writeFile(tmp, JSON.stringify(state, null, 2), { encoding: "utf-8", mode: 0o600 });
-      await rename(tmp, file);
+      await writeAtomic(file, JSON.stringify(state, null, 2));
       return result;
     });
-    queue = run.catch(() => undefined);
-    return run;
   }
 
   return { read, update };

@@ -6,6 +6,8 @@
  * per interval, so a throttled background webview does not drift.
  */
 
+import { readStored, writeStored } from "@/modules/jobs/stored";
+
 export const DEFAULT_WORK = 25 * 60;
 export const DEFAULT_BREAK = 5 * 60;
 
@@ -49,6 +51,9 @@ export interface FocusSession {
 /** Focus shorter than this is not logged when a run is reset or resized. */
 export const MIN_LOGGED_FOCUS = 60;
 
+const STORE_KEY = "luna-pomodoro";
+const MAX_DURATION = 1439 * 60;
+
 let state: PomodoroState = INITIAL;
 let endsAt: number | null = null;
 /** When the current focus phase was first started; null until it is. */
@@ -56,6 +61,7 @@ let focusStartedAt: number | null = null;
 /** Focus seconds of this phase already handed over by an earlier task switch. */
 let focusLogged = 0;
 let recorder: ((session: FocusSession) => void) | null = null;
+let finishedWhileClosed: FocusSession | null = null;
 const focusListeners = new Set<(session: FocusSession) => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
@@ -68,8 +74,9 @@ function startTicking() {
   timer = endsAt === null ? null : setTimeout(tick, (endsAt - Date.now()) % 1000 || 1000);
 }
 
-function set(next: PomodoroState) {
+function set(next: PomodoroState, keep = true) {
   state = next;
+  if (keep) writeStored(STORE_KEY, { ...state, endsAt, focusStartedAt, focusLogged });
   listeners.forEach((l) => l());
 }
 
@@ -125,7 +132,7 @@ function tick() {
   const left = secondsLeft();
   if (left > 0) {
     startTicking();
-    if (left !== state.remaining) set({ ...state, remaining: left });
+    if (left !== state.remaining) set({ ...state, remaining: left }, false);
     return;
   }
   // Phase over: flip to the other phase and wait for the user to start it.
@@ -134,6 +141,44 @@ function tick() {
   const phase = state.phase === "focus" ? "break" : "focus";
   set({ ...state, running: false, phase, remaining: durationOf(phase) });
 }
+
+const secondsUpTo = (value: unknown, max: number, fallback: number) =>
+  typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max ? value : fallback;
+
+function restore() {
+  const saved = readStored<Record<string, unknown> | null>(STORE_KEY, null);
+  if (!saved || typeof saved !== "object") return;
+  const phase: PomodoroPhase = saved.phase === "break" ? "break" : "focus";
+  const workDuration = secondsUpTo(saved.workDuration, MAX_DURATION, DEFAULT_WORK);
+  const breakDuration = secondsUpTo(saved.breakDuration, MAX_DURATION, DEFAULT_BREAK);
+  const total = phase === "focus" ? workDuration : breakDuration;
+  const remaining = secondsUpTo(saved.remaining, total, total);
+  const linked = saved.task as Partial<FocusTask> | null | undefined;
+  const task = typeof linked?.id === "string" && typeof linked.title === "string" ? { id: linked.id, title: linked.title } : null;
+  state = { phase, running: false, remaining, workDuration, breakDuration, task };
+  const now = Date.now();
+  if (phase === "focus" && typeof saved.focusStartedAt === "number" && saved.focusStartedAt <= now) {
+    focusStartedAt = saved.focusStartedAt;
+    focusLogged = secondsUpTo(saved.focusLogged, workDuration, 0);
+  }
+  if (saved.running !== true || typeof saved.endsAt !== "number" || saved.endsAt - now > remaining * 1000) return;
+  if (saved.endsAt > now) {
+    endsAt = saved.endsAt;
+    state = { ...state, running: true, remaining: secondsLeft() };
+    startTicking();
+    return;
+  }
+  const seconds = workDuration - focusLogged;
+  if (focusStartedAt !== null && seconds > 0) {
+    finishedWhileClosed = { startedAt: new Date(focusStartedAt), endedAt: new Date(saved.endsAt), seconds, taskId: task?.id ?? null, taskTitle: task?.title ?? null };
+  }
+  focusStartedAt = null;
+  focusLogged = 0;
+  const next = phase === "focus" ? "break" : "focus";
+  set({ ...state, phase: next, remaining: durationOf(next) });
+}
+
+restore();
 
 export const pomodoro = {
   getState: () => state,
@@ -216,6 +261,10 @@ export const pomodoro = {
   /** Where finished focus goes (AppContext saves it to Supabase). Null to stop. */
   setRecorder(next: ((session: FocusSession) => void) | null) {
     recorder = next;
+    if (!next || !finishedWhileClosed) return;
+    const session = finishedWhileClosed;
+    finishedWhileClosed = null;
+    next(session);
   },
 
   /** Also hear about each logged focus stretch (The Observatory logs study minutes per topic). */
@@ -231,7 +280,9 @@ export const pomodoro = {
     stopTimer();
     focusStartedAt = null;
     focusLogged = 0;
+    finishedWhileClosed = null;
     set(INITIAL);
+    writeStored(STORE_KEY, null);
   },
 };
 

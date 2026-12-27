@@ -584,6 +584,16 @@ fn window_args(shell: Option<String>, dir: Option<String>, run: Option<String>) 
   Ok(args)
 }
 
+pub fn keep_ready() {
+  std::thread::spawn(|| {
+    std::thread::sleep(std::time::Duration::from_secs(5));
+    let Some(program) = crate::taskbar::native("luna-terminal.exe") else { return };
+    if let Err(e) = std::process::Command::new(program).args(["--ready", &std::process::id().to_string()]).spawn() {
+      log::warn!("[terminal] could not be kept ready: {e}");
+    }
+  });
+}
+
 #[tauri::command]
 pub async fn terminal_window(shell: Option<String>, dir: Option<String>, run: Option<String>) -> Result<(), String> {
   if !cfg!(windows) {

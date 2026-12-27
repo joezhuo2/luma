@@ -76,14 +76,11 @@ beforeEach(() => {
 });
 
 describe("ObservatoryPage", () => {
-  it("offers starter courses on an empty page", async () => {
+  it("offers a new topic or an outline on an empty page", () => {
     renderPage();
     expect(screen.getAllByRole("button", { name: /new topic/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /import outline/i }).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Add starter topics" }));
-    await waitFor(() => expect(createCourse).toHaveBeenCalledTimes(4));
-    const codes = createCourse.mock.calls.map((c) => (c as unknown as [string, Course])[1].code);
-    expect(codes).toEqual(["MATH117", "MATH115", "ECE105", "ECE150"]);
+    expect(screen.queryByRole("button", { name: /starter/i })).toBeNull();
   });
 
   it("hides archived courses until asked", () => {

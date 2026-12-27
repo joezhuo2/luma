@@ -361,6 +361,13 @@ pub fn write_note(
     }
   }
 
+  if existing.is_some() && std::str::from_utf8(&fs::read(&abs).map_err(fail)?).is_err() {
+    return Err(VaultError::new(
+      ErrorCode::Io,
+      format!("{rel} is not saved as UTF-8, so Luna left it unchanged. Save it as UTF-8 in your editor, then try again."),
+    ));
+  }
+
   if let Some(parent) = abs.parent() {
     fs::create_dir_all(parent).map_err(fail)?;
   }
@@ -1087,6 +1094,19 @@ mod tests {
     assert!(!updated.created);
     assert_eq!(read_note(&root, "Daily/2026-09-13.md").unwrap().content, "# Today\n- more\n");
     assert!(!root.join("Daily/.2026-09-13.md.crystal-tmp").exists());
+  }
+
+  #[test]
+  fn leaves_a_note_that_is_not_utf8_unchanged() {
+    let (_dir, root) = vault();
+    let bytes = b"caf\xe9\n";
+    fs::write(root.join("Old.md"), bytes).unwrap();
+    let read = read_note(&root, "Old.md").unwrap();
+    for expected in [Some(read.mtime), None] {
+      let err = write_note(&root, "Old.md", &format!("{}more", read.content), expected).unwrap_err();
+      assert!(err.message.contains("not saved as UTF-8"));
+    }
+    assert_eq!(fs::read(root.join("Old.md")).unwrap(), bytes);
   }
 
   #[test]

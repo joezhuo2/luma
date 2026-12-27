@@ -257,6 +257,7 @@ export function CsvImportDialog({ open, onClose }: DialogProps) {
             <p className="text-sm">
               <span className="font-semibold">{fresh.length}</span> new · {parsed.rows.length - fresh.length} already logged · {parsed.skipped} unreadable
             </p>
+            {parsed.dateOrder && <p className="text-[11px] text-muted-foreground">Dates read as {parsed.dateOrder}/year. Check them below before you import.</p>}
             <ul className="divide-y divide-border/40 text-xs" aria-label="Preview">
               {fresh.slice(0, PREVIEW).map((r, i) => (
                 <li key={i} className="flex items-center gap-3 py-1.5">

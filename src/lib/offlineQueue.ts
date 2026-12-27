@@ -61,8 +61,8 @@ export function enqueue(queue: QueuedWrite[], write: QueuedWrite, from = 0): Que
 
   if (write.op === "delete") {
     const rest = queue.filter((w, i) => !sameRow(w, i));
-    // Never sent, so there is nothing on the server to delete.
-    return insertAt >= 0 ? rest : [...rest, write];
+    const onServer = insertAt < 0 || queue.some((w, i) => sameRow(w, i) && w.op === "delete");
+    return !onServer ? rest : [...rest, write];
   }
 
   return [...queue, write];

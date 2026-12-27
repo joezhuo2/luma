@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { AURORA_KEY, CITY_KEY, DEFAULT_CITY, IMAGE_BLUR_KEY, WEATHER_EFFECTS_KEY, atmosphere, clampImageBlur } from "./atmosphereStore";
+import { AURORA_KEY, CITY_KEY, IMAGE_BLUR_KEY, WEATHER_EFFECTS_KEY, atmosphere, clampImageBlur } from "./atmosphereStore";
 import { DEFAULT_IMAGE_BLUR } from "./atmosphereImage";
 
 beforeEach(() => {
@@ -8,8 +8,8 @@ beforeEach(() => {
 });
 
 describe("atmosphere settings", () => {
-  it("defaults to Markham with both effects on", () => {
-    expect(atmosphere.getState()).toEqual({ cityId: DEFAULT_CITY, weatherEffects: true, aurora: true, autoLocate: false, imageUrl: null, customImage: false, backdropUrl: null, imageBlur: DEFAULT_IMAGE_BLUR });
+  it("starts with no city and both effects on", () => {
+    expect(atmosphere.getState()).toEqual({ cityId: null, weatherEffects: true, aurora: true, autoLocate: false, imageUrl: null, customImage: false, backdropUrl: null, imageBlur: DEFAULT_IMAGE_BLUR });
   });
 
   it("keeps the city saved under the old weather key", () => {
@@ -34,12 +34,12 @@ describe("atmosphere settings", () => {
   it("ignores unknown cities, stored or set", () => {
     localStorage.setItem(CITY_KEY, "atlantis");
     atmosphere._reset();
-    expect(atmosphere.getState().cityId).toBe(DEFAULT_CITY);
+    expect(atmosphere.getState().cityId).toBeNull();
     localStorage.clear();
     atmosphere.setCity("atlantis");
-    expect(atmosphere.getState().cityId).toBe(DEFAULT_CITY);
+    expect(atmosphere.getState().cityId).toBeNull();
     atmosphere.setCity("xx-12");
-    expect(atmosphere.getState().cityId).toBe(DEFAULT_CITY);
+    expect(atmosphere.getState().cityId).toBeNull();
     expect(localStorage.getItem(CITY_KEY)).toBeNull();
   });
 
@@ -55,7 +55,7 @@ describe("atmosphere settings", () => {
     const off = atmosphere.subscribe(() => calls++);
     atmosphere.setWeatherEffects(true);
     atmosphere.setAurora(true);
-    atmosphere.setCity(DEFAULT_CITY);
+    atmosphere.setCity("atlantis");
     expect(calls).toBe(0);
     atmosphere.setAurora(false);
     expect(calls).toBe(1);

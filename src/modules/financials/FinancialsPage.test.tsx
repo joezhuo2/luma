@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Transaction } from "@/contexts/AppContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -134,5 +134,22 @@ describe("FinancialsPage", () => {
     }
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "12.5" } });
     expect(submit).toBeEnabled();
+  });
+
+  it("adds one transaction for a double click, and keeps the drawer open when the save fails", async () => {
+    addTransaction.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const onClose = vi.fn();
+    render(<TransactionDrawer onClose={onClose} />);
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Lunch" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "12.5" } });
+    const submit = screen.getByRole("button", { name: "Add Transaction" });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    await act(async () => {});
+    expect(addTransaction).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(addTransaction).toHaveBeenCalledTimes(2);
   });
 });

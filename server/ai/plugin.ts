@@ -41,7 +41,7 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
     const url = new URL(req.url ?? "", "http://localhost");
     if (url.pathname !== ROUTE_PREFIX && !url.pathname.startsWith(`${ROUTE_PREFIX}/`)) return next();
 
-    void (async () => {
+    return (async () => {
       try {
         if (!requireUser) throw new AiError("Auth is not configured on the server", 503);
         if (!(await requireUser(req))) throw new AiError("Unauthorized", 401);
@@ -77,9 +77,8 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
 
         if (route === "/config") {
           if (method !== "POST") throw new AiError("Use POST", 405);
-          const saved = ai.update(await readJsonBody(req));
+          await ai.update(await readJsonBody(req));
           sendJson(res, 200, ai.status());
-          void saved.catch((err) => console.error("[ai] failed to save AI settings:", err instanceof Error ? err.message : String(err)));
           return;
         }
 

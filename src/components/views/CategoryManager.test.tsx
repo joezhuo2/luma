@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const updateFinancialCategory = vi.fn();
+const deleteFinancialCategory = vi.fn();
 
 vi.mock("@/contexts/AppContext", () => ({
   useAppActions: () => ({
@@ -9,17 +10,31 @@ vi.mock("@/contexts/AppContext", () => ({
     addTaskCategory: vi.fn(),
     addFinancialCategory: vi.fn(),
     deleteTaskCategory: vi.fn(),
-    deleteFinancialCategory: vi.fn(),
+    deleteFinancialCategory,
   }),
   useTaskCategories: () => [{ id: "t1", name: "Work", color: "#112233" }],
   useFinancialCategories: () => [{ id: "f1", name: "Dining", color: "#445566", budget: 200 }],
+  useTasks: (select: (tasks: unknown[]) => unknown) => select([]),
+  useTransactions: (select: (txs: unknown[]) => unknown) => select([{ categoryId: "f1" }, { categoryId: "f1" }, { categoryId: "f2" }]),
 }));
 
 const { default: CategoryManager, CategoryManagerButton } = await import("./CategoryManager");
 
-beforeEach(() => updateFinancialCategory.mockClear());
+beforeEach(() => vi.clearAllMocks());
 
 describe("CategoryManager", () => {
+  it("deletes a category only after a confirm that counts what uses it", () => {
+    render(<CategoryManager mode="financial" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dining" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("2 transactions will have no category");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(deleteFinancialCategory).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dining" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(deleteFinancialCategory).toHaveBeenCalledWith("f1");
+  });
+
   it("renames a financial category on blur", () => {
     render(<CategoryManager mode="financial" onClose={vi.fn()} />);
     const name = screen.getByDisplayValue("Dining");

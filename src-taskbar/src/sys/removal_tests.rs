@@ -314,6 +314,41 @@ fn a_broken_entry_is_found_and_its_entry_can_go() {
 }
 
 #[test]
+fn an_app_that_lived_in_documents_never_takes_them_along_unasked() {
+  let w = World::new();
+  w.install(Hive::User, "Foo", "Foo", "Acme", r"Users\Me\Documents\Foo", "foo.exe");
+  let gone = Gone::from(&w.program("Foo"));
+  w.drop_entry(Hive::User, "Foo");
+  let items = w.after(&[gone]);
+  let at = w.at(r"Users\Me\Documents\Foo");
+  assert!(has(&items, Group::Saved, &at) && !has(&items, Group::Sure, &at));
+}
+
+#[test]
+fn a_short_path_in_an_entry_still_guards_the_folder() {
+  use windows::Win32::Storage::FileSystem::GetShortPathNameW;
+  let w = World::new();
+  w.install(Hive::User, "Foo", "Foo", "Acme", r"%P\Foo Long Name", "foo.exe");
+  let at = w.at(r"%P\Foo Long Name");
+  let mut b = vec![0u16; 1024];
+  let n = unsafe { GetShortPathNameW(crate::canvas::pcw(&crate::canvas::wide(&at)), Some(&mut b)) } as usize;
+  assert!(n > 0 && n < b.len());
+  w.set(Hive::User, &format!(r"{UNINSTALL}\Foo"), "InstallLocation", &String::from_utf16_lossy(&b[..n]));
+  assert_eq!(w.program("Foo").folder.map(|f| low(Path::new(&f))), Some(low(Path::new(&at))));
+  assert!(claimed(&at, &w.list(), &[]));
+}
+
+#[test]
+fn a_run_value_that_is_not_text_is_refused() {
+  let w = World::new();
+  let spot = w.roots.soft(Hive::User);
+  spot.hive().create_subkey(spot.at(RUNS[0])).unwrap().0.set_value("Odd", &7u32).unwrap();
+  let look = Look { roots: &w.roots, programs: &[], leaving: &[] };
+  let value = |n: &str| Thing::Value { hive: Hive::User, path: RUNS[0].into(), name: n.into() };
+  assert!(look.refuse(&value("Odd")).is_some() && look.refuse(&value("Missing")).is_none());
+}
+
+#[test]
 fn installed_apps_runtimes_and_luna_are_guarded() {
   let w = World::new();
   let foo = w.install(Hive::Machine, "Foo", "Foo", "Acme", r"%P\Foo", "foo.exe");

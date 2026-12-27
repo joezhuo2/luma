@@ -392,9 +392,9 @@ export function HabitManager({ open, onOpenChange }: { open: boolean; onOpenChan
   const add = async () => {
     if (!name.trim() || adding) return;
     setAdding(true);
-    await addHabit(name, color);
+    const added = await addHabit(name, color);
     setAdding(false);
-    setName("");
+    if (added) setName("");
   };
 
   return (

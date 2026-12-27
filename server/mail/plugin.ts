@@ -134,7 +134,7 @@ export function createMailMiddleware(
     const rawUrl = req.url ?? "";
     if (!rawUrl.startsWith(ROUTE_PREFIX)) return next();
 
-    void (async () => {
+    return (async () => {
       const url = new URL(rawUrl, "http://localhost");
       const route = url.pathname.slice(ROUTE_PREFIX.length);
       const method = (req.method ?? "GET").toUpperCase();
@@ -201,12 +201,12 @@ export function createMailMiddleware(
           const apiKey = cleanApiKey(body.apiKey);
           ai.set({ provider, model, apiKey });
           digest.clear();
-          sendJson(res, 200, ai.status());
           const changes: [string, string | null][] = [];
           if (provider !== undefined) changes.push(["MAIL_AI_PROVIDER", provider]);
           if (model !== undefined) changes.push(["MAIL_AI_MODEL", model || null]);
           if (apiKey !== undefined) changes.push(["MAIL_AI_API_KEY", apiKey || null]);
-          void saveEnv(rootDir, changes).catch((err) => console.error("[mail] failed to save AI settings:", err instanceof Error ? err.message : String(err)));
+          await saveEnv(rootDir, changes);
+          sendJson(res, 200, ai.status());
           return;
         }
 

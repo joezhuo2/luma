@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
 
 const addTask = vi.fn();
@@ -288,5 +288,46 @@ describe("TaskForm linked note", () => {
     const updates = updateTask.mock.calls[0][1];
     expect("notePath" in updates).toBe(true);
     expect(updates.notePath).toBeUndefined();
+  });
+});
+
+describe("TaskForm saving", () => {
+  beforeEach(() => addTask.mockReset());
+  const type = (name: string) => fireEvent.change(screen.getByPlaceholderText("Task name..."), { target: { value: name } });
+  const press = () => fireEvent.click(screen.getByRole("button", { name: "Add Task" }));
+
+  it("adds one task for a double click", async () => {
+    addTask.mockResolvedValue("t9");
+    const onClose = vi.fn();
+    render(<TaskForm onClose={onClose} />);
+    type("Essay");
+    press();
+    press();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    press();
+    expect(addTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays open with the text when the save fails, and can be retried", async () => {
+    addTask.mockResolvedValueOnce(null).mockResolvedValueOnce("t9");
+    const onClose = vi.fn();
+    render(<TaskForm onClose={onClose} />);
+    type("Essay");
+    press();
+    await act(async () => {});
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue("Essay")).toBeInTheDocument();
+    press();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("ignores Escape once something was typed", () => {
+    const onClose = vi.fn();
+    render(<TaskForm onClose={onClose} />);
+    type("Essay");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
   });
 });

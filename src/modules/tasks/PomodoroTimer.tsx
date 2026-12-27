@@ -51,16 +51,17 @@ export default function PomodoroTimer() {
   const secs = seconds % 60;
   const strokeColor = isBreak ? "hsl(160 84% 39%)" : "hsl(var(--primary))";
 
+  const shownMinutes = String(mins);
   const handleTimeClick = () => {
     if (running) return;
-    setEditValue(String(Math.floor(seconds / 60)));
+    setEditValue(shownMinutes);
     setEditing(true);
     setTimeout(() => inputRef.current?.select(), 0);
   };
 
   const commitEdit = () => {
     const m = Number(editValue.trim());
-    if (Number.isInteger(m) && m >= 1 && m <= 1439) pomodoro.setDuration(m * 60);
+    if (editValue.trim() !== shownMinutes && Number.isInteger(m) && m >= 1 && m <= 1439) pomodoro.setDuration(m * 60);
     setEditing(false);
   };
 

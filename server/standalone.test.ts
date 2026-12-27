@@ -1,7 +1,23 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createApiHandler } from "./standalone";
+
+const boom = vi.hoisted(() => ({ kind: "" }));
+vi.mock("./plaid/plugin", async (load) => {
+  const real = await load<typeof import("./plaid/plugin")>();
+  return {
+    ...real,
+    createPlaidMiddleware: (...args: Parameters<typeof real.createPlaidMiddleware>) => {
+      const middleware = real.createPlaidMiddleware(...args);
+      return (...call: Parameters<typeof middleware>) => {
+        if (boom.kind === "throw") throw new Error("boom");
+        if (boom.kind === "reject") return Promise.reject(new Error("boom"));
+        return middleware(...call);
+      };
+    },
+  };
+});
 
 let server: Server;
 let port: number;
@@ -47,6 +63,22 @@ describe("createApiHandler", () => {
     const res = await call("GET", "/nope");
     expect(res.status).toBe(404);
     expect(JSON.parse(res.body).error).toMatch(/Unknown route/);
+  });
+
+  it("answers 400 to an address that cannot be parsed", async () => {
+    expect((await call("GET", "//")).status).toBe(400);
+    expect((await call("GET", "/api/health")).status).toBe(200);
+  });
+
+  it("answers 500 when a route throws outside its own error handling", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    boom.kind = "throw";
+    expect((await call("GET", "/boom")).status).toBe(500);
+    boom.kind = "reject";
+    expect((await call("GET", "/boom")).status).toBe(500);
+    boom.kind = "";
+    expect((await call("GET", "/boom")).status).toBe(404);
+    vi.restoreAllMocks();
   });
 
   it("routes /api/obsidian through the auth gate", async () => {

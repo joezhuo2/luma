@@ -113,6 +113,28 @@ describe("listNotesNative", () => {
     invoke.mockImplementationOnce(async () => [{ path: "Gone.md", mtime: 1, size: 6 }]);
     expect(await listNotesNative()).toEqual([]);
   });
+
+  it.each(["io", "permission_denied"])("skips a note that fails with %s and keeps the rest", async (code) => {
+    files.set("Good.md", { content: "# Good\n", mtime: 1 });
+    files.set("Locked.md", { content: "# Locked\n", mtime: 1 });
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "read_vault_file" && args?.path === "Locked.md") throw { code, message: "no" };
+      return fakeBackend(cmd, args);
+    });
+    expect((await listNotesNative()).map((n) => n.title)).toEqual(["Good"]);
+    invoke.mockImplementation(fakeBackend);
+    expect((await listNotesNative()).map((n) => n.title).sort()).toEqual(["Good", "Locked"]);
+  });
+
+  it("still fails when the vault folder is gone", async () => {
+    files.set("Good.md", { content: "# Good\n", mtime: 1 });
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "read_vault_file") throw { code: "missing", message: "gone" };
+      return fakeBackend(cmd, args);
+    });
+    await expect(listNotesNative()).rejects.toMatchObject({ code: "missing" });
+    invoke.mockImplementation(fakeBackend);
+  });
 });
 
 describe("readNoteNative", () => {

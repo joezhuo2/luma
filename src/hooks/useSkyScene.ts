@@ -8,6 +8,7 @@ export interface SkyScene {
   weather: SkyWeather;
   moon: { illumination: number; waxing: boolean };
   data: WeatherData | undefined;
+  failed: boolean;
 }
 
 /**
@@ -18,7 +19,7 @@ export interface SkyScene {
  */
 export function useSkyScene(): SkyScene {
   const { cityId } = useAtmosphere();
-  const { data } = useWeather(cityId);
+  const { data, isError } = useWeather(cityId);
   const [now, setNow] = useState(() => new Date());
   const sunrise = data?.sunTimes.sunrise;
   const sunset = data?.sunTimes.sunset;
@@ -44,5 +45,5 @@ export function useSkyScene(): SkyScene {
     return { illumination: m.illumination, waxing: isWaxing(m.phase) };
   }, [day]);
 
-  return { phase, weather, moon, data };
+  return { phase, weather, moon, data, failed: isError };
 }

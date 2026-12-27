@@ -6,6 +6,8 @@ const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const SCOPES = "offline_access Mail.Read User.Read";
 const MAX_MESSAGES = 200;
+const TIMEOUT_MS = 30_000;
+const UNREACHABLE = "Microsoft did not answer. Check your connection, then try again.";
 
 interface TokenResponse {
   access_token: string;
@@ -41,6 +43,20 @@ export function microsoftAuthUrl(config: MailConfig, state: string, challenge: s
   return `${AUTHORITY}/authorize?${params}`;
 }
 
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch {
+    throw new MailError(UNREACHABLE, 502);
+  }
+}
+
+const readReply = (res: Response): Promise<unknown> =>
+  res.json().catch(() => {
+    if (res.ok) throw new MailError(UNREACHABLE, 502);
+    return {};
+  });
+
 async function requestToken(config: MailConfig, grant: Record<string, string>): Promise<TokenResponse> {
   const body = new URLSearchParams({
     client_id: config.microsoftClientId ?? "",
@@ -49,12 +65,12 @@ async function requestToken(config: MailConfig, grant: Record<string, string>): 
     ...grant,
   });
   if (config.microsoftClientSecret) body.set("client_secret", config.microsoftClientSecret);
-  const res = await fetch(`${AUTHORITY}/token`, {
+  const res = await request(`${AUTHORITY}/token`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body,
   });
-  const data = (await res.json().catch(() => ({}))) as Partial<TokenResponse> & {
+  const data = (await readReply(res)) as Partial<TokenResponse> & {
     error?: string;
     error_description?: string;
   };
@@ -66,8 +82,8 @@ async function requestToken(config: MailConfig, grant: Record<string, string>): 
 }
 
 async function graphGet<T>(url: string, accessToken: string): Promise<T> {
-  const res = await fetch(url, { headers: { authorization: `Bearer ${accessToken}` } });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };
+  const res = await request(url, { headers: { authorization: `Bearer ${accessToken}` } });
+  const data = (await readReply(res)) as T & { error?: { message?: string } };
   if (!res.ok) {
     throw new MailError(`Microsoft Graph: ${data.error?.message || `HTTP ${res.status}`}`, 502);
   }

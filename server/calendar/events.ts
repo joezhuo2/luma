@@ -345,6 +345,7 @@ const ACCOUNT_SEPARATOR = "|";
 export interface CalendarSource {
   account: string;
   client: OAuth2Client;
+  first: boolean;
 }
 
 export interface SourcedCalendar extends AppCalendar {
@@ -361,10 +362,10 @@ export function splitCalendarId(id: string): { account?: string; calendarId: str
 
 export async function listAllCalendars(sources: CalendarSource[]): Promise<SourcedCalendar[]> {
   const lists = await Promise.all(
-    sources.map(async ({ account, client }, index) =>
+    sources.map(async ({ account, client, first }) =>
       (await listCalendars(client)).map((calendar) => ({
         ...calendar,
-        id: index === 0 ? calendar.id : `${account}${ACCOUNT_SEPARATOR}${calendar.id}`,
+        id: first ? calendar.id : `${account}${ACCOUNT_SEPARATOR}${calendar.id}`,
         account,
         googleId: calendar.id,
         client,
@@ -429,7 +430,7 @@ export async function updateEvent(
     auth,
     "PATCH",
     eventsPath(calendarId, eventId),
-    { data: toGoogleEvent(input) },
+    { data: { ...toGoogleEvent(input), description: input.description?.trim(), location: input.location?.trim() } },
   );
   return toAppEvent(data, calendarId);
 }

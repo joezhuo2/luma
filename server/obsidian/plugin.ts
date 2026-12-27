@@ -121,7 +121,7 @@ export function createObsidianMiddleware(
     const rawUrl = req.url ?? "";
     if (!rawUrl.startsWith(ROUTE_PREFIX)) return next();
 
-    void (async () => {
+    return (async () => {
       try {
         // Authorization first: an unauthenticated caller should not be able to
         // probe whether a vault is configured on this machine.

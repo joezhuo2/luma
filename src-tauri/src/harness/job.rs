@@ -7,7 +7,6 @@
 
 #[cfg(windows)]
 mod imp {
-  use std::os::windows::io::AsRawHandle;
   use std::process::Child;
 
   use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
@@ -15,6 +14,7 @@ mod imp {
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
     TerminateJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
   };
+  use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
 
   pub struct Job(HANDLE);
 
@@ -48,7 +48,19 @@ mod imp {
     /// False when Windows refuses the assignment; the caller then falls back to
     /// `taskkill /T` when killing.
     pub fn assign(&self, child: &Child) -> bool {
-      unsafe { AssignProcessToJobObject(self.0, child.as_raw_handle() as HANDLE) != 0 }
+      self.assign_pid(child.id())
+    }
+
+    pub fn assign_pid(&self, pid: u32) -> bool {
+      unsafe {
+        let process: HANDLE = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
+        if process.is_null() {
+          return false;
+        }
+        let assigned = AssignProcessToJobObject(self.0, process) != 0;
+        CloseHandle(process);
+        assigned
+      }
     }
 
     pub fn terminate(&self) {
@@ -78,7 +90,10 @@ mod imp {
     pub fn new() -> Option<Job> {
       Some(Job)
     }
-    pub fn assign(&self, _child: &Child) -> bool {
+    pub fn assign(&self, child: &Child) -> bool {
+      self.assign_pid(child.id())
+    }
+    pub fn assign_pid(&self, _pid: u32) -> bool {
       true
     }
     pub fn terminate(&self) {}

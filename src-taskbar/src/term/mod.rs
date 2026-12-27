@@ -21,10 +21,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
 use windows::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId, PostMessageW, WM_CLOSE};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId, PostMessageW, WM_APP, WM_CLOSE};
 
 const APP: windows::core::PCWSTR = windows::core::w!("com.luna.terminal");
 const STARTING: Duration = Duration::from_secs(10);
+pub const ADOPT: u32 = WM_APP + 1;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -99,10 +100,18 @@ fn read(args: &[String], admin: bool) -> Ask {
   Ask { shell: of("--shell").and_then(|s| Shell::read(&s)), dir, run: of("--run").filter(|r| !admin && !r.contains(|c: char| c.is_control())), window: args.is_empty() || args.iter().any(|a| a == "--window") }
 }
 
-fn start(ask: Ask, admin: bool) -> i32 {
+fn current() -> bool {
+  exe().is_some_and(|e| crate::sys::windows::exe_of(std::process::id()).eq_ignore_ascii_case(&e.to_string_lossy()))
+}
+
+fn start(ask: Option<Ask>, luna: Option<u32>, admin: bool) -> i32 {
   let began = Instant::now();
   while began.elapsed() < STARTING {
-    if told(admin, &ask) {
+    let there = match (&ask, luna) {
+      (Some(a), _) => told(admin, a),
+      (None, l) => host(admin).is_some_and(|w| unsafe { PostMessageW(Some(w), ADOPT, WPARAM(l.unwrap_or(0) as usize), LPARAM(0)) }.is_ok()),
+    };
+    if there {
       return 0;
     }
     if crate::guard::single(match (ipc::testing(), admin) {
@@ -111,7 +120,7 @@ fn start(ask: Ask, admin: bool) -> i32 {
       (true, false) => "LunaTerminalTry",
       (true, true) => "LunaTerminalAdminTry",
     }) {
-      return host::run(ask, admin);
+      return host::run(ask, luna, admin);
     }
     std::thread::sleep(Duration::from_millis(50));
   }
@@ -140,7 +149,11 @@ pub fn main() {
     std::process::exit(0);
   }
   let admin = crate::sys::elevated::is_admin();
-  std::process::exit(start(read(&args, admin), admin));
+  if args.first().is_some_and(|a| a == "--ready") {
+    let luna = args.get(1).and_then(|p| p.parse().ok()).filter(|_| !admin);
+    std::process::exit(if luna.is_some() { start(None, luna, admin) } else { 2 });
+  }
+  std::process::exit(start(Some(read(&args, admin)), None, admin));
 }
 
 #[cfg(test)]

@@ -77,15 +77,16 @@ fn quit() {
 }
 
 fn bar(trial: bool) {
-  if !trial && !config::Config::load(&config::dir()).enabled {
-    return;
-  }
+  let on = trial || config::Config::load(&config::dir()).enabled;
   if !guard::single("LunaBar") {
     return;
   }
   let _ = unsafe { windows::Win32::System::Ole::OleInitialize(None) };
   if !trial {
     guard::restore();
+  }
+  if !on {
+    return;
   }
   match run::Host::new(trial) {
     Ok(h) => h.run(),

@@ -93,7 +93,14 @@ pub struct Pane {
   pub first: Option<String>,
   held: Arc<Mutex<Held>>,
   told: Arc<AtomicBool>,
+  shut: Arc<AtomicBool>,
   pty: Pty,
+}
+
+impl Drop for Pane {
+  fn drop(&mut self) {
+    self.shut.store(true, Ordering::Release);
+  }
 }
 
 fn plain(s: &str) -> String {
@@ -118,10 +125,12 @@ impl Pane {
     let term = Term::new(Config { scrolling_history: HISTORY, ..Default::default() }, &Cells { cols: cells.0, rows: cells.1 }, proxy.clone());
     let held = Arc::new(Mutex::new(Held { term, pump: Pump::default(), marks: Marks::default(), title: String::new(), settling: None }));
     let told = Arc::new(AtomicBool::new(false));
-    let (h, t, post) = (held.clone(), told.clone(), post.clone());
+    let shut = Arc::new(AtomicBool::new(false));
+    let (h, t, gone, post) = (held.clone(), told.clone(), shut.clone(), post.clone());
     let answer: Arc<Mutex<Option<std::sync::mpsc::Sender<Vec<u8>>>>> = Arc::default();
     let reply = answer.clone();
     let hear = move |what: Told| match what {
+      _ if gone.load(Ordering::Acquire) => {}
       Told::Left(code) => post.send(Msg::Left(id, code)),
       Told::Bytes(b) => {
         let mut h = h.lock().unwrap();
@@ -169,11 +178,11 @@ impl Pane {
     let dir = if dir.is_dir() { dir.to_path_buf() } else { crate::files::paths::home() };
     let pty = Pty::start(&made.line, &dir, &made.env, cells, hear).map_err(|e| format!("{} could not start. {}", shell.name(), e.message()))?;
     *answer.lock().unwrap() = Some(pty.keys());
-    Ok(Pane { id, shell, start: dir, cells, left: None, pick: None, asked: None, first: None, held, told, pty })
+    Ok(Pane { id, shell, start: dir, cells, left: None, pick: None, asked: None, first: None, held, told, shut, pty })
   }
 
   pub fn hold(&self) -> MutexGuard<'_, Held> {
-    self.held.lock().unwrap()
+    self.held.lock().unwrap_or_else(|e| e.into_inner())
   }
 
   pub fn heard(&mut self) {

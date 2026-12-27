@@ -10,6 +10,7 @@ import { useRawNote, useSaveNote, vaultErrorCode, type RawNote } from "@/hooks/u
 import { attachmentPath } from "@/lib/attachments";
 import { isDesktop } from "@/lib/platform";
 import { writeVaultBinary } from "@/lib/vaultNative";
+import { readStored, writeStored } from "@/modules/jobs/stored";
 
 function attachFiles(notePath: string, files: FileList | undefined, view: EditorView, event: Event): boolean {
   const now = new Date();
@@ -36,11 +37,24 @@ function attachFiles(notePath: string, files: FileList | undefined, view: Editor
   return true;
 }
 
-/**
- * Unsaved edits, by note path, kept for the life of the window. Switching notes
- * or tabs unmounts the editor; this is what stops that from losing work.
- */
-const drafts = new Map<string, { content: string; baseMtime: number }>();
+interface NoteDraft {
+  content: string;
+  baseMtime: number;
+}
+
+const drafts = new Map<string, NoteDraft>();
+const draftKey = (path: string) => `luna-note-draft:${path}`;
+
+function readDraft(path: string): NoteDraft | null {
+  const draft = drafts.get(path) ?? readStored<NoteDraft | null>(draftKey(path), null);
+  return typeof draft?.content === "string" && typeof draft.baseMtime === "number" ? draft : null;
+}
+
+function keepDraft(path: string, draft: NoteDraft | null) {
+  if (draft) drafts.set(path, draft);
+  else drafts.delete(path);
+  writeStored(draftKey(path), draft);
+}
 
 /** Colours come from the theme's CSS variables, so every theme restyles it. */
 const editorTheme = EditorView.theme(
@@ -89,7 +103,7 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
 
   useEffect(() => {
     if (!raw || base) return;
-    const draft = drafts.get(path);
+    const draft = readDraft(path);
     if (draft) {
       setBase({ ...raw, mtime: draft.baseMtime });
       setText(draft.content);
@@ -106,8 +120,7 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
   // Keep the draft in step with the text; a clean editor has nothing to keep.
   useEffect(() => {
     if (!base) return;
-    if (dirty) drafts.set(path, { content: text, baseMtime: base.mtime });
-    else drafts.delete(path);
+    keepDraft(path, dirty ? { content: text, baseMtime: base.mtime } : null);
   }, [dirty, text, base, path]);
 
   const write = useCallback(
@@ -116,7 +129,7 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
         { path, content: text, expectedMtime },
         {
           onSuccess: () => {
-            drafts.delete(path);
+            keepDraft(path, null);
             toast.success("Note saved");
             onDone();
           },
@@ -146,7 +159,7 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
 
   /** Drop these edits and start again from the file on disk. */
   const reload = async () => {
-    drafts.delete(path);
+    keepDraft(path, null);
     const { data } = await refetch();
     if (!data) return;
     setBase(data);
@@ -156,7 +169,7 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
 
   const cancel = () => {
     if (dirty && !confirmDiscard) return setConfirmDiscard(true);
-    drafts.delete(path);
+    keepDraft(path, null);
     onDone();
   };
 

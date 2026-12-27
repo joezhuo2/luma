@@ -1648,11 +1648,18 @@ impl App {
 
   fn page(&mut self, p: &'static str) {
     self.shut();
+    let post = self.work.post.clone();
     later(move || {
       let run = |exe: &str, args: &str| apps::open(exe, args, None);
       match p {
         "lock" => run("rundll32.exe", "user32.dll,LockWorkStation"),
-        "sleep" => run("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0"),
+        "sleep" => {
+          let slept = unsafe { windows::Win32::System::Power::SetSuspendState(false, false, false) };
+          if !slept {
+            post.send(Msg::Say("Windows did not go to sleep. Try it from the Windows Start menu".into(), true));
+          }
+          slept
+        }
         "restart" => run("shutdown.exe", "/r /t 0"),
         "shutdown" => run("shutdown.exe", "/s /t 0"),
         page => run(&format!("ms-settings:{page}"), ""),
@@ -2078,14 +2085,17 @@ impl App {
   }
 
   fn on_clip(&mut self, what: clip::What, from: String) {
+    let ours = clip::is_ours(&from);
     if let clip::What::Files { files } = &what {
-      self.take_files(files.clone(), String::new());
+      if !ours {
+        self.take_files(files.clone(), String::new());
+      }
     }
     if !self.cfg.clipboard_history {
       return;
     }
     let id = self.clips.new_id();
-    self.clips.add(id, when::now(), from, what);
+    self.clips.add(id, when::now(), if ours { String::new() } else { from }, what);
     self.clips.save();
   }
 
@@ -2098,7 +2108,7 @@ impl App {
       }
     }
     if has("taskbar.json") {
-      let new = Config::load(&self.dir);
+      let new = self.cfg.again(&self.dir);
       if new != self.cfg {
         let pins = new.pins != self.cfg.pins;
         self.cfg = new;
@@ -2511,7 +2521,7 @@ impl App {
     let now = when::now();
     self.clock.settle(now, &when::local(now).day.key(), idle_seconds());
     self.clock.save(now);
-    self.clips.save();
+    self.clips.flush();
   }
 }
 

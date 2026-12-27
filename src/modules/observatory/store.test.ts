@@ -84,7 +84,6 @@ import {
   saveCourse,
   saveQuestion,
   saveTopic,
-  STARTER_COURSES,
   updateProgress,
 } from "./store";
 
@@ -336,11 +335,5 @@ describe("deleteCourse", () => {
     desktop = false;
     await expect(deleteCourse("Observatory", "MATH117")).rejects.toThrow();
     await expect(restoreCourse(".trash/MATH117", "Observatory", "MATH117")).rejects.toThrow();
-  });
-});
-
-describe("STARTER_COURSES", () => {
-  it("lists the four starters", () => {
-    expect(STARTER_COURSES.map((c) => c.code)).toEqual(["MATH117", "MATH115", "ECE105", "ECE150"]);
   });
 });

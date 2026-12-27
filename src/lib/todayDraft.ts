@@ -1,4 +1,5 @@
-import type { TodayEntry } from "@/lib/dailyNote";
+import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
+import { mergeToday, type TodayEntry } from "@/lib/dailyNote";
 
 const KEY = "luna-orbit-today-drafts";
 const KEEP_DAYS = 14;
@@ -31,4 +32,15 @@ export function writeDraft(day: string, draft: TodayDraft | null, now = new Date
   }
 }
 
-export const pastDrafts = (drafts: TodayDrafts, today: string) => Object.entries(drafts).filter(([day]) => day < today);
+export async function saveDraft(day: string, { path, entry }: TodayDraft) {
+  try {
+    const raw = await fetchRawNote(path);
+    await saveVaultNote({ path, content: mergeToday(raw.content, entry), expectedMtime: raw.mtime });
+  } catch (err) {
+    if (vaultErrorCode(err) !== "not_found") throw err;
+    await createVaultNote({ path, content: mergeToday(null, entry), overwrite: false });
+  }
+  writeDraft(day, null);
+}
+
+export const pastDrafts = (drafts: TodayDrafts, today: string) => Object.entries(drafts).filter(([day, draft]) => day < today && !!draft?.path && !!draft.entry);

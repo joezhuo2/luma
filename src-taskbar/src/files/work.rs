@@ -31,6 +31,7 @@ pub enum Msg {
   Done(u64, Report),
   Suggest(isize, String, Vec<PathBuf>),
   Found(isize, String, Vec<PathBuf>),
+  Typed(isize, u64, String, PathBuf, paths::Typed),
   Enter(isize, u64, PathBuf),
   Say(isize, String),
   Settings,
@@ -266,6 +267,14 @@ pub fn suggest(post: &Post, window: isize, text: String, here: PathBuf) {
   crate::sys::worker("complete", move || {
     let list = complete(&text, &here);
     post.send(Msg::Suggest(window, text, list));
+  });
+}
+
+pub fn typed(post: &Post, window: isize, pane: u64, text: String, here: PathBuf) {
+  let post = post.clone();
+  crate::sys::worker("typed", move || {
+    let what = paths::read(&text, &here);
+    post.send(Msg::Typed(window, pane, text, here, what));
   });
 }
 

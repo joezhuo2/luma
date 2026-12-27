@@ -74,6 +74,19 @@ describe("Calendar API requests", () => {
     });
   });
 
+  it("sends a cleared description and location, and leaves absent ones alone", async () => {
+    const { auth, request } = fakeAuth({ id: "evt_1", start: { date: "2026-09-07" } });
+    const input = { summary: "Holiday", allDay: true, startDate: "2026-09-07", endDate: "2026-09-07" };
+
+    await updateEvent(auth, "primary", "evt_1", { ...input, description: "", location: " " });
+    await updateEvent(auth, "primary", "evt_1", input);
+
+    expect(JSON.parse(JSON.stringify(request.mock.calls[0][0].data))).toMatchObject({ description: "", location: "" });
+    const untouched = JSON.parse(JSON.stringify(request.mock.calls[1][0].data));
+    expect(untouched).not.toHaveProperty("description");
+    expect(untouched).not.toHaveProperty("location");
+  });
+
   it("deletes by escaped event id", async () => {
     const { auth, request } = fakeAuth("");
 
@@ -381,6 +394,7 @@ describe("all calendars", () => {
     const sources = [
       {
         account: "me@a.com",
+        first: true,
         client: account(
           [{ id: "me@a.com", primary: true, backgroundColor: "#111111" }, { id: "shared" }, { id: "broken" }],
           { "me@a.com": [timed("late", "15")], shared: [timed("team", "09")] },
@@ -388,6 +402,7 @@ describe("all calendars", () => {
       },
       {
         account: "me@b.com",
+        first: false,
         client: account([{ id: "me@b.com", primary: true }, { id: "shared" }], { "me@b.com": [timed("work", "12")], shared: [] }),
       },
     ];
@@ -403,8 +418,13 @@ describe("all calendars", () => {
     expect(events[2].color).toBe("#111111");
   });
 
+  it("keeps the account tag when the first account is missing", async () => {
+    const sources = [{ account: "me@b.com", first: false, client: account([{ id: "me@b.com", primary: true }], {}) }];
+    expect((await listAllCalendars(sources)).map((c) => c.id)).toEqual(["me@b.com|me@b.com"]);
+  });
+
   it("fails when no calendar can be read", async () => {
-    const sources = [{ account: "me@a.com", client: account([{ id: "broken" }], {}) }];
+    const sources = [{ account: "me@a.com", first: true, client: account([{ id: "broken" }], {}) }];
     await expect(listAllEvents(sources, "a", "b")).rejects.toThrow("no access to broken");
   });
 

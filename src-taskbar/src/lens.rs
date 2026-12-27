@@ -193,7 +193,7 @@ mod tests {
     crate::sys::com_worker();
     let gpu = crate::canvas::Gpu::new().unwrap();
     let (w, h) = (shape.w.ceil() as u32, shape.h.ceil() as u32);
-    let back = gpu.lens.still(s).unwrap();
+    let back = gpu.lens().unwrap().still(s).unwrap();
     let px = gpu.picture(w, h, 1.0, |c| {
       let sheet = c.gpu().sheet(w, h).unwrap();
       c.gpu().glass(&back, shape, radius, look, &sheet);

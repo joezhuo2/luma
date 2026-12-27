@@ -3,6 +3,8 @@ use crate::config::write_whole;
 use crate::sys::{pictures, text, windows as wins};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Sender};
+use std::thread::JoinHandle;
 use windows::core::w;
 use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, POINT};
 use windows::Win32::System::DataExchange::*;
@@ -73,6 +75,13 @@ pub struct History {
   dir: PathBuf,
   pub clips: Vec<Clip>,
   next: u64,
+  saver: Option<(Sender<Vec<Clip>>, JoinHandle<()>)>,
+}
+
+fn write(dir: &Path, clips: &[Clip]) {
+  if let Ok(b) = serde_json::to_vec(clips) {
+    let _ = write_whole(&dir.join("clips.json"), &b);
+  }
 }
 
 impl History {
@@ -81,12 +90,30 @@ impl History {
     let list: Vec<serde_json::Value> = serde_json::from_slice(&raw).unwrap_or_default();
     let clips: Vec<Clip> = list.into_iter().filter_map(|v| serde_json::from_value(v).ok()).filter(|c: &Clip| !matches!(&c.what, What::Picture { file, .. } if !dir.join(file).exists())).collect();
     let next = clips.iter().map(|c| c.id).max().unwrap_or(0) + 1;
-    History { dir: dir.into(), clips, next }
+    History { dir: dir.into(), clips, next, saver: None }
   }
 
-  pub fn save(&self) {
-    if let Ok(b) = serde_json::to_vec(&self.clips) {
-      let _ = write_whole(&self.dir.join("clips.json"), &b);
+  pub fn save(&mut self) {
+    if self.saver.is_none() {
+      let ((tx, rx), dir) = (channel::<Vec<Clip>>(), self.dir.clone());
+      let work = move || {
+        while let Ok(first) = rx.recv() {
+          write(&dir, &rx.try_iter().last().unwrap_or(first));
+        }
+      };
+      self.saver = std::thread::Builder::new().name("clips".into()).spawn(work).ok().map(|t| (tx, t));
+    }
+    match &self.saver {
+      Some((tx, _)) => _ = tx.send(self.clips.clone()),
+      None => write(&self.dir, &self.clips),
+    }
+  }
+
+  pub fn flush(&mut self) {
+    self.save();
+    if let Some((tx, t)) = self.saver.take() {
+      drop(tx);
+      let _ = t.join();
     }
   }
 
@@ -105,7 +132,9 @@ impl History {
       (What::Files { files: a }, What::Files { files: b }) => a == b,
       _ => false,
     });
-    let kept = same.map(|i| self.clips.remove(i).kept).unwrap_or(false);
+    let old = same.map(|i| self.clips.remove(i));
+    let kept = old.as_ref().is_some_and(|c| c.kept);
+    let from = if from.is_empty() { old.map(|c| c.from).unwrap_or_default() } else { from };
     self.clips.insert(0, Clip { id, at, kept, from, what });
     let mut n = 0;
     let dir = self.dir.clone();
@@ -193,8 +222,12 @@ pub enum Got {
 }
 
 pub fn read(w: HWND) -> Option<(Got, String)> {
+  look(w, false)
+}
+
+fn look(w: HWND, record: bool) -> Option<(Got, String)> {
   let _open = Open::new(w)?;
-  if private() {
+  if record && private() {
     return None;
   }
   let from = unsafe { GetClipboardOwner() }.map(|o| wins::exe_of(wins::process_of(o))).unwrap_or_default();
@@ -271,13 +304,16 @@ fn with_file_header(dib: &[u8]) -> Option<Vec<u8>> {
   Some(out)
 }
 
+pub fn is_ours(from: &str) -> bool {
+  std::env::current_exe().is_ok_and(|e| e.file_stem().is_some_and(|s| s.to_string_lossy().eq_ignore_ascii_case(from)))
+}
+
 pub fn take(dir: &Path) -> Option<(What, String)> {
-  let (got, from) = read(HWND::default())?;
-  let ours = std::env::current_exe().ok().is_some_and(|e| e.to_string_lossy().eq_ignore_ascii_case(&from));
+  let (got, from) = look(HWND::default(), true)?;
   let what = match got {
     Got::Text(text) => What::Text { text },
     Got::Files(files) => What::Files { files },
-    Got::Picture(_) if ours => return None,
+    Got::Picture(_) if is_ours(&from) => return None,
     Got::Picture(i) => {
       let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
       let file = format!("{ms}.png");
@@ -286,7 +322,7 @@ pub fn take(dir: &Path) -> Option<(What, String)> {
       What::Picture { file, w: i.w, h: i.h }
     }
   };
-  Some((what, if ours { String::new() } else { from }))
+  Some((what, from))
 }
 
 pub fn dropped(h: HDROP) -> Vec<String> {
@@ -420,9 +456,24 @@ mod tests {
     h.add(2, 2, String::new(), t("b"));
     h.add(3, 3, String::new(), t("a"));
     assert_eq!(h.clips.iter().map(|c| (c.id, c.kept)).collect::<Vec<_>>(), [(3, true), (2, false)]);
+    h.flush();
+    assert_eq!(History::load(dir.path()).clips, h.clips);
     h.save();
-    let again = History::load(dir.path());
-    assert_eq!(again.clips, h.clips);
+    h.clear();
+    h.save();
+    h.flush();
+    assert_eq!(History::load(dir.path()).clips.iter().map(|c| c.id).collect::<Vec<_>>(), [3]);
+  }
+
+  #[test]
+  fn a_clip_that_luna_copies_again_keeps_where_it_came_from() {
+    let me = std::env::current_exe().unwrap();
+    assert!(is_ours(&me.file_stem().unwrap().to_string_lossy().to_uppercase()) && !is_ours("chrome") && !is_ours(""));
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = History::load(dir.path());
+    h.add(1, 1, "chrome".into(), t("a"));
+    h.add(2, 2, String::new(), t("a"));
+    assert_eq!((h.clips.len(), h.clips[0].id, h.clips[0].from.as_str()), (1, 2, "chrome"));
   }
 
   #[test]

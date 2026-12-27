@@ -477,7 +477,8 @@ export interface TagUpsert {
  * Rewriting the file through a YAML serialiser would reformat every other
  * key, so the YAML is patched textually and the existing list style is kept.
  */
-export function upsertFrontmatterTags(raw: string, incoming: string[]): TagUpsert {
+export function upsertFrontmatterTags(text: string, incoming: string[]): TagUpsert {
+  const raw = text.replace(/^\uFEFF/, "");
   const add = incoming.filter(Boolean);
   const match = raw.match(FRONTMATTER_RE);
 

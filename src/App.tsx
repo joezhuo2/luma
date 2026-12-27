@@ -17,9 +17,9 @@ import NotFound from "./pages/NotFound";
 
 // Default retry is 3. An expired session would produce four doomed requests
 // per query before surfacing anything.
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: shouldRetry } },
-});
+const queryDefaults = { retry: shouldRetry, networkMode: "always", refetchOnReconnect: true } as const;
+const mutations = { networkMode: "always" } as const;
+const queryClient = new QueryClient({ defaultOptions: { queries: queryDefaults, mutations } });
 
 // With "Free cached data" on, data no view is using is dropped after the
 // chosen minutes instead of the default five. Each query keeps its own
@@ -30,7 +30,7 @@ const applyCacheTime = () => {
   const gcTime = cacheTimeMs(perfSettings.getState());
   if (gcTime === cacheTime) return;
   cacheTime = gcTime;
-  queryClient.setDefaultOptions({ queries: { retry: shouldRetry, gcTime } });
+  queryClient.setDefaultOptions({ queries: { ...queryDefaults, gcTime }, mutations });
   retimeCachedQueries(queryClient, gcTime);
 };
 applyCacheTime();

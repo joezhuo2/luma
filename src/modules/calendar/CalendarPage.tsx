@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useChanged } from "@/hooks/useChanged";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
@@ -31,6 +32,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { toast } from "sonner";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { undoToast } from "@/lib/undo";
@@ -54,7 +56,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -143,6 +145,7 @@ function ConnectPanel({
   isLoading: boolean;
 }) {
   const connect = useConnectCalendar();
+  const queryClient = useQueryClient();
 
   if (isLoading) {
     return (
@@ -162,7 +165,7 @@ function ConnectPanel({
             ? "Google Calendar is not connected"
             : "Google Calendar is not configured"}
         </p>
-        {message && (
+        {message && (configured || !isDesktop()) && (
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {message}
           </p>
@@ -189,6 +192,11 @@ function ConnectPanel({
               Finish signing in in your browser. Your calendar appears here afterwards.
             </p>
           )}
+        </div>
+      ) : isDesktop() ? (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">Add your Google client ID and secret to connect it.</p>
+          <SetupKeysButton onSaved={() => void queryClient.invalidateQueries({ queryKey: ["gcal"] })} />
         </div>
       ) : (
         <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
@@ -731,13 +739,14 @@ function EventForm({
   const error = create.error ?? update.error;
   const valid = form.summary.trim().length > 0;
 
+  const dirty = useChanged(form);
   const submit = () => {
     if (!valid || pending) return;
 
     const recurrence =
       !showRecurrence || (isSeriesInstance && !recurrenceTouched)
         ? undefined
-        : buildRecurrence(form.allDay && form.freq === "HOURLY" ? "DAILY" : form.freq, form.until || undefined, form.interval);
+        : buildRecurrence(form.allDay && form.freq === "HOURLY" ? "DAILY" : form.freq, form.until || undefined, form.interval, form.allDay);
 
     const input = {
       summary: form.summary,
@@ -799,7 +808,7 @@ function EventForm({
   };
 
   return (
-    <ModalDialog onClose={onClose} locked={pending} className="p-6 space-y-4 max-w-md max-h-[85vh] overflow-y-auto scrollbar-thin">
+    <ModalDialog onClose={onClose} locked={pending} dirty={dirty} className="p-6 space-y-4 max-w-md max-h-[85vh] overflow-y-auto scrollbar-thin">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-lg tracking-normal">
             {editing ? "Edit Event" : copying ? "Copy Event" : "New Event"}
@@ -1416,6 +1425,21 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     setSelectedDay(now);
   }, connected && view !== "agenda");
 
+  if (!connected && status.isError) {
+    return (
+      <div className="glass-card p-8 text-center space-y-4" role="alert">
+        <AlertTriangle className="w-8 h-8 text-destructive mx-auto" />
+        <div className="space-y-1">
+          <p className="text-sm font-semibold">Could not load Google Calendar</p>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">{status.error.message}</p>
+        </div>
+        <Button size="sm" disabled={status.isFetching} onClick={() => void status.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
   if (!connected) {
     return (
       <m.div
@@ -1425,7 +1449,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
       >
         <ConnectPanel
           configured={Boolean(status.data?.configured)}
-          message={status.data?.error ?? status.error?.message}
+          message={status.data?.error}
           isLoading={status.isLoading}
         />
       </m.div>

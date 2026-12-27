@@ -2,20 +2,8 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useOrbitReview";
-import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { mergeToday, type TodayEntry } from "@/lib/dailyNote";
-import { pastDrafts, readDrafts, writeDraft } from "@/lib/todayDraft";
+import { pastDrafts, readDrafts, saveDraft } from "@/lib/todayDraft";
 import { toLocalDateStr } from "@/lib/utils";
-
-async function saveEntry(path: string, entry: TodayEntry) {
-  try {
-    const raw = await fetchRawNote(path);
-    await saveVaultNote({ path, content: mergeToday(raw.content, entry), expectedMtime: raw.mtime });
-  } catch (err) {
-    if (vaultErrorCode(err) !== "not_found") throw err;
-    await createVaultNote({ path, content: mergeToday(null, entry), overwrite: false });
-  }
-}
 
 /**
  * Mounted while Settings → The Orbit → Auto-save daily note is on. Once a day
@@ -32,8 +20,7 @@ export default function OrbitDailyAutoSave() {
       for (const [day, draft] of pastDrafts(readDrafts(), today)) {
         if (cancelled) return;
         try {
-          await saveEntry(draft.path, draft.entry);
-          writeDraft(day, null);
+          await saveDraft(day, draft);
           queryClient.invalidateQueries({ queryKey: ["vault"] });
           toast.success(`Saved the Today entry for ${day}`, { description: draft.path });
         } catch (err) {

@@ -695,13 +695,7 @@ fn configure_in(dir: &std::path::Path, install: bool) -> Result<(), String> {
   let mut settings = read_settings(dir)?;
   let token = if install { token_in(dir)? } else { String::new() };
   merge_hooks(&mut settings, &token, install)?;
-  fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-  let staging = dir.join("settings.luna.tmp");
-  fs::write(&staging, serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-  fs::rename(&staging, dir.join("settings.json")).map_err(|e| {
-    let _ = fs::remove_file(&staging);
-    e.to_string()
-  })
+  crate::harness::atomic_write(&dir.join("settings.json"), &serde_json::to_vec_pretty(&settings).map_err(|e| e.to_string())?)
 }
 
 fn respond(stream: &mut TcpStream, status: u16) {

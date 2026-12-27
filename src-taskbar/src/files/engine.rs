@@ -14,6 +14,7 @@ use windows::Win32::UI::Shell::*;
 
 const NOT_RUN: u32 = 0x8027_0001;
 const NO_BIN: u32 = 0x8027_003A;
+const SLIPS: u32 = 0xA0DE_0001;
 const TELL_AFTER: Duration = Duration::from_millis(60);
 
 #[derive(Clone, Debug, PartialEq)]
@@ -206,6 +207,9 @@ impl IOperationsProgressDialog_Impl for Meter_Impl {
 }
 
 pub fn item(path: &Path) -> windows::core::Result<IShellItem> {
+  if super::paths::slips(path) {
+    return Err(HRESULT(SLIPS as i32).into());
+  }
   let name = |p: &Path| wide(&p.to_string_lossy());
   unsafe {
     SHCreateItemFromParsingName(pcw(&name(path)), None).or_else(|e| {
@@ -300,6 +304,8 @@ pub enum Why {
   Trap,
   Unsafe,
   TooMuch,
+  Slips,
+  Kept,
   Other(u32),
 }
 
@@ -309,6 +315,7 @@ impl Why {
     match code {
       0x8000_4004 | 0x8027_0000 | 0x8027_0001 | 0x8007_04c7 => Why::Stopped,
       NO_BIN => Why::NoBin,
+      SLIPS => Why::Slips,
       0x8027_0021 | 0x8027_0022 | 0x8027_003F | 0x8007_0005 | 0x8007_02e4 => Why::Denied,
       0x8027_0027 | 0x8027_0028 | 0x8007_0020 | 0x8007_0021 => Why::InUse,
       0x8027_0032 | 0x8027_0033 | 0x8007_0070 => Why::Full,
@@ -347,6 +354,8 @@ impl Why {
       Why::Trap => "It would grow to far more than its size, which looks like a trap, so nothing was kept",
       Why::Unsafe => "It is a link, or its name leads outside the folder, so it was left out",
       Why::TooMuch => "It is too large for a temporary copy. Extract the archive first",
+      Why::Slips => "Its name or a folder it is in ends with a dot or a space, so Windows could pick another file. Rename that first",
+      Why::Kept => "The old one can't go to the Recycle Bin here, so it was kept. Choose Keep both, or delete it first",
       Why::Other(_) => "Windows could not do it. Try again",
     }
   }

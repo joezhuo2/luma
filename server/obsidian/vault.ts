@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import fs from "node:fs/promises";
 import path from "node:path";
 import fg from "fast-glob";
@@ -226,6 +227,8 @@ export async function saveNote(
     throw new VaultError(`${rel} changed on disk. Try again.`, 409);
   }
 
+  requireText(await fs.readFile(abs), rel);
+
   const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
   await fs.writeFile(tmp, content, { encoding: "utf-8" });
   try {
@@ -288,6 +291,11 @@ export async function createNote(
  * Quick add
  * ------------------------------------------------------------------ */
 
+function requireText(bytes: Buffer, rel: string): string {
+  if (!isUtf8(bytes)) throw new VaultError(`${rel} is not saved as UTF-8, so Luna left it unchanged. Save it as UTF-8 in your editor, then try again.`, 409);
+  return bytes.toString("utf-8");
+}
+
 export interface AppendOptions {
   /** Merged into the note's frontmatter tag list. */
   tags?: unknown;
@@ -310,7 +318,7 @@ export async function appendToNote(
 
   let existing: string | null = null;
   try {
-    existing = await fs.readFile(abs, { encoding: "utf-8" });
+    existing = requireText(await fs.readFile(abs), rel);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }

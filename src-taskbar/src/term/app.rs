@@ -795,6 +795,20 @@ mod tests {
   }
 
   #[test]
+  fn a_restarted_shell_does_not_end_with_the_old_one() {
+    let (mut a, rx) = app();
+    let one = a.wins[0].pane();
+    a.act(0, Do::Again(one), (0.0, 0.0));
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
+    while std::time::Instant::now() < until {
+      if let Ok(m) = rx.recv_timeout(std::time::Duration::from_millis(100)) {
+        a.on(m);
+      }
+    }
+    assert_eq!(a.pane(one).map(|p| p.left), Some(None));
+  }
+
+  #[test]
   fn many_lines_are_asked_about_before_they_run() {
     let (mut a, _rx) = app();
     a.paste(0, "dir\r\ndel x\r\n");

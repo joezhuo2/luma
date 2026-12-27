@@ -32,6 +32,7 @@ pub struct Wifi {
 
 pub enum Ask {
   Refresh,
+  Tried(String, bool),
   Full(bool),
   Wifi,
   Bluetooth,
@@ -45,10 +46,16 @@ struct Wlan {
   card: Option<GUID>,
 }
 
-unsafe extern "system" fn changed(_: *mut L2_NOTIFICATION_DATA, to: *mut core::ffi::c_void) {
-  if !to.is_null() {
-    let _ = (*(to as *const Sender<Ask>)).send(Ask::Refresh);
+unsafe extern "system" fn changed(what: *mut L2_NOTIFICATION_DATA, to: *mut core::ffi::c_void) {
+  if to.is_null() {
+    return;
   }
+  let to = &*(to as *const Sender<Ask>);
+  let ended = what.as_ref().filter(|w| w.NotificationCode == wlan_notification_acm_connection_complete.0 as u32 && w.dwDataSize as usize >= size_of::<WLAN_CONNECTION_NOTIFICATION_DATA>());
+  if let Some(d) = ended.and_then(|w| (w.pData as *const WLAN_CONNECTION_NOTIFICATION_DATA).as_ref()) {
+    let _ = to.send(Ask::Tried(crate::sys::text(&d.strProfileName), d.wlanReasonCode == 0));
+  }
+  let _ = to.send(Ask::Refresh);
 }
 
 impl Wlan {
@@ -109,12 +116,13 @@ impl Wlan {
   fn join(&self, ssid: &str, key: &str) -> Result<(), String> {
     let card = self.card.ok_or("No Wi-Fi adapter")?;
     unsafe {
-      if !key.is_empty() {
+      let open = key.is_empty() && self.networks().iter().any(|n| n.ssid == ssid && !n.secure && !n.known);
+      if open || !key.is_empty() {
         let xml = HSTRING::from(profile(ssid, key));
         let mut why = 0;
         let r = WlanSetProfile(self.h, &card, 0, &xml, PCWSTR::null(), true, None, &mut why);
         if r != ERROR_SUCCESS.0 {
-          return Err("That password was not accepted".into());
+          return Err(if open { format!("Could not join {ssid}") } else { "That password was not accepted".into() });
         }
       }
       let name = HSTRING::from(ssid);
@@ -142,8 +150,13 @@ fn xml(s: &str) -> String {
 
 fn profile(ssid: &str, key: &str) -> String {
   let (n, k) = (xml(ssid), xml(key));
+  let (how, lock) = if key.is_empty() {
+    ("manual", "<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>".to_string())
+  } else {
+    ("auto", format!("<authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption><sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{k}</keyMaterial></sharedKey>"))
+  };
   format!(
-    "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{n}</name><SSIDConfig><SSID><name>{n}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode><MSM><security><authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption><sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{k}</keyMaterial></sharedKey></security></MSM></WLANProfile>"
+    "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{n}</name><SSIDConfig><SSID><name>{n}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>{how}</connectionMode><MSM><security>{lock}</security></MSM></WLANProfile>"
   )
 }
 
@@ -189,7 +202,7 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
       let _ = t.send(Ask::Refresh);
       Ok(())
     }));
-    let (mut full, mut last) = (false, None);
+    let (mut full, mut last, mut trying) = (false, None, String::new());
     let _ = back.send(Ask::Refresh);
     while let Ok(ask) = rx.recv() {
       let mut failed = String::new();
@@ -205,7 +218,20 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
         }
         Ask::Wifi => failed = flip(RadioKind::WiFi).err().unwrap_or_default(),
         Ask::Bluetooth => failed = flip(RadioKind::Bluetooth).err().unwrap_or_default(),
-        Ask::Join(s, k) => failed = wlan.as_ref().map(|w| w.join(&s, &k)).unwrap_or(Err("No Wi-Fi adapter".into())).err().unwrap_or_default(),
+        Ask::Tried(s, fine) => {
+          if s.is_empty() || s != trying {
+            continue;
+          }
+          trying.clear();
+          if let Some(w) = wlan.as_ref().filter(|_| !fine) {
+            w.forget(&s);
+            failed = format!("Could not join {s}. Check the key and try again");
+          }
+        }
+        Ask::Join(s, k) => {
+          trying = if k.is_empty() { String::new() } else { s.clone() };
+          failed = wlan.as_ref().map(|w| w.join(&s, &k)).unwrap_or(Err("No Wi-Fi adapter".into())).err().unwrap_or_default();
+        }
         Ask::Leave => {
           if let Some(w) = &wlan {
             w.leave();
@@ -248,5 +274,7 @@ mod tests {
   fn profiles_escape_names_and_keys() {
     let p = profile("A&B <x>", "p\"q'");
     assert!(p.contains("<name>A&amp;B &lt;x&gt;</name>") && p.contains("<keyMaterial>p&quot;q&apos;</keyMaterial>"));
+    let p = profile("Cafe", "");
+    assert!(p.contains("<authentication>open</authentication><encryption>none</encryption>") && p.contains("<connectionMode>manual</connectionMode>") && !p.contains("sharedKey"));
   }
 }

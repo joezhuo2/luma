@@ -1,7 +1,8 @@
 use super::look::Look;
-use crate::config::{write_whole, Tone};
+use crate::config::{read_map, write_whole, Tone};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub const SETTINGS: &str = "files.json";
@@ -24,25 +25,29 @@ impl Default for Settings {
   }
 }
 
-fn value(dir: &Path) -> Value {
-  std::fs::read(dir.join(SETTINGS)).ok().and_then(|b| serde_json::from_slice(&b).ok()).filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}))
-}
-
 fn read<T: for<'a> Deserialize<'a>>(v: &Value, k: &str, or: T) -> T {
   v.get(k).and_then(|x| serde_json::from_value(x.clone()).ok()).unwrap_or(or)
 }
 
 impl Settings {
   pub fn load(dir: &Path) -> Settings {
-    let (v, d) = (value(dir), Settings::default());
-    Settings { enabled: read(&v, "enabled", d.enabled), tone: read(&v, "tone", d.tone), calm: read(&v, "calm", d.calm), hidden: read(&v, "hidden", d.hidden), extensions: read(&v, "extensions", d.extensions) }
+    Settings::again(dir).unwrap_or_default()
+  }
+
+  pub fn again(dir: &Path) -> Option<Settings> {
+    let (v, d) = (Value::Object(read_map(&dir.join(SETTINGS)).ok()?), Settings::default());
+    Some(Settings { enabled: read(&v, "enabled", d.enabled), tone: read(&v, "tone", d.tone), calm: read(&v, "calm", d.calm), hidden: read(&v, "hidden", d.hidden), extensions: read(&v, "extensions", d.extensions) })
   }
 }
 
 pub fn set(dir: &Path, key: &str, to: bool) -> std::io::Result<()> {
-  let mut v = value(dir);
-  v[key] = to.into();
-  write_whole(&dir.join(SETTINGS), serde_json::to_string_pretty(&v)?.as_bytes())
+  let at = dir.join(SETTINGS);
+  let mut v = match read_map(&at) {
+    Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::InvalidData) => return Err(e),
+    m => m.unwrap_or_else(|_| Map::new()),
+  };
+  v.insert(key.into(), to.into());
+  write_whole(&at, serde_json::to_string_pretty(&v)?.as_bytes())
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -175,9 +180,12 @@ mod tests {
     assert!(s.enabled && !s.hidden && s.tone == Tone::System);
     set(dir.path(), "hidden", true).unwrap();
     assert!(Settings::load(dir.path()).hidden);
-    assert_eq!(value(dir.path())["later"], 7);
+    assert_eq!(read_map(&dir.path().join(SETTINGS)).unwrap()["later"], 7);
     std::fs::write(dir.path().join(SETTINGS), "{").unwrap();
     assert_eq!(Settings::load(dir.path()), Settings::default());
+    assert_eq!((std::fs::read_to_string(dir.path().join("files.json.damaged")).unwrap().as_str(), Settings::again(dir.path())), ("{", None));
+    set(dir.path(), "hidden", true).unwrap();
+    assert!(Settings::load(dir.path()).hidden && dir.path().join("files.json.damaged").exists());
   }
 
   #[test]

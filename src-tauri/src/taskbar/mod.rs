@@ -15,6 +15,8 @@ use serde::Serialize;
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::harness::{atomic_write, read_map, read_map_to_change, Saved};
+
 const FILE: &str = "taskbar.json";
 const ACTION_EVENT: &str = "taskbar://action";
 const CHANGED_EVENT: &str = "taskbar://changed";
@@ -45,9 +47,9 @@ fn load(dir: &Path) -> Result<Map<String, Value>, String> {
 }
 
 pub(crate) fn load_from(file: &Path, what: &str) -> Result<Map<String, Value>, String> {
-  match std::fs::read(file) {
-    Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
-    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
+  match read_map(file) {
+    Ok(Saved::Found(config)) => Ok(config),
+    Ok(_) => Ok(Map::new()),
     Err(e) => Err(format!("The {what} settings could not be read: {e}")),
   }
 }
@@ -73,13 +75,10 @@ fn change(dir: &Path, changes: Map<String, Value>) -> Result<Map<String, Value>,
 
 pub(crate) fn change_in(file: &Path, what: &str, changes: Map<String, Value>) -> Result<Map<String, Value>, String> {
   let _one = WRITE.lock().unwrap_or_else(PoisonError::into_inner);
-  let mut config = load_from(file, what)?;
+  let failed = |e: String| format!("The {what} settings could not be saved: {e}");
+  let mut config = read_map_to_change(file).map_err(failed)?;
   merge(&mut config, changes);
-  let failed = |e: std::io::Error| format!("The {what} settings could not be saved: {e}");
-  std::fs::create_dir_all(file.parent().unwrap_or(Path::new(""))).map_err(failed)?;
-  let staging = file.with_extension("luna.new");
-  std::fs::write(&staging, serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?).map_err(failed)?;
-  std::fs::rename(&staging, file).map_err(failed)?;
+  atomic_write(file, &serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?).map_err(failed)?;
   Ok(config)
 }
 
@@ -147,7 +146,14 @@ fn moved(app: &AppHandle, here: bool) {
 }
 
 pub fn init(app: &AppHandle) {
-  if !cfg!(windows) || !dir(app).and_then(|d| load(&d)).is_ok_and(|c| enabled(&c)) {
+  if !cfg!(windows) {
+    return;
+  }
+  if !dir(app).and_then(|d| load(&d)).is_ok_and(|c| enabled(&c)) {
+    let left_hidden = app.path().app_local_data_dir().is_ok_and(|d| d.join("taskbar").join("windows-taskbar.json").is_file());
+    if let Some(bar) = bar().ok().filter(|_| left_hidden) {
+      let _ = std::process::Command::new(bar).arg("--restore").spawn();
+    }
     return;
   }
   let app = app.clone();
@@ -320,6 +326,10 @@ mod tests {
       std::fs::write(dir.path().join(FILE), text).unwrap();
       assert_eq!(load(dir.path()), Ok(Map::new()));
     }
+    change(dir.path(), map(json!({ "enabled": true }))).unwrap();
+    assert!(enabled(&load(dir.path()).unwrap()));
+    let names: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().map(|f| f.file_name().to_string_lossy().into_owned()).collect();
+    assert!(names.len() == 2 && names.iter().any(|n| n.starts_with("taskbar.json.damaged-")), "{names:?}");
   }
 
   #[test]

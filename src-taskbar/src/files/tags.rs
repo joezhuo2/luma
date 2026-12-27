@@ -152,7 +152,7 @@ impl Tags {
     let but: Vec<&Path> = r.misses.iter().map(|m| m.path.as_path()).collect();
     let mut go = |from: &Path, to: &Path| self.moved(from, Some(to), &but);
     match (job, &r.record) {
-      (Job::Undo(x), _) => match x {
+      (Job::Undo(x), undone) => match undone.as_ref().filter(|u| matches!(u, Record::Put { .. } | Record::Bin(_))).unwrap_or(x) {
         Record::Put { kind, pairs, swapped, .. } => {
           if *kind == Kind::Move {
             pairs.iter().for_each(|(a, b)| go(b, a));

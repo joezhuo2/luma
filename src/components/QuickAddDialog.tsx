@@ -89,6 +89,10 @@ export default function QuickAddDialog() {
     setQuickAddDraft("");
   };
 
+  const keepTyped = (e: Event) => {
+    if (text.trim() || tags.length || quickAdd.isPending) e.preventDefault();
+  };
+
   const submit = () => {
     const body = text.trim();
     if (!body || quickAdd.isPending) return;
@@ -142,7 +146,7 @@ export default function QuickAddDialog() {
 
   return (
     <Dialog open={showQuickAdd} onOpenChange={(open) => (open ? setShowQuickAdd(true) : close())}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onEscapeKeyDown={keepTyped} onInteractOutside={keepTyped}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <NotebookPen className="w-4 h-4 text-primary" />

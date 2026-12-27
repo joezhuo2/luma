@@ -40,6 +40,7 @@ import { TopicNavigateContext } from "@/modules/observatory/topicLinkIndex";
 import { ChecklistEditor, ChildTaskRow, SubtaskChip } from "./TaskSubtasks";
 import { SnoozeButton, SnoozeChip, UnsnoozeButton } from "./TaskSnooze";
 import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snooze";
+import { useChanged } from "@/hooks/useChanged";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
 import { activeFilterCount, applyTaskView, taskView, useTaskView } from "@/lib/taskView";
@@ -676,8 +677,12 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
     return [{ value: NO_PARENT, label: "None (top level)" }, ...targets.map((t) => ({ value: t.id, label: t.name }))];
   }, [editingTask, tasks]);
 
-  const submit = () => {
-    if (!form.name.trim()) return;
+  const saving = useRef(false);
+  const dirty = useChanged([form, repeat, estimate, notes, notePath, checklist, parentId]);
+  const submit = async () => {
+    if (!form.name.trim() || saving.current) return;
+    saving.current = true;
+    let saved: boolean;
     const rule = buildRepeat(repeat);
     const details = {
       notes: notes.trim() ? notes : undefined,
@@ -691,16 +696,18 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
       const updates = { ...form, ...details, repeat: rule, estimateMinutes: estimate, completed: editingTask.completed };
       // A date or time change gets an Undo that puts the whole edit back.
       const moved = (["startDate", "startTime", "endDate", "endTime"] as const).some((k) => form[k] !== editingTask[k]);
-      if (moved) rescheduleTasks([{ id: editingTask.id, updates }], `${form.name} rescheduled`);
-      else updateTask(editingTask.id, updates);
+      saved = await (moved
+        ? rescheduleTasks([{ id: editingTask.id, updates }], `${form.name} rescheduled`)
+        : updateTask(editingTask.id, updates));
     } else {
-      addTask({ ...form, ...details, completed: false, repeat: rule, estimateMinutes: estimate });
+      saved = !!(await addTask({ ...form, ...details, completed: false, repeat: rule, estimateMinutes: estimate }));
     }
-    onClose();
+    saving.current = saved;
+    if (saved) onClose();
   };
 
   return (
-    <ModalDialog onClose={onClose} className="p-6 space-y-4 max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto">
+    <ModalDialog onClose={onClose} dirty={dirty} className="p-6 space-y-4 max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-lg tracking-normal">{editingTask ? "Edit Task" : "New Task"}</DialogTitle>
           <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>

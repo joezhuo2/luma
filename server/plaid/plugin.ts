@@ -199,7 +199,7 @@ export function createPlaidMiddleware(config: PlaidConfig, requireUser?: Require
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname !== ROUTE_PREFIX && !url.pathname.startsWith(`${ROUTE_PREFIX}/`)) return next();
 
-    void (async () => {
+    return (async () => {
       try {
         if (!requireUser) throw new PlaidError("Auth is not configured on the server", 503);
         if (!(await requireUser(req))) throw new PlaidError("Unauthorized", 401);

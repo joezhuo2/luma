@@ -1,7 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ElementType, type ReactNode } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AnimatePresence, m } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
 import { isUnreadMail, mailRead, useMailReadAt } from "@/lib/mailRead";
 import { useAppActions, useTaskCategories } from "@/contexts/AppContext";
@@ -84,6 +86,8 @@ function reconnect(account: MailAccount) {
 
 function ConnectButtons({ status }: { status: MailStatus }) {
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const missing = CONNECTABLE.filter((p) => !status.providers[p]?.configured);
 
   async function connect(provider: MailProvider) {
     setError(null);
@@ -103,9 +107,14 @@ function ConnectButtons({ status }: { status: MailStatus }) {
           </Button>
         ))}
       </div>
-      {CONNECTABLE
-        .filter((p) => !status.providers[p]?.configured)
-        .map((p) => (
+      {missing.length > 0 && isDesktop() && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">Add your Google client ID and secret to connect Gmail.</p>
+          <SetupKeysButton onSaved={() => void queryClient.invalidateQueries({ queryKey: ["mail"] })} />
+        </div>
+      )}
+      {!isDesktop() &&
+        missing.map((p) => (
           <p key={p} className="text-xs text-muted-foreground">
             {PROVIDER_LABEL[p]} needs {MISSING_ENV[p].map((v, i) => <span key={v}>{i > 0 && " and "}<code>{v}</code></span>)} in <code>.env.local</code>.
           </p>

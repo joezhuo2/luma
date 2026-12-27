@@ -172,8 +172,8 @@ const HOME_RIDGE = pineRidge(5, 1000, 36);
  * layers are CSS only (index.css, "Home spaces"), so Home stays light.
  */
 function WeatherWidget({ onClick }: { onClick?: () => void }) {
-  const { weatherEffects, aurora, backdropUrl } = useAtmosphere();
-  const { data, phase, weather } = useSkyScene();
+  const { cityId, weatherEffects, aurora, backdropUrl } = useAtmosphere();
+  const { data, phase, weather, failed } = useSkyScene();
 
   // Find today's high/low from daily forecasts
   const todayHigh = data?.dailyForecasts?.[0]?.high ?? data?.dailyForecasts?.[1]?.high ?? null;
@@ -182,7 +182,7 @@ function WeatherWidget({ onClick }: { onClick?: () => void }) {
   // "Rain from 4 PM" turns into "Rain until 6 PM" once it starts.
   const nudge = weatherNudge(data);
 
-  if (!data) {
+  if (!data && cityId && !failed) {
     return <WeatherWidgetSkeleton />;
   }
 
@@ -218,24 +218,33 @@ function WeatherWidget({ onClick }: { onClick?: () => void }) {
       <div className="home-card-atmosphere relative h-full p-6 flex items-center gap-4">
         <CardLink label="Open Atmosphere" onClick={onClick} />
         <div className="p-3 rounded-xl bg-white/[0.08] shrink-0">
-          <HomeWeatherIcon code={data.current.iconCode} className="w-8 h-8 text-primary" />
+          {data ? <HomeWeatherIcon code={data.current.iconCode} className="w-8 h-8 text-primary" /> : <Cloud className="w-8 h-8 text-primary" />}
         </div>
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2">
-            <p className="text-2xl font-semibold">{Math.round(data.current.temperature)}°C</p>
-            {todayHigh !== null && todayLow !== null && (
-              <p className="text-xs text-muted-foreground">
-                H:{todayHigh}° L:{todayLow}°
+        {!data ? (
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{cityId ? "Weather is unavailable" : "Pick your city"}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {cityId ? "Check your connection. Luna tries again every 10 minutes." : "Open The Atmosphere to choose where the weather is for."}
+            </p>
+          </div>
+        ) : (
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2">
+              <p className="text-2xl font-semibold">{data.current.temperature === null ? "--" : `${Math.round(data.current.temperature)}°C`}</p>
+              {todayHigh !== null && todayLow !== null && (
+                <p className="text-xs text-muted-foreground">
+                  H:{todayHigh}° L:{todayLow}°
+                </p>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">{data.current.condition} · {data.cityName}</p>
+            {nudge && (
+              <p className="text-xs text-primary mt-1 truncate" title={nudge}>
+                {nudge}
               </p>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">{data.current.condition} · {data.cityName}</p>
-          {nudge && (
-            <p className="text-xs text-primary mt-1 truncate" title={nudge}>
-              {nudge}
-            </p>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

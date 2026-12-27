@@ -66,7 +66,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Page + widget list/order | Registers every widget id (clock, weather, vault, engine, horizon, mail, ledger, observatory, archive, nebula, portal, terminal, arcade) | `src/components/views/HomePage.tsx` | `HomePage` |
 | Draggable grid | Layout, drag, span | `src/components/views/HomeGrid.tsx` | `HomeGrid` |
 | Clock | Greeting, time, week | `src/components/views/HomePage.tsx` | `Clock` |
-| Weather widget | Current conditions card | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
+| Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
 | Vault sticker | Money summary | `src/components/views/HomePage.tsx` | `VaultSticker` |
 | Engine widget | Upcoming tasks | `src/components/views/HomePage.tsx` | `EngineWidget` |
 | Horizon widget | Today's events | `src/components/views/HomePage.tsx` | `TodayHorizon` |
@@ -98,6 +98,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Charts | Orbit charts | `src/modules/orbit/OrbitCharts.tsx` | exports in file |
 | Focus pie | Focus breakdown | `src/modules/orbit/FocusPie.tsx` | `FocusPie` |
 | Today / habits / mood / study | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsToday.tsx`, `MoodCard.tsx`, `StudyCard.tsx` | same names |
+| Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
 | Mood buttons, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `SleptFields.tsx` | same names |
@@ -150,7 +151,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Agenda view | List | `src/modules/calendar/CalendarPage.tsx` | `AgendaList`, `EventRow`, `TaskRow` |
 | Side panel | Selected day | `src/modules/calendar/CalendarPage.tsx` | `DayPanel` |
 | Event editor / delete confirm | Dialogs | `src/modules/calendar/CalendarPage.tsx` | `EventForm`, `DeleteEventDialog` |
-| Google connect | Connect prompt | `src/modules/calendar/CalendarPage.tsx` | `ConnectPanel` |
+| Google connect | Connect prompt; on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
 
 ## 6. The Courier (mail)
 
@@ -173,7 +174,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 |---|---|---|---|
 | Page and cards | All mail cards | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard`, `Card`, `ItemRow` |
 | Search bar + All mail card | Filters and lists every cached email | `src/modules/mail/MailPage.tsx`, `src/components/ui/lazy-list.tsx` | `Dashboard`, `MailRow`, `Card`, `LazyList` |
-| Accounts/connect | Gmail/Outlook buttons | `src/modules/mail/MailPage.tsx` | `Accounts`, `ConnectButtons` |
+| Accounts/connect | Gmail/Outlook buttons, or **Enter Google keys** on desktop without keys | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
 | Background fetch | Invisible | `src/modules/mail/MailAutoFetch.tsx` | `MailAutoFetch` |
 
 ## 7. The Vault (financials)
@@ -267,7 +268,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page layout | Whole page | `src/modules/weather/WeatherPage.tsx` | `WeatherPage` |
+| Page layout | Whole page; asks for a city until one is picked | `src/modules/weather/WeatherPage.tsx` | `WeatherPage` |
 | Top block | Current temp, locate, city picker, moon | `src/modules/weather/WeatherPage.tsx` | `CurrentConditions`, `LocateRow`, `CityPicker`, `MoonChip`, `StatChip` |
 | Forecast | 7-day, hourly, precipitation | `src/modules/weather/WeatherPage.tsx` | `SevenDayForecast`, `HourlyForecastSection`, `HourDetail`, `PrecipitationChart` |
 | Detail cards | Wind/humidity etc. | `src/modules/weather/WeatherPage.tsx` | `DetailCards` |
