@@ -2,7 +2,7 @@ use super::engine::{self, Hooks, Step, Why};
 use super::ops::{Miss, Record, Report};
 use super::paths;
 use crate::canvas::{pcw, wide};
-use crate::sys::{clip, pictures};
+use crate::sys::{clip, pictures, settings};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -73,12 +73,19 @@ fn read_key(k: &RegKey) -> Option<What> {
   k.get_raw_value("NullFile").ok().map(|_| What::Empty)
 }
 
-fn type_name(ext: &str) -> String {
+fn class_name(class: &RegKey) -> Option<String> {
+  ["FriendlyTypeName", ""].iter().find_map(|v| settings::said(&class.get_value::<String, _>(v).ok()?))
+}
+
+fn type_name(root: &RegKey, class: Option<&str>, ext: &str) -> String {
+  if let Some(n) = class.and_then(|c| root.open_subkey(c).ok()).and_then(|k| class_name(&k)) {
+    return n;
+  }
   let name = wide(&format!("x.{ext}"));
   let mut info = SHFILEINFOW::default();
   let got = unsafe { SHGetFileInfoW(pcw(&name), FILE_ATTRIBUTE_NORMAL, Some(&mut info), size_of::<SHFILEINFOW>() as u32, SHGFI_TYPENAME | SHGFI_USEFILEATTRIBUTES) };
   let name = if got == 0 { String::new() } else { crate::sys::text(&info.szTypeName) };
-  if name.trim().is_empty() { format!("{} file", ext.to_uppercase()) } else { name }
+  if name.trim().is_empty() || class == Some(name.as_str()) { format!("{} file", ext.to_uppercase()) } else { name }
 }
 
 pub fn kinds() -> Vec<Kind> {
@@ -90,9 +97,10 @@ pub fn kinds() -> Vec<Kind> {
       continue;
     }
     let Ok(k) = root.open_subkey(&key) else { continue };
-    let of_type = || k.get_value::<String, _>("").ok().filter(|t| !t.is_empty()).and_then(|t| k.open_subkey(format!("{t}\\ShellNew")).ok());
+    let class = k.get_value::<String, _>("").ok().filter(|t| !t.is_empty());
+    let of_type = || class.as_ref().and_then(|t| k.open_subkey(format!("{t}\\ShellNew")).ok());
     if let Some(what) = k.open_subkey("ShellNew").ok().as_ref().and_then(read_key).or_else(|| of_type().as_ref().and_then(read_key)) {
-      out.push(Kind { name: type_name(&ext), ext, what });
+      out.push(Kind { name: type_name(&root, class.as_deref(), &ext), ext, what });
     }
   }
   out.sort_by_key(|k| k.name.to_lowercase());
@@ -246,6 +254,8 @@ mod tests {
     crate::sys::com_worker();
     let l = kinds();
     println!("{:?}", l.iter().map(|k| (k.file(), std::mem::discriminant(&k.what))).collect::<Vec<_>>());
+    let classes = RegKey::predef(HKEY_CLASSES_ROOT);
+    assert!(l.iter().all(|k| !k.name.contains('.') || classes.open_subkey(&k.name).is_err()));
     assert!(l.iter().all(|k| paths::bad_name(&k.file()).is_none() && !["txt", "lnk", "library-ms"].contains(&k.ext.as_str())));
     let exts: std::collections::HashSet<_> = l.iter().map(|k| &k.ext).collect();
     assert_eq!(exts.len(), l.len());

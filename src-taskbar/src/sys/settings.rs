@@ -79,7 +79,7 @@ fn part<'a>(s: &'a str, tag: &str) -> Option<&'a str> {
   Some(s[from..from + len].trim())
 }
 
-fn said(s: &str) -> Option<String> {
+pub fn said(s: &str) -> Option<String> {
   if !s.starts_with('@') {
     return Some(s.to_string()).filter(|s| !s.is_empty());
   }

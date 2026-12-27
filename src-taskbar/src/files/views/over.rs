@@ -129,7 +129,7 @@ fn menu(u: &mut Ui, a: &mut App, all: Rect, at: (f32, f32), lines: &[Line], pick
         u.c.fill(row, S8, t.hover);
       }
       u.feel(&k, row, S8, !l.dim);
-      let ink = if l.dim { t.quiet } else if l.danger { t.bad } else { t.text };
+      let ink = if l.dim { t.text.fade(0.45) } else if l.danger { t.bad } else { t.text };
       if l.on == Some(true) {
         u.icon('\u{E73E}', rect(row.x + S8, row.y, 16.0, row.h), 12.0, t.text);
       } else if l.on.is_none() {
@@ -141,7 +141,7 @@ fn menu(u: &mut Ui, a: &mut App, all: Rect, at: (f32, f32), lines: &[Line], pick
         };
         match image {
           Some(p) => u.c.image(&p, at.boxed(16.0, 16.0), 0.0, if l.dim { 0.4 } else { 1.0 }, false),
-          None => u.icon(l.icon, at, 14.0, if l.danger { t.bad } else if l.dim { t.quiet } else { t.soft }),
+          None => u.icon(l.icon, at, 14.0, if l.danger { t.bad } else if l.dim { t.text.fade(0.45) } else { t.soft }),
         }
       }
       let more = if arrows { S16 } else { 0.0 };
