@@ -399,6 +399,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | Category editor | Finance categories; row and new-category colour open the themed picker popover | `src/components/views/CategoryManager.tsx`, `src/components/ui/color-picker.tsx` | `FinancialRow`, `ColorSwatchButton` |
 | Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
 | Files settings | Master switch, Open Files, theme, motion, hidden files, extensions | `src/modules/files/FilesSettingsSection.tsx` | `FilesSettingsSection` |
+| Right-click menu of Luna Files | Actions on or off, order, letters, reset | `src/modules/files/MenuSettings.tsx` | `MenuSettings` |
 | Converter settings | Converter block: output, options, tools, presets | `src/modules/converter/ConverterSettingsSection.tsx`, `src/modules/converter/PresetEditor.tsx` | `ConverterSettingsSection`, `PresetEditor` |
 | Observatory / Nebula blocks | Own settings | `src/modules/observatory/ObservatorySettingsSection.tsx`, `src/components/nebula/NebulaSettingsSection.tsx` | files |
 | Global shortcut dialog | Open-search hotkey | `src/components/HotkeySettingsDialog.tsx` | file |
@@ -431,7 +432,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Agents tab | Claude Code and Nova chats, approvals, questions | `src-taskbar/src/views/tabs.rs` | `agents` |
 | Convert, Stash, System, Startup apps, Stocks, Focus and Notes tabs | One function each; in System an app opens into its processes | `src-taskbar/src/views/tabs.rs` (startup entries: `sys/startup.rs`) | `convert`, `stash`, `system`, `startup`, `stocks`, `focus`, `notes` |
 | Start | Apps, search, sums, short commands, quick links | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
-| Disks card in the System tab | Each disk, and when opened the scan, largest folders, build caches and the cleanup question | `src-taskbar/src/views/space.rs`, `src-taskbar/src/space.rs` (scan: `sys/space.rs`; what counts as a cache and what is never removed: `sys/caches.rs`; deleting: `sys/clean.rs`) | `card`, `inside`, `confirm` |
+| Disks card in the System tab | Each disk, and when opened the scan, largest folders, build caches and the cleanup question. Also opens on one folder sent from Luna Files | `src-taskbar/src/views/space.rs`, `src-taskbar/src/space.rs` (scan: `sys/space.rs`; what counts as a cache and what is never removed: `sys/caches.rs`; deleting: `sys/clean.rs`) | `card`, `inside`, `confirm` |
 | Installed apps tab | The app list with search and sorting, the uninstall question, progress, what was left behind, leftovers of removed apps, and Undo | `src-taskbar/src/views/uninstall.rs`, `src-taskbar/src/uninstall.rs` (list: `sys/installed.rs`; running an uninstaller: `sys/uninstaller.rs`; finding leftovers: `sys/leftovers.rs`; what is never touched: `sys/roots.rs`; removing and Undo: `sys/remove.rs`; administrator step: `sys/elevated.rs`; services, tasks and firewall rules: `sys/system.rs`) | `list`, `ask`, `run`, `left`, `done` |
 | Clipboard history | Search, filters, pinned | `src-taskbar/src/views/clips.rs` | `draw` |
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |
@@ -464,6 +465,9 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | File list | Details, grid, groups, loading, empty, failed and no permission | `views/list.rs` | `draw`, `item`, `picture` |
 | Status line, messages, copy progress | Undo and Try as administrator sit in the message | `views/bottom.rs` | `status`, `notes` |
 | Menus, taken name, delete for good, Jump, name for saved tabs | Over the window | `views/over.rs` | `draw` |
+| New, topics and right-click menus | Rows, loading rows | `menu.rs`, drawn in `views/over.rs` | `Plan::lines`, `show_sub` |
+| More from Windows | Other apps' entries, submenus, Back | `shellmenu.rs`, drawn in `views/over.rs` | `lines` |
+| Something is using this | Apps, Close, Force, Try again | `views/holders.rs` | `draw` |
 | Sizes of all of these | | `views/mod.rs` | `areas` |
 
 ## 18. Command palette, log or ask, quick add

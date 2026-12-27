@@ -114,7 +114,7 @@ src/
 │   ├── trades/                 # The Ledger: trades, journal, stats, trades not taken, AI feedback
 │   ├── observatory/            # The Observatory: topics and courses, review, PDF reader, question pool, AI chats and marks, Deep Sky
 │   ├── fun/                    # The Arcade: daily games, scores and streaks
-│   ├── files/                  # The settings of Luna Files
+│   ├── files/                  # The settings of Luna Files, and what it asks of the page (FilesBridge.tsx, actions.ts)
 │   ├── taskbar/                # What Luna sends the taskbar, the actions it runs for it, and its settings block
 │   ├── converter/              # Converter settings block and preset editor
 │   └── terminal/               # manifest.ts + the page and its components
@@ -251,6 +251,10 @@ src-tauri/
 | `list.rs`, `flow.rs`, `look.rs`, `icons.rs` | Reading and sorting a folder; where each row is; view per folder; icons and previews |
 | `ops.rs`, `engine.rs` | Copy, move, delete, rename, undo and the questions they ask, over `IFileOperation` |
 | `drag.rs`, `hand.rs`, `admin.rs`, `watch.rs`, `drives.rs`, `paths.rs` | Drag and drop, hand-over to Windows, administrator listing, folder changes, drives, path rules |
+| `menu.rs`, `fresh.rs` | The right-click menu and its settings; new and pasted files |
+| `shellmenu.rs` | The Windows menu, read in a helper process (`luna-files.exe --menu`) |
+| `holders.rs` | Which apps use a file, and closing them (Restart Manager) |
+| `luna.rs` | Actions sent to Luna over `taskbar-link.json` |
 | `takeover.rs`, `ipc.rs` | Win+E and folders from other apps, and giving them back; one process for all windows |
 | `store.rs` | `files.json` (settings) and `files-state.json` (tabs, pins, looks) |
 
@@ -258,15 +262,13 @@ Where new parts go:
 
 | Part | Place |
 |---|---|
-| Any action (menu, key, one letter) | A `Cmd` and one line in `ACTIONS` in `act.rs`, its group in `MENU`, its work in `App::run`. A user's own menu order can use the `id` of each line |
+| Any action (menu, key, one letter) | A `Cmd` and one line in `ACTIONS` in `act.rs`, its group in `MENU` and the same line in `src/modules/files/menu.json`, its work in `App::run`. A user's own menu order can use the `id` of each line |
 | Preview on the right (`Alt+P`), panels beside the list | A rect in `views::areas`. `Space` with nothing typed arrives in `App::letters`, which leaves it alone |
 | Archives, Recycle Bin and search results as a folder | A variant of `Place` in `place.rs` (`name`, `up`, `read`, `item`); tabs, sorting, views and errors work from there |
 | Filter box | `list::order` decides which rows show and in what order |
 | Column view | A variant of `View` in `look.rs`, its places in `flow.rs`, its row in `views/list.rs` |
 | Colour tags, git status, folder sizes | A message from `work.rs`, drawn in `item` in `views/list.rs`; `By` in `list.rs` for a sortable column |
 | Dialogs (bulk rename, properties, what uses this file) | A variant of `Over` in `app.rs`, drawn in `views/over.rs` |
-| Paste text or a picture as a file | `App::paste`, where the clipboard has no files |
-| Actions of Luna (Convert, Stash, vault, terminal) | An action like any other, sent to Luna the way `link.rs` does for the taskbar |
 
 `LUNA_BAR_DIR` set to a folder keeps a test copy away from your settings and from the registry. `cargo test save_every_files_look -- --ignored` with `LUNA_LOOKS` set to a folder draws every state into pictures.
 

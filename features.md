@@ -746,6 +746,11 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 - **Files.** Copy, cut, paste, move, rename, new folder, delete to the Recycle Bin, undo and redo, also between Luna Files and File Explorer. Dragging works the same way: `Ctrl` copies, `Shift` moves, `Alt` makes a shortcut. A folder updates by itself when its files change.
 - **Nothing is lost by accident.** A name that is taken asks first: replace, skip or keep both. Replace sends the old file to the Recycle Bin, and Undo brings it back. Deleting for good (`Shift+Delete`) always asks.
 - **No permission?** The message has a button that asks Windows for administrator rights for that one action.
+- **Right-click menu.** Settings → Files chooses the actions, their order and their letters (one letter each, no doubles), with a reset. Only actions that fit what you clicked show.
+- **More from Windows.** `M` opens the Windows menu with other apps' entries. If it does not answer in 10 seconds, Luna Files says so and offers **Try again**.
+- **New and paste.** `N` offers a folder, a text file and your apps' document types, ready to rename. Pasted text becomes `.txt` or `.md`, a picture `.png`. Nothing is overwritten, and undo works.
+- **What uses this file.** If a delete, rename or move fails because a file is in use, Luna Files names the apps. It asks them to close, and forces them only after a second yes. Parts of Windows are never closed.
+- **Luna actions**, while Luna runs: Convert, Add to Stash, Send to Claude, Send to the vault (text becomes a note in `Inbox/`; PDFs and pictures attach to today's note), Send to the Observatory (a PDF, under a topic), Open a Luna terminal here, and Show what takes space. Convert, Stash, Claude and disk space need the taskbar.
 
 | Keys | Action |
 |---|---|
@@ -760,12 +765,14 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 | `Ctrl+Shift+C`, `Alt+Enter` | Copy path, properties |
 | `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+H`, `Ctrl+B` | Details, grid, hidden files, sidebar |
 
-In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `O` open with, `N` new folder, `T` terminal here, `I` properties.
+In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `O` open with, `N` new, `T` terminal here, `I` properties, `M` more from Windows. Change them in Settings → Files.
 
 **Limits**
 
 - "Show in folder" in other apps opens the folder, but may not select the file.
 - Undo works until the window's program closes, and a file deleted for good can't come back.
+- Windows does not say when a terminal keeps a folder open, so Luna Files can't name it.
+- `Win+E` is taken only while the switch is on, and not while a program with administrator rights is in front.
 
 ---
 
