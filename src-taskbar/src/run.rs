@@ -370,7 +370,7 @@ impl Host {
         self.a.say('\u{E783}', "The Windows taskbar was kept", "Luna could not start its safety check", app::Mood::Bad);
       }
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, talk: self.a.cfg.dictation.key() });
+    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, talk: self.a.cfg.dictation.key() });
   }
 
   fn watch_explorer(&mut self) {
