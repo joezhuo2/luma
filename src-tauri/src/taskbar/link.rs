@@ -11,12 +11,14 @@ use serde_json::{json, Value};
 const FILE: &str = "taskbar-link.json";
 const LONGEST_LINE: u64 = 1 << 20;
 const MOST_CLIENTS: usize = 4;
+const FILES: &str = "files";
 const HELLO_WAIT: Duration = Duration::from_secs(3);
 const WRITE_WAIT: Duration = Duration::from_secs(2);
 
 struct Client {
   id: u64,
   out: TcpStream,
+  bar: bool,
 }
 
 struct Shared {
@@ -33,6 +35,7 @@ struct Door {
 static SHARED: Mutex<Shared> = Mutex::new(Shared { clients: Vec::new(), values: BTreeMap::new(), files: Vec::new() });
 static DOOR: OnceLock<Door> = OnceLock::new();
 static NEXT: AtomicU64 = AtomicU64::new(1);
+static OPENING: Mutex<()> = Mutex::new(());
 
 fn shared() -> MutexGuard<'static, Shared> {
   SHARED.lock().unwrap_or_else(PoisonError::into_inner)
@@ -48,7 +51,11 @@ fn state(key: &str, value: &Value) -> Value {
 
 impl Shared {
   fn tell(&mut self, v: &Value) {
-    self.clients.retain_mut(|c| line(&mut c.out, v));
+    self.clients.retain_mut(|c| !c.bar || line(&mut c.out, v));
+  }
+
+  fn bar(&self) -> bool {
+    self.clients.iter().any(|c| c.bar)
   }
 
   fn share(&mut self, key: &str, value: Value) {
@@ -67,9 +74,15 @@ pub fn share(key: &str, value: Value) {
 pub fn give_files(paths: Vec<String>) {
   let mut s = shared();
   s.tell(&state("converter-files", &json!({ "paths": paths })));
-  if s.clients.is_empty() {
+  if !s.bar() {
     s.files.extend(paths);
   }
+}
+
+pub fn hand(key: &str, value: Value) -> bool {
+  let mut s = shared();
+  s.tell(&state(key, &value));
+  s.bar()
 }
 
 pub fn is_open() -> bool {
@@ -77,7 +90,7 @@ pub fn is_open() -> bool {
 }
 
 pub fn connected() -> bool {
-  !shared().clients.is_empty()
+  shared().bar()
 }
 
 fn answer(id: u64, call: &Value, result: Result<Value, String>) {
@@ -115,24 +128,28 @@ where
   let _ = stream.set_nodelay(true);
   let mut out = stream.try_clone().ok()?;
   let mut from = BufReader::new(stream);
-  if !welcome(&next_line(&mut from)?, token) {
+  let hello = next_line(&mut from)?;
+  if !welcome(&hello, token) {
     let _ = out.shutdown(Shutdown::Both);
     return None;
   }
   from.get_ref().set_read_timeout(None).ok()?;
   let id = NEXT.fetch_add(1, Ordering::Relaxed);
+  let bar = hello["client"] != FILES;
   {
     let mut s = shared();
-    if s.clients.len() >= MOST_CLIENTS || !s.values.iter().all(|(k, v)| line(&mut out, &state(k, v))) {
+    if s.clients.iter().filter(|c| c.bar == bar).count() >= MOST_CLIENTS || bar && !s.values.iter().all(|(k, v)| line(&mut out, &state(k, v))) {
       return None;
     }
-    if !s.files.is_empty() {
+    if bar && !s.files.is_empty() {
       let files = std::mem::take(&mut s.files);
       line(&mut out, &state("converter-files", &json!({ "paths": files })));
     }
-    s.clients.push(Client { id, out });
+    s.clients.push(Client { id, out, bar });
   }
-  moved(true);
+  if bar {
+    moved(true);
+  }
   while let Some(v) = next_line(&mut from) {
     if v["type"] == "call" {
       let about = v["id"].clone();
@@ -140,7 +157,9 @@ where
     }
   }
   shared().clients.retain(|c| c.id != id);
-  moved(false);
+  if bar {
+    moved(false);
+  }
   Some(())
 }
 
@@ -149,6 +168,7 @@ where
   F: Fn(String, Value, Box<dyn FnOnce(Result<Value, String>) + Send>) + Send + Sync + 'static,
   G: Fn(bool) + Send + Sync + 'static,
 {
+  let _one = OPENING.lock().unwrap_or_else(PoisonError::into_inner);
   if DOOR.get().is_none() {
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| format!("The taskbar link could not open: {e}"))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
@@ -229,9 +249,13 @@ mod tests {
   use super::*;
 
   fn join(port: u16, token: &str) -> (TcpStream, BufReader<TcpStream>) {
+    join_as(port, token, "luna")
+  }
+
+  fn join_as(port: u16, token: &str, who: &str) -> (TcpStream, BufReader<TcpStream>) {
     let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
     s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-    line(&mut s, &json!({ "v": 1, "type": "hello", "token": token, "client": "luna" }));
+    line(&mut s, &json!({ "v": 1, "type": "hello", "token": token, "client": who }));
     (s.try_clone().unwrap(), BufReader::new(s))
   }
 
@@ -250,6 +274,11 @@ mod tests {
     assert_eq!(next_line(&mut stranger), None);
     assert!(!connected());
 
+    let (mut files, mut answers) = join_as(port, &token, "files");
+    line(&mut files, &json!({ "type": "call", "id": 1, "cmd": "echo", "args": 5 }));
+    assert_eq!(next_line(&mut answers).unwrap(), json!({ "type": "result", "id": 1, "ok": true, "value": 5 }));
+    assert!(!connected() && !hand("stash-files", json!({})));
+
     let (mut out, mut from) = join(port, &token);
     assert_eq!(next_line(&mut from).unwrap(), state("today", &json!({ "at": 1 })));
     assert_eq!(next_line(&mut from).unwrap(), state("converter-files", &json!({ "paths": ["C:\\a.png"] })));
@@ -260,7 +289,10 @@ mod tests {
     share("today", json!({ "at": 1 }));
     share("today", json!({ "at": 2 }));
     assert_eq!(next_line(&mut from).unwrap(), state("today", &json!({ "at": 2 })));
-    assert!(connected());
+    assert!(connected() && hand("stash-files", json!({ "paths": ["C:\\b"] })));
+    assert_eq!(next_line(&mut from).unwrap(), state("stash-files", &json!({ "paths": ["C:\\b"] })));
+    line(&mut files, &json!({ "type": "call", "id": 2, "cmd": "echo", "args": 6 }));
+    assert_eq!(next_line(&mut answers).unwrap()["value"], 6);
     out.shutdown(Shutdown::Both).unwrap();
     assert_eq!([(); 2].map(|_| rx.recv_timeout(Duration::from_secs(5)).unwrap()), [true, false]);
     assert!(!connected());

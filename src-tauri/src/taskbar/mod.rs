@@ -100,17 +100,21 @@ pub(crate) fn native(name: &str) -> Option<PathBuf> {
   places.into_iter().find(|p| p.is_file())
 }
 
-fn start(app: &AppHandle) -> Result<(), String> {
-  let bar = bar()?;
+pub(crate) fn open_link(app: &AppHandle) -> Result<(), String> {
   let (calls, moves) = (app.clone(), app.clone());
   link::open(
     &dir(app)?,
-    move |cmd, args, done| {
+    move |cmd, mut args, done| {
       let app = calls.clone();
-      tauri::async_runtime::spawn(async move { done(run(app, cmd, args).await) });
+      tauri::async_runtime::spawn(async move { done(if cmd == "files" { crate::files::asked(app, args["action"].take()).await } else { run(app, cmd, args).await }) });
     },
     move |here| moved(&moves, here),
-  )?;
+  )
+}
+
+fn start(app: &AppHandle) -> Result<(), String> {
+  let bar = bar()?;
+  open_link(app)?;
   claude::listen();
   link::share("stocks", serde_json::to_value(quotes::saved(app)).unwrap_or_default());
   crate::converter::activate(app, true);
@@ -127,7 +131,7 @@ fn start(app: &AppHandle) -> Result<(), String> {
 
 fn rest(app: &AppHandle) {
   crate::converter::activate(app, false);
-  if let Ok(dir) = dir(app) {
+  if let (Ok(dir), false) = (dir(app), crate::files::needs_link()) {
     link::close(&dir);
   }
 }
@@ -198,7 +202,7 @@ async fn run(app: AppHandle, cmd: String, mut args: Value) -> Answer {
       if action["type"] == "open" {
         crate::window::show(&app);
       }
-      tauri::async_runtime::spawn_blocking(move || ask(&app, action)).await.map_err(|e| e.to_string())?
+      tauri::async_runtime::spawn_blocking(move || ask(&app, ACTION_EVENT, action)).await.map_err(|e| e.to_string())?
     }
     #[cfg(windows)]
     "converter_browse" => {
@@ -230,12 +234,12 @@ fn asked<T>(work: impl FnOnce(&mut HashMap<u64, mpsc::Sender<Answer>>) -> T) -> 
   work(ASKED.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default())
 }
 
-fn ask(app: &AppHandle, action: Value) -> Answer {
+pub(crate) fn ask(app: &AppHandle, event: &str, action: Value) -> Answer {
   let id = NEXT.fetch_add(1, Ordering::Relaxed);
   let wait = if action["type"] == "dictate" { DICTATE_WAIT } else { ANSWER_WAIT };
   let (tx, rx) = mpsc::channel();
   asked(|a| a.insert(id, tx));
-  let sent = app.emit_to("main", ACTION_EVENT, json!({ "id": id, "action": action })).map_err(|e| e.to_string());
+  let sent = app.emit_to("main", event, json!({ "id": id, "action": action })).map_err(|e| e.to_string());
   let answer = sent.and_then(|()| rx.recv_timeout(wait).unwrap_or_else(|_| Err("Luna did not answer. Open it and try again.".into())));
   asked(|a| a.remove(&id));
   answer
