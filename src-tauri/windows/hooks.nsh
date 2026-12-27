@@ -2,12 +2,15 @@
 ; running-app check then fails with "Failed to kill" on the half-closed
 ; process and leaves the passive window stuck, and it never looks at the
 ; luna-api sidecar, whose running exe cannot be overwritten. So they are
-; ended here first, with the taskbar, retrying until none is left (taskkill exits 128 when
+; ended here first, with the taskbar and Luna Files, retrying until none is left (taskkill exits 128 when
 ; nothing matches). No /T: this installer is a child of the app it replaces.
 ; shortcut: matches by image name, so a dev build running at update time is ended too; match on $INSTDIR if that bites
-!macro LUNA_TASKBAR ARGUMENT
+!macro LUNA_NATIVE ARGUMENT
   ${If} ${FileExists} "$INSTDIR\luna-bar.exe"
     ExecWait '"$INSTDIR\luna-bar.exe" ${ARGUMENT}'
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\luna-files.exe"
+    ExecWait '"$INSTDIR\luna-files.exe" ${ARGUMENT}'
   ${EndIf}
 !macroend
 
@@ -78,12 +81,13 @@
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
+  Push $R5
   Push $R6
   Push $R7
   Push $R8
   Push $R9
   !insertmacro STOP_LUMA
-  !insertmacro LUNA_TASKBAR "--quit"
+  !insertmacro LUNA_NATIVE "--quit"
   StrCpy $R9 0
   stop_loop:
     nsExec::Exec 'taskkill /F /IM "${MAINBINARYNAME}.exe"'
@@ -92,25 +96,31 @@
     Pop $R7
     nsExec::Exec 'taskkill /F /IM luna-bar.exe'
     Pop $R6
+    nsExec::Exec 'taskkill /F /IM luna-files.exe'
+    Pop $R5
     ${If} $R8 != 128
     ${OrIf} $R7 != 128
     ${OrIf} $R6 != 128
+    ${OrIf} $R5 != 128
       IntOp $R9 $R9 + 1
       ${If} $R9 < 40
         Sleep 500
         Goto stop_loop
       ${EndIf}
     ${EndIf}
-  !insertmacro LUNA_TASKBAR "--restore"
+  !insertmacro LUNA_NATIVE "--restore"
   Pop $R9
   Pop $R8
   Pop $R7
   Pop $R6
+  Pop $R5
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  !insertmacro LUNA_TASKBAR "--quit"
+  !insertmacro LUNA_NATIVE "--quit"
   nsExec::Exec 'taskkill /F /IM luna-bar.exe'
   Pop $0
-  !insertmacro LUNA_TASKBAR "--restore"
+  nsExec::Exec 'taskkill /F /IM luna-files.exe'
+  Pop $0
+  !insertmacro LUNA_NATIVE "--restore"
 !macroend
