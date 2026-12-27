@@ -1,0 +1,225 @@
+use super::act::{Cmd, Do, Field};
+use super::app::{one, App, Over, Want, Win};
+use super::icons::Icons;
+use super::model::Got;
+use super::ops::{Choice, Kind};
+use super::work::{Msg, Post};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver};
+use std::time::{Duration, Instant};
+
+struct Try {
+  a: App,
+  rx: Receiver<Msg>,
+  dir: tempfile::TempDir,
+}
+
+impl Try {
+  fn new(files: &[(&str, &str)]) -> Try {
+    crate::sys::com_worker();
+    let dir = tempfile::Builder::new().prefix("luna-ops-try").tempdir().unwrap();
+    for (n, text) in files {
+      let p = dir.path().join("f").join(n);
+      fs::create_dir_all(p.parent().unwrap()).unwrap();
+      fs::write(p, text).unwrap();
+    }
+    fs::create_dir_all(dir.path().join("f/to")).unwrap();
+    fs::create_dir_all(dir.path().join("data")).unwrap();
+    let (tx, rx) = channel();
+    let mut a = App::new(Post { tx, wake: 0 }, dir.path().join("data"), Icons::default(), true);
+    a.wins.push(Win::new(1));
+    let mut t = Try { a, rx, dir };
+    let here = t.at("");
+    t.a.new_tab(0, here);
+    t.settle();
+    t
+  }
+
+  fn at(&self, p: &str) -> PathBuf {
+    let f = self.dir.path().join("f");
+    if p.is_empty() { f } else { f.join(p.replace('/', "\\")) }
+  }
+
+  fn text(&self, p: &str) -> String {
+    fs::read_to_string(self.at(p)).unwrap_or_else(|_| "(gone)".into())
+  }
+
+  fn until(&mut self, what: &str, done: impl Fn(&App) -> bool) {
+    let end = Instant::now() + Duration::from_secs(20);
+    while !done(&self.a) {
+      assert!(Instant::now() < end, "waited too long for {what}");
+      let mut next = vec![];
+      self.a.timers(&mut next);
+      if let Ok(m) = self.rx.recv_timeout(Duration::from_millis(20)) {
+        self.a.on(m);
+      }
+    }
+  }
+
+  fn settle(&mut self) {
+    self.until("the folder", |a| a.wins.iter().all(|w| w.book.panes().all(|p| matches!(p.got, Got::Ready) && p.stale.is_none())));
+  }
+
+  fn quiet(&mut self) {
+    self.until("the job", |a| a.jobs.is_empty());
+    self.settle();
+  }
+
+  fn asked(&mut self) {
+    self.until("the question", |a| matches!(a.wins[0].over, Some(Over::Clash { .. })));
+  }
+
+  fn pick(&mut self, name: &str) {
+    self.until(name, |a| a.wins[0].book.pane().list.find(name).is_some());
+    let p = self.a.wins[0].book.pane_mut();
+    let i = p.list.find(name).unwrap();
+    p.only(i as u32);
+  }
+
+  fn act(&mut self, d: Do) {
+    self.a.act(0, d, (0.0, 0.0));
+  }
+}
+
+#[test]
+fn a_file_with_the_same_name_is_safe_until_answered_and_comes_back_on_undo() {
+  let mut t = Try::new(&[("a.txt", "new"), ("to/a.txt", "old")]);
+  let put = |t: &mut Try| {
+    let (from, to) = (vec![t.at("a.txt")], t.at("to"));
+    t.a.put(0, Some(Kind::Copy), from, to);
+    t.asked();
+    assert_eq!(t.text("to/a.txt"), "old");
+  };
+  put(&mut t);
+  t.act(Do::Shut);
+  t.quiet();
+  assert_eq!((t.text("a.txt"), t.text("to/a.txt")), ("new".into(), "old".into()));
+  put(&mut t);
+  t.act(Do::Answer(Choice::Both));
+  t.quiet();
+  assert_eq!((t.text("to/a.txt").as_str(), fs::read_dir(t.at("to")).unwrap().count()), ("old", 2));
+  put(&mut t);
+  t.act(Do::Answer(Choice::Replace));
+  t.quiet();
+  assert_eq!(t.text("to/a.txt"), "new");
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!((t.text("a.txt"), t.text("to/a.txt")), ("new".into(), "old".into()));
+}
+
+#[test]
+fn two_questions_wait_for_each_other_and_closing_the_window_says_no() {
+  let mut t = Try::new(&[("a.txt", "a2"), ("b.txt", "b2"), ("to/a.txt", "a1"), ("to/b.txt", "b1")]);
+  for n in ["a.txt", "b.txt"] {
+    let (from, to) = (vec![t.at(n)], t.at("to"));
+    t.a.put(0, Some(Kind::Move), from, to);
+  }
+  t.asked();
+  std::thread::sleep(Duration::from_millis(300));
+  t.act(Do::Answer(Choice::Skip));
+  t.asked();
+  t.a.close(0);
+  t.until("the jobs", |a| a.jobs.is_empty());
+  assert_eq!(["a.txt", "b.txt", "to/a.txt", "to/b.txt"].map(|p| t.text(p)), ["a2", "b2", "a1", "b1"]);
+}
+
+#[test]
+fn delete_goes_to_the_bin_and_back_and_for_good_only_after_a_yes() {
+  let mut t = Try::new(&[("a.txt", "keep me")]);
+  t.pick("a.txt");
+  t.a.run(0, Cmd::Bin);
+  t.quiet();
+  assert_eq!(t.text("a.txt"), "(gone)");
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!(t.text("a.txt"), "keep me");
+  t.pick("a.txt");
+  t.a.run(0, Cmd::Erase);
+  assert!(matches!(t.a.wins[0].over, Some(Over::Erase(_))) && t.a.jobs.is_empty());
+  t.act(Do::Shut);
+  assert!(t.a.wins[0].over.is_none() && t.a.jobs.is_empty());
+  assert_eq!(t.text("a.txt"), "keep me");
+  t.pick("a.txt");
+  t.a.run(0, Cmd::Erase);
+  t.act(Do::EraseNow);
+  t.quiet();
+  assert_eq!(t.text("a.txt"), "(gone)");
+}
+
+#[test]
+fn a_new_name_that_is_taken_or_not_allowed_changes_nothing() {
+  let mut t = Try::new(&[("a.txt", "a"), ("b.txt", "b")]);
+  let name = |t: &mut Try, to: &str| {
+    t.pick("a.txt");
+    t.a.run(0, Cmd::Rename);
+    t.a.wins[0].edit(Field::Rename).set(to);
+    t.a.enter_key(0);
+  };
+  name(&mut t, "con.txt");
+  assert!(t.a.wins[0].rename.is_some() && t.a.wins[0].note.as_ref().is_some_and(|n| n.bad));
+  t.a.wins[0].stop_typing();
+  name(&mut t, "b.txt");
+  t.until("the answer", |a| a.jobs.is_empty() || matches!(a.wins[0].over, Some(Over::Clash { .. })));
+  if t.a.wins[0].over.is_some() {
+    t.act(Do::Shut);
+  }
+  t.quiet();
+  assert_eq!((t.text("a.txt"), t.text("b.txt")), ("a".into(), "b".into()));
+  name(&mut t, "c.txt");
+  t.quiet();
+  assert_eq!((t.text("a.txt").as_str(), t.text("c.txt").as_str()), ("(gone)", "a"));
+}
+
+#[test]
+fn a_folder_shows_what_other_programs_change() {
+  let mut t = Try::new(&[("a.txt", "a")]);
+  fs::write(t.at("later.txt"), "x").unwrap();
+  t.until("the new file", |a| a.wins[0].book.pane().list.find("later.txt").is_some());
+  fs::remove_file(t.at("a.txt")).unwrap();
+  t.until("the old file to go", |a| a.wins[0].book.pane().list.find("a.txt").is_none());
+}
+
+#[test]
+fn tabs_and_splits_come_back_and_a_bad_start_does_not_bring_them_back_twice() {
+  let mut t = Try::new(&[("a.txt", "a")]);
+  let to = t.at("to");
+  t.a.new_tab(0, to.clone());
+  t.a.run(0, Cmd::Split);
+  t.a.wins[0].book.tab_mut().part = 0.3;
+  t.a.save();
+  let again = |dir: &Path| {
+    let (tx, rx) = channel();
+    let mut a = App::new(Post { tx, wake: 0 }, dir.into(), Icons::default(), true);
+    a.on(Msg::Open(None));
+    (a, rx)
+  };
+  let data = t.dir.path().join("data");
+  let (mut a, _rx) = again(&data);
+  let Some(Want::Window(k)) = a.wants.pop() else { panic!("no window") };
+  assert_eq!((k.tabs.len(), k.on, k.tabs[1].panes.len(), k.tabs[1].part), (2, 1, 2, 0.3));
+  assert_eq!(k.tabs[1].panes[0], to);
+  a.keep = false;
+  let (mut a, _rx) = again(&data);
+  let Some(Want::Window(k)) = a.wants.pop() else { panic!("no window") };
+  assert_eq!(k.tabs, one(super::paths::home()).tabs);
+  a.keep = false;
+}
+
+#[test]
+fn going_back_returns_to_the_same_place() {
+  let mut t = Try::new(&[("a.txt", "a"), ("to/b.txt", "b")]);
+  let (to, first) = (t.at("to"), t.at(""));
+  t.pick("to");
+  t.a.run(0, Cmd::Open);
+  t.until("the way in", |a| a.wins[0].book.pane().place.folder().ends_with("to"));
+  t.settle();
+  assert!(t.a.wins[0].book.pane().list.find("b.txt").is_some());
+  t.a.run(0, Cmd::Back);
+  t.settle();
+  let p = t.a.wins[0].book.pane();
+  assert_eq!((p.place.folder(), p.picked_items().len()), (first.as_path(), 1));
+  t.a.run(0, Cmd::Forward);
+  t.settle();
+  assert_eq!(t.a.wins[0].book.pane().place.folder(), to);
+}

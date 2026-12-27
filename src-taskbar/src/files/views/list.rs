@@ -236,7 +236,7 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
           picture(u, a, &path, &ext, &e, rect(c.x, at.y + 8.0, ICON, ICON), (ICON * k_size).ceil() as i32, false, ink);
           let text = c.after(ICON + S8);
           if typing {
-            u.field(field, rect(text.x - S12, at.y + 2.0, text.w + S16, at.h - S4), "Name", None);
+            u.field(field, rect(text.x - S4, at.y + 2.0, text.w + S8, at.h - S4), "Name", None);
           } else {
             u.text(shown, text, BODY, t.text.fade(ink));
           }

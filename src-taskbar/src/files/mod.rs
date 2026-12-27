@@ -20,6 +20,8 @@ mod place;
 mod sheet;
 mod store;
 mod takeover;
+#[cfg(test)]
+mod tries;
 mod views;
 mod watch;
 mod work;
