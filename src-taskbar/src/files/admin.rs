@@ -85,6 +85,7 @@ pub fn answer(name: &str, path: &Path) -> std::io::Result<()> {
         Fail::NotReady => 21,
         Fail::Offline => 53,
         Fail::Other(c) => c,
+        _ => 31,
       };
       to.write_all(&[1])?;
       to.write_all(&u32::to_le_bytes(code))

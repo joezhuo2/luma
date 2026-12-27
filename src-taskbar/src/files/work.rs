@@ -16,6 +16,7 @@ pub enum Msg {
   Listed { pane: u64, gen: u64, list: Shared, sorted: Arc<Sorted>, whole: bool },
   Failed { pane: u64, gen: u64, why: Fail },
   Changed(u64),
+  Placed(u64, u64, Place),
   Icon(String, Option<Image>),
   Drives(Vec<Drive>),
   Known(Vec<Known>, Vec<Known>),
@@ -63,6 +64,13 @@ pub fn read(post: &Post, pane: u64, gen: u64, place: Place, order: Order, stop: 
     let send = |l: list::Listing, whole| {
       let sorted = Arc::new(list::order(&l, &order, now));
       post.send(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole });
+    };
+    let place = match place.settled() {
+      Some(p) => {
+        post.send(Msg::Placed(pane, gen, p.clone()));
+        p
+      }
+      None => place,
     };
     let got = match as_admin {
       Some(w) => admin::list(w, place.folder()),

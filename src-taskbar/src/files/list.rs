@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::OpenOptions;
-use std::os::windows::ffi::OsStringExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, HANDLE, LPARAM, SYSTEMTIME};
@@ -34,6 +34,10 @@ pub struct Entry {
 }
 
 impl Entry {
+  pub fn plain(looks: u32, size: u64, when: i64) -> Entry {
+    Entry { looks, size, when, ..Default::default() }
+  }
+
   pub fn folder(&self) -> bool {
     self.looks & FILE_ATTRIBUTE_DIRECTORY.0 != 0
   }
@@ -55,6 +59,7 @@ impl Entry {
 pub struct Listing {
   names: Vec<u16>,
   pub all: Vec<Entry>,
+  pub homes: Vec<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +68,10 @@ pub enum Fail {
   Gone,
   NotReady,
   Offline,
+  Locked,
+  Damaged,
+  Foreign,
+  TooMany,
   Other(u32),
 }
 
@@ -83,6 +92,10 @@ impl Fail {
       Fail::Gone => ("This folder is gone", "It was moved, renamed or deleted. Go up or pick another folder"),
       Fail::NotReady => ("There is nothing in this drive", "Put in a disk or card, then try again"),
       Fail::Offline => ("This network place did not answer", "Check your connection, then try again"),
+      Fail::Locked => ("This archive has a password", "Open it with an app that can ask for the password"),
+      Fail::Damaged => ("This archive is damaged", "Get it again from where it came from, then try again"),
+      Fail::Foreign => ("This archive can't be read here", "It uses a format Windows can't read. Try another app"),
+      Fail::TooMany => ("This archive holds too many files", "Luna Files opens up to 500,000. Try another app"),
       Fail::Other(_) => ("This folder could not be opened", "Try again. If it keeps failing, check the drive for errors"),
     }
   }
@@ -104,6 +117,16 @@ impl Listing {
 
   pub fn os(&self, i: usize) -> OsString {
     OsString::from_wide(self.raw(i))
+  }
+
+  pub fn key(&self, i: usize) -> Vec<u16> {
+    let mut k: Vec<u16> = self.homes.get(i).map(|h| h.as_os_str().encode_wide().chain([92]).collect()).unwrap_or_default();
+    k.extend_from_slice(self.raw(i));
+    k
+  }
+
+  pub fn find_key(&self, key: &[u16]) -> Option<usize> {
+    if self.homes.is_empty() { self.find(&String::from_utf16_lossy(key)) } else { (0..self.len()).find(|i| self.key(*i) == key) }
   }
 
   pub fn ext(&self, i: usize) -> String {
@@ -215,7 +238,6 @@ pub fn read(path: &Path, stop: &AtomicBool, mut part: impl FnMut(&Listing)) -> R
 }
 
 fn slowly(path: &Path) -> Result<Listing, Fail> {
-  use std::os::windows::ffi::OsStrExt;
   use std::os::windows::fs::MetadataExt;
   let mut l = Listing::default();
   for e in std::fs::read_dir(path).map_err(|e| Fail::from(e.raw_os_error().unwrap_or(0) as u32))?.flatten() {

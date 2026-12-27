@@ -11,7 +11,8 @@ use super::place::Place;
 use super::store::{self, KeptTab, KeptWindow, Settings, State};
 use super::watch::Watch;
 use super::work::{self, Msg, Post};
-use super::hand;
+use super::inside::Then;
+use super::{archive, hand};
 use crate::edit::Edit;
 use crate::sys::clip;
 use std::collections::{HashMap, HashSet};
@@ -79,6 +80,7 @@ pub enum Want {
   Maximize(isize),
   Front(isize),
   Settings,
+  Drag(isize, Vec<PathBuf>),
 }
 
 #[derive(Default)]
@@ -185,6 +187,7 @@ pub struct App {
   pub save_at: Option<Instant>,
   pub live: bool,
   pub keep: bool,
+  pub lent: super::inside::Lent,
   next: u64,
 }
 
@@ -211,7 +214,7 @@ pub fn thousands(n: usize) -> String {
 impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
     let (set, state) = (Settings::load(&dir), State::load(&dir));
-    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
+    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, lent: Default::default(), next: 0 }
   }
 
   fn id(&mut self) -> u64 {
@@ -278,14 +281,18 @@ impl App {
       return;
     }
     if p.watch.is_none() {
-      let (post, id) = (self.post.clone(), p.id);
-      p.watch = Watch::new(p.place.folder(), self.post.wake, move || post.send(Msg::Changed(id)));
+      self.watch(p);
     }
     p.began = Instant::now();
     work::read(&self.post, p.id, p.gen, p.place.clone(), p.look.order(self.set.hidden), p.stop.clone(), as_admin);
   }
 
-  fn with(&mut self, w: usize, id: u64, f: impl FnOnce(&mut App, &mut Pane)) {
+  fn watch(&self, p: &mut Pane) {
+    let (post, id) = (self.post.clone(), p.id);
+    p.watch = p.place.watched().and_then(|at| Watch::new(at, self.post.wake, move || post.send(Msg::Changed(id))));
+  }
+
+  pub fn with(&mut self, w: usize, id: u64, f: impl FnOnce(&mut App, &mut Pane)) {
     let mut found = None;
     for t in &mut self.wins[w].book.tabs {
       if let Some(i) = t.panes.iter().position(|p| p.id == id) {
@@ -314,7 +321,7 @@ impl App {
 
   pub fn open_kept(&mut self, w: usize, tabs: &[KeptTab], on: usize) {
     for t in tabs {
-      let panes: Vec<Pane> = t.panes.iter().map(|p| self.pane(Place::Folder(p.clone()))).collect();
+      let panes: Vec<Pane> = t.panes.iter().map(|p| self.pane(self.place(p.clone()))).collect();
       if panes.is_empty() {
         continue;
       }
@@ -382,7 +389,7 @@ impl App {
       for c in g.iter().filter(|c| (action(**c).fits)(&s)) {
         let a = action(*c);
         let keys = a.letter.map(String::from).unwrap_or_default();
-        lines.push(Line { keys, danger: a.danger, gap: std::mem::take(&mut first), ..line(a.icon, a.name, Do::Run(*c)) });
+        lines.push(Line { keys, danger: a.danger, gap: std::mem::take(&mut first), ..line(a.icon, if *c == Cmd::Zip { self.zip_name(w) } else { a.name }, Do::Run(*c)) });
       }
     }
     if s.picked == 0 {
@@ -456,8 +463,18 @@ impl App {
         }
         self.changed();
       }
-      Do::Go(p) => self.go(w, active, Place::Folder(p), None),
+      Do::Go(p) => self.go(w, active, self.place(p), None),
       Do::GoNew(p) => self.new_tab(w, p),
+      Do::Reveal(p) => {
+        if let Some(up) = p.parent() {
+          self.go(w, active, self.place(up.into()), Some(paths::name(&p)));
+        }
+      }
+      Do::Other(p) => {
+        let window = self.wins[w].id;
+        work::ask_shell(&self.post, window, move || hand::open_with(window, &p));
+      }
+      Do::ExtractAll => self.zip(w, true),
       Do::Pane(id) => self.wins[w].book.focus(id),
       Do::Row(id, _) | Do::Ground(id) => self.wins[w].book.focus(id),
       Do::RowMenu(id, item) => {
@@ -549,12 +566,12 @@ impl App {
       }
       Do::Suggest(i) => {
         if let Some(p) = self.wins[w].found.list.get(i).cloned() {
-          self.go(w, active, Place::Folder(p), None);
+          self.go(w, active, self.place(p), None);
         }
       }
       Do::Found(i) => {
         if let Some(p) = self.wins[w].found.list.get(i).cloned() {
-          self.go(w, active, Place::Folder(p), None);
+          self.go(w, active, self.place(p), None);
         }
       }
       Do::Every => {
@@ -614,7 +631,7 @@ impl App {
 
   pub fn new_tab(&mut self, w: usize, p: PathBuf) {
     self.leave_field(w);
-    let pane = self.pane(Place::Folder(p));
+    let pane = self.pane(self.place(p));
     self.wins[w].book.add(Tab::new(vec![pane]));
     self.changed();
   }
@@ -644,6 +661,9 @@ impl App {
     let here = self.wins[w].book.pane().place.folder().to_path_buf();
     let window = self.wins[w].id;
     let seen = self.seen(w);
+    if self.refused(w, c, &seen) {
+      return;
+    }
     if !(action(c).fits)(&seen) && !matches!(c, Cmd::Terminal | Cmd::Pin | Cmd::Explorer | Cmd::NewFolder) {
       if c == Cmd::Paste && !seen.can_paste {
         self.wins[w].say("Copy or cut some files first, then paste them here", false, None);
@@ -667,6 +687,8 @@ impl App {
         let p = self.target(w);
         self.beside(w, p);
       }
+      Cmd::OpenWith if seen.place.archive().is_some() => self.lend(w, Then::OpenWith),
+      Cmd::Zip => self.zip(w, false),
       Cmd::OpenWith => {
         if let Some(p) = self.wins[w].book.pane().paths().pop() {
           work::ask_shell(&self.post, window, move || hand::open_with(window, &p));
@@ -829,9 +851,9 @@ impl App {
     if self.wins[w].book.tab().panes.len() > 1 {
       let t = self.wins[w].book.tab();
       let other = t.panes[1 - t.on.min(1)].id;
-      return self.go(w, other, Place::Folder(p), None);
+      return self.go(w, other, self.place(p), None);
     }
-    let pane = self.pane(Place::Folder(p));
+    let pane = self.pane(self.place(p));
     let t = self.wins[w].book.tab_mut();
     t.panes.push(pane);
     t.on = 1;
@@ -840,22 +862,31 @@ impl App {
 
   pub fn open(&mut self, w: usize) {
     let p = self.wins[w].book.pane();
-    let (id, picked, here) = (p.id, p.picked_items(), p.place.folder().to_path_buf());
+    let (id, picked, inside) = (p.id, p.picked_items(), p.place.archive().is_some());
     if picked.len() > MANY {
       return self.wins[w].say(format!("Open {MANY} items or fewer at a time"), false, None);
     }
-    let (dirs, files): (Vec<u32>, Vec<u32>) = picked.into_iter().partition(|i| p.list.all[*i as usize].folder());
+    let (dirs, files): (Vec<u32>, Vec<u32>) = picked.into_iter().partition(|i| p.list.all[*i as usize].folder() || !inside && archive::kind(&p.list.name(*i as usize)).is_some());
     let (dirs, files): (Vec<PathBuf>, Vec<PathBuf>) = (dirs.into_iter().map(|i| p.path(i)).collect(), files.into_iter().map(|i| p.path(i)).collect());
-    if !files.is_empty() {
+    if inside && !files.is_empty() {
+      if !dirs.is_empty() {
+        return self.wins[w].say("Open files and folders one kind at a time inside an archive", false, None);
+      }
+      return self.lend(w, Then::Open);
+    }
+    if let Some(here) = files.first().and_then(|f| f.parent()).map(Path::to_path_buf) {
       work::open(&self.post, self.wins[w].id, id, files, here);
     }
     if let [one] = dirs.as_slice() {
-      return self.go(w, id, Place::Folder(one.clone()), None);
+      return self.go(w, id, self.place(one.clone()), None);
     }
     dirs.into_iter().for_each(|d| self.new_tab(w, d));
   }
 
   fn copy(&mut self, w: usize, cut: bool) {
+    if self.wins[w].book.pane().place.archive().is_some() {
+      return self.lend(w, Then::Copy);
+    }
     let list: Vec<String> = self.wins[w].book.pane().paths().iter().map(|p| p.to_string_lossy().into_owned()).collect();
     let done = clip::write_moving(HWND(self.wins[w].id as _), &list, cut);
     self.cut.clear();
@@ -948,6 +979,7 @@ impl App {
     if let Some(job) = &j.job {
       self.history.done(job, &r);
     }
+    self.lent_done(w, &j, &r);
     if j.cut && r.misses.is_empty() && !r.stopped {
       clip::empty(HWND(j.window as _));
       self.cut.clear();
@@ -992,6 +1024,9 @@ impl App {
         None
       };
       return self.wins[w].say(words, true, act);
+    }
+    if !r.stopped && self.archive_said(w, j, r) {
+      return;
     }
     let undo = Some(("Undo", Do::Run(Cmd::Undo)));
     match (&j.job, &r.record) {
@@ -1127,7 +1162,8 @@ impl App {
     let window = self.wins[w].id;
     match paths::read(text, &here) {
       Typed::Nothing => self.wins[w].stop_typing(),
-      Typed::Folder(p) => self.go(w, id, Place::Folder(p), None),
+      Typed::Folder(p) => self.go(w, id, self.place(p), None),
+      Typed::File(p) if archive::kind(&paths::name(&p)).is_some() => self.go(w, id, self.place(p), None),
       Typed::File(p) => {
         self.wins[w].stop_typing();
         work::open(&self.post, window, id, vec![p], here);
@@ -1199,6 +1235,13 @@ impl App {
         let Some(p) = self.find(pane).filter(|p| p.gen == gen) else { return false };
         p.take(super::model::empty_list(), Default::default());
         (p.got, p.fresh, p.watch) = (Got::Failed(why), false, None);
+      }
+      Msg::Placed(pane, gen, place) => {
+        let Some(at) = self.wins.iter().position(|w| w.book.panes().any(|p| p.id == pane && p.gen == gen)) else { return false };
+        self.with(at, pane, |a, p| {
+          p.place = place;
+          a.watch(p);
+        });
       }
       Msg::Changed(pane) => {
         let Some(p) = self.find(pane) else { return false };
@@ -1359,6 +1402,7 @@ impl App {
         }
       }
     }
+    self.tidy_archives();
     for (w, id) in stale {
       self.with(w, id, |a, p| a.load(p, None));
     }

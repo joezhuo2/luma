@@ -48,7 +48,7 @@ pub enum Step {
 impl Flow {
   pub fn new(view: View, width: f64, len: usize, groups: &[Group]) -> Flow {
     let (cols, cell) = match view {
-      View::Details => (1, (width, ROW)),
+      View::Details | View::Columns => (1, (width, ROW)),
       View::Grid => {
         let n = (width / CELL.0).floor().max(1.0);
         (n as usize, ((width / n).floor(), CELL.1))
@@ -110,7 +110,7 @@ impl Flow {
     let (l, r) = (x.0.min(x.1), x.0.max(x.1));
     let (t, u) = (y.0.min(y.1), y.0.max(y.1));
     let mut out = vec![];
-    if self.view == View::Details && (r < 0.0 || l > self.width) {
+    if self.view != View::Grid && (r < 0.0 || l > self.width) {
       return out;
     }
     let (c0, c1) = ((l / self.cell.0).floor().max(0.0) as usize, ((r / self.cell.0).floor().max(-1.0) + 1.0) as usize);
@@ -199,7 +199,7 @@ mod tests {
 
   #[test]
   fn every_row_is_found_where_it_is_drawn() {
-    for (view, g) in [(View::Details, vec![]), (View::Grid, vec![]), (View::Grid, groups(&[1, 5, 12])), (View::Details, groups(&[4, 14]))] {
+    for (view, g) in [(View::Details, vec![]), (View::Columns, vec![]), (View::Grid, vec![]), (View::Grid, groups(&[1, 5, 12])), (View::Details, groups(&[4, 14]))] {
       let f = Flow::new(view, 500.0, 18, &g);
       for i in 0..18 {
         let s = f.spot(i);

@@ -39,6 +39,9 @@ pub fn how(files: &[PathBuf], to: &Path, k: Keys) -> How {
   if own || files.iter().any(|f| paths::holds(f, to)) {
     return How::No;
   }
+  if super::archive::is_lent(first) {
+    return How::Put(Kind::Copy);
+  }
   let how = match (k.ctrl, k.shift, k.alt) {
     (true, true, _) | (_, _, true) => How::Link,
     (true, ..) => How::Put(Kind::Copy),
@@ -157,7 +160,7 @@ pub fn ours() -> bool {
 pub fn out(window: HWND, files: &[PathBuf]) {
   if let Some(d) = data(files) {
     OURS.set(true);
-    let _ = unsafe { SHDoDragDrop(Some(window), &d, None, DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK) };
+    let _ = unsafe { SHDoDragDrop(Some(window), &d, None, if files.iter().any(|f| super::archive::is_lent(f)) { DROPEFFECT_COPY } else { DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK }) };
     OURS.set(false);
   }
 }

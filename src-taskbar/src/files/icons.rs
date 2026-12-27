@@ -42,6 +42,10 @@ pub fn ask_for(path: &Path, ext: &str, size: i32, thumb: bool, when: i64) -> Ask
   Ask { key, path: path.into(), size, thumb, kind }
 }
 
+pub fn type_only(ext: &str, size: i32) -> Ask {
+  Ask { key: format!("z{size}:{ext}"), path: PathBuf::new(), size, thumb: false, kind: Some(ext.into()) }
+}
+
 impl Icons {
   pub fn start(post: &Post) -> Icons {
     let queue: Queue = Arc::new((Mutex::new(Some(vec![])), Condvar::new()));
@@ -64,7 +68,7 @@ impl Icons {
         let name = ask.path.to_string_lossy();
         let own = || pictures::from_shell(&name, ask.size, ask.thumb);
         let made = match &ask.kind {
-          Some(k) if ask.size <= 48 => pictures::of_type(k, ask.size),
+          Some(k) if ask.size <= 48 || name.is_empty() => pictures::of_type(k, ask.size),
           Some(k) => own().or_else(|| pictures::of_type(k, 48)),
           None => own(),
         };

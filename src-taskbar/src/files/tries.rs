@@ -231,3 +231,61 @@ fn going_back_returns_to_the_same_place() {
   t.settle();
   assert_eq!(t.a.wins[0].book.pane().place.folder(), to);
 }
+
+#[test]
+fn an_archive_opens_like_a_folder_and_comes_out_whole() {
+  use super::archive::tests::{plain, zip};
+  let mut t = Try::new(&[("a.txt", "a")]);
+  fs::write(t.at("z.zip"), zip(&[plain("in/deep.txt", "deep"), plain("top.txt", "top"), plain("more.zip", "x")])).unwrap();
+  t.pick("z.zip");
+  t.a.run(0, Cmd::Open);
+  t.settle();
+  t.pick("in");
+  t.a.run(0, Cmd::Open);
+  t.settle();
+  t.pick("deep.txt");
+  t.a.run(0, Cmd::Rename);
+  t.a.run(0, Cmd::Bin);
+  assert!(t.a.jobs.is_empty() && t.a.wins[0].rename.is_none() && t.a.wins[0].note.as_ref().is_some_and(|n| n.words.contains("only be read")));
+  t.a.lend(0, super::inside::Then::Drag);
+  t.until("the copy", |a| !a.wants.is_empty());
+  let Some(Want::Drag(1, files)) = t.a.wants.pop() else { panic!("no files") };
+  assert_eq!(fs::read_to_string(&files[0]).unwrap(), "deep");
+  t.a.lend(0, super::inside::Then::Drag);
+  assert!(t.a.jobs.is_empty() && matches!(t.a.wants.pop(), Some(Want::Drag(1, f)) if f == files));
+  t.a.run(0, Cmd::Up);
+  t.settle();
+  t.pick("more.zip");
+  t.a.run(0, Cmd::Open);
+  assert!(t.a.jobs.is_empty() && t.a.wins[0].note.as_ref().is_some_and(|n| n.words.contains("inside another")));
+  t.a.run(0, Cmd::Up);
+  t.settle();
+  assert_eq!(t.a.wins[0].book.pane().place.folder(), t.at(""));
+  t.pick("z.zip");
+  t.a.run(0, Cmd::Zip);
+  t.quiet();
+  assert_eq!((t.text("z/in/deep.txt"), t.text("z/top.txt")), ("deep".into(), "top".into()));
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert!(!t.at("z").exists() && t.at("z.zip").exists());
+  t.a.run(0, Cmd::Redo);
+  t.quiet();
+  assert_eq!(t.text("z/top.txt"), "top");
+  t.pick("a.txt");
+  t.a.run(0, Cmd::Zip);
+  t.quiet();
+  assert!(t.at("a.zip").exists());
+  super::archive::sweep(Duration::ZERO, false);
+}
+
+#[test]
+fn a_folder_called_like_an_archive_is_still_a_folder() {
+  let mut t = Try::new(&[("old.zip/a.txt", "a")]);
+  t.pick("old.zip");
+  t.a.run(0, Cmd::Open);
+  t.settle();
+  let p = t.a.wins[0].book.pane();
+  assert!(p.place.real() && p.list.find("a.txt").is_some());
+  fs::write(t.at("old.zip/b.txt"), "b").unwrap();
+  t.until("the new file", |a| a.wins[0].book.pane().list.find("b.txt").is_some());
+}

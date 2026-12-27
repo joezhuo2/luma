@@ -8,6 +8,7 @@ pub enum View {
   #[default]
   Details,
   Grid,
+  Columns,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

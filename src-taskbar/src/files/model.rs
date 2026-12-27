@@ -127,7 +127,8 @@ impl Pane {
   }
 
   pub fn path(&self, item: u32) -> PathBuf {
-    self.place.item(&self.list.os(item as usize))
+    let name = self.list.os(item as usize);
+    self.list.homes.get(item as usize).map_or_else(|| self.place.item(&name), |h| h.join(&name))
   }
 
   pub fn picked_items(&self) -> Vec<u32> {
@@ -171,14 +172,15 @@ impl Pane {
     let same = Arc::ptr_eq(&self.list, &list);
     if !same {
       let old = std::mem::replace(&mut self.list, list);
-      let name = |i: Option<u32>| i.filter(|i| (*i as usize) < old.len()).map(|i| old.raw(i as usize).to_vec());
+      let name = |i: Option<u32>| i.filter(|i| (*i as usize) < old.len()).map(|i| old.key(i as usize));
       let (focus, anchor) = (name(self.focus), name(self.anchor));
-      let picked: HashSet<&[u16]> = self.picked.all().filter(|i| (*i as usize) < old.len()).map(|i| old.raw(i as usize)).collect();
+      let picked: HashSet<Vec<u16>> = self.picked.all().filter(|i| (*i as usize) < old.len()).map(|i| old.key(i as usize)).collect();
       self.picked.clear();
       (self.focus, self.anchor) = (None, None);
       if !picked.is_empty() || focus.is_some() || anchor.is_some() {
         for i in 0..self.list.len() {
-          let n = self.list.raw(i);
+          let own = if self.list.homes.is_empty() { vec![] } else { self.list.key(i) };
+          let n = if own.is_empty() { self.list.raw(i) } else { &own };
           if picked.contains(n) {
             self.picked.set(i as u32, true);
           }

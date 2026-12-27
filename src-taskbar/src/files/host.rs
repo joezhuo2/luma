@@ -1,3 +1,4 @@
+use super::archive;
 use super::act::{self, Chord, Cmd, Do, Field};
 use super::app::{App, Band, Over, Shift, Want, Win};
 use super::drag::{self, Hover, How};
@@ -339,6 +340,7 @@ impl Host {
     let mut a = App::new(post.clone(), dir, Icons::start(&post), true);
     a.know(super::drives::known(), super::drives::clouds());
     work::places(&post);
+    crate::sys::worker("sweep", || archive::sweep(archive::OLD, true));
     let (theme, reduced) = look(a.set.tone, APPS_TONE);
     let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false, waiting: Some(Instant::now() + FIRST_WINDOW) };
     if luna.is_some() {
@@ -567,6 +569,13 @@ impl Host {
     match &p.act {
       Act::Files(Do::Row(pane, _)) => {
         let pane = *pane;
+        if self.a.wins[w].book.by_id(pane).is_some_and(|p| p.place.archive().is_some()) {
+          self.pressed = None;
+          self.sheets[s].memory.down = None;
+          self.a.wins[w].book.focus(pane);
+          self.a.lend(w, super::inside::Then::Drag);
+          return true;
+        }
         let files = self.a.wins[w].book.by_id(pane).map(|p| p.paths()).unwrap_or_default();
         self.pressed = None;
         self.sheets[s].memory.down = None;
@@ -1049,10 +1058,10 @@ impl Host {
     let hit = self.sheets[s].under(at).cloned();
     let b = &mut self.a.wins[w].book;
     let to = match hit.as_ref().map(|h| &h.act) {
-      Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).map(|p| if p.list.all[*i as usize].folder() { (p.path(*i), true) } else { (p.place.folder().to_path_buf(), false) }),
-      Some(Act::Files(Do::Ground(p) | Do::Pane(p))) => b.by_id(*p).map(|p| (p.place.folder().to_path_buf(), false)),
-      Some(Act::Files(Do::Go(p))) => Some((p.clone(), true)),
-      Some(Act::Files(Do::Tab(i))) => b.tabs.get(*i).map(|t| (t.panes[t.on].place.folder().to_path_buf(), true)),
+      Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).filter(|p| p.place.archive().is_none()).and_then(|p| if p.list.all[*i as usize].folder() { Some((p.path(*i), true)) } else { p.place.real().then(|| (p.place.folder().to_path_buf(), false)) }),
+      Some(Act::Files(Do::Ground(p) | Do::Pane(p))) => b.by_id(*p).filter(|p| p.place.real()).map(|p| (p.place.folder().to_path_buf(), false)),
+      Some(Act::Files(Do::Go(p))) => Some((p.clone(), true)).filter(|_| archive::first_in(p).is_none() && super::place::tag_in(p).is_none()),
+      Some(Act::Files(Do::Tab(i))) => b.tabs.get(*i).map(|t| &t.panes[t.on]).filter(|p| p.place.real()).map(|p| (p.place.folder().to_path_buf(), true)),
       _ => None,
     };
     if let Some(Act::Files(Do::Tab(i))) = hit.as_ref().map(|h| &h.act) {
@@ -1173,6 +1182,9 @@ impl Host {
           if let Some((w, s)) = self.at(id) {
             self.a.close(w);
             let sheet = self.sheets.remove(s);
+            if self.sheets.is_empty() && archive::anything_lent() {
+              crate::sys::worker("sweep", || archive::sweep(archive::OLD, false));
+            }
             self.rested = false;
             unsafe {
               let _ = windows::Win32::System::Ole::RevokeDragDrop(sheet.w);
@@ -1190,6 +1202,14 @@ impl Host {
           }
         },
         Want::Settings => self.settle(),
+        Want::Drag(id, files) => {
+          if unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0 {
+            self.drag_out = Some((id, files));
+          } else if let Some((w, _)) = self.at(id) {
+            self.a.wins[w].say("The files are out of the archive now. Drag them again", false, None);
+            self.dirty(id);
+          }
+        }
       }
     }
   }

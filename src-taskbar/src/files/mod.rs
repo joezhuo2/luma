@@ -1,6 +1,8 @@
 pub mod act;
 mod admin;
 mod app;
+mod archive;
+mod child;
 mod drag;
 mod drives;
 mod engine;
@@ -8,13 +10,16 @@ mod flow;
 mod hand;
 mod host;
 mod icons;
+mod inside;
 mod ipc;
 mod list;
 mod look;
 #[cfg(test)]
 mod looks;
 mod model;
+mod names;
 mod ops;
+mod pack;
 mod paths;
 mod place;
 mod sheet;
@@ -73,6 +78,7 @@ pub fn main() {
       let path = ipc::rest_of(&ipc::line(), &format!("--list {name}"));
       admin::answer(&name, path.as_ref()).is_err() as i32
     }
+    "--pack" => pack::child(),
     "" | "--open" => ipc::open(&ipc::rest_of(&ipc::line(), "--open")) as i32,
     _ => {
       eprintln!("Use --open <folder>, --restore or --quit");
