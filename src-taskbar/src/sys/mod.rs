@@ -6,6 +6,7 @@ pub mod clip;
 pub mod colour;
 pub mod downloads;
 pub mod drops;
+pub mod elevated;
 pub mod files;
 pub mod find;
 pub mod installed;
@@ -17,6 +18,9 @@ pub mod net;
 pub mod notes;
 pub mod ocr;
 pub mod pictures;
+#[cfg(test)]
+pub mod removal_tests;
+pub mod remove;
 pub mod roots;
 pub mod settings;
 pub mod space;
