@@ -54,7 +54,7 @@ export function Bars({ bars, gap, ariaLabel, format = formatMinutes }: { bars: F
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="orbit-chart w-full h-auto"
+      className="orbit-chart graph-glide w-full h-auto"
       role="img"
       aria-label={`${ariaLabel}: ${bars.map((d) => `${d.label} ${format(d.minutes)}`).join(", ")}`}
     >
@@ -69,20 +69,18 @@ export function Bars({ bars, gap, ariaLabel, format = formatMinutes }: { bars: F
         const h = d.minutes ? Math.max(3, (d.minutes / max) * (plot - 4)) : 0;
         const x = i * (barWidth + gap);
         return (
-          <GlassTip key={d.key} label={d.label} hint={format(d.minutes)} tone="orbit">
+          <GlassTip key={i} label={d.label} hint={format(d.minutes)} tone="orbit">
             <g>
               <rect x={x} y={0} width={barWidth} height={plot} rx={Math.min(3, barWidth / 2)} className="orbit-chart-track" />
-              {h > 0 && (
-                <rect
-                  x={x}
-                  y={plot - h}
-                  width={barWidth}
-                  height={h}
-                  rx={Math.min(3, barWidth / 2)}
-                  fill={`url(#${gradient})`}
-                  className={d.minutes === best ? "orbit-chart-best" : undefined}
-                />
-              )}
+              <rect
+                x={x}
+                y={plot - h}
+                width={barWidth}
+                height={h}
+                rx={Math.min(3, barWidth / 2)}
+                fill={`url(#${gradient})`}
+                className={h > 0 && d.minutes === best ? "orbit-chart-best" : undefined}
+              />
               {d.tick !== null && (
                 <text x={x + barWidth / 2} y={height - 2} textAnchor="middle" className="orbit-chart-label">
                   {d.tick}
@@ -122,7 +120,7 @@ export function MoneyBars({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="orbit-chart w-full h-auto"
+      className="orbit-chart graph-glide w-full h-auto"
       role="img"
       aria-label={`Income ${formatMoney(income)} (last ${unit} ${formatMoney(prevIncome)}), spending ${formatMoney(expenses)} (last ${unit} ${formatMoney(prevExpenses)})`}
     >
@@ -141,7 +139,7 @@ export function MoneyBars({
                 <GlassTip key={b.title} label={`${g.label}, ${b.title.toLowerCase()}`} detail={<span data-private className="glass-tooltip-hint">{formatMoney(b.value)}</span>} tone="orbit">
                   <g>
                     <rect x={b.x} y={0} width={bar} height={plot} rx={4} className="orbit-chart-track" />
-                    {h > 0 && <rect x={b.x} y={plot - h} width={bar} height={h} rx={4} className={b.cls} />}
+                    <rect x={b.x} y={plot - h} width={bar} height={h} rx={4} className={b.cls} />
                   </g>
                 </GlassTip>
               );
@@ -182,7 +180,7 @@ export function TaskOrbit({ done, added }: { done: number; added: number }) {
     );
   };
   return (
-    <svg viewBox="0 0 96 96" className="orbit-chart w-24 h-24 shrink-0" role="img" aria-label={`${done} completed, ${added} added`}>
+    <svg viewBox="0 0 96 96" className="orbit-chart graph-glide w-24 h-24 shrink-0" role="img" aria-label={`${done} completed, ${added} added`}>
       {ring(40, done, "orbit-ring-done")}
       {ring(28, added, "orbit-ring-added")}
       <circle cx="48" cy="48" r="15" className="orbit-ring-core" />

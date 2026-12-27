@@ -392,7 +392,7 @@ function HabitsCard({
             </span>
             <GlassTip label={`${h.rate}%`} hint={`${h.done} of ${h.active} ${h.active === 1 ? "day" : "days"} this ${unit}`} tone="orbit">
               <span className="orbit-habit-bar" role="img" aria-label={`${h.rate}% done`} tabIndex={0}>
-                <span style={{ width: `${h.rate}%`, background: h.color, color: h.color }} />
+                <span className="graph-glide" style={{ width: `${h.rate}%`, background: h.color, color: h.color }} />
               </span>
             </GlassTip>
             <GlassTip label={`${h.longest} ${h.longest === 1 ? "day" : "days"}`} hint={`Longest streak this ${unit}`} tone="orbit">

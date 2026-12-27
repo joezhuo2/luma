@@ -63,7 +63,7 @@ function Split({ title, c, low, high }: { title: string; c: Correlation; low: st
       {c.lowMood !== null && c.highMood !== null && (
         <svg
           viewBox="0 0 280 40"
-          className="orbit-chart w-full h-auto"
+          className="orbit-chart graph-glide w-full h-auto"
           role="img"
           aria-label={`Average mood: ${rows.map((r) => `${r.label} ${(r.mood ?? 0).toFixed(1)} of 5`).join(", ")}`}
         >
