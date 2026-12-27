@@ -27,6 +27,21 @@ describe("cells", () => {
     expect(parseCsvAmount("7")).toBe(7);
     expect(parseCsvAmount("")).toBeNull();
     expect(parseCsvAmount("n/a")).toBeNull();
+    expect(parseCsvAmount("$-12.34")).toBe(-12.34);
+    expect(parseCsvAmount("\u221212.34")).toBe(-12.34);
+    expect(parseCsvAmount("12.34-")).toBe(-12.34);
+    expect(parseCsvAmount("($45.00)")).toBe(-45);
+  });
+
+  it("tells a decimal comma from a thousands comma", () => {
+    expect(parseCsvAmount("-12,50")).toBe(-12.5);
+    expect(parseCsvAmount("1.234,56")).toBe(1234.56);
+    expect(parseCsvAmount("1 234,56 €")).toBe(1234.56);
+    expect(parseCsvAmount("1.234.567,89")).toBe(1234567.89);
+    expect(parseCsvAmount("0,5")).toBe(0.5);
+    expect(parseCsvAmount("1,234")).toBe(1234);
+    expect(parseCsvAmount("1,234,567")).toBe(1234567);
+    expect(parseCsvAmount("1,234,567.89")).toBe(1234567.89);
   });
 });
 
@@ -39,6 +54,7 @@ describe("csvTransactions", () => {
         { date: "2026-11-04", name: "PAYROLL", amount: 2000, type: "income" },
       ],
       skipped: 1,
+      dateOrder: null,
     });
     expect(csvTransactions(csv, true).rows.map((r) => r.type)).toEqual(["income", "expense"]);
   });
@@ -53,7 +69,18 @@ describe("csvTransactions", () => {
     expect(csvTransactions(headed).rows).toEqual(expected);
     expect(csvTransactions(bare).rows).toEqual(expected);
     expect(csvTransactions("2026-11-03,COFFEE,-4.50").rows).toEqual([{ date: "2026-11-03", name: "COFFEE", amount: 4.5, type: "expense" }]);
-    expect(csvTransactions("")).toEqual({ rows: [], skipped: 0 });
+    expect(csvTransactions("")).toEqual({ rows: [], skipped: 0, dateOrder: null });
+  });
+
+  it("reads every date in one order, picked from the whole file", () => {
+    const csv = (...dates: string[]) => `Date,Name,Amount\n${dates.map((d) => `${d},x,-1`).join("\n")}`;
+    const read = (...dates: string[]) => {
+      const { rows, dateOrder } = csvTransactions(csv(...dates));
+      return [dateOrder, ...rows.map((r) => r.date)];
+    };
+    expect(read("03/11/2026", "25/11/2026")).toEqual(["day/month", "2026-11-03", "2026-11-25"]);
+    expect(read("03/11/2026", "03/25/2026")).toEqual(["month/day", "2026-03-11", "2026-03-25"]);
+    expect(read("03/11/2026")).toEqual(["month/day", "2026-03-11"]);
   });
 });
 

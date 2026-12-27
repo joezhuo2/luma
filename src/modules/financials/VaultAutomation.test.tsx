@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { DEFAULT_NOTIFY_SETTINGS } from "@/lib/notifySettings";
 
 const h = vi.hoisted(() => ({
@@ -72,7 +72,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 10, 18, 12));
   Object.assign(h, { loading: false, recurring: [], accounts: [], items: undefined, transfers: undefined, known: new Set(), existing: new Set(), categories: [], transactions: [], quiet: false });
   h.settings = { ...DEFAULT_NOTIFY_SETTINGS };
-  h.addTransaction.mockReset().mockResolvedValue(undefined);
+  h.addTransaction.mockReset().mockResolvedValue(true);
   h.save.mockReset().mockResolvedValue(undefined);
   h.deliver.mockReset();
 });
@@ -89,6 +89,15 @@ describe("VaultAutomation recurring", () => {
       ["2026-10-20", "rec:r1:2026-10-20"],
     ]);
     expect(h.addTransaction.mock.calls[0][0]).toMatchObject({ name: "Rent", amount: 900, type: "expense", categoryId: "", accountId: "a1" });
+  });
+
+  it("keeps the due date when a transaction could not be saved", async () => {
+    h.recurring = [rent];
+    h.addTransaction.mockResolvedValue(false);
+    render(<VaultAutomation />);
+    await waitFor(() => expect(h.addTransaction).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(h.save).not.toHaveBeenCalled();
   });
 
   it("skips an occurrence already in the database but still advances", async () => {

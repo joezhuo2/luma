@@ -17,6 +17,7 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { NumberInput } from "@/components/ui/number-input";
+import { useChanged } from "@/hooks/useChanged";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
 import { PERIODS, UNCATEGORISED, amountLabel, cashFlow, categorise, money, netTrend, periodStart, since, spendingSlices, totals, type Period } from "@/lib/finance";
 import { attachmentPath } from "@/lib/attachments";
@@ -203,8 +204,11 @@ export function TransactionDrawer({ onClose, editingTransaction }: { onClose: ()
     ...(accounts.length >= 2 || editingTransaction?.type === "transfer" ? [{ value: "transfer", label: "Transfer" }] : []),
   ];
 
-  const submit = () => {
-    if (!valid) return;
+  const saving = useRef(false);
+  const dirty = useChanged(form);
+  const submit = async () => {
+    if (!valid || saving.current) return;
+    saving.current = true;
     const payload = {
       name: form.name.trim(),
       amount,
@@ -216,11 +220,11 @@ export function TransactionDrawer({ onClose, editingTransaction }: { onClose: ()
       receiptPath: form.receiptPath || null,
       currency: form.currency,
     };
-    if (editingTransaction) {
-      updateTransaction(editingTransaction.id, payload);
-      const rule = learnedRule(editingTransaction, payload.categoryId, rules);
-      if (rule) void save("rules", rule);
-    } else addTransaction(payload);
+    const saved = await (editingTransaction ? updateTransaction(editingTransaction.id, payload) : addTransaction(payload));
+    saving.current = saved;
+    if (!saved) return;
+    const rule = editingTransaction && learnedRule(editingTransaction, payload.categoryId, rules);
+    if (rule) void save("rules", rule);
     onClose();
   };
 
@@ -242,7 +246,7 @@ export function TransactionDrawer({ onClose, editingTransaction }: { onClose: ()
   };
 
   return (
-    <ModalDialog onClose={onClose} className="p-6 space-y-4 max-w-md">
+    <ModalDialog onClose={onClose} dirty={dirty} className="p-6 space-y-4 max-w-md">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-lg tracking-normal">{editingTransaction ? "Edit Transaction" : "Add Transaction"}</DialogTitle>
           <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>

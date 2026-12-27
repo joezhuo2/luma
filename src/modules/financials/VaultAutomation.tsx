@@ -43,7 +43,7 @@ export default function VaultAutomation() {
         for (const date of dates) {
           const sourceId = recurringSourceId(r.id, date);
           if (known.has(sourceId) || (await inDatabase(sourceId))) continue;
-          await addTransaction({ name: r.name, amount: r.amount, type: r.type, categoryId: r.categoryId ?? "", date, accountId: r.accountId, sourceId });
+          if (!(await addTransaction({ name: r.name, amount: r.amount, type: r.type, categoryId: r.categoryId ?? "", date, accountId: r.accountId, sourceId }))) return;
           added++;
         }
         await save("recurring", { id: r.id, nextDate });
