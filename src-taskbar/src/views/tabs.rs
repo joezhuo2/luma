@@ -352,7 +352,8 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     u.loading(r, 5);
     return 240.0;
   };
-  u.scroll("list", r, |u, r| {
+  let foot = space::foot(u, a, r);
+  u.scroll("list", rect(r.x, r.y, r.w, r.h - foot), |u, r| {
     let mut c = Col::new(r);
     let at = c.take(92.0).columns(2, S8);
     let cpu: Vec<f32> = a.loads.iter().map(|l| l.cpu).collect();
@@ -439,7 +440,7 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     }
     c.used()
   });
-  u.full("list")
+  u.full("list") + foot
 }
 
 fn used(sort: u8, cpu: f32, memory: u64, gpu: f32, disk: u64) -> String {

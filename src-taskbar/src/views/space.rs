@@ -10,6 +10,7 @@ use crate::when;
 
 const FEW: usize = 8;
 const SIZE: f32 = 72.0;
+const TICK: f32 = 24.0;
 
 pub fn card(u: &mut Ui, a: &App, c: &mut Col, disks: &[Disk]) {
   let open = a.space.open;
@@ -59,7 +60,7 @@ fn inside(u: &mut Ui, a: &App, c: &mut Col, disks: &[Disk]) {
     u.text(&format!("{folders} folders"), rect(at.x, at.y, at.w, 20.0), SMALL.end(), u.t.soft);
     u.meter("scan", rect(at.x, at.b() - 6.0, at.w, 6.0), (seen as f64 / all as f64) as f32, u.t.accent);
   } else {
-    let said = s.found.as_ref().map_or("Not scanned yet".into(), |f| match when::ago(f.at, a.now).as_str() {
+    let said = s.found.as_ref().map_or(if s.busy.is_some() { "Scans once the cleanup is done" } else { "Not scanned yet" }.into(), |f| match when::ago(f.at, a.now).as_str() {
       "now" => "Scanned just now".into(),
       t => format!("Scanned {t} ago"),
     });
@@ -124,19 +125,25 @@ struct Line<'a> {
 
 fn line(u: &mut Ui, a: &App, c: &mut Col, l: Line) {
   let path = &l.plan.path;
-  let at = c.take(ROW);
+  let whole = c.take(ROW);
   let hidden = a.cfg.private;
+  let at = if hidden { whole } else { whole.after(TICK) };
   if u.visible(at.y, at.h) {
     let busy = a.space.busy.as_ref() == Some(path);
+    let waits = a.space.queue.iter().any(|x| x.path == *path);
     let shown = if hidden { String::new() } else { tail_of(u, path, at.w - S12 * 3.0 - 20.0 - SIZE - BUTTON - S16 - u.width(l.before, SMALL)) };
     let detail = format!("{}{shown}", l.before);
-    let go = if hidden { Act::None } else if l.icon == '\u{E74D}' { Act::Url("shell:RecycleBinFolder".into()) } else { Act::Url(format!("{}\\", path.trim_end_matches('\\'))) };
+    let go = if hidden { Act::None } else if l.icon == '\u{E74D}' { Act::BinOpen } else { Act::Url(format!("{}\\", path.trim_end_matches('\\'))) };
     row_to(u, a, &format!("sp{path}"), at, SIZE + BUTTON + S8, Front::Icon(l.icon, u.t.text), l.title, &detail, go);
     let end = at.before(S4);
-    u.text(&if busy { "Cleaning…".into() } else { bytes(l.plan.size) }, end.before(BUTTON + S8), BODY.end(), u.t.soft);
+    u.text(&if busy { "Cleaning…".into() } else if waits { "Waiting…".into() } else { bytes(l.plan.size) }, end.before(BUTTON + S8), BODY.end(), u.t.soft);
     if !l.stays && !hidden {
       let name = if l.plan.kind.is_some() { "Delete this cache" } else { "Move to the Recycle Bin" };
       u.button(&format!("rm{path}"), rect(end.r() - BUTTON, at.y + 4.0, BUTTON, BUTTON), b('\u{E74D}', name).when(a.space.busy.is_none()), Act::Space(Do::Ask(path.clone())));
+      if a.space.busy.is_none() {
+        let on = a.space.picked.iter().any(|x| x.path == *path);
+        u.tick(&format!("pick{path}"), whole.left(TICK), on, &format!("Pick {}", l.title), Act::Space(Do::Pick(l.plan.clone())));
+      }
     }
   }
   let asking = a.space.asking.as_ref() == Some(path) && !hidden;
@@ -173,6 +180,52 @@ pub fn question(p: &Plan) -> (&'static str, String, &'static str) {
     Some(_) => ("Delete this cache for good?", format!("{size}. This cannot be undone, but the next build or install makes it again. Files in use stay."), "Delete for good"),
     None => ("Move this folder to the Recycle Bin?", format!("{size} with everything in it.{} You can restore it from the Recycle Bin.", if p.git { " It is a Git repository, with its history." } else { "" }), "Move to Recycle Bin"),
   }
+}
+
+pub fn question_all(l: &[Plan]) -> (String, String, &'static str) {
+  let sum = |good: bool| l.iter().filter(|p| p.kind.is_some() == good).fold((0, 0), |(n, size), p| (n + 1, size + p.size));
+  let ((bin, bin_size), (good, good_size)) = (sum(false), sum(true));
+  let mut more = vec![];
+  if bin > 0 {
+    let git = l.iter().filter(|p| p.git && p.kind.is_none()).count();
+    let git = if git > 0 { format!(" Git repositories with their history: {git}.") } else { String::new() };
+    more.push(format!("To the Recycle Bin, where you can restore them: {bin} ({}).{git}", bytes(bin_size)));
+  }
+  if good > 0 {
+    more.push(format!("Caches and temporary files deleted for good: {good} ({}). This cannot be undone, but builds and installs make caches again.", bytes(good_size)));
+  }
+  let yes = if good == 0 { "Move to Recycle Bin" } else if bin == 0 { "Delete for good" } else { "Delete" };
+  (format!("Delete {} item{}?", l.len(), if l.len() == 1 { "" } else { "s" }), more.join(" "), yes)
+}
+
+pub fn foot(u: &mut Ui, a: &App, r: Rect) -> f32 {
+  let s = &a.space;
+  if s.busy.is_some() && s.batch.all > 1 && s.open {
+    let at = rect(r.x, r.b() - BUTTON, r.w, BUTTON);
+    u.text(&format!("Deleting {} of {}. It goes on if you close this.", s.batch.all - s.queue.len(), s.batch.all), at, BODY, u.t.soft);
+    return BUTTON + S16;
+  }
+  if s.picked.is_empty() || a.cfg.private {
+    return 0.0;
+  }
+  if !s.sure {
+    let at = rect(r.x, r.b() - BUTTON, r.w, BUTTON);
+    let ready = s.busy.is_none() && s.scan.is_none();
+    let w = u.line_of_buttons("picked", at, true, vec![(words("Clear"), Act::Space(Do::Clear)), (words("Delete…").kind(crate::ui::Kind::Danger).when(ready), Act::Space(Do::Sure(true)))]);
+    u.text(&format!("{} picked · {}", s.picked.len(), bytes(s.picked.iter().map(|p| p.size).sum())), at.before(w + S8), BODY, u.t.soft);
+    return BUTTON + S16;
+  }
+  let (title, more, yes) = question_all(&s.picked);
+  let f = SMALL.lines(8);
+  let note = u.height(&more, f, r.w - S24);
+  let tall = S24 + 24.0 + note + S12 + BUTTON;
+  let at = rect(r.x, r.b() - tall, r.w, tall);
+  u.card(at);
+  let inner = at.pad(S12);
+  u.text(&title, rect(inner.x, inner.y, inner.w, 20.0), STRONG, u.t.text);
+  u.text(&more, rect(inner.x, inner.y + 24.0, inner.w, note), f, u.t.soft);
+  u.line_of_buttons("sure", rect(inner.x, inner.b() - BUTTON, inner.w, BUTTON), true, vec![(words("Keep"), Act::Space(Do::Sure(false))), (words(yes).kind(crate::ui::Kind::Danger), Act::Space(Do::CleanAll))]);
+  tall + S16
 }
 
 fn show_it(u: &mut Ui, path: &str, top: f32, tall: f32) {
