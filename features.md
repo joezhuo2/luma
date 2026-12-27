@@ -4,7 +4,7 @@ Everything Luna does, page by page. For a short overview and how to install it, 
 
 **Pages:** [The Pulse](#the-pulse-home) · [The Orbit](#the-orbit-reviews-and-habits) · [The Engine](#the-engine-tasks) · [The Horizon](#the-horizon-google-calendar) · [The Courier](#the-courier-mail) · [The Vault](#the-vault-money) · [The Ledger](#the-ledger-trades) · [The Voyage](#the-voyage-job-hunt) · [The Signal](#the-signal-post-studio) · [The Atmosphere](#the-atmosphere-weather) · [The Archive](#the-archive-obsidian-vault) · [The Observatory](#the-observatory-study) · [The Nebula](#the-nebula-coding-agent) · [The Portal](#the-portal-web-apps) · [The Arcade](#the-arcade-daily-games) · [Terminal](#terminal) · [Settings](#settings)
 
-**Across the app:** [Log or ask](#log-or-ask) · [Desktop app](#desktop-app) · [Taskbar](#taskbar) · [Command palette](#command-palette) · [Quick Add](#quick-add) · [Notifications](#notifications) · [Performance](#performance) · [Privacy mode](#privacy-mode) · [Offline queue](#offline-queue) · [Theming and layout](#theming-and-layout)
+**Across the app:** [Log or ask](#log-or-ask) · [Desktop app](#desktop-app) · [Taskbar](#taskbar) · [Files](#files) · [Command palette](#command-palette) · [Quick Add](#quick-add) · [Notifications](#notifications) · [Performance](#performance) · [Privacy mode](#privacy-mode) · [Offline queue](#offline-queue) · [Theming and layout](#theming-and-layout)
 
 ---
 
@@ -728,6 +728,44 @@ The bar is a native program (`src-taskbar/`, `luna-bar.exe`), not a web page. It
 - Windows 11 only. It starts with Luna, so the Windows taskbar shows for a moment after signing in.
 - GitHub shows reviews and issues, not a contribution count.
 - Copying text needs a Windows language with text recognition, and can misread single characters such as `O` and `0`.
+
+---
+
+## Files
+
+Luna's own file explorer: a small native program with tabs and split view (Windows 11, off by default). **Settings → Files** has the switch, and **Open Files** opens a window without it.
+
+**With the switch on**, `Win+E` and folders you open from other apps come up in Luna Files while Luna runs. One hidden window-less copy waits, uses no CPU, and makes a window show at once. **File Explorer always comes back:** when you turn the switch off, quit or uninstall Luna, when Luna or Luna Files crashes, and at the latest when you sign out. Only your own Windows account changes, and what was set before is put back as it was. The Control Panel, This PC, search results, FTP and other special places always open in File Explorer, and the right-click menu of a folder has **Open in File Explorer**. `luna-files.exe --restore` gives folders back by hand.
+
+- **Tabs.** Open, close, reorder and reopen them; middle click opens a folder in a new tab or closes a tab. Tabs, splits, window size and place come back next time. The arrow beside the tabs saves the open tabs under a name and opens them again.
+- **Two folders side by side** with `Ctrl+\`, with a divider you can drag.
+- **Sidebar.** Pinned folders, OneDrive, drives with free space and an eject button for USB drives, network drives and recent folders. The small arrows open the folder tree. Drop files on any of them.
+- **Address bar.** Click a part to go there. Click the empty space or press `Ctrl+L` to type, with suggestions. Anything that is not a path runs as a command in the open folder, such as `code .` or `wt`.
+- **Jump.** Press `/`, type part of a folder's name, and go there. It uses the list of files that Start keeps.
+- **Details and grid**, with pictures and previews in the grid. Sort, group, resize and reorder columns. Each folder keeps its own look. Downloads start with the newest first, and folders of pictures start as a grid.
+- **Files.** Copy, cut, paste, move, rename, new folder, delete to the Recycle Bin, undo and redo, also between Luna Files and File Explorer. Dragging works the same way: `Ctrl` copies, `Shift` moves, `Alt` makes a shortcut. A folder updates by itself when its files change.
+- **Nothing is lost by accident.** A name that is taken asks first: replace, skip or keep both. Replace sends the old file to the Recycle Bin, and Undo brings it back. Deleting for good (`Shift+Delete`) always asks.
+- **No permission?** The message has a button that asks Windows for administrator rights for that one action.
+
+| Keys | Action |
+|---|---|
+| `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T` | New tab, close tab, open the closed tab again |
+| `Ctrl+Tab`, `Ctrl+1` to `Ctrl+9` | Next tab, that tab |
+| `Ctrl+N`, `Ctrl+Shift+W` | New window, close window |
+| `Ctrl+\`, `F6` | Two folders side by side, go to the other side |
+| `Alt+Left`, `Alt+Right`, `Alt+Up` | Back, forward, up |
+| `/` or `Ctrl+P`, `Ctrl+L` | Jump to a folder, edit the address |
+| `F2`, `Delete`, `Shift+Delete`, `Ctrl+Shift+N` | Rename, delete, delete for good, new folder |
+| `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
+| `Ctrl+Shift+C`, `Alt+Enter` | Copy path, properties |
+| `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+H`, `Ctrl+B` | Details, grid, hidden files, sidebar |
+
+In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `O` open with, `N` new folder, `T` terminal here, `I` properties.
+
+**Limits**
+
+- "Show in folder" in other apps opens the folder, but may not select the file.
+- Undo works until the window's program closes, and a file deleted for good can't come back.
 
 ---
 

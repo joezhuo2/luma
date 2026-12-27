@@ -110,7 +110,7 @@ fn walk(queue: &Mutex<(Vec<Todo>, usize)>, more: &Condvar, out: &Mutex<Out>) {
 }
 
 pub fn list(roots: &[String], to: &Path) -> std::io::Result<()> {
-  let new = to.with_extension("new");
+  let new = to.with_extension(format!("{}.new", std::process::id()));
   let mut out = Out { file: BufWriter::with_capacity(1 << 20, File::create(&new)?), at: 0, folders: vec![], failed: false };
   let top: String = roots.iter().map(|r| format!("/{r}\n")).collect();
   out.block(NONE, 0, &top);
@@ -220,7 +220,7 @@ impl List {
     p
   }
 
-  fn scan(&self, from: u64, to: u64, words: &[String], whole: &str) -> Vec<(i32, u32, bool)> {
+  fn scan(&self, from: u64, to: u64, words: &[String], whole: &str, folders: bool) -> Vec<(i32, u32, bool)> {
     let mut out = vec![];
     let needle = words.iter().max_by_key(|w| w.len()).map(|w| w.as_bytes()).unwrap_or_default();
     let find = Finder::new(needle);
@@ -245,6 +245,10 @@ impl List {
         let left = memrchr(b'\n', &b[..i]).map_or(0, |x| x + 1);
         let right = memchr(b'\n', &b[i..]).map_or(b.len(), |x| i + x);
         let name = &b[left..right];
+        if folders && name.first() != Some(&b'/') {
+          p = right;
+          continue;
+        }
         let spot = start as u32 + left as u32;
         let quiet = self.folders.get(self.folder_at(spot) as usize).is_some_and(|f| f[1] & QUIET != 0);
         let (score, all) = rank(name, words, whole);
@@ -301,6 +305,14 @@ pub fn score(name: &str, find: &str) -> i32 {
 }
 
 pub fn search(at: &Path, find: &str, most: usize) -> Vec<Found> {
+  look(at, find, most, false)
+}
+
+pub fn folders(at: &Path, find: &str, most: usize) -> Vec<Found> {
+  look(at, find, most, true)
+}
+
+fn look(at: &Path, find: &str, most: usize, folders: bool) -> Vec<Found> {
   let (whole, words) = split(find);
   if whole.chars().count() < 2 {
     return vec![];
@@ -309,7 +321,7 @@ pub fn search(at: &Path, find: &str, most: usize) -> Vec<Found> {
   let each = list.len.div_ceil(THREADS as u64).max(1);
   let mut hits: Vec<(i32, u32, bool)> = std::thread::scope(|s| {
     let (list, words, whole) = (&list, &words, &whole);
-    let jobs: Vec<_> = (0..THREADS as u64).map(|i| s.spawn(move || list.scan(i * each, ((i + 1) * each).min(list.len), words, whole))).collect();
+    let jobs: Vec<_> = (0..THREADS as u64).map(|i| s.spawn(move || list.scan(i * each, ((i + 1) * each).min(list.len), words, whole, folders))).collect();
     jobs.into_iter().filter_map(|j| j.join().ok()).flatten().collect()
   });
   hits.sort_unstable_by_key(|h| (-h.0, h.1));
@@ -358,6 +370,7 @@ mod tests {
     assert_eq!(names("er\\report"), names("er report"));
     assert_eq!(names("straße"), ["Ünder\\straße.txt"]);
     assert!(names("deep").contains(&"a\\deep".to_string()));
+    assert_eq!(folders(&at, "deep", 20).len(), 1);
     assert!(names("zzqq").is_empty() && names("").is_empty());
   }
 

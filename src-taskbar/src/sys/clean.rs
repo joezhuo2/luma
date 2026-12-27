@@ -222,7 +222,7 @@ pub fn weigh(path: &Path, stop: &AtomicBool) -> u64 {
   size
 }
 
-fn room(path: &Path, size: u64) -> Result<(), String> {
+pub fn room(path: &Path, size: u64) -> Result<(), String> {
   use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
   let drive = &path.to_string_lossy()[..2].to_uppercase();
   let no = |why: &str| Err(format!("{why}. Nothing was removed"));

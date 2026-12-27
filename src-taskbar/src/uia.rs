@@ -2,7 +2,6 @@
 
 use crate::act::Act;
 use crate::geom::Rect;
-use crate::run::{push, Ev};
 use crate::ui::{Memory, Role};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -30,9 +29,19 @@ struct Page {
   focus: Option<String>,
 }
 
+pub enum Asked {
+  Names,
+  Press(isize, String),
+}
+
 thread_local! {
+  static TELL: Cell<fn(Asked)> = const { Cell::new(|_| ()) };
   static PAGES: RefCell<HashMap<isize, Page>> = RefCell::new(HashMap::new());
   static ASKED: Cell<bool> = const { Cell::new(false) };
+}
+
+pub fn tell(who: fn(Asked)) {
+  TELL.set(who);
 }
 
 pub fn keep<'a>(panes: impl Iterator<Item = (HWND, RECT, f32, &'a Memory)>) {
@@ -97,7 +106,7 @@ impl IRawElementProviderSimple_Impl for Root_Impl {
   fn GetPropertyValue(&self, id: UIA_PROPERTY_ID) -> Result<VARIANT> {
     Ok(match id {
       UIA_ControlTypePropertyId => VARIANT::from(UIA_PaneControlTypeId.0),
-      UIA_NamePropertyId => VARIANT::from(BSTR::from("Luna taskbar")),
+      UIA_NamePropertyId => VARIANT::from(BSTR::from(crate::sys::windows::title(HWND(self.0 as _)))),
       UIA_IsKeyboardFocusablePropertyId => VARIANT::from(true),
       _ => VARIANT::default(),
     })
@@ -161,7 +170,7 @@ impl Item_Impl {
 
   fn press(&self) -> Result<()> {
     self.node()?;
-    push(Ev::Press(self.0, self.1.clone()));
+    TELL.get()(Asked::Press(self.0, self.1.clone()));
     let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::PostMessageW(Some(HWND(self.0 as _)), windows::Win32::UI::WindowsAndMessaging::WM_NULL, WPARAM(0), LPARAM(0)) };
     Ok(())
   }
@@ -315,8 +324,7 @@ pub fn answer(w: HWND, a: WPARAM, l: LPARAM) -> Option<LRESULT> {
     return None;
   }
   if !ASKED.replace(true) {
-    push(Ev::Windows);
-    push(Ev::Look);
+    TELL.get()(Asked::Names);
   }
   let r: IRawElementProviderSimple = root(w.0 as isize).into();
   Some(unsafe { UiaReturnRawElementProvider(w, a, l, &r) })

@@ -41,14 +41,18 @@ fn dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn load(dir: &Path) -> Result<Map<String, Value>, String> {
-  match std::fs::read(dir.join(FILE)) {
+  load_from(&dir.join(FILE), "taskbar")
+}
+
+pub(crate) fn load_from(file: &Path, what: &str) -> Result<Map<String, Value>, String> {
+  match std::fs::read(file) {
     Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
-    Err(e) => Err(format!("The taskbar settings could not be read: {e}")),
+    Err(e) => Err(format!("The {what} settings could not be read: {e}")),
   }
 }
 
-fn enabled(config: &Map<String, Value>) -> bool {
+pub(crate) fn enabled(config: &Map<String, Value>) -> bool {
   config.get("enabled") == Some(&Value::Bool(true))
 }
 
@@ -64,14 +68,18 @@ fn merge(into: &mut Map<String, Value>, from: Map<String, Value>) {
 }
 
 fn change(dir: &Path, changes: Map<String, Value>) -> Result<Map<String, Value>, String> {
+  change_in(&dir.join(FILE), "taskbar", changes)
+}
+
+pub(crate) fn change_in(file: &Path, what: &str, changes: Map<String, Value>) -> Result<Map<String, Value>, String> {
   let _one = WRITE.lock().unwrap_or_else(PoisonError::into_inner);
-  let mut config = load(dir)?;
+  let mut config = load_from(file, what)?;
   merge(&mut config, changes);
-  let failed = |e: std::io::Error| format!("The taskbar settings could not be saved: {e}");
-  std::fs::create_dir_all(dir).map_err(failed)?;
-  let staging = dir.join("taskbar.luna.new");
+  let failed = |e: std::io::Error| format!("The {what} settings could not be saved: {e}");
+  std::fs::create_dir_all(file.parent().unwrap_or(Path::new(""))).map_err(failed)?;
+  let staging = file.with_extension("luna.new");
   std::fs::write(&staging, serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?).map_err(failed)?;
-  std::fs::rename(&staging, dir.join(FILE)).map_err(failed)?;
+  std::fs::rename(&staging, file).map_err(failed)?;
   Ok(config)
 }
 
@@ -80,13 +88,16 @@ fn info(app: &AppHandle) -> Result<Info, String> {
 }
 
 fn bar() -> Result<PathBuf, String> {
-  let near = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(BAR);
-  let mut places = vec![near];
+  native(BAR).ok_or_else(|| "The taskbar program is missing. Install Luna again.".into())
+}
+
+pub(crate) fn native(name: &str) -> Option<PathBuf> {
+  let mut places = vec![std::env::current_exe().ok()?.with_file_name(name)];
   if cfg!(debug_assertions) {
     let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src-taskbar/target");
-    places.extend(["fast", "release", "debug"].map(|p| built.join(p).join(BAR)));
+    places.extend(["fast", "release", "debug"].map(|p| built.join(p).join(name)));
   }
-  places.into_iter().find(|p| p.is_file()).ok_or_else(|| "The taskbar program is missing. Install Luna again.".into())
+  places.into_iter().find(|p| p.is_file())
 }
 
 fn start(app: &AppHandle) -> Result<(), String> {

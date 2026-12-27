@@ -43,7 +43,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: taskbar
-          path: src-tauri/binaries/luna-bar-*.exe
+          path: |
+            src-tauri/binaries/luna-bar-*.exe
+            src-tauri/binaries/luna-files-*.exe
           if-no-files-found: error
           retention-days: 1
 

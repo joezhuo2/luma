@@ -114,6 +114,7 @@ src/
 │   ├── trades/                 # The Ledger: trades, journal, stats, trades not taken, AI feedback
 │   ├── observatory/            # The Observatory: topics and courses, review, PDF reader, question pool, AI chats and marks, Deep Sky
 │   ├── fun/                    # The Arcade: daily games, scores and streaks
+│   ├── files/                  # The settings of Luna Files
 │   ├── taskbar/                # What Luna sends the taskbar, the actions it runs for it, and its settings block
 │   ├── converter/              # Converter settings block and preset editor
 │   └── terminal/               # manifest.ts + the page and its components
@@ -198,16 +199,19 @@ src/
 ├── App.tsx                     # Providers + Router setup
 └── main.tsx                    # Entry point
 
-src-taskbar/                    # The taskbar: its own native program (luna-bar.exe, Windows only)
+src-taskbar/                    # Two native programs from one crate, Windows only: the taskbar (luna-bar.exe) and Luna Files (luna-files.exe)
 ├── src/
-│   ├── main.rs                 # Start, --quit, --restore, and the guard that brings the Windows taskbar back
-│   ├── run.rs                  # Windows, events and timers
-│   ├── app.rs                  # All state and what each action does
-│   ├── uninstall.rs            # The uninstall flow: list, question, run, leftovers, Undo (Windows side in sys/)
-│   ├── views/                  # What each panel draws
+│   ├── lib.rs                  # What both start with; for the bar also --quit, --restore and the guard that brings the Windows taskbar back
+│   ├── bin/                    # luna-bar.rs and luna-files.rs, one line each
+│   ├── run.rs                  # Taskbar: windows, events and timers
+│   ├── app.rs                  # Taskbar: all state and what each action does
+│   ├── uninstall.rs            # Taskbar: the uninstall flow: list, question, run, leftovers, Undo (Windows side in sys/)
+│   ├── views/                  # Taskbar: what each panel draws
 │   ├── sys/                    # Windows itself: apps, tray, sound, network, clipboard, stats, notifications
 │   ├── lens.rs                 # The liquid glass
-│   └── looks.rs                # Test pictures of every look
+│   ├── looks.rs                # Test pictures of every look
+│   ├── ui.rs, canvas.rs, theme.rs, anim.rs, edit.rs, uia.rs  # Drawing, controls, text fields and screen reader names, shared by both programs
+│   └── files/                  # Luna Files, see below
 └── res/                        # Manifest and icon
 
 src-tauri/
@@ -225,6 +229,7 @@ src-tauri/
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
 │   ├── portal/reader.rs        # Reads the user's own X and LinkedIn posts and comments for The Signal (read_x.js, read_linkedin.js)
 │   ├── portal/webview2.rs      # WebView2 page capture, tab-shortcut forwarding, memory level for Portal apps
+│   ├── files.rs                # Keeps Luna Files ready while its switch is on, and gives folders back if it fails
 │   ├── taskbar/                # Starts and stops the taskbar, the local link to it, Claude Code hook listener, stock quotes
 │   ├── converter/              # File converter: job queue, commands, Explorer menu entry, drag catch, and the ffmpeg-based engine (Windows only)
 │   ├── installer.rs            # GitHub releases, installer download, build:desktop from a checkout
@@ -234,6 +239,36 @@ src-tauri/
 │   └── default.json            # App command allowlist by name
 └── tauri.conf.json             # Window, tray, bundle config
 ```
+
+### Luna Files (`src-taskbar/src/files/`)
+
+| Module | What it holds |
+|---|---|
+| `host.rs`, `sheet.rs` | The process, its windows, mouse and keys; one window's drawing |
+| `app.rs`, `model.rs` | All state and what each action does; windows, tabs, panes, selection |
+| `views/` | What is drawn: `chrome` (tabs, address), `side`, `list`, `bottom` (status, messages, progress), `over` (menu, questions, Jump) |
+| `work.rs` | Every slow job on its own thread, answered with a `Msg` |
+| `list.rs`, `flow.rs`, `look.rs`, `icons.rs` | Reading and sorting a folder; where each row is; view per folder; icons and previews |
+| `ops.rs`, `engine.rs` | Copy, move, delete, rename, undo and the questions they ask, over `IFileOperation` |
+| `drag.rs`, `hand.rs`, `admin.rs`, `watch.rs`, `drives.rs`, `paths.rs` | Drag and drop, hand-over to Windows, administrator listing, folder changes, drives, path rules |
+| `takeover.rs`, `ipc.rs` | Win+E and folders from other apps, and giving them back; one process for all windows |
+| `store.rs` | `files.json` (settings) and `files-state.json` (tabs, pins, looks) |
+
+Where new parts go:
+
+| Part | Place |
+|---|---|
+| Any action (menu, key, one letter) | A `Cmd` and one line in `ACTIONS` in `act.rs`, its group in `MENU`, its work in `App::run`. A user's own menu order can use the `id` of each line |
+| Preview on the right (`Alt+P`), panels beside the list | A rect in `views::areas`. `Space` with nothing typed arrives in `App::letters`, which leaves it alone |
+| Archives, Recycle Bin and search results as a folder | A variant of `Place` in `place.rs` (`name`, `up`, `read`, `item`); tabs, sorting, views and errors work from there |
+| Filter box | `list::order` decides which rows show and in what order |
+| Column view | A variant of `View` in `look.rs`, its places in `flow.rs`, its row in `views/list.rs` |
+| Colour tags, git status, folder sizes | A message from `work.rs`, drawn in `item` in `views/list.rs`; `By` in `list.rs` for a sortable column |
+| Dialogs (bulk rename, properties, what uses this file) | A variant of `Over` in `app.rs`, drawn in `views/over.rs` |
+| Paste text or a picture as a file | `App::paste`, where the clipboard has no files |
+| Actions of Luna (Convert, Stash, vault, terminal) | An action like any other, sent to Luna the way `link.rs` does for the taskbar |
+
+`LUNA_BAR_DIR` set to a folder keeps a test copy away from your settings and from the registry. `cargo test save_every_files_look -- --ignored` with `LUNA_LOOKS` set to a folder draws every state into pictures.
 
 ## Data storage
 

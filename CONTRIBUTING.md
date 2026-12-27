@@ -93,7 +93,7 @@ SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts
 
 npm run dev:desktop   # Native window on the Vite dev server (needs Rust)
 npm run build:sidecar # Bundle server/ into src-tauri/binaries/luna-api-<triple>.exe
-npm run build:taskbar # Compile src-taskbar/ into src-tauri/binaries/luna-bar-<triple>.exe
+npm run build:taskbar # Compile src-taskbar/ into src-tauri/binaries/luna-bar-<triple>.exe and luna-files-<triple>.exe
 npm run build:desktop # Sidecar + taskbar + web build + Windows installer
 npm run build:release # Same, plus the updater signature and latest.json for a GitHub release
 ```
@@ -119,7 +119,7 @@ npm run dev:desktop
 
 This starts Vite on port 8080 and opens a native window on it. HMR works, and the vault and calendar APIs come from the Vite middleware, the same as in the browser. It reads the repo's `.env.local`.
 
-The taskbar is a separate program. Run `cargo build --profile fast` in `src-taskbar` once, and a development build of Luna finds it there. `cargo test --profile fast save_every_look -- --ignored` with `LUNA_LOOKS` set to a folder draws every panel into pictures.
+The taskbar and Luna Files are separate programs in one crate. Run `cargo build --profile fast` in `src-taskbar` once, and a development build of Luna finds them there. `cargo test --profile fast save_every_look -- --ignored` with `LUNA_LOOKS` set to a folder draws every panel into pictures.
 
 ### Packaged build
 

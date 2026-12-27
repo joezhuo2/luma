@@ -1,5 +1,3 @@
-#![windows_subsystem = "windows"]
-
 mod act;
 mod anim;
 mod app;
@@ -8,6 +6,7 @@ mod config;
 mod data;
 mod dock;
 mod edit;
+mod files;
 mod geom;
 mod guard;
 mod keys;
@@ -31,7 +30,11 @@ mod uninstall;
 mod views;
 mod when;
 
-fn main() {
+pub fn luna_files() {
+  files::main();
+}
+
+pub fn luna_bar() {
   let args: Vec<String> = std::env::args().skip(1).collect();
   let first = args.first().map(String::as_str).unwrap_or("");
   match first {
