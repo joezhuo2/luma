@@ -128,12 +128,18 @@ impl Machine {
     matches!(std::mem::take(&mut self.talk), Talk::On(_))
   }
 
+  fn passed(&mut self, vk: u16) -> Verdict {
+    self.held.retain(|h| *h != vk);
+    Verdict::default()
+  }
+
   fn shortcut(&mut self, vk: u16, down: bool, taken: Taken, letter: impl Fn() -> Option<char>) -> Verdict {
     let pass = Verdict::default();
     let eat = |event| Verdict { swallow: true, event, ..Default::default() };
     match vk {
       LWIN | RWIN if down => {
         if self.win == 0 {
+          self.held.clear();
           self.win = vk;
           self.win_used = self.alt || self.ctrl || self.shift;
         }
@@ -150,6 +156,9 @@ impl Machine {
     }
     let is_alt = vk == VK_LMENU.0 || vk == VK_RMENU.0 || vk == VK_MENU.0;
     if is_alt {
+      if down && !self.alt {
+        self.held.clear();
+      }
       self.alt = down;
       if !down && self.switching {
         self.switching = false;
@@ -204,9 +213,9 @@ impl Machine {
     if self.win != 0 {
       self.win_used = true;
       if self.alt || self.ctrl {
-        return pass;
+        return self.passed(vk);
       }
-      let digit = (0x31..=0x39).contains(&vk).then(|| (vk - 0x31) as usize);
+      let digit = (0x30..=0x39).contains(&vk).then(|| (vk as usize - 0x30 + 9) % 10);
       let event = match vk {
         _ if digit.is_some() && taken.slots => Pressed::Slot(digit.unwrap_or(0), self.shift),
         0x56 if taken.clipboard && !self.shift => Pressed::Clipboard,
@@ -214,14 +223,14 @@ impl Machine {
         0x42 if taken.quick && !self.shift => Pressed::Tray,
         0x54 if taken.copy_text && self.shift => Pressed::CopyText,
         0x45 if taken.files && !self.shift => Pressed::Files,
-        0xC0 if taken.terminal && !self.shift => Pressed::Terminal,
-        _ => return pass,
+        LEFT_OF_ONE if taken.terminal && !self.shift => Pressed::Terminal,
+        _ => return self.passed(vk),
       };
       let again = self.held.contains(&vk);
       hold(self);
       return Verdict { swallow: true, mask: true, event: (!again).then_some(event), ..Default::default() };
     }
-    pass
+    self.passed(vk)
   }
 
   fn used_elsewhere(&mut self) {
@@ -273,6 +282,10 @@ fn typed(vk: u16, scan: u32) -> Option<char> {
   char::from_u32(c).filter(|c| !c.is_control()).and_then(|c| c.to_lowercase().next())
 }
 
+fn named(vk: u16, scan: u32, extended: bool) -> u16 {
+  if scan == 0x29 && !extended { LEFT_OF_ONE } else { vk }
+}
+
 fn really_down(vk: u16) -> bool {
   unsafe { GetAsyncKeyState(vk as i32) < 0 }
 }
@@ -295,7 +308,7 @@ unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     }
     if k.dwExtraInfo != OURS {
       let down = wp.0 as u32 == WM_KEYDOWN || wp.0 as u32 == WM_SYSKEYDOWN;
-      let vk = if k.scanCode == 0x29 && !k.flags.contains(LLKHF_EXTENDED) { LEFT_OF_ONE } else { k.vkCode as u16 };
+      let vk = named(k.vkCode as u16, k.scanCode, k.flags.contains(LLKHF_EXTENDED));
       if let Ok(mut h) = HOOK.try_lock() {
         if let Some(h) = h.as_mut() {
           let there = |vk| vk == k.vkCode as u16 || really_down(vk);
@@ -390,7 +403,8 @@ mod tests {
 
   #[test]
   fn win_backtick_opens_luna_terminal_only_while_its_icon_is_on() {
-    let keys = [(LWIN, true), (0xC0, true), (0xC0, false), (LWIN, false)];
+    let key = named(0xC0, 0x29, false);
+    let keys = [(LWIN, true), (key, true), (key, false), (LWIN, false)];
     assert_eq!(events(&run(&mut Machine::default(), ALL, &keys)), [Pressed::Terminal]);
     let v = run(&mut Machine::default(), Taken { terminal: false, ..ALL }, &keys);
     assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
@@ -434,6 +448,21 @@ mod tests {
     let mut m = Machine::default();
     let v = run(&mut m, ALL, &[(LWIN, true), (0x33, true), (0x33, false), (VK_LSHIFT.0, true), (0x31, true)]);
     assert_eq!(events(&v), [Pressed::Slot(2, false), Pressed::Slot(0, true)]);
+    assert_eq!(events(&run(&mut Machine::default(), ALL, &[(LWIN, true), (0x30, true), (0x30, false), (0x39, true)])), [Pressed::Slot(9, false), Pressed::Slot(8, false)]);
+  }
+
+  #[test]
+  fn a_release_missed_in_an_elevated_window_does_not_block_the_key() {
+    let mut m = Machine::default();
+    let lost = [(LWIN, true), (0x56, true), (LWIN, false)];
+    assert_eq!(events(&run(&mut m, ALL, &lost)), [Pressed::Clipboard]);
+    assert_eq!(events(&run(&mut m, ALL, &lost)), [Pressed::Clipboard]);
+    let v = run(&mut m, ALL, &[(0x56, true), (0x56, false)]);
+    assert!(v.iter().all(|v| !v.swallow) && m.held.is_empty());
+    run(&mut m, ALL, &[(ALT, true), (TAB, true)]);
+    assert!(m.settle(|_| false));
+    run(&mut m, ALL, &[(LWIN, true), (0x41, true), (LWIN, false), (ALT, true)]);
+    assert!(m.held.is_empty());
   }
 
   #[test]

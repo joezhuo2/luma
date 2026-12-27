@@ -140,8 +140,11 @@ pub fn restore() -> bool {
     std::thread::sleep(Duration::from_millis(wait));
     show_bars();
   }
-  let _ = std::fs::remove_file(&path);
-  true
+  let back = !bars().is_empty() && state() & ABS_AUTOHIDE == before.state & ABS_AUTOHIDE;
+  if back {
+    let _ = std::fs::remove_file(&path);
+  }
+  back
 }
 
 pub fn show_bars() {
@@ -173,6 +176,12 @@ pub fn watch(pid: u32, mode: &str) {
       }
       let _ = CloseHandle(p);
     }
+  }
+  for _ in 0..20 {
+    if !bars().is_empty() {
+      break;
+    }
+    std::thread::sleep(Duration::from_millis(500));
   }
   restore();
   if should_restart(code, began.elapsed()) {

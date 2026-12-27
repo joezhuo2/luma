@@ -11,7 +11,7 @@ use crate::theme::{hex, Theme};
 use crate::ui::*;
 use crate::views::{self, BAR};
 use crate::{dock, geom::rect, guard, uia};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver};
@@ -65,7 +65,9 @@ pub enum Ev {
 
 thread_local! {
   static EVENTS: RefCell<VecDeque<Ev>> = const { RefCell::new(VecDeque::new()) };
-  static SHELL: std::cell::Cell<(u32, u32)> = const { std::cell::Cell::new((0, 0)) };
+  static SHELL: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
+  static HALF: Cell<u16> = const { Cell::new(0) };
+  static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
 }
 
 pub fn push(e: Ev) {
@@ -99,7 +101,12 @@ unsafe extern "system" fn main_proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> LR
     WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE | WM_DWMCOLORIZATIONCOLORCHANGED => push(Ev::Look),
     WM_DISPLAYCHANGE => push(Ev::Screens),
     WM_CLOSE => push(Ev::Quit),
-    WM_ENDSESSION if a.0 != 0 => push(Ev::Quit),
+    WM_ENDSESSION if a.0 != 0 => {
+      if HOST.with(|h| h.try_borrow_mut().ok().and_then(|mut h| h.as_mut().map(Host::leave))).is_none() {
+        guard::restore();
+      }
+      push(Ev::Quit);
+    }
     _ => return DefWindowProcW(w, m, a, l),
   }
   LRESULT(0)
@@ -141,7 +148,16 @@ unsafe extern "system" fn input_proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> L
     WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
     WM_KEYDOWN | WM_SYSKEYDOWN if a.0 as u16 != VK_F4.0 => push(Ev::Key(a.0 as u16)),
     WM_CHAR => {
-      if let Some(c) = char::from_u32(a.0 as u32) {
+      let unit = a.0 as u16;
+      let c = match unit {
+        0xd800..0xdc00 => {
+          HALF.set(unit);
+          None
+        }
+        0xdc00..0xe000 => char::decode_utf16([HALF.replace(0), unit]).next().and_then(Result::ok),
+        u => char::from_u32(u as u32),
+      };
+      if let Some(c) = c {
         push(Ev::Char(c));
       }
     }
@@ -225,6 +241,7 @@ pub struct Host {
   took: bool,
   dock: std::sync::mpsc::Sender<dock::Ask>,
   guard: Option<std::process::Child>,
+  was_open: bool,
   quit: bool,
   rested: bool,
   gen: u64,
@@ -265,8 +282,17 @@ pub fn work(post: &Post, dir: &std::path::Path, cache: &std::path::Path) -> Work
     }
   });
   watch::folder(dir, post.with(Msg::Changed));
-  if shots.exists() {
-    watch::folder(&shots, post.with(Msg::Shots));
+  let (told, found) = (post.with(Msg::Shots), post.with(Msg::Shots));
+  if shots.is_dir() {
+    watch::folder(&shots, told);
+  } else if shots.parent().is_some() {
+    sys::worker("shots", move || {
+      while !shots.is_dir() {
+        std::thread::sleep(Duration::from_secs(5));
+      }
+      watch::folder(&shots, told);
+      found(std::fs::read_dir(&shots).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect());
+    });
   }
   let nova = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("nova");
   let nova_link = Link::new(nova.join("status-channel.json"), post.with(Msg::Nova));
@@ -349,7 +375,7 @@ impl Host {
     sys::trash::watch(move |held| p.send(Msg::Bin(held)));
     let mut h = Host {
       a, rx, gpu: Gpu::new()?, panes: vec![], theme, reduced, trial, hold: false, before: 0, pressed: None, sliding: None, drawing: false, hover: None, leaving: None, blink: Instant::now(),
-      look_at: None, screens_at: None, repaper: false, shown_hook: HWINEVENTHOOK::default(), tick_at: Instant::now(), drop_over: None, tray_on: false, took: false, dock: dock::start(), guard: None, quit: false, rested: false, gen: 0, frames: 0,
+      look_at: None, screens_at: None, repaper: false, shown_hook: HWINEVENTHOOK::default(), tick_at: Instant::now(), drop_over: None, tray_on: false, took: false, dock: dock::start(), guard: None, was_open: false, quit: false, rested: false, gen: 0, frames: 0,
     };
     h.take_over();
     h.a.look_at_windows();
@@ -416,7 +442,7 @@ impl Host {
     self.panes.clear();
     let screens = win::screens();
     self.a.screens = screens.clone();
-    self.a.open = None;
+    self.a.shut();
     let mut strips = vec![];
     for s in screens.into_iter().filter(|s| self.a.cfg.all_screens || s.main) {
       let area = s.area;
@@ -479,6 +505,13 @@ impl Host {
           p.dirty = !full;
         }
       }
+    }
+  }
+
+  fn follow_open(&mut self) {
+    let open = self.a.open.is_some();
+    if std::mem::replace(&mut self.was_open, open) != open {
+      self.fullscreen(false);
     }
   }
 
@@ -1227,7 +1260,7 @@ impl Host {
         }
       }
       Want::PasteAfter => {
-        let to = self.before;
+        let (to, post) = (self.before, self.a.work.post.clone());
         win::focus(to);
         sys::worker("paste", move || {
           for _ in 0..40 {
@@ -1236,7 +1269,11 @@ impl Host {
             }
             std::thread::sleep(Duration::from_millis(15));
           }
-          clip::paste();
+          if to != 0 && win::front() == to {
+            clip::paste();
+          } else {
+            post.send(Msg::Say("Copied, press Ctrl+V".into(), false));
+          }
         });
       }
       Want::Type(text, to) => {
@@ -1440,71 +1477,89 @@ impl Host {
     moving || waving
   }
 
-  pub fn run(mut self) {
+  pub fn run(self) {
+    HOST.set(Some(self));
     let mut m = MSG::default();
     let mut stats = (Instant::now(), 0u64);
     let speak = std::env::var_os("LUNA_BAR_FRAMES").is_some();
     let mut worst = Duration::ZERO;
-    while !self.quit {
+    loop {
       let began = Instant::now();
       unsafe {
         while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
           if m.message == WM_QUIT {
-            self.quit = true;
+            push(Ev::Quit);
           }
           let _ = TranslateMessage(&m);
           DispatchMessageW(&m);
         }
       }
-      while let Some(e) = EVENTS.with_borrow_mut(|q| q.pop_front()) {
-        self.event(e);
-      }
-      while let Ok(m) = self.rx.try_recv() {
-        if let Msg::Scene(id, gen, s) = m {
-          if let Some(p) = self.panes.iter_mut().find(|p| p.screen.id == id && gen == self.gen) {
-            p.set_scene(s);
-          }
-          continue;
-        }
-        let wave = matches!(m, Msg::Sound(audio::Told::Wave(_)));
-        if self.a.on(m) {
-          if wave {
-            self.panes.iter_mut().for_each(|p| p.waving |= p.memory.waves || p.memory.wave_apart);
-          } else {
-            self.all_dirty();
-          }
-        }
-      }
-      while !self.a.wants.is_empty() {
-        let w = self.a.wants.remove(0);
-        self.want(w);
-      }
-      let wait = self.timers();
-      if speak && stats.0.elapsed().as_secs() >= 5 {
-        eprintln!("{} frames in 5 s, longest step {:?}", self.frames - stats.1, worst);
-        worst = Duration::ZERO;
-        stats = (Instant::now(), self.frames);
-      }
-      let drew = self.frame();
+      let Some((frames, wait)) = HOST.with_borrow_mut(|h| h.as_mut().and_then(Host::turn)) else { break };
       worst = worst.max(began.elapsed());
-      if drew {
-        continue;
+      if speak && stats.0.elapsed().as_secs() >= 5 {
+        eprintln!("{} frames in 5 s, longest step {:?}", frames - stats.1, worst);
+        worst = Duration::ZERO;
+        stats = (Instant::now(), frames);
       }
-      if !self.rested {
-        self.rested = true;
-        self.a.rest();
-        self.gpu.rest();
+      if let Some(ms) = wait {
+        unsafe { MsgWaitForMultipleObjectsEx(None, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };
       }
-      let ms = wait.map_or(INFINITE_WAIT, |d| (d.as_millis() as u32).saturating_add(1));
-      unsafe { MsgWaitForMultipleObjectsEx(None, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };
     }
-    self.end();
+    if let Some(h) = HOST.take() {
+      h.end();
+    }
   }
 
-  fn end(mut self) {
+  fn turn(&mut self) -> Option<(u64, Option<u32>)> {
+    while let Some(e) = EVENTS.with_borrow_mut(|q| q.pop_front()) {
+      self.event(e);
+    }
+    while let Ok(m) = self.rx.try_recv() {
+      if let Msg::Scene(id, gen, s) = m {
+        if let Some(p) = self.panes.iter_mut().find(|p| p.screen.id == id && gen == self.gen) {
+          p.set_scene(s);
+        }
+        continue;
+      }
+      let wave = matches!(m, Msg::Sound(audio::Told::Wave(_)));
+      if self.a.on(m) {
+        if wave {
+          self.panes.iter_mut().for_each(|p| p.waving |= p.memory.waves || p.memory.wave_apart);
+        } else {
+          self.all_dirty();
+        }
+      }
+    }
+    while !self.a.wants.is_empty() {
+      self.follow_open();
+      let w = self.a.wants.remove(0);
+      self.want(w);
+    }
+    if self.quit {
+      return None;
+    }
+    let wait = self.timers();
+    self.follow_open();
+    if self.frame() {
+      return Some((self.frames, None));
+    }
+    if !self.rested {
+      self.rested = true;
+      self.a.rest();
+      self.gpu.rest();
+    }
+    Some((self.frames, Some(wait.map_or(INFINITE_WAIT, |d| (d.as_millis() as u32).saturating_add(1)))))
+  }
+
+  fn leave(&mut self) {
     self.a.leave();
     keys::take(Taken::default());
     self.give_back();
+    self.quit = true;
+  }
+
+  fn end(mut self) {
+    self.leave();
     for p in &mut self.panes {
       p.drop_thumbs();
       drops::refuse(p.input);

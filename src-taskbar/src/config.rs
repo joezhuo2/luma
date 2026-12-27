@@ -1,5 +1,9 @@
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+
+const FILE: &str = "taskbar.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -170,9 +174,8 @@ impl Config {
     self
   }
 
-  pub fn parse(text: &str) -> Config {
-    let Ok(serde_json::Value::Object(map)) = serde_json::from_str(text) else { return Config::default() };
-    let whole = serde_json::Value::Object(map.clone());
+  fn read(map: Map<String, Value>) -> Config {
+    let whole = Value::Object(map.clone());
     if let Ok(c) = serde_json::from_value::<Config>(whole) {
       return c.tidy();
     }
@@ -188,11 +191,23 @@ impl Config {
   }
 
   pub fn load(dir: &Path) -> Config {
-    std::fs::read_to_string(dir.join("taskbar.json")).map(|t| Config::parse(&t)).unwrap_or_default()
+    read_map(&dir.join(FILE)).map(Config::read).unwrap_or_default()
+  }
+
+  pub fn again(&self, dir: &Path) -> Config {
+    match read_map(&dir.join(FILE)) {
+      Ok(m) => Config::read(m),
+      Err(e) => {
+        if e.kind() == ErrorKind::InvalidData {
+          let _ = self.save(dir);
+        }
+        self.clone()
+      }
+    }
   }
 
   pub fn save(&self, dir: &Path) -> std::io::Result<()> {
-    write_whole(&dir.join("taskbar.json"), serde_json::to_string_pretty(self)?.as_bytes())
+    write_whole(&dir.join(FILE), serde_json::to_string_pretty(self)?.as_bytes())
   }
 }
 
@@ -201,8 +216,21 @@ pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
   }
   let staging = path.with_extension("new");
-  std::fs::write(&staging, bytes)?;
+  let mut f = std::fs::File::create(&staging)?;
+  f.write_all(bytes)?;
+  f.sync_all()?;
+  drop(f);
   std::fs::rename(&staging, path)
+}
+
+pub fn read_map(path: &Path) -> std::io::Result<Map<String, Value>> {
+  if let Ok(Value::Object(m)) = serde_json::from_slice(&std::fs::read(path)?) {
+    return Ok(m);
+  }
+  let mut aside = path.as_os_str().to_os_string();
+  aside.push(".damaged");
+  let _ = std::fs::rename(path, aside);
+  Err(ErrorKind::InvalidData.into())
 }
 
 pub fn dir() -> PathBuf {
@@ -232,16 +260,34 @@ mod tests {
 
   #[test]
   fn one_bad_value_keeps_the_rest() {
-    let c = Config::parse(r#"{"edge":"top","pace":"fast","floating":false,"items":["clock","clock","nope"],"future":1}"#);
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join(FILE), r#"{"edge":"top","pace":"fast","floating":false,"items":["clock","clock","nope"],"future":1}"#).unwrap();
+    let c = Config::load(dir.path());
     assert_eq!((c.edge, c.pace, c.floating), (Edge::Top, 1.0, false));
     assert_eq!(c.items, ["clock"]);
   }
 
   #[test]
-  fn broken_files_fall_back() {
+  fn broken_files_fall_back_and_are_put_aside() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, aside) = (dir.path().join(FILE), dir.path().join("taskbar.json.damaged"));
     for text in ["", "{", "[]", "null", "\u{0}\u{0}"] {
-      assert_eq!(Config::parse(text), Config::default());
+      std::fs::write(&file, text).unwrap();
+      assert_eq!(Config::load(dir.path()), Config::default());
+      assert_eq!((file.exists(), std::fs::read_to_string(&aside).unwrap().as_str()), (false, text));
     }
+  }
+
+  #[test]
+  fn a_running_bar_keeps_its_settings_when_the_file_breaks_or_goes() {
+    let dir = tempfile::tempdir().unwrap();
+    let c = Config { enabled: true, edge: Edge::Top, ..Config::default() };
+    assert_eq!(c.again(dir.path()), c);
+    assert!(!dir.path().join(FILE).exists());
+    std::fs::write(dir.path().join(FILE), "{").unwrap();
+    assert_eq!((c.again(dir.path()), Config::load(dir.path())), (c.clone(), c.clone()));
+    Config::default().save(dir.path()).unwrap();
+    assert_eq!(c.again(dir.path()), Config::default());
   }
 
   #[test]
