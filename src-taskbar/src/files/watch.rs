@@ -9,8 +9,16 @@ use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleO
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::UI::WindowsAndMessaging::{RegisterDeviceNotificationW, UnregisterDeviceNotification, DBT_DEVTYP_HANDLE, DEVICE_NOTIFY_WINDOW_HANDLE, DEV_BROADCAST_HANDLE};
 
+struct Stop(isize);
+
+impl Drop for Stop {
+  fn drop(&mut self) {
+    let _ = unsafe { CloseHandle(HANDLE(self.0 as _)) };
+  }
+}
+
 pub struct Watch {
-  stop: isize,
+  stop: Arc<Stop>,
   folder: Arc<AtomicIsize>,
   thread: Option<std::thread::JoinHandle<()>>,
 }
@@ -18,33 +26,28 @@ pub struct Watch {
 impl Watch {
   pub fn new(path: &Path, window: isize, tell: impl Fn() + Send + 'static) -> Option<Watch> {
     let name = wide(&paths::whole(path).to_string_lossy());
-    let stop = unsafe { CreateEventW(None, true, false, None) }.ok()?.0 as isize;
+    let stop = Arc::new(Stop(unsafe { CreateEventW(None, true, false, None) }.ok()?.0 as isize));
     let folder = Arc::new(AtomicIsize::new(0));
-    let seen = folder.clone();
-    let thread = std::thread::Builder::new().name("watch".into()).stack_size(128 << 10).spawn(move || unsafe { look(&name, HANDLE(stop as _), window, &seen, tell) }).ok();
+    let (seen, end) = (folder.clone(), stop.clone());
+    let thread = std::thread::Builder::new().name("watch".into()).stack_size(128 << 10).spawn(move || unsafe { look(&name, HANDLE(end.0 as _), window, &seen, tell) }).ok();
     Some(Watch { stop, folder, thread })
   }
 
   pub fn holds(&self, handle: isize) -> bool {
-    self.folder.load(Ordering::Acquire) == handle
+    handle != 0 && self.folder.load(Ordering::Acquire) == handle
+  }
+
+  pub fn close(mut self) {
+    let _ = unsafe { SetEvent(HANDLE(self.stop.0 as _)) };
+    if let Some(t) = self.thread.take().filter(|_| self.folder.load(Ordering::Acquire) != 0) {
+      let _ = t.join();
+    }
   }
 }
 
 impl Drop for Watch {
   fn drop(&mut self) {
-    let _ = unsafe { SetEvent(HANDLE(self.stop as _)) };
-    let (stop, thread) = (self.stop, self.thread.take());
-    let end = move || {
-      if let Some(t) = thread {
-        let _ = t.join();
-      }
-      let _ = unsafe { CloseHandle(HANDLE(stop as _)) };
-    };
-    if self.folder.load(Ordering::Acquire) == 0 {
-      std::thread::spawn(end);
-    } else {
-      end();
-    }
+    let _ = unsafe { SetEvent(HANDLE(self.stop.0 as _)) };
   }
 }
 
@@ -102,7 +105,7 @@ mod tests {
     }
     std::fs::create_dir(at.join("new")).unwrap();
     rx.recv_timeout(Duration::from_secs(5)).unwrap();
-    drop(w);
+    w.close();
     std::fs::remove_dir_all(&at).unwrap();
     assert!(!at.exists());
     drop(Watch::new(&at, 0, || ()));

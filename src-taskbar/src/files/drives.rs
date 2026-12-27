@@ -114,6 +114,19 @@ pub fn known() -> Vec<Known> {
   list.into_iter().filter_map(|(id, name, icon)| Some(Known { name: name.into(), icon, path: take(unsafe { SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None) }.ok()?).into() })).collect()
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Marks {
+  pub downloads: Option<PathBuf>,
+  pub pictures: Option<PathBuf>,
+}
+
+impl Marks {
+  pub fn of(known: &[Known]) -> Marks {
+    let at = |n: &str| known.iter().find(|k| k.name == n).map(|k| k.path.clone());
+    Marks { downloads: at("Downloads"), pictures: at("Pictures") }
+  }
+}
+
 pub fn clouds() -> Vec<Known> {
   let mut out: Vec<Known> = vec![];
   for v in ["OneDriveConsumer", "OneDriveCommercial", "OneDrive"] {
