@@ -366,3 +366,25 @@ fn a_tag_opens_as_a_list_of_its_items_and_missing_ones_are_no_trouble() {
   t.settle();
   assert_eq!(t.a.wins[0].book.pane().place.folder(), t.at("d"));
 }
+
+#[test]
+fn git_marks_come_by_themselves_and_go_after_a_commit() {
+  let mut t = Try::new(&[("a.txt", "a"), ("to/b.txt", "b")]);
+  let at = t.at("");
+  let git = |args: &[&str]| assert!(std::process::Command::new("git").current_dir(&at).args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(args).output().unwrap().status.success());
+  let mark = |a: &App, n: &str| a.wins[0].book.pane().git.state.as_ref().and_then(|s| s.of(n));
+  assert!(t.a.wins[0].book.pane().git.state.is_none());
+  git(&["init", "-q", "-b", "trunk"]);
+  t.until("the branch", |a| a.wins[0].book.pane().git.state.as_ref().is_some_and(|s| s.branch == "trunk"));
+  t.until("the new mark", |a| mark(a, "a.txt") == Some(super::git::Mark::New));
+  git(&["add", "."]);
+  git(&["commit", "-qm", "one"]);
+  t.until("no marks", |a| mark(a, "a.txt").is_none());
+  fs::write(t.at("a.txt"), "changed").unwrap();
+  t.until("the changed mark", |a| mark(a, "a.txt") == Some(super::git::Mark::Modified));
+  git(&["checkout", "-q", "-b", "other"]);
+  t.until("the other branch", |a| a.wins[0].book.pane().git.state.as_ref().is_some_and(|s| s.branch == "other"));
+  t.a.run(0, Cmd::Up);
+  t.settle();
+  t.until("no branch", |a| a.wins[0].book.pane().git.state.is_none());
+}

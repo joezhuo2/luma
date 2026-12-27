@@ -7,6 +7,7 @@ mod drag;
 mod drives;
 mod engine;
 mod flow;
+mod git;
 mod hand;
 mod host;
 mod icons;

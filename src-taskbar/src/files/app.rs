@@ -267,6 +267,7 @@ impl App {
     p.fresh = true;
     p.picked.clear();
     (p.focus, p.anchor, p.watch) = (None, None, None);
+    p.git.entered(&p.place);
     p.got = Got::Loading(Instant::now());
     let known = self.known.iter().any(|k| p.place.is(&k.path)) || p.place.up().is_none();
     if !known && self.keep {
@@ -972,6 +973,7 @@ impl App {
     };
     if !moving.is_empty() {
       for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
+        p.git.let_go(&moving);
         if moving.iter().any(|m| paths::holds(m, p.place.folder())) {
           if let Some(x) = p.watch.take() {
             x.close();
@@ -1260,6 +1262,7 @@ impl App {
         let Some(at) = self.wins.iter().position(|w| w.book.panes().any(|p| p.id == pane && p.gen == gen)) else { return false };
         self.with(at, pane, |a, p| {
           p.place = place;
+          p.git.entered(&p.place);
           a.watch(p);
         });
       }
@@ -1276,6 +1279,11 @@ impl App {
         return !same;
       }
       Msg::Known(k, c) => self.know(k, c),
+      Msg::Git(pane, turn, took, state) => return self.git_came(pane, turn, took, state),
+      Msg::GitMoved(pane) => {
+        self.git_soon(pane);
+        return false;
+      }
       Msg::Untag(window, id, gone) => self.untag(window, id, gone),
       Msg::Kids(p, l) => _ = self.kids.insert(store::key(&p), l),
       Msg::Progress(id, p) => {
@@ -1351,6 +1359,9 @@ impl App {
     if whole {
       p.got = Got::Ready;
       p.took = p.began.elapsed();
+      if p.place.real() {
+        p.git.soon();
+      }
     }
     if first {
       if let Some(v) = p.back_to.take() {
@@ -1424,6 +1435,7 @@ impl App {
       }
     }
     self.tidy_archives();
+    self.git_due(next);
     for (w, id) in stale {
       self.with(w, id, |a, p| a.load(p, None));
     }
@@ -1471,6 +1483,10 @@ impl App {
   pub fn removed(&mut self, handle: isize) -> bool {
     let mut any = false;
     for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
+      if p.git.holds(handle) {
+        p.git.close();
+        any = true;
+      }
       if p.watch.as_ref().is_some_and(|w| w.holds(handle)) {
         if let Some(w) = p.watch.take() {
           w.close();

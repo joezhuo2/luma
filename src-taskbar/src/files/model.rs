@@ -93,6 +93,7 @@ pub struct Pane {
   pub took: std::time::Duration,
   pub at: Rect,
   pub body: Rect,
+  pub git: super::git::Held,
 }
 
 fn next_id() -> u64 {
@@ -104,7 +105,7 @@ impl Pane {
   pub fn new(place: Place, look: Look, guessed: bool) -> Pane {
     Pane {
       id: next_id(), place, back: vec![], next: vec![], look, guessed, got: Got::Loading(Instant::now()), gen: 0, list: Default::default(), sorted: Default::default(), flow: Flow::default(), scroll: 0.0, shown: 0.0, last: 0.0,
-      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(),
+      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(), git: Default::default(),
     }
   }
 

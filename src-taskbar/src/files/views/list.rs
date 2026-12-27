@@ -231,13 +231,14 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
   let k_size = u.c.scale;
   let field = crate::act::Field::Files(Field::Rename);
   let own = if inside { vec![] } else { a.tags.of(&path) };
+  let git = p.git.state.as_ref().and_then(|s| s.of(&full));
   if details {
     for (by, x, wide) in cells.iter().copied() {
       let c = rect(at.x + x, at.y, wide, at.h).pad2(S8, 0.0);
       match by {
         By::Name => {
           picture(u, a, (!inside).then_some(&path), &ext, &e, rect(c.x, at.y + 8.0, ICON, ICON), (ICON * k_size).ceil() as i32, false, ink);
-          let text = c.after(ICON + S8).before(marks::dots(u, a, &own, c));
+          let text = c.after(ICON + S8).before(marks::beside(u, a, &own, git, c));
           if typing {
             u.field(field, rect(text.x - S4, at.y + 2.0, text.w + S8, at.h - S4), "Name", None);
           } else {
@@ -254,7 +255,7 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
     let pic = grid_box(at);
     picture(u, a, (!inside).then_some(&path), &ext, &e, pic, (PICTURE.0 * k_size).ceil() as i32, true, ink);
     let label = rect(cell.x + S4, pic.b() + S4, cell.w - S8, 34.0);
-    marks::dots(u, a, &own, rect(cell.x, cell.y + S4, cell.w - S4, 20.0));
+    marks::beside(u, a, &own, git, rect(cell.x, cell.y + S4, cell.w - S4, 20.0));
     if typing {
       u.field(field, rect(cell.x, pic.b() + S4, cell.w, BUTTON), "Name", None);
     } else {
@@ -262,7 +263,7 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
     }
   }
   if !typing {
-    let about = marks::about(a, p, i, &own, if e.folder() { format!("{full}, folder") } else { full });
+    let about = marks::about(a, p, i, &own, git, if e.folder() { format!("{full}, folder") } else { full });
     let h = u.hit(&k, cell, act(Do::Row(p.id, i)), Role::Item(picked), &about);
     h.menu = Some(act(Do::RowMenu(p.id, i)));
     h.middle = (e.folder() || !inside && archive::opens(&ext)).then(|| act(Do::GoNew(path)));

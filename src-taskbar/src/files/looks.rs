@@ -202,6 +202,20 @@ fn state(kind: &str, scale: f32) -> Shot {
         _ => {}
       }
     }
+    "git" | "small-git" | "git-grid" | "git-off" => {
+      let mut s = super::git::State::sample(&[("main.rs", super::git::Mark::Modified), ("todo.txt", super::git::Mark::New), ("Course work", super::git::Mark::Modified), ("setup.exe", super::git::Mark::Ignored), ("README.md", super::git::Mark::Conflict), ("package.json", super::git::Mark::Added)]);
+      if kind == "git-off" {
+        s = super::git::State::sample(&[]);
+        s.why = Some("Its settings could start other programs, so changes are not shown");
+      }
+      let i = a.wins[0].book.pane().list.find("main.rs").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      a.wins[0].book.pane_mut().git.state = Some(s);
+      a.tag(&["C:\\Users\\joe\\Documents\\main.rs".into()], 4, Some(true));
+      if kind == "git-grid" {
+        a.act(0, Do::View(View::Grid), (0.0, 0.0));
+      }
+    }
     "tag-empty" => {
       a.wins[0].book.pane_mut().place = Place::tag(3, "Green");
       s.fill(Listing::default());
@@ -228,7 +242,8 @@ fn state(kind: &str, scale: f32) -> Shot {
   s
 }
 
-const STATES: [&str; 36] = [
+const STATES: [&str; 40] = [
+  "git", "git-grid", "git-off", "small-git",
   "tags", "tags-grid", "tags-menu", "tag-name", "tag-place", "tag-empty", "small-tags",
   "archive", "archive-menu", "archive-locked", "small-archive",
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",

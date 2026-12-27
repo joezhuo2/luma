@@ -1,5 +1,6 @@
 use super::super::act::{Cmd, Do};
 use super::super::app::App;
+use super::super::git::Mark;
 use super::super::model::Pane;
 use super::super::place::Place;
 use super::super::{archive, paths, tags};
@@ -45,6 +46,8 @@ pub fn failed(p: &Pane) -> Vec<(Spec<'static>, crate::act::Act)> {
 
 pub const DOT: f32 = 14.0;
 const SHOWN: usize = 3;
+const GIT: f32 = 14.0;
+const GIT_LETTER: Font = Font { size: 12.0, weight: 600, align: Align::Middle, lines: 1, icon: false, mono: false };
 const LETTER: Font = Font { size: 9.0, weight: 700, align: Align::Middle, lines: 1, icon: false, mono: false };
 
 pub fn dot(u: &mut Ui, id: u32, name: &str, r: Rect) {
@@ -75,7 +78,61 @@ pub fn dots(u: &mut Ui, a: &App, own: &[u32], r: Rect) -> f32 {
   wide + S4
 }
 
-pub fn about(a: &App, p: &Pane, i: u32, own: &[u32], mut name: String) -> String {
+pub fn beside(u: &mut Ui, a: &App, own: &[u32], git: Option<Mark>, r: Rect) -> f32 {
+  let Some(m) = git.filter(|_| r.w >= 80.0) else { return dots(u, a, own, r) };
+  let t = u.t;
+  let ink = match m {
+    Mark::Ignored => t.quiet,
+    Mark::New | Mark::Added => t.good,
+    Mark::Modified => t.warn,
+    Mark::Conflict => t.bad,
+  };
+  u.text(m.letter(), r.right(GIT), GIT_LETTER, if t.high_contrast { t.text } else { ink });
+  GIT + S4 + dots(u, a, own, r.before(GIT + S4))
+}
+
+pub fn branch(u: &mut Ui, p: &Pane, r: Rect) -> f32 {
+  let Some(s) = &p.git.state else { return 0.0 };
+  let t = u.t;
+  let picked = if p.picked.len() == 1 { p.picked.all().next().filter(|i| (*i as usize) < p.list.len()) } else { None };
+  let about = picked.and_then(|i| Some(s.of(&p.list.name(i as usize))?.words(p.list.all[i as usize].folder())));
+  let mut label = s.branch.clone();
+  for (n, way) in [(s.ahead, '\u{2191}'), (s.behind, '\u{2193}')] {
+    if n > 0 {
+      label += &format!(" {way}{n}");
+    }
+  }
+  let wide = super::fit(u, &label, SMALL, (r.w * 0.5).min(220.0)) + 22.0 + S16;
+  let at = r.right(wide).boxed(wide, 24.0);
+  u.feel("branch", at, S8, true);
+  let inner = at.pad2(S8, 0.0);
+  let ink = if s.why.is_some() { t.quiet } else { t.soft };
+  fork(u, inner.left(14.0), ink);
+  u.text(&label, inner.after(20.0), SMALL, ink);
+  u.hit("branch", at, crate::act::Act::None, Role::Still, &s.words()).tip = true;
+  let say = about.or(s.why.map(|_| "Changes are not shown")).unwrap_or("");
+  let more = super::fit(u, say, SMALL, (r.w - wide - S16) * 0.6);
+  if !say.is_empty() && more > 60.0 {
+    u.text(say, r.before(wide + S8).right(more), SMALL, t.soft);
+    return wide + more + S24;
+  }
+  wide + S8
+}
+
+fn fork(u: &mut Ui, r: Rect, ink: crate::theme::Color) {
+  let m = r.boxed(12.0, 12.0);
+  u.c.fill(rect(m.x + 2.0, m.y + 3.0, 1.5, 7.0), 0.0, ink);
+  u.c.fill(rect(m.x + 9.0, m.y + 4.0, 1.5, 3.0), 0.0, ink);
+  u.c.fill(rect(m.x + 3.0, m.y + 6.0, 7.5, 1.5), 0.0, ink);
+  for (x, y) in [(2.75, 2.0), (2.75, 10.0), (9.75, 2.0)] {
+    u.c.dot((m.x + x, m.y + y), 2.0, ink);
+  }
+}
+
+pub fn about(a: &App, p: &Pane, i: u32, own: &[u32], git: Option<Mark>, mut name: String) -> String {
+  if let Some(g) = git {
+    name = format!("{name}, {}", g.words(p.list.all[i as usize].folder()).to_lowercase().replace(" git", " Git"));
+  }
   if let Some(h) = p.list.homes.get(i as usize) {
     name = format!("{name}, in {}", paths::name(h));
   }

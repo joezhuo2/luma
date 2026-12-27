@@ -9,6 +9,7 @@ use crate::ui::*;
 
 pub fn status(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let p = a.wins[w].book.pane();
+  let r = r.before(super::marks::branch(u, p, r.pad2(S8, 0.0)));
   let all = p.sorted.rows.len();
   let left = match p.got {
     Got::Loading(_) if p.fresh => "Opening".into(),

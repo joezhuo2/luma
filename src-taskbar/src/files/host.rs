@@ -1156,6 +1156,7 @@ impl Host {
           self.a.wins[w].front = on;
           if on {
             self.a.fronted(w);
+            self.a.git_front(w);
           }
           self.dirty(id);
         }
