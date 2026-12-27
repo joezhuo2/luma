@@ -5,6 +5,7 @@ import { GlassTip } from "@/components/ui/glass-tooltip";
 import { HabitsToday } from "@/modules/orbit/HabitsToday";
 import { MoodPicker } from "@/modules/orbit/MoodPicker";
 import { MoodSettings } from "@/modules/orbit/MoodSettings";
+import { PastDrafts } from "@/modules/orbit/PastDrafts";
 import { SleptFields } from "@/modules/orbit/SleptFields";
 import { usePcTimes } from "@/modules/orbit/sources";
 import { useHabitsData } from "@/hooks/useHabits";
@@ -151,6 +152,7 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
         </div>
       </div>
       <MoodSettings open={moodSettings} onOpenChange={setMoodSettings} />
+      <PastDrafts today={day} />
 
       {vaultError ? (
         <p className="text-sm text-muted-foreground">

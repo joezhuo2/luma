@@ -89,6 +89,30 @@ describe("NoteEditor", () => {
     expect(editor().value).toBe("half-written\n");
   });
 
+  it("keeps the draft on disk until it is saved, even when storage is full", () => {
+    const key = "luna-note-draft:Kept.md";
+    render(<NoteEditor path="Kept.md" onDone={() => {}} />);
+    fireEvent.change(editor(), { target: { value: "long work\n" } });
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual({ content: "long work\n", baseMtime: 100 });
+
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    fireEvent.change(editor(), { target: { value: "longer work\n" } });
+    expect(editor().value).toBe("longer work\n");
+    full.mockRestore();
+
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+    act(() => mutate.mock.calls[0][1].onSuccess());
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("restores a draft left by the last run", () => {
+    localStorage.setItem("luna-note-draft:Old.md", JSON.stringify({ content: "from before\n", baseMtime: 100 }));
+    render(<NoteEditor path="Old.md" onDone={() => {}} />);
+    expect(editor().value).toBe("from before\n");
+  });
+
   it("asks before discarding unsaved edits", () => {
     const onDone = vi.fn();
     render(<NoteEditor path="Note.md" onDone={onDone} />);

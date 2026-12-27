@@ -102,6 +102,13 @@ describe("planQuickAdd", () => {
     expect(plan.content.endsWith("- **08:00** first\n\n- **09:05** second\n  line\n")).toBe(true);
   });
 
+  it("merges into the frontmatter of a note saved with a BOM", () => {
+    const plan = planQuickAdd("\uFEFF---\ntags: [idea]\n---\nBody\n", "Log.md", "x", ["work"], NOW);
+    expect(plan.tags).toEqual(["idea", "work"]);
+    expect(plan.content.startsWith("---\n")).toBe(true);
+    expect(plan.content.match(/^---$/gm)).toHaveLength(2);
+  });
+
   it("validates before producing anything", () => {
     expect(() => planQuickAdd("", "a.md", "   ", [], NOW)).toThrow("text must not be empty");
     expect(() => planQuickAdd("", "a.md", "x", ["bad tag!"], NOW)).toThrow("Invalid tag");

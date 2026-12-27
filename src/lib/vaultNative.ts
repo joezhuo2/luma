@@ -157,9 +157,10 @@ export async function listNotesNative(): Promise<VaultNoteDetail[]> {
     const loaded = await Promise.all(
       batch.map((entry) =>
         invoke<VaultFile>("read_vault_file", { path: entry.path }).then(parseFile, (err) => {
-          // Deleted between listing and reading: leave it out of this listing.
+          if (err instanceof NativeVaultError && (err.code === "missing" || err.code === "not_configured")) throw err;
           if (err instanceof NativeVaultError && err.code === "not_found") return null;
-          throw err;
+          console.warn(`[luna] Could not read ${entry.path}:`, err);
+          return noteCache.get(entry.path)?.note ?? null;
         }),
       ),
     );

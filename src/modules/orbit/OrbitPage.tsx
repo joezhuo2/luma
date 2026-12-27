@@ -78,6 +78,7 @@ import {
   type Trend,
 } from "@/lib/orbitReview";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
+import { useStored } from "@/modules/jobs/stored";
 
 /** Length of each half of the Weekly/Monthly/Yearly fade: out, then in. Matches .orbit-view in index.css. */
 const VIEW_FADE_MS = 200;
@@ -532,8 +533,10 @@ function AgendaCard({ review, calendarConnected, wide }: { review: Review; calen
 }
 
 function ReflectionCard({ review, habitNote }: { review: Review; habitNote: string }) {
-  const [prompt, setPrompt] = useState<ReflectionPrompt | null>(null);
-  const [note, setNote] = useState("");
+  const [{ prompt, note }, setDraft] = useStored<{ prompt: ReflectionPrompt | null; note: string }>(
+    `luna-orbit-reflection:${review.period.kind}-${review.period.key}`,
+    { prompt: null, note: "" },
+  );
   const [confirm, setConfirm] = useState(false);
   const create = useCreateNote();
   const study = useStudyMarkdown(review.period, useIsInstalled("observatory"));
@@ -575,7 +578,7 @@ function ReflectionCard({ review, habitNote }: { review: Review; habitNote: stri
             type="button"
             role="radio"
             aria-checked={prompt === p}
-            onClick={() => setPrompt((cur) => (cur === p ? null : p))}
+            onClick={() => setDraft((cur) => ({ ...cur, prompt: cur.prompt === p ? null : p }))}
             className={`orbit-chip ${prompt === p ? "orbit-chip-on" : ""}`}
           >
             {promptLabel(p, kind)}
@@ -588,7 +591,7 @@ function ReflectionCard({ review, habitNote }: { review: Review; habitNote: stri
       <textarea
         id="orbit-note"
         value={note}
-        onChange={(e) => setNote(e.target.value)}
+        onChange={(e) => setDraft((cur) => ({ ...cur, note: e.target.value }))}
         rows={3}
         maxLength={2000}
         placeholder={prompt ? `${promptLabel(prompt, kind)}…` : "A small note…"}
@@ -792,8 +795,7 @@ export default function OrbitPage() {
     if (was && !waiting && !still) fadeIn();
   }, [waiting, still, fadeIn]);
 
-  // Habit notes, per review, kept while browsing so switching away and back keeps them.
-  const [habitNotes, setHabitNotes] = useState<Record<string, string>>({});
+  const [habitNotes, setHabitNotes] = useStored<Record<string, string>>("luna-orbit-habit-notes", {});
   const { review, loading, historyError, vaultUnavailable, calendarConnected } = shown.result;
   const studyInstalled = useIsInstalled("observatory");
 

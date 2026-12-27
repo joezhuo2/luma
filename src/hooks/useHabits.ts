@@ -165,7 +165,7 @@ export function useHabitActions() {
   const addHabit = useCallback(
     async (name: string, color: string) => {
       const clean = name.trim().slice(0, HABIT_NAME_MAX);
-      if (!clean) return;
+      if (!clean) return false;
       const data = queryClient.getQueryData<HabitsData>(HABITS_QUERY_KEY);
       const position = Math.max(-1, ...(data?.habits ?? []).filter((h) => !h.archivedAt).map((h) => h.position)) + 1;
       const { data: row, error } = await db
@@ -175,9 +175,10 @@ export function useHabitActions() {
         .single();
       if (error || !row) {
         if (error) fail("add the habit", error);
-        return;
+        return false;
       }
       patch((d) => ({ ...d, habits: sortHabits([...d.habits, fromRow(row as HabitRow)]) }));
+      return true;
     },
     [patch, queryClient],
   );

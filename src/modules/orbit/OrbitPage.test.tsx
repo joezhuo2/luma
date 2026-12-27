@@ -132,3 +132,21 @@ describe("The Orbit loading skeleton", () => {
     expect(tasksCard()).toBeTruthy();
   });
 });
+
+describe("The Orbit reflection", () => {
+  it("keeps the text when the page closes and opens again", () => {
+    localStorage.clear();
+    orbitStore._reload();
+    still = true;
+    status.weekly = "ready";
+    const note = () => document.getElementById("orbit-note") as HTMLTextAreaElement;
+    const back = () => note() ?? fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    const first = render(<OrbitPage />);
+    back();
+    fireEvent.change(note(), { target: { value: "Good week" } });
+    first.unmount();
+    render(<OrbitPage />);
+    back();
+    expect(note().value).toBe("Good week");
+  });
+});
