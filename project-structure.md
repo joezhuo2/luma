@@ -203,6 +203,7 @@ src-taskbar/                    # The taskbar: its own native program (luna-bar.
 │   ├── main.rs                 # Start, --quit, --restore, and the guard that brings the Windows taskbar back
 │   ├── run.rs                  # Windows, events and timers
 │   ├── app.rs                  # All state and what each action does
+│   ├── uninstall.rs            # The uninstall flow: list, question, run, leftovers, Undo (Windows side in sys/)
 │   ├── views/                  # What each panel draws
 │   ├── sys/                    # Windows itself: apps, tray, sound, network, clipboard, stats, notifications
 │   ├── lens.rs                 # The liquid glass

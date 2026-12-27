@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Clean uninstall** in the taskbar. **Installed apps**, a new tab in the main panel, lists desktop and Store apps by size, install date or last use. Search it, pick one or several, and Luna closes and uninstalls them one after another.
+- After an uninstall, Luna shows what the app left behind: folders, settings, shortcuts, startup entries, services, tasks and firewall rules, with sizes and the reason each one matched. What is certain is ticked, guesses are not, and saved data is always asked about on its own.
+- **Leftovers of removed apps** finds what older uninstalls left on your PC. Nothing in it is ticked for you.
+- **Undo** brings a cleanup back: files from the Recycle Bin and registry entries from a backup.
+
+### Changed
+
+- **Uninstall** in Start's right-click menu opens Luna's own uninstaller for that app instead of Windows Settings.
+
 ## [v0.22.6] - 2026-12-26 - Luma becomes Luna, with dictation, screen text and more AI plans.
 
 ### Added

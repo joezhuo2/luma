@@ -27,6 +27,7 @@ mod sys;
 mod theme;
 mod ui;
 mod uia;
+mod uninstall;
 mod views;
 mod when;
 

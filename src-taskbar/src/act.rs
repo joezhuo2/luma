@@ -12,6 +12,7 @@ pub enum Field {
   Minutes,
   Ticker,
   Process,
+  Apps,
   WifiKey,
 }
 
@@ -48,13 +49,14 @@ pub enum Tab {
   Convert,
   System,
   Startup,
+  Apps,
   Stocks,
   Focus,
   Notes,
   Stash,
 }
 
-pub const TABS: [(Tab, char, &str); 10] = [
+pub const TABS: [(Tab, char, &str); 11] = [
   (Tab::Now, '\u{E80F}', "Now"),
   (Tab::Luna, '\u{E735}', "Luna"),
   (Tab::Agents, '\u{E99A}', "Agents"),
@@ -62,6 +64,7 @@ pub const TABS: [(Tab, char, &str); 10] = [
   (Tab::Stash, '\u{E7B8}', "Stash"),
   (Tab::System, '\u{E950}', "System"),
   (Tab::Startup, '\u{E7E8}', "Startup apps"),
+  (Tab::Apps, '\u{E71D}', "Installed apps"),
   (Tab::Stocks, '\u{E9D9}', "Stocks"),
   (Tab::Focus, '\u{E916}', "Focus"),
   (Tab::Notes, '\u{E70B}', "Notes"),
@@ -97,7 +100,7 @@ pub enum Act {
   AppNew(String),
   AppAdmin(String),
   AppReveal(String),
-  AppUninstall,
+  AppUninstall(String),
   AppClose(String),
   AppMiddle(String),
   Pin(String),
@@ -149,6 +152,7 @@ pub enum Act {
   OpenProcess(String),
   Space(crate::space::Do),
   Tidy(crate::tidy::Do),
+  Uninstall(crate::uninstall::Do),
   Startup(String, bool),
   StartupLoad,
   AskEnd(String),

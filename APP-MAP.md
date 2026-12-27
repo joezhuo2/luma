@@ -410,10 +410,10 @@ Bottom or top of every screen. It draws itself; no web page is involved.
  [pill (chats, music ...) | mail tasks ledger vault cards habits | weather]  [apps]  [rings | AI plan]  [tray]  [Wi-Fi volume battery | clock | calendar]
                       | click
                       v
- +------------------------------------------------------------+
- | Now  Luna  Agents  Convert  System  Stocks  Focus  Notes  Stash |
- | active tab                                                 |
- +------------------------------------------------------------+
+ +----------------------------------------------------------------------+
+ | Now Luna Agents Convert Stash System Startup Apps Stocks Focus Notes |
+ | active tab                                                           |
+ +----------------------------------------------------------------------+
 ```
 
 | Region | What you see | File | Component/function |
@@ -430,6 +430,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Convert, Stash, System, Startup apps, Stocks, Focus and Notes tabs | One function each; in System an app opens into its processes | `src-taskbar/src/views/tabs.rs` (startup entries: `sys/startup.rs`) | `convert`, `stash`, `system`, `startup`, `stocks`, `focus`, `notes` |
 | Start | Apps, search, sums, short commands, quick links | `src-taskbar/src/views/start.rs`, `src-taskbar/src/search.rs` (files: `sys/files.rs`, `sys/find.rs`; settings: `sys/settings.rs`) | `draw` |
 | Disks card in the System tab | Each disk, and when opened the scan, largest folders, build caches and the cleanup question | `src-taskbar/src/views/space.rs`, `src-taskbar/src/space.rs` (scan: `sys/space.rs`; what counts as a cache and what is never removed: `sys/caches.rs`; deleting: `sys/clean.rs`) | `card`, `inside`, `confirm` |
+| Installed apps tab | The app list with search and sorting, the uninstall question, progress, what was left behind, leftovers of removed apps, and Undo | `src-taskbar/src/views/uninstall.rs`, `src-taskbar/src/uninstall.rs` (list: `sys/installed.rs`; running an uninstaller: `sys/uninstaller.rs`; finding leftovers: `sys/leftovers.rs`; what is never touched: `sys/roots.rs`; removing and Undo: `sys/remove.rs`; administrator step: `sys/elevated.rs`; services, tasks and firewall rules: `sys/system.rs`) | `list`, `ask`, `run`, `left`, `done` |
 | Clipboard history | Search, filters, pinned | `src-taskbar/src/views/clips.rs` | `draw` |
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |
 | Small panels | Weather, calendar with quick add, GitHub, screen time, AI limits, wallpaper | `src-taskbar/src/views/small.rs` | `weather`, `calendar`, `github`, `time`, `limits`, `wallpaper` |

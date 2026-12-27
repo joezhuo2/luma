@@ -190,7 +190,3 @@ mod tests {
     assert!(apps.len() > 10);
   }
 }
-
-pub fn uninstall() -> bool {
-  open("ms-settings:appsfeatures", "", None)
-}

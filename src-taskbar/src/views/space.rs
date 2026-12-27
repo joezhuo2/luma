@@ -91,7 +91,7 @@ fn inside(u: &mut Ui, a: &App, c: &mut Col, disks: &[Disk]) {
   }
 }
 
-fn tail_of(u: &Ui, path: &str, w: f32) -> String {
+pub fn tail_of(u: &Ui, path: &str, w: f32) -> String {
   let mut s = path.to_string();
   let mut rest = path;
   while u.width(&s, SMALL) > w {
