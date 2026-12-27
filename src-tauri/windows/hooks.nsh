@@ -14,6 +14,23 @@
   ${EndIf}
 !macroend
 
+!macro KEEP_TERMINALS
+  Delete "$INSTDIR\luna-terminal-*.old"
+  ${If} ${FileExists} "$INSTDIR\luna-terminal.exe"
+    ClearErrors
+    Rename "$INSTDIR\luna-terminal.exe" "$INSTDIR\luna-terminal-${VERSION}.old"
+    ${If} ${Errors}
+      ClearErrors
+      ExecWait '"$INSTDIR\luna-terminal.exe" --quit'
+      nsExec::Exec 'taskkill /F /IM luna-terminal.exe'
+      Pop $R5
+    ${Else}
+      Delete "$INSTDIR\luna-terminal-${VERSION}.old"
+      ClearErrors
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro FIND_LUMA
   ReadRegStr $R6 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Luma" "InstallLocation"
   StrCpy $R7 $R6 1
@@ -88,6 +105,7 @@
   Push $R9
   !insertmacro STOP_LUMA
   !insertmacro LUNA_NATIVE "--quit"
+  !insertmacro KEEP_TERMINALS
   StrCpy $R9 0
   stop_loop:
     nsExec::Exec 'taskkill /F /IM "${MAINBINARYNAME}.exe"'
@@ -122,5 +140,11 @@
   Pop $0
   nsExec::Exec 'taskkill /F /IM luna-files.exe'
   Pop $0
+  ${If} ${FileExists} "$INSTDIR\luna-terminal.exe"
+    ExecWait '"$INSTDIR\luna-terminal.exe" --quit'
+  ${EndIf}
+  nsExec::Exec 'taskkill /F /IM luna-terminal.exe'
+  Pop $0
+  Delete "$INSTDIR\luna-terminal-*.old"
   !insertmacro LUNA_NATIVE "--restore"
 !macroend
