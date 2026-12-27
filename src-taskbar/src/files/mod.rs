@@ -3,6 +3,7 @@ mod admin;
 mod app;
 mod archive;
 mod child;
+mod cols;
 mod drag;
 mod drives;
 mod engine;

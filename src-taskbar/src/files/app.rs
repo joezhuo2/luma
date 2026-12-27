@@ -191,6 +191,7 @@ pub struct App {
   pub keep: bool,
   pub lent: super::inside::Lent,
   pub tags: super::tags::Tags,
+  pub ready: Option<super::cols::Ready>,
   next: u64,
 }
 
@@ -217,7 +218,7 @@ pub fn thousands(n: usize) -> String {
 impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
     let (set, state, tags) = (Settings::load(&dir), State::load(&dir), super::tags::Tags::load(&dir));
-    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, lent: Default::default(), tags, next: 0 }
+    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, lent: Default::default(), tags, ready: None, next: 0 }
   }
 
   fn id(&mut self) -> u64 {
@@ -252,7 +253,11 @@ impl App {
   pub fn look_for(&self, place: &Place) -> (Look, bool) {
     match self.state.look(place.folder()) {
       Some(l) => (l.clone(), false),
-      None => (Look::first(place, &self.marks), true),
+      None => {
+        let mut l = Look::first(place, &self.marks);
+        self.cols_look(place, &mut l);
+        (l, true)
+      }
     }
   }
 
@@ -301,18 +306,12 @@ impl App {
   }
 
   pub fn with(&mut self, w: usize, id: u64, f: impl FnOnce(&mut App, &mut Pane)) {
-    let mut found = None;
-    for t in &mut self.wins[w].book.tabs {
-      if let Some(i) = t.panes.iter().position(|p| p.id == id) {
-        found = Some((std::mem::replace(&mut t.panes[i], Pane::new(Place::Folder(PathBuf::new()), Look::default(), true)), t.id, i));
-        break;
-      }
-    }
-    if let Some((mut p, tab, i)) = found {
-      f(self, &mut p);
-      if let Some(t) = self.wins[w].book.tabs.iter_mut().find(|t| t.id == tab) {
-        t.panes[i] = p;
-      }
+    let blank = Pane::new(Place::Folder(PathBuf::new()), Look::default(), true);
+    let hole = blank.id;
+    let Some(mut p) = self.wins[w].book.by_id(id).map(|p| std::mem::replace(p, blank)) else { return };
+    f(self, &mut p);
+    if let Some(at) = self.wins[w].book.by_id(hole) {
+      *at = p;
     }
   }
 
@@ -355,13 +354,21 @@ impl App {
       a.turn(p, to, None);
       p.reveal = reveal.into_iter().collect();
     });
+    self.cols_fill();
   }
 
   fn turn(&mut self, p: &mut Pane, to: Place, back: Option<Visit>) {
+    let stay = self.cols_stay(p, &to);
+    p.back_to = back;
+    if stay {
+      self.cols_leave(p, &to);
+    }
     (p.look, p.guessed) = self.look_for(&to);
+    if stay {
+      p.look.view = View::Columns;
+    }
     p.place = to;
     p.reveal.clear();
-    p.back_to = back;
     self.enter(p, None);
   }
 
@@ -373,6 +380,7 @@ impl App {
       if forward { p.back.push(now) } else { p.next.push(now) }
       a.turn(p, v.place.clone(), Some(v));
     });
+    self.cols_fill();
   }
 
   pub fn keep_look(&mut self, w: usize) {
@@ -415,7 +423,7 @@ impl App {
     let id = self.wins[w].book.pane().id;
     let on = |line: Line, on: bool| Line { on: Some(on), ..line };
     let keyed = |c: Cmd, is: bool| on(Line { keys: action(c).keys.first().map(|k| k.words()).unwrap_or_default(), ..line(action(c).icon, action(c).name, Do::Run(c)) }, is);
-    let mut out = vec![keyed(Cmd::Details, l.view == View::Details), keyed(Cmd::Grid, l.view == View::Grid)];
+    let mut out = vec![keyed(Cmd::Details, l.view == View::Details), keyed(Cmd::Grid, l.view == View::Grid), keyed(Cmd::Columns, l.view == View::Columns)];
     for (i, by) in COLUMNS.into_iter().enumerate() {
       let way = match (l.by == by, by, l.down) {
         (false, ..) => "",
@@ -491,6 +499,7 @@ impl App {
       Do::Pane(id) => self.wins[w].book.focus(id),
       Do::Row(id, _) | Do::Ground(id) => self.wins[w].book.focus(id),
       Do::RowMenu(id, item) => {
+        let id = self.cols_step(w, id, Some(item));
         let b = &mut self.wins[w].book;
         b.focus(id);
         let p = b.pane_mut();
@@ -501,6 +510,7 @@ impl App {
         self.menu(w, at);
       }
       Do::GroundMenu(id) => {
+        let id = self.cols_step(w, id, None);
         let b = &mut self.wins[w].book;
         b.focus(id);
         b.pane_mut().picked.clear();
@@ -771,7 +781,8 @@ impl App {
           if matches!(p.got, Got::Failed(_)) {
             p.got = Got::Loading(Instant::now());
           }
-          a.load(p, None)
+          a.load(p, None);
+          p.cols.all_mut().for_each(|c| a.load(c, None));
         });
         if self.live {
           work::drives_again(&self.post);
@@ -837,6 +848,7 @@ impl App {
       }
       Cmd::Details => self.act(w, Do::View(View::Details), (0.0, 0.0)),
       Cmd::Grid => self.act(w, Do::View(View::Grid), (0.0, 0.0)),
+      Cmd::Columns => self.act(w, Do::View(View::Columns), (0.0, 0.0)),
       Cmd::Hidden | Cmd::Extensions => {
         let (key, to) = if c == Cmd::Hidden { ("hidden", !self.set.hidden) } else { ("extensions", !self.set.extensions) };
         if c == Cmd::Hidden { self.set.hidden = to } else { self.set.extensions = to }
@@ -861,7 +873,7 @@ impl App {
 
   fn resort_all(&mut self) {
     for w in 0..self.wins.len() {
-      let ids: Vec<u64> = self.wins[w].book.panes().map(|p| p.id).collect();
+      let ids: Vec<u64> = self.wins[w].book.every().map(|p| p.id).collect();
       ids.into_iter().for_each(|id| self.resort(w, id));
     }
   }
@@ -972,7 +984,7 @@ impl App {
       _ => vec![],
     };
     if !moving.is_empty() {
-      for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
+      self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| {
         p.git.let_go(&moving);
         if moving.iter().any(|m| paths::holds(m, p.place.folder())) {
           if let Some(x) = p.watch.take() {
@@ -980,7 +992,7 @@ impl App {
           }
           p.stale = Some(Instant::now() + Duration::from_secs(3600));
         }
-      }
+      }));
     }
     let new = matches!(job, Job::NewFolder(..));
     let id = self.begin(w, Some(job.clone()), admin);
@@ -1013,7 +1025,7 @@ impl App {
       folders.extend(l.iter().filter_map(|p| p.parent().map(Path::to_path_buf)));
     }
     for x in 0..self.wins.len() {
-      let ids: Vec<u64> = self.wins[x].book.panes().filter(|p| p.watch.is_none() || p.stale.is_some() || folders.iter().any(|f| p.place.is(f))).map(|p| p.id).collect();
+      let ids: Vec<u64> = self.wins[x].book.every().filter(|p| p.watch.is_none() || p.stale.is_some() || folders.iter().any(|f| p.place.is(f))).map(|p| p.id).collect();
       for p in ids {
         let names: Vec<String> = r.made.iter().filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && (q.place.is(u) || matches!(q.place, Place::Tag { .. }))))).map(|m| paths::name(m)).collect();
         self.with(x, p, |a, p| {
@@ -1259,7 +1271,7 @@ impl App {
         (p.got, p.fresh, p.watch) = (Got::Failed(why), false, None);
       }
       Msg::Placed(pane, gen, place) => {
-        let Some(at) = self.wins.iter().position(|w| w.book.panes().any(|p| p.id == pane && p.gen == gen)) else { return false };
+        let Some(at) = self.wins.iter().position(|w| w.book.every().any(|p| p.id == pane && p.gen == gen)) else { return false };
         self.with(at, pane, |a, p| {
           p.place = place;
           p.git.entered(&p.place);
@@ -1343,8 +1355,8 @@ impl App {
     self.wins.iter_mut().find_map(|w| w.book.by_id(pane))
   }
 
-  fn listed(&mut self, pane: u64, gen: u64, list: super::list::Shared, sorted: std::sync::Arc<super::list::Sorted>, whole: bool) {
-    let Some(w) = self.wins.iter().position(|w| w.book.panes().any(|p| p.id == pane && p.gen == gen)) else { return };
+  pub fn listed(&mut self, pane: u64, gen: u64, list: super::list::Shared, sorted: std::sync::Arc<super::list::Sorted>, whole: bool) {
+    let Some(w) = self.wins.iter().position(|w| w.book.every().any(|p| p.id == pane && p.gen == gen)) else { return };
     let Some(p) = self.wins[w].book.by_id(pane) else { return };
     let first = std::mem::take(&mut p.fresh);
     if first {
@@ -1369,6 +1381,10 @@ impl App {
         if let Some(i) = v.name.and_then(|n| p.list.find(&n)) {
           p.only(i as u32);
         }
+      }
+      if let Some(i) = p.sorted.rows.first().copied().filter(|_| std::mem::take(&mut p.cols.first)) {
+        p.only(i);
+        p.show_focus();
       }
     }
     let found: Vec<u32> = p.reveal.iter().filter_map(|n| p.list.find(n)).map(|i| i as u32).collect();
@@ -1417,7 +1433,7 @@ impl App {
       }
       let on = win.book.on;
       for (t, tab) in win.book.tabs.iter_mut().enumerate() {
-        for p in &mut tab.panes {
+        let mut check = |p: &mut Pane| {
           match p.got {
             Got::Loading(since) if t == on && !p.slow => {
               if due(since + SLOW, next) {
@@ -1431,10 +1447,15 @@ impl App {
           if (t == on || p.stale.is_some_and(|s| s <= now)) && !matches!(p.got, Got::Loading(_)) && p.stale.is_some_and(|s| due(s, next)) {
             stale.push((w, p.id));
           }
+        };
+        for p in &mut tab.panes {
+          p.cols.all_mut().for_each(&mut check);
+          check(p);
         }
       }
     }
     self.tidy_archives();
+    dirty |= self.cols_due(next);
     self.git_due(next);
     for (w, id) in stale {
       self.with(w, id, |a, p| a.load(p, None));
@@ -1482,7 +1503,7 @@ impl App {
 
   pub fn removed(&mut self, handle: isize) -> bool {
     let mut any = false;
-    for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
+    self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| {
       if p.git.holds(handle) {
         p.git.close();
         any = true;
@@ -1493,7 +1514,7 @@ impl App {
         }
         any = true;
       }
-    }
+    }));
     any
   }
 }

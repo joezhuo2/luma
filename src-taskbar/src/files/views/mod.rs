@@ -1,5 +1,6 @@
 mod bottom;
 pub mod chrome;
+mod columns;
 pub mod list;
 mod marks;
 mod over;

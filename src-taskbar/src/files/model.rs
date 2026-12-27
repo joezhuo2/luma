@@ -94,6 +94,7 @@ pub struct Pane {
   pub at: Rect,
   pub body: Rect,
   pub git: super::git::Held,
+  pub cols: super::cols::Cols,
 }
 
 fn next_id() -> u64 {
@@ -105,8 +106,19 @@ impl Pane {
   pub fn new(place: Place, look: Look, guessed: bool) -> Pane {
     Pane {
       id: next_id(), place, back: vec![], next: vec![], look, guessed, got: Got::Loading(Instant::now()), gen: 0, list: Default::default(), sorted: Default::default(), flow: Flow::default(), scroll: 0.0, shown: 0.0, last: 0.0,
-      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(), git: Default::default(),
+      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(), git: Default::default(), cols: Default::default(),
     }
+  }
+
+  pub fn holds(&self, id: u64) -> bool {
+    self.id == id || self.cols.all().any(|c| c.id == id)
+  }
+
+  pub fn under(&mut self, at: (f32, f32)) -> Option<&mut Pane> {
+    if self.cols.all().any(|c| c.at.has(at)) {
+      return self.cols.all_mut().find(|c| c.at.has(at));
+    }
+    self.at.has(at).then_some(self)
   }
 
   pub fn scroll_to(&mut self, y: f64) {
@@ -291,13 +303,25 @@ impl Book {
     self.tabs.iter_mut().flat_map(|t| &mut t.panes)
   }
 
+  pub fn every(&self) -> impl Iterator<Item = &Pane> {
+    self.panes().flat_map(|p| std::iter::once(p).chain(p.cols.all()))
+  }
+
+  pub fn every_mut(&mut self, mut f: impl FnMut(&mut Pane)) {
+    for p in self.panes_mut() {
+      p.cols.all_mut().for_each(&mut f);
+      f(p);
+    }
+  }
+
   pub fn by_id(&mut self, id: u64) -> Option<&mut Pane> {
-    self.panes_mut().find(|p| p.id == id)
+    let p = self.panes_mut().find(|p| p.holds(id))?;
+    if p.id == id { Some(p) } else { p.cols.all_mut().find(|c| c.id == id) }
   }
 
   pub fn focus(&mut self, id: u64) {
     let t = self.tab_mut();
-    if let Some(i) = t.panes.iter().position(|p| p.id == id) {
+    if let Some(i) = t.panes.iter().position(|p| p.holds(id)) {
       t.on = i;
     }
   }

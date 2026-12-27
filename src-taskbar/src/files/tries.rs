@@ -388,3 +388,86 @@ fn git_marks_come_by_themselves_and_go_after_a_commit() {
   t.settle();
   t.until("no branch", |a| a.wins[0].book.pane().git.state.is_none());
 }
+
+fn sides(a: &App) -> (Vec<String>, Option<String>) {
+  let c = &a.wins[0].book.pane().cols;
+  (c.before.iter().map(|p| p.place.name()).collect(), c.after.as_ref().map(|p| p.place.name()))
+}
+
+fn picked(a: &App) -> Vec<String> {
+  let p = a.wins[0].book.pane();
+  p.picked_items().iter().map(|i| p.list.name(*i as usize)).collect()
+}
+
+#[test]
+fn columns_walk_with_the_keys_and_stay_columns_on_the_way() {
+  let mut t = Try::new(&[("a/one/deep.txt", "d"), ("a/one/x/y.txt", "y"), ("a/two.txt", "2"), ("b/z.txt", "z")]);
+  let list = Do::View(super::look::View::Details);
+  let one = t.at("a/one");
+  t.act(Do::Go(one));
+  t.settle();
+  t.act(list);
+  t.a.run(0, Cmd::Back);
+  t.settle();
+  t.a.run(0, Cmd::Columns);
+  t.pick("a");
+  t.until("the next column", |a| sides(a).1.as_deref() == Some("a") && a.wins[0].book.pane().cols.all().all(|c| !c.fresh));
+  t.a.cols_in(0);
+  assert_eq!((t.a.wins[0].book.pane().place.folder().to_path_buf(), t.a.wins[0].book.pane().fresh), (t.at("a"), false), "the list was already there");
+  assert_eq!(picked(&t.a), ["one"]);
+  t.until("the columns", |a| sides(a) == (vec!["f".into()], Some("one".into())));
+  t.a.cols_in(0);
+  t.settle();
+  let p = t.a.wins[0].book.pane();
+  assert_eq!((p.look.view, p.place.name(), picked(&t.a)), (super::look::View::Columns, "one".into(), vec!["x".to_string()]));
+  t.until("the way here", |a| {
+    let c = &a.wins[0].book.pane().cols;
+    c.before.len() == 1 && c.before[0].place.name() == "a" && c.before[0].picked_items().len() == 1
+  });
+  t.a.run(0, Cmd::Up);
+  assert_eq!((t.a.wins[0].book.pane().place.name(), picked(&t.a)), ("a".into(), vec!["one".to_string()]));
+  t.settle();
+  t.pick("two.txt");
+  t.a.cols_in(0);
+  assert_eq!(t.a.wins[0].book.pane().place.name(), "a");
+  t.until("no folder at the side", |a| sides(a).1.is_none());
+  let one = t.at("a/one");
+  t.act(Do::GoNew(one));
+  t.settle();
+  assert_eq!(t.a.wins[0].book.pane().look.view, super::look::View::Details);
+  let b = t.at("b");
+  t.act(Do::GoNew(b));
+  t.settle();
+  assert_eq!(t.a.wins[0].book.pane().look.view, super::look::View::Columns);
+}
+
+#[test]
+fn a_side_column_takes_clicks_and_drops_and_follows_the_disk() {
+  let mut t = Try::new(&[("a/one/deep.txt", "d"), ("a/two.txt", "2"), ("b/z.txt", "z"), ("top.txt", "t")]);
+  t.a.run(0, Cmd::Columns);
+  let a = t.at("a");
+  t.act(Do::Go(a));
+  t.settle();
+  t.until("the way here", |a| sides(a).0 == ["f"] && a.wins[0].book.pane().cols.before[0].picked_items().len() == 1);
+  let side = t.a.wins[0].book.pane().cols.before[0].id;
+  assert!(t.a.is_side(0, side));
+  let to = t.a.wins[0].book.by_id(side).unwrap().place.folder().to_path_buf();
+  let from = vec![t.at("a/two.txt")];
+  t.a.put(0, Some(Kind::Move), from, to);
+  t.quiet();
+  t.until("the moved file at the side", |a| a.wins[0].book.pane().cols.before[0].list.find("two.txt").is_some());
+  let c = &t.a.wins[0].book.pane().cols.before[0];
+  assert_eq!(c.list.name(c.picked_items()[0] as usize), "a");
+  let i = c.list.find("b").unwrap() as u32;
+  let main = t.a.wins[0].book.pane().id;
+  assert_eq!(t.a.cols_step(0, side, Some(i)), main);
+  assert_eq!((t.a.wins[0].book.pane().place.folder().to_path_buf(), picked(&t.a)), (t.at(""), vec!["b".to_string()]));
+  t.until("the next column", |a| a.wins[0].book.pane().cols.after.as_ref().is_some_and(|c| c.list.find("z.txt").is_some()));
+  let b = t.at("b");
+  t.a.start(0, super::ops::Job::Rename(b, "c".into()), false);
+  t.quiet();
+  assert!(t.at("c/z.txt").exists());
+  t.until("the renamed folder", |a| sides(a).1.as_deref() == Some("c"));
+  t.a.run(0, Cmd::Details);
+  t.until("the plain list", |a| a.wins[0].book.pane().cols.all().count() == 0);
+}

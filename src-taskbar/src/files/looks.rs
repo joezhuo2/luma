@@ -79,6 +79,23 @@ impl Shot {
     self.a.on(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole: true });
   }
 
+  fn columns(&mut self, after: Option<usize>) {
+    let hidden = self.a.set.hidden;
+    for _ in 0..2 {
+      self.a.timers(&mut vec![]);
+      let wait: Vec<(u64, u64, Place, super::list::Order)> = self.a.wins[0].book.pane().cols.all().filter(|c| c.fresh).map(|c| (c.id, c.gen, c.place.clone(), c.look.order(hidden))).collect();
+      let here = self.a.wins[0].book.pane().place.clone();
+      for (pane, gen, place, order) in wait {
+        let above = here.folder().starts_with(place.folder());
+        let names: &[(&str, bool, u64, i64)] = if above { &[("AppData", true, 0, 3), ("Documents", true, 0, 1), ("Downloads", true, 0, 0), ("joe", true, 0, 0), ("Pictures", true, 0, 40), ("Public", true, 0, 400), ("ntuser.ini", false, 20, 400)] } else { &NAMES[..after.unwrap_or(9)] };
+        let l = list::tests::made(names);
+        let sorted = Arc::new(list::order(&l, &order, list::now()));
+        self.a.on(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole: true });
+      }
+      std::thread::sleep(Duration::from_millis(100));
+    }
+  }
+
   fn frame(&mut self, gpu: &Gpu, t: Theme) -> Image {
     let (w, h) = self.s.size;
     let mut out = vec![];
@@ -216,6 +233,33 @@ fn state(kind: &str, scale: f32) -> Shot {
         a.act(0, Do::View(View::Grid), (0.0, 0.0));
       }
     }
+    "columns" | "small-columns" | "columns-file" | "columns-empty" | "columns-loading" | "columns-failed" | "columns-many" => {
+      a.act(0, Do::View(View::Columns), (0.0, 0.0));
+      a.wins[0].book.pane_mut().cols.room = if kind == "small-columns" { 2 } else { 4 };
+      let pick = if kind == "columns-file" { "holiday.jpg" } else { "Course work" };
+      a.tag(&["C:\\Users\\joe\\Documents\\holiday.jpg".into(), "C:\\Users\\joe\\Documents\\Course work".into()], 3, Some(true));
+      let i = a.wins[0].book.pane().list.find(pick).unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      s.columns(match kind {
+        "columns-empty" => Some(0),
+        _ => None,
+      });
+      let after = s.a.wins[0].book.pane().cols.after.as_ref().map(|c| (c.id, c.gen));
+      let id = after.map_or(0, |a| a.0);
+      match kind {
+        "columns-loading" => {
+          let c = s.a.wins[0].book.by_id(id).unwrap();
+          (c.fresh, c.slow, c.got) = (true, true, super::model::Got::Loading(Instant::now()));
+        }
+        "columns-failed" => _ = s.a.on(Msg::Failed { pane: id, gen: after.unwrap().1, why: Fail::NoAccess }),
+        "columns-many" => {
+          let l = many(100_000);
+          let sorted = Arc::new(list::order(&l, &super::look::Look::default().order(false), list::now()));
+          s.a.on(Msg::Listed { pane: id, gen: after.unwrap().1, list: Arc::new(l), sorted, whole: true });
+        }
+        _ => {}
+      }
+    }
     "tag-empty" => {
       a.wins[0].book.pane_mut().place = Place::tag(3, "Green");
       s.fill(Listing::default());
@@ -242,7 +286,8 @@ fn state(kind: &str, scale: f32) -> Shot {
   s
 }
 
-const STATES: [&str; 40] = [
+const STATES: [&str; 47] = [
+  "columns", "columns-file", "columns-empty", "columns-loading", "columns-failed", "columns-many", "small-columns",
   "git", "git-grid", "git-off", "small-git",
   "tags", "tags-grid", "tags-menu", "tag-name", "tag-place", "tag-empty", "small-tags",
   "archive", "archive-menu", "archive-locked", "small-archive",

@@ -7,7 +7,7 @@ use super::super::list::{self, By};
 use super::super::look::View;
 use super::super::model::{Got, Pane};
 use super::super::paths;
-use super::{act, marks, pane_rects, HEADER, STRIP};
+use super::{act, columns, marks, pane_rects, HEADER, STRIP};
 use crate::anim::QUICK;
 use crate::geom::{rect, Rect};
 use crate::ui::*;
@@ -66,19 +66,24 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
     marks::inside(u, p, file, inner);
     inner = rect(inner.x, inner.y + marks::INSIDE, inner.w, (inner.h - marks::INSIDE).max(0.0));
   }
-  let details = p.look.view == View::Details;
-  if details && !matches!(p.got, Got::Failed(_)) {
+  if p.look.view == View::Details && !matches!(p.got, Got::Failed(_)) {
     header(u, a, w, p, rect(inner.x + S8, inner.y, inner.w - S24, HEADER));
     inner = rect(inner.x, inner.y + HEADER, inner.w, (inner.h - HEADER).max(0.0));
   }
-  let body = rect(inner.x + S8, inner.y + if details { 0.0 } else { S8 }, (inner.w - S24).max(1.0), (inner.h - S8 - if details { 0.0 } else { S8 }).max(1.0));
-  p.body = body;
-  p.flow = Flow::new(p.look.view, body.w as f64, p.sorted.rows.len(), &p.sorted.groups);
+  let cols = p.look.view == View::Columns && !matches!(p.got, Got::Failed(_));
   let h = u.hit(&ground, inner, act(Do::Ground(p.id)), Role::Still, "");
   h.menu = Some(act(Do::GroundMenu(p.id)));
-  if a.wins[w].drop.as_ref().is_some_and(|d| d.1 == format!("w/{ground}")) {
+  if !cols && a.wins[w].drop.as_ref().is_some_and(|d| d.1 == format!("w/{ground}")) {
     u.c.outline(r, ROUND, 2.0, t.accent);
   }
+  if cols { columns::draw(u, a, w, p, inner) } else { rows(u, a, w, p, inner, true) }
+}
+
+pub fn rows(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, inner: Rect, main: bool) {
+  let top = if p.look.view == View::Details { 0.0 } else { S8 };
+  let body = rect(inner.x + S8, inner.y + top, (inner.w - S24).max(1.0), (inner.h - S8 - top).max(1.0));
+  p.body = body;
+  p.flow = Flow::new(p.look.view, body.w as f64, p.sorted.rows.len(), &p.sorted.groups);
   match p.got {
     Got::Failed(why) => return failed(u, p, inner, why),
     Got::Loading(_) if p.fresh && p.slow => return u.loading(body.pad(S8), (body.h / (ROW + S8)) as usize),
@@ -115,21 +120,21 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
   u.bounds = wide.within(bounds);
   let seen = p.flow.seen(p.shown, p.shown + body.h as f64);
   heads(u, p, body);
-  let cells = p.look.cells(body.w - S8);
+  let cells = if p.look.view == View::Columns { vec![(By::Name, 0.0, body.w)] } else { p.look.cells(body.w - S8) };
   for row in seen {
     let s = p.flow.spot(row);
     let at = rect(body.x + s.x as f32, body.y + (s.y - p.shown) as f32, s.w as f32, s.h as f32);
     if at.b() < body.y || at.y > body.b() {
       continue;
     }
-    clip(u, wide, |u| item(u, a, w, p, p.sorted.rows[row], at, details, &cells));
+    clip(u, wide, |u| item(u, a, w, p, p.sorted.rows[row], at, main, &cells));
   }
   band(u, a, w, p, body);
   (u.bounds, u.alive) = (bounds, was);
-  bar(u, a, w, p, body, r);
+  bar(u, a, w, p, body, inner);
 }
 
-fn clip(u: &mut Ui, r: Rect, draw: impl FnOnce(&mut Ui)) {
+pub fn clip(u: &mut Ui, r: Rect, draw: impl FnOnce(&mut Ui)) {
   let (t, fields, off, bounds, alive) = (u.t, u.fields, u.off, u.bounds, u.alive);
   let m = &mut *u.m;
   u.c.clipped(r, 0.0, 1.0, |c| draw(&mut Ui { c, t, m, fields, off, bounds, alive }));
@@ -203,7 +208,8 @@ fn heads(u: &mut Ui, p: &Pane, body: Rect) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: bool, cells: &[(By, f32, f32)]) {
+fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, main: bool, cells: &[(By, f32, f32)]) {
+  let (details, cols) = (p.look.view != View::Grid, p.look.view == View::Columns);
   let t = u.t;
   let e = p.list.all[i as usize];
   let k = format!("r{}:{i}", p.id);
@@ -214,7 +220,7 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
   let cell = if details { at } else { at.pad(S4) };
   let q = if details { S8 } else { ROUND };
   if picked {
-    u.c.fill(cell, q, t.press);
+    u.c.fill(cell, q, if main { t.press } else { t.press.fade(0.6) });
   }
   u.feel(&k, cell, q, true);
   let typing = a.wins[w].typing == Some(Field::Rename) && a.wins[w].rename.as_ref().is_some_and(|r| r.0 == p.id && r.1 == i);
@@ -238,6 +244,11 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
       match by {
         By::Name => {
           picture(u, a, (!inside).then_some(&path), &ext, &e, rect(c.x, at.y + 8.0, ICON, ICON), (ICON * k_size).ceil() as i32, false, ink);
+          let tail = if cols && e.folder() { S16 } else { 0.0 };
+          if tail > 0.0 {
+            u.icon('\u{E76C}', c.right(8.0), 8.0, t.quiet);
+          }
+          let c = c.before(tail);
           let text = c.after(ICON + S8).before(marks::beside(u, a, &own, git, c));
           if typing {
             u.field(field, rect(text.x - S4, at.y + 2.0, text.w + S8, at.h - S4), "Name", None);
@@ -271,7 +282,7 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
 }
 
 #[allow(clippy::too_many_arguments)]
-fn picture(u: &mut Ui, a: &mut App, path: Option<&std::path::PathBuf>, ext: &str, e: &list::Entry, r: Rect, size: i32, large: bool, ink: f32) {
+pub fn picture(u: &mut Ui, a: &mut App, path: Option<&std::path::PathBuf>, ext: &str, e: &list::Entry, r: Rect, size: i32, large: bool, ink: f32) {
   let t = u.t;
   let glyph = if large { 48.0 } else { 15.0 };
   if e.folder() {
