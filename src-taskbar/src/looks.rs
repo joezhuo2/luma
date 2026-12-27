@@ -147,7 +147,7 @@ fn themes() -> [(&'static str, Theme, bool); 3] {
 
 const CARDS: [Panel; 6] = [Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Financials, Panel::Observatory, Panel::Orbit];
 
-fn card_state(a: &mut App, state: &str) {
+pub fn card_state(a: &mut App, state: &str) {
   match state {
     "empty" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 4 }, "orbit": { "habits": [] } })),
     "upcoming" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 12, "upcoming": 10, "items": [{ "id": "u1", "title": "Finish the lab report on operational amplifiers and hand it in", "detail": "Tomorrow, 9:00 AM" }, { "id": "u2", "title": "Pay rent", "detail": "Sat, Dec 12" }] } })),
@@ -165,7 +165,7 @@ const STATES: [&str; 8] = ["empty", "upcoming", "private", "closed", "never", "l
 
 const DISKS: [&str; 10] = ["open", "scanning", "first", "delete", "bin", "none", "private", "inside", "inside-scan", "inside-none"];
 
-fn disk_state(a: &mut App, state: &str, long: bool) {
+pub fn disk_state(a: &mut App, state: &str, long: bool) {
   use sys::caches::Kind;
   let home = if long { "C:\\Users\\Me\\Documents\\a folder with a very long name that never seems to stop\\and another one inside it" } else { "C:\\Users\\Me\\Documents" };
   let folder = |n: &str, gb: u64, stays| sys::space::Folder { path: format!("{home}\\{n}"), size: gb << 30, git: n == "luna", stays };
@@ -201,7 +201,7 @@ fn disk_state(a: &mut App, state: &str, long: bool) {
 
 const APPS: [&str; 22] = ["list", "used", "picked", "last", "search", "empty", "problem", "ask", "ask-many", "run", "open", "stopped", "left", "left-many", "scanning", "sure", "saved", "clean", "done", "undone", "orphans", "private"];
 
-fn app_state(a: &mut App, state: &str, long: bool) {
+pub fn app_state(a: &mut App, state: &str, long: bool) {
   use crate::uninstall::{Done, Fate, Last, Left, Page, Sort};
   use sys::installed::Program;
   use sys::leftovers::{Gone, Group, Item, Thing};

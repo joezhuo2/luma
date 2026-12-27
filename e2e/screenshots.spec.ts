@@ -17,8 +17,8 @@ const OUT = path.resolve("docs/images");
 
 type Shot = { file: string; page: string; then?: (page: Page) => Promise<unknown> };
 
-const settingsSection = (name: string) => (page: Page) =>
-  page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name, exact: true }).click();
+const settingsNav = (page: Page, name: string) => page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name, exact: true });
+const settingsSection = (name: string) => (page: Page) => settingsNav(page, name).click();
 
 // Observatory shots run in this order, each one starting from the view the previous one left.
 const SHOTS: Shot[] = [
@@ -353,6 +353,8 @@ async function filmCrew(page: Page, file: string) {
 }
 
 test("README tour", async ({ browser, baseURL }) => {
+  // The taskbar and Luna Files are not web pages: `cargo test save_the_tour` films them first.
+  test.skip(!process.env.TOUR_NATIVE, "Set TOUR_NATIVE to native.mkv, made by save_the_tour in src-taskbar.");
   test.setTimeout(1_800_000);
   const { context, blocked } = await sampleContext(browser, baseURL!);
   // The default backdrop draws in a worker, out of reach of the page clock; without this it draws on the page.
@@ -360,19 +362,31 @@ test("README tour", async ({ browser, baseURL }) => {
   const page = await context.newPage();
   await boot(page);
   // Visit every page first, so the recording shows loaded pages, not lazy-load skeletons.
-  await tour(page, SHOTS.filter((s) => !s.then || s.page === "The Archive"), 300);
-  await shoot(page, SHOTS[0], "The Archive", 300);
+  const pages = SHOTS.filter((s, i) => SHOTS.findIndex((o) => o.page === s.page) === i);
+  await tour(page, pages.map((s) => (s.page === "The Archive" ? s : { ...s, then: undefined })), 300);
+  await shoot(page, SHOTS[0], "Settings", 300);
 
   const film = test.info().outputPath("tour.mkv");
   const { frames, click, open, scroll, wrap } = await filmCrew(page, film);
   await frames(60);
   for (const name of ["The Engine", "The Horizon", "The Orbit"]) await open(name);
-  for (const name of ["The Vault", "The Ledger"]) {
-    await open(name, 40);
-    await scroll(620);
-    await frames(36);
-  }
-  await open("The Courier");
+  await open("The Vault", 36);
+  await click(page.getByRole("combobox").filter({ hasText: "Last 3 months" }));
+  await frames(20);
+  await click(page.getByRole("option", { name: "This month" }));
+  await frames(56);
+  await scroll(620);
+  await frames(30);
+  await open("The Ledger", 34);
+  await scroll(620);
+  await frames(30);
+  await open("The Courier", 44);
+  await open("The Voyage", 50);
+  await open("The Signal", 30);
+  await click(page.getByRole("button", { name: "Past chats" }));
+  await frames(16);
+  await click(page.getByText("How did my last posts do?").first());
+  await frames(56);
   await open("The Atmosphere");
   await open("The Observatory", 40);
   await click(page.getByRole("button", { name: /MATH201/ }));
@@ -382,14 +396,23 @@ test("README tour", async ({ browser, baseURL }) => {
   await open("The Archive", 20);
   await click(page.locator("button.obsidian-note", { hasText: "Website Redesign" }));
   await frames(56);
-  await open("The Portal");
-  await open("Settings", 40);
-  await open("The Pulse", 50);
+  await open("The Portal", 44);
+  await open("The Arcade", 44);
+  await open("Settings", 24);
+  await click(settingsNav(page, "AI"));
+  await frames(56);
+  await open("The Pulse", 40);
   await wrap();
   await context.close();
 
   const out = path.join(OUT, "luna-tour.avif");
-  ffmpeg("-i", film, "-c:v", "libsvtav1", "-preset", "3", "-crf", "26", "-pix_fmt", "yuv420p10le", "-svtav1-params", "tune=0", "-loop", "0", out);
+  const native = process.env.TOUR_NATIVE!;
+  const length = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", film]));
+  ffmpeg(
+    "-i", film, "-i", native,
+    "-filter_complex", `[0]settb=AVTB,fps=60[a];[1]settb=AVTB,fps=60[b];[a][b]xfade=duration=0.5:offset=${(length - 0.5).toFixed(3)},scale=2100:1320:flags=lanczos`,
+    "-c:v", "libsvtav1", "-preset", "4", "-crf", "30", "-pix_fmt", "yuv420p10le", "-svtav1-params", "tune=0", "-loop", "0", out,
+  );
   report(blocked);
   expect(statSync(out).size, "tour over 10 MB").toBeLessThan(10 * 1024 * 1024);
 });

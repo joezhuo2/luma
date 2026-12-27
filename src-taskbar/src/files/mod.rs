@@ -8,6 +8,8 @@ mod cols;
 mod drag;
 mod drives;
 mod engine;
+#[cfg(test)]
+mod film;
 mod flow;
 mod fresh;
 mod git;

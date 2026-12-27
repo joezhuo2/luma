@@ -8,9 +8,9 @@
 ![Version](https://img.shields.io/badge/version-0.23.0-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette. Your data stays on your device.
+> A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette, with a taskbar and a file explorer of its own. Your data stays on your device.
 
-<p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Atmosphere, The Observatory, The Archive, The Portal and Settings" width="100%"></p>
+<p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Voyage, The Signal, The Atmosphere, The Observatory, The Archive, The Portal, The Arcade and Settings, then the taskbar and Luna Files" width="100%"></p>
 
 Current release: **v0.23.0** — see [CHANGELOG.md](CHANGELOG.md) for release history.
 
@@ -32,7 +32,7 @@ Every page and setting is described in **[features.md](features.md)**, and pictu
 | **💰 [The Vault](features.md#the-vault-money)** | Spending, budgets, accounts and goals, filled in from your banks and mail |
 | **📈 [The Ledger](features.md#the-ledger-trades)** | A trade journal built from Wealthsimple order emails |
 | **🧭 [The Voyage](features.md#the-voyage-job-hunt)** | Job applications, follow-ups, call prep and call notes |
-| **📡 [The Signal](features.md#the-signal-post-studio)** | Drafts, queues and studies your X and LinkedIn posts |
+| **📡 [The Signal](features.md#the-signal-post-studio)** | Chat about your X and LinkedIn posts, draft and queue new ones, answer replies |
 | **🌤️ [The Atmosphere](features.md#the-atmosphere-weather)** | Canadian weather, air quality and UV under a living sky |
 | **📖 [The Archive](features.md#the-archive-obsidian-vault)** | Read, search and edit your Obsidian vault |
 | **🔭 [The Observatory](features.md#the-observatory-study)** | Study topics and courses, spaced repetition, and an AI that answers from your PDFs |
@@ -41,7 +41,14 @@ Every page and setting is described in **[features.md](features.md)**, and pictu
 | **🎮 [The Arcade](features.md#the-arcade-daily-games)** | Daily games with streaks and scores |
 | **⌨️ [Terminal](features.md#terminal)** | PowerShell in tabs and split panes |
 
-Across the app: [one box to log or ask anything](features.md#log-or-ask), a [command palette](features.md#command-palette), [global hotkeys and a tray icon](features.md#desktop-app), a [taskbar that replaces the Windows one](features.md#taskbar), a [file explorer](features.md#files), [notifications](features.md#notifications), [privacy mode](features.md#privacy-mode), and a switch to [uninstall any page](features.md#packages) you do not use.
+Two native programs carry Luna into Windows itself. Both are optional, and switching one off brings the Windows version back:
+
+| Program | What it does |
+|---------|--------------|
+| **🧷 [Taskbar](features.md#taskbar)** | Replaces the Windows taskbar: Start and search, cards for your day, live system graphs, disk space cleanup, clipboard history, dictation, copying text from the screen, and an uninstaller that removes what apps leave behind |
+| **📁 [Luna Files](features.md#files)** | Replaces File Explorer: tabs, split view and columns, previews with `Space`, instant search and filters, renaming many files at once, archives that open like folders, colour tags, Git marks, and undo |
+
+Across the app: [one box to log or ask anything](features.md#log-or-ask), a [command palette](features.md#command-palette), [global hotkeys and a tray icon](features.md#desktop-app), [notifications](features.md#notifications), [privacy mode](features.md#privacy-mode), and a switch to [uninstall any page](features.md#packages) you do not use.
 
 > [!TIP]
 > Press `Alt+Shift+Space` anywhere in Windows to search everything, or type `add Buy milk` or `log 25 for Lunch`.
@@ -67,7 +74,7 @@ There is no account and no sign-in. These keys unlock the connected pages:
 |-----|------|-----|
 | Calendar and Gmail | Google client ID and secret | [The Horizon → Setup](features.md#the-horizon-google-calendar) |
 | Bank sync | Plaid client ID and secret | [Bank connections](features.md#bank-connections-plaid) |
-| AI features | Claude, NVIDIA NIM or OmniRoute | **Settings → AI** |
+| AI features | Your Claude, Codex or Gemini plan, or a key for Claude, NVIDIA NIM or OmniRoute | **Settings → AI** |
 
 Enter the first two in **Settings → Startup → Local API keys**, then restart from the tray with **Quit Luna**.
 
@@ -121,7 +128,7 @@ Building the installer, releasing, theming and adding a page are in [CONTRIBUTIN
 
 ## 🏗️ Tech stack
 
-React 18, TypeScript, Vite, Tailwind and shadcn/ui, with TanStack Query and Framer Motion. A local Node API stores everything as JSON files. The desktop app is Tauri 2 (Rust) with WebView2. Tests run on Vitest and Playwright. [project-structure.md](project-structure.md) shows where everything lives.
+React 18, TypeScript, Vite, Tailwind and shadcn/ui, with TanStack Query and Framer Motion. A local Node API stores everything as JSON files. The desktop app is Tauri 2 (Rust) with WebView2; the taskbar and Luna Files are native Rust on Direct2D. Tests run on Vitest and Playwright. [project-structure.md](project-structure.md) shows where everything lives.
 
 ---
 
