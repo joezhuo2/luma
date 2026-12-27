@@ -2,9 +2,11 @@ use super::flow::Flow;
 use super::list::{Fail, Listing, Shared, Sorted};
 use super::look::Look;
 use super::place::Place;
+use super::sieve::Sieve;
 use super::store::{KeptTab, KeptWindow};
 use super::watch::Watch;
 use crate::geom::Rect;
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -85,6 +87,9 @@ pub struct Pane {
   pub watch: Option<Watch>,
   pub stale: Option<Instant>,
   pub fresh: bool,
+  pub reading: bool,
+  pub resize: bool,
+  pub sift: Option<Arc<Sieve>>,
   pub slow: bool,
   pub naming: bool,
   pub back_scroll: Option<f64>,
@@ -104,7 +109,7 @@ impl Pane {
   pub fn new(place: Place, look: Look, guessed: bool) -> Pane {
     Pane {
       id: next_id(), place, back: vec![], next: vec![], look, guessed, got: Got::Loading(Instant::now()), gen: 0, list: Default::default(), sorted: Default::default(), flow: Flow::default(), scroll: 0.0, shown: 0.0, last: 0.0,
-      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(),
+      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, reading: false, resize: false, sift: None, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(),
     }
   }
 
@@ -127,7 +132,7 @@ impl Pane {
   }
 
   pub fn path(&self, item: u32) -> PathBuf {
-    self.place.item(&self.list.os(item as usize))
+    self.list.path(item as usize).unwrap_or_else(|| self.place.item(&self.list.os(item as usize)))
   }
 
   pub fn picked_items(&self) -> Vec<u32> {
@@ -171,21 +176,21 @@ impl Pane {
     let same = Arc::ptr_eq(&self.list, &list);
     if !same {
       let old = std::mem::replace(&mut self.list, list);
-      let name = |i: Option<u32>| i.filter(|i| (*i as usize) < old.len()).map(|i| old.raw(i as usize).to_vec());
+      let name = |i: Option<u32>| i.filter(|i| (*i as usize) < old.len()).map(|i| old.mark(i as usize));
       let (focus, anchor) = (name(self.focus), name(self.anchor));
-      let picked: HashSet<&[u16]> = self.picked.all().filter(|i| (*i as usize) < old.len()).map(|i| old.raw(i as usize)).collect();
+      let picked: HashSet<Cow<[u16]>> = self.picked.all().filter(|i| (*i as usize) < old.len()).map(|i| old.mark(i as usize)).collect();
       self.picked.clear();
       (self.focus, self.anchor) = (None, None);
       if !picked.is_empty() || focus.is_some() || anchor.is_some() {
         for i in 0..self.list.len() {
-          let n = self.list.raw(i);
-          if picked.contains(n) {
+          let n = self.list.mark(i);
+          if picked.contains(&n) {
             self.picked.set(i as u32, true);
           }
-          if focus.as_deref() == Some(n) {
+          if focus.as_ref() == Some(&n) {
             self.focus = Some(i as u32);
           }
-          if anchor.as_deref() == Some(n) {
+          if anchor.as_ref() == Some(&n) {
             self.anchor = Some(i as u32);
           }
         }
@@ -202,7 +207,7 @@ impl Pane {
   }
 
   pub fn sizes(&self) -> (usize, u64) {
-    self.picked.all().filter_map(|i| self.list.all.get(i as usize)).fold((0, 0), |(f, s), e| (f + e.folder() as usize, s + if e.folder() { 0 } else { e.size }))
+    self.picked.all().filter_map(|i| self.list.all.get(i as usize)).fold((0, 0), |(f, s), e| (f + e.folder() as usize, s + e.known_size().unwrap_or(0)))
   }
 
   pub fn visit(&self) -> Visit {

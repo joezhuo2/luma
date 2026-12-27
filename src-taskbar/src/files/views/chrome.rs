@@ -1,6 +1,8 @@
 use super::super::act::{tip, Cmd, Do, Field};
 use super::super::app::{App, Shift};
 use super::super::paths;
+use super::super::place::Place;
+use super::super::search::Ask as Find;
 use super::{act, fit};
 use crate::act::Act;
 use crate::anim::{QUICK, SOFT};
@@ -30,7 +32,7 @@ pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let on = win.book.on;
   let (each, all, first) = slots(r.w, n, on);
   let names: Vec<String> = win.book.tabs.iter().map(|t| t.name()).collect();
-  let split: Vec<bool> = win.book.tabs.iter().map(|t| t.panes.len() > 1).collect();
+  let glyphs: Vec<char> = win.book.tabs.iter().enumerate().map(|(i, t)| if t.panes.len() > 1 { '\u{E90C}' } else { t.panes[0].place.glyph(i == on) }).collect();
   let ids: Vec<u64> = win.book.tabs.iter().map(|t| t.id).collect();
   let carried = if let Some(Shift::Tab(x)) = win.shift { Some(x) } else { None };
   let strip = rect(S8, r.y, all, r.h);
@@ -47,14 +49,14 @@ pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     if at.r() < strip.x || at.x > strip.r() {
       continue;
     }
-    let paint = |u: &mut Ui| tab(u, &k, at, name, i, i == on, split[i], dim);
+    let paint = |u: &mut Ui| tab(u, &k, at, name, i, i == on, glyphs[i], dim);
     if i != on || carried.is_none() {
       paint(u);
     }
   }
   if let Some((k, at)) = later {
     u.c.fill(at, ROUND, t.popup);
-    tab(u, &k, at, &names[on], on, true, split[on], dim);
+    tab(u, &k, at, &names[on], on, true, glyphs[on], dim);
   }
   let x = strip.r() + S4;
   u.button("tab-new", rect(x, r.y + S8, BUTTON, BUTTON), b('\u{E710}', &tip(Cmd::NewTab)), act(Do::Run(Cmd::NewTab)));
@@ -79,7 +81,7 @@ fn a_dragged_tab_takes_the_nearest_place() {
   assert_eq!([at(-50.0), at(8.0), at(110.0), at(130.0), at(228.0), at(400.0), at(2000.0)], [0, 0, 0, 1, 1, 2, 2]);
 }
 
-fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, on: bool, split: bool, dim: f32) {
+fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, on: bool, glyph: char, dim: f32) {
   let t = u.t;
   let shut = format!("{k}-x");
   let lit = u.spring(&format!("{k}~on"), on as u8 as f32, QUICK).clamp(0.0, 1.0);
@@ -92,10 +94,10 @@ fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, on: bool, split: boo
   let wide = at.w >= 72.0;
   let tail = if wide && (on || hot) { 28.0 } else { S8 };
   if at.w > 40.0 {
-    u.icon(if split { '\u{E90C}' } else { super::folder_glyph(on) }, rect(at.x + S12, at.y, 14.0, at.h), 13.0, ink);
+    u.icon(glyph, rect(at.x + S12, at.y, 14.0, at.h), 13.0, ink);
     u.text(name, rect(at.x + 34.0, at.y, at.w - 34.0 - tail, at.h), if on { STRONG } else { BODY }, ink);
   } else {
-    u.icon(if split { '\u{E90C}' } else { super::folder_glyph(on) }, at, 13.0, ink);
+    u.icon(glyph, at, 13.0, ink);
   }
   if wide && (on || hot) {
     let x = rect(at.r() - 28.0, at.y + S4, 24.0, 24.0);
@@ -116,14 +118,33 @@ pub fn tools(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   }
   x += S4;
   let split = win.book.tab().panes.len() > 1;
-  let right = [("jump", '\u{E721}', tip(Cmd::Jump), Do::Run(Cmd::Jump)), ("split", '\u{E90C}', if split { "Close the other side (Ctrl+\\)".into() } else { tip(Cmd::Split) }, Do::Run(Cmd::Split)), ("views", '\u{E8CB}', "View and sort".into(), Do::Views)];
+  let searching = win.typing == Some(Field::Search) || matches!(p.place, Place::Search(_));
+  let find = if p.place == Place::Bin { Cmd::Filter } else { Cmd::Find };
+  let right = [("search", '\u{E721}', tip(find), Do::Run(find)), ("filter", '\u{E71C}', tip(Cmd::Filter), Do::Run(Cmd::Filter)), ("jump", '\u{E945}', tip(Cmd::Jump), Do::Run(Cmd::Jump)), ("split", '\u{E90C}', if split { "Close the other side (Ctrl+\\)".into() } else { tip(Cmd::Split) }, Do::Run(Cmd::Split)), ("views", '\u{E8CB}', "View and sort".into(), Do::Views)];
   let mut end = r.r() - S8;
-  for (k, glyph, name, d) in right.into_iter().rev() {
+  let filtered = p.sift.is_some();
+  let hide = |k: &str| k == "jump" && r.w < 560.0 || k == "search" && (searching || p.place == Place::Bin);
+  for (k, glyph, name, d) in right.into_iter().rev().filter(|x| !hide(x.0)) {
     end -= BUTTON;
-    u.button(k, rect(end, y, BUTTON, BUTTON), b(glyph, &name), act(d));
+    u.button(k, rect(end, y, BUTTON, BUTTON), b(glyph, &name).kind(if k == "filter" && filtered { Kind::Soft } else { Kind::Plain }), act(d));
     end -= S4;
   }
-  address(u, a, w, rect(x, y, (end - S4 - x).max(0.0), BUTTON));
+  let room = rect(x, y, (end - S4 - x).max(0.0), BUTTON);
+  if searching { search(u, a, w, room) } else { address(u, a, w, room) }
+}
+
+fn search(u: &mut Ui, a: &App, w: usize, r: Rect) {
+  let win = &a.wins[w];
+  let from = Place::of(win.book.pane().place.folder().into()).name();
+  let (field, shut) = (r.before(BUTTON + S4), r.right(BUTTON));
+  let hint = if win.everywhere { "Search every drive".to_string() } else { format!("Search in {from}") };
+  if win.typing == Some(Field::Search) {
+    u.field(crate::act::Field::Files(Field::Search), field, &hint, Some('\u{E721}'));
+  } else {
+    let text = if let Place::Search(s) = &win.book.pane().place { s.text.clone() } else { String::new() };
+    super::strips::still_field(u, "search-field", field, '\u{E721}', &text, "Search by name", act(Do::Run(Cmd::Find)));
+  }
+  u.button("search-x", shut, b('\u{E711}', "Close the search (Esc)"), act(Do::Search(Find::Shut)));
 }
 
 fn address(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
@@ -135,7 +156,7 @@ fn address(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   }
   u.c.fill(r, ROUND, t.field);
   u.hit("address", r, act(Do::Run(Cmd::Address)), Role::Button, "Address. Press to type");
-  let parts = paths::parts(win.book.pane().place.folder());
+  let parts = win.book.pane().place.parts();
   let widths: Vec<f32> = parts.iter().map(|p| fit(u, &p.0, STRONG, 200.0) + S16).collect();
   let room = r.w - S16 - 40.0;
   let mut from = 0;

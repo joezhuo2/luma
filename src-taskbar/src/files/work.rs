@@ -3,6 +3,8 @@ use super::engine::{Hooks, Progress};
 use super::list::{self, Fail, Order, Shared, Sorted};
 use super::ops::{self, Choice, Clash, Job, Report};
 use super::place::Place;
+use super::sieve::{self, Sieve};
+use super::sizes;
 use super::{admin, hand, paths};
 use crate::canvas::Image;
 use std::path::{Path, PathBuf};
@@ -30,6 +32,11 @@ pub enum Msg {
   Settings,
   Open(Option<PathBuf>),
   LunaLeft,
+  NewList,
+  Sifted(u64, Shared, Arc<Sorted>),
+  Weighed(u64, Vec<PathBuf>, u64),
+  WeighedAll(u64),
+  Named(isize, u64, Arc<super::names::Preview>),
 }
 
 #[derive(Clone)]
@@ -56,12 +63,21 @@ fn own(name: &str, run: impl FnOnce() + Send + 'static) {
   });
 }
 
-pub fn read(post: &Post, pane: u64, gen: u64, place: Place, order: Order, stop: Arc<AtomicBool>, as_admin: Option<isize>) {
+pub struct How {
+  pub place: Place,
+  pub order: Order,
+  pub sieve: Option<Arc<Sieve>>,
+  pub sizes: sizes::Shared,
+}
+
+pub fn read(post: &Post, pane: u64, gen: u64, how: How, stop: Arc<AtomicBool>, as_admin: Option<isize>) {
   let post = post.clone();
   crate::sys::worker("list", move || {
     let now = list::now();
-    let send = |l: list::Listing, whole| {
-      let sorted = Arc::new(list::order(&l, &order, now));
+    let place = &how.place;
+    let send = |mut l: list::Listing, whole| {
+      sizes::fill(&how.sizes, place.folder(), &mut l);
+      let sorted = sieve::through(&how.sieve, &l, list::order(&l, &how.order, now), now);
       post.send(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole });
     };
     let got = match as_admin {
@@ -78,10 +94,15 @@ pub fn read(post: &Post, pane: u64, gen: u64, place: Place, order: Order, stop: 
   });
 }
 
-pub fn sort(post: &Post, pane: u64, gen: u64, list: Shared, order: Order) {
+pub fn sort(post: &Post, pane: u64, gen: u64, mut list: Shared, how: How) {
   let post = post.clone();
   crate::sys::worker("sort", move || {
-    let sorted = Arc::new(list::order(&list, &order, list::now()));
+    let now = list::now();
+    let mut with_sizes = (*list).clone();
+    if sizes::fill(&how.sizes, how.place.folder(), &mut with_sizes) {
+      list = Arc::new(with_sizes);
+    }
+    let sorted = sieve::through(&how.sieve, &list, list::order(&list, &how.order, now), now);
     post.send(Msg::Listed { pane, gen, list, sorted, whole: true });
   });
 }

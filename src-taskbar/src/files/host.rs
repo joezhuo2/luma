@@ -6,6 +6,7 @@ use super::icons::Icons;
 use super::ipc;
 use super::look::{COLUMN_LEAST, COLUMN_MOST};
 use super::paths;
+use super::place::Place;
 use super::sheet::{key_of, Sheet};
 use super::store::{KeptWindow, SETTINGS};
 use super::views;
@@ -520,7 +521,7 @@ impl Host {
     sheet.dirty = true;
     let mouse = sheet.memory.mouse.unwrap_or((S24, S24));
     let at = match sheet.memory.hits.iter().find(|h| h.key == key) {
-      Some(h) if matches!(act, Act::Files(Do::Views | Do::Sets)) => (h.at.x, h.at.b() + S4),
+      Some(h) if matches!(act, Act::Files(Do::Views | Do::Sets)) || matches!(act, Act::Files(Do::Sift(_, a)) if a.opens()) => (h.at.x, h.at.b() + S4),
       _ => mouse,
     };
     if let Act::Files(d) = act {
@@ -567,7 +568,7 @@ impl Host {
     match &p.act {
       Act::Files(Do::Row(pane, _)) => {
         let pane = *pane;
-        let files = self.a.wins[w].book.by_id(pane).map(|p| p.paths()).unwrap_or_default();
+        let files = self.a.wins[w].book.by_id(pane).filter(|p| p.place != Place::Bin).map(|p| p.paths()).unwrap_or_default();
         self.pressed = None;
         self.sheets[s].memory.down = None;
         if !files.is_empty() {
@@ -612,7 +613,7 @@ impl Host {
     let key = key_of(f);
     let Some(at) = self.sheets[s].memory.hits.iter().find(|h| h.key == key).map(|h| h.at) else { return };
     let Some(gpu) = &self.gpu else { return };
-    let start = at.x + S12 + if f == Field::Jump { 22.0 } else { 0.0 };
+    let start = at.x + S12 + if matches!(f, Field::Jump | Field::Search | Field::Filter) { 22.0 } else { 0.0 };
     let width = at.r() - S12 - start;
     let e = self.a.wins[w].edit(f);
     let (full, before) = (gpu.width(&e.text, BODY), gpu.width(&e.text[..e.caret], BODY));
@@ -792,6 +793,7 @@ impl Host {
         }
       }
       Act::Edit(crate::act::Field::Files(f)) if b == Button::Left => {
+        self.a.wins[w].typing = Some(f);
         if clicks == 2 {
           self.a.wins[w].edit(f).all();
           return self.awake(s);
@@ -899,11 +901,12 @@ impl Host {
           return self.do_act(id, act, &key);
         }
       }
+      VK_DOWN if !over && matches!(typing, Some(Field::Search | Field::Filter)) => return self.a.into_list(w),
       VK_UP | VK_DOWN if over || matches!(typing, Some(Field::Address | Field::Jump)) => return self.a.pick(w, if key == VK_UP { -1 } else { 1 }),
       _ => {}
     }
     if let Some(f) = typing {
-      let app = c.ctrl && matches!(key, VK_T | VK_W | VK_TAB | VK_N | VK_L | VK_P) || c.alt || matches!(key, VK_F5 | VK_F6);
+      let app = c.ctrl && matches!(key, VK_T | VK_W | VK_TAB | VK_N | VK_L | VK_P | VK_F) || c.alt || matches!(key, VK_F3 | VK_F5 | VK_F6);
       if !app {
         if edit_key(self.sheets[s].w, self.a.wins[w].edit(f), key, c.ctrl, c.shift) {
           self.a.typed(w, f);
@@ -988,26 +991,8 @@ impl Host {
 
   fn tab_focus(&mut self, w: usize, s: usize, back: bool) {
     let over = self.a.wins[w].over.is_some();
-    let m = &mut self.sheets[s].memory;
-    let list: Vec<&Hit> = m.hits.iter().filter(|h| h.on && h.role != Role::Still && !h.key.starts_with("w/r") && !(over && h.key.starts_with("w/cap-"))).collect();
-    if list.is_empty() {
-      return;
-    }
-    let now = m.focus.as_ref().and_then(|k| list.iter().position(|h| h.key == *k));
-    let to = match (now, back) {
-      (Some(n), false) if n + 1 < list.len() => Some(n + 1),
-      (Some(n), true) if n > 0 => Some(n - 1),
-      (Some(_), false) if over => Some(0),
-      (Some(_), true) if over => Some(list.len() - 1),
-      (Some(_), _) => None,
-      (None, false) => Some(0),
-      (None, true) => Some(list.len() - 1),
-    };
-    let next = to.map(|t| (list[t].key.clone(), list[t].act.clone()));
-    m.focus = next.as_ref().map(|n| n.0.clone());
-    m.show_focus = true;
-    self.a.wins[w].typing = match next {
-      Some((_, Act::Edit(crate::act::Field::Files(f)))) => Some(f),
+    self.a.wins[w].typing = match step_focus(&mut self.sheets[s].memory, over, back) {
+      Some(Act::Edit(crate::act::Field::Files(f))) => Some(f),
       _ => None,
     };
     uia::focus_moved(self.sheets[s].w);
@@ -1049,10 +1034,10 @@ impl Host {
     let hit = self.sheets[s].under(at).cloned();
     let b = &mut self.a.wins[w].book;
     let to = match hit.as_ref().map(|h| &h.act) {
-      Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).map(|p| if p.list.all[*i as usize].folder() { (p.path(*i), true) } else { (p.place.folder().to_path_buf(), false) }),
-      Some(Act::Files(Do::Ground(p) | Do::Pane(p))) => b.by_id(*p).map(|p| (p.place.folder().to_path_buf(), false)),
+      Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).and_then(|p| if p.place != Place::Bin && p.list.all[*i as usize].folder() { Some((p.path(*i), true)) } else { Some((p.place.takes_files()?, false)) }),
+      Some(Act::Files(Do::Ground(p) | Do::Pane(p))) => b.by_id(*p).and_then(|p| Some((p.place.takes_files()?, false))),
       Some(Act::Files(Do::Go(p))) => Some((p.clone(), true)),
-      Some(Act::Files(Do::Tab(i))) => b.tabs.get(*i).map(|t| (t.panes[t.on].place.folder().to_path_buf(), true)),
+      Some(Act::Files(Do::Tab(i))) => b.tabs.get(*i).and_then(|t| Some((t.panes[t.on].place.takes_files()?, true))),
       _ => None,
     };
     if let Some(Act::Files(Do::Tab(i))) = hit.as_ref().map(|h| &h.act) {
@@ -1306,6 +1291,7 @@ impl Host {
       if self.sheets.is_empty() {
         self.a.icons.forget();
         self.a.kids.clear();
+        self.a.forget_sizes();
         unsafe {
           let _ = EmptyWorkingSet(GetCurrentProcess());
         }
@@ -1433,3 +1419,45 @@ pub fn run(luna: Option<u32>) -> i32 {
 }
 
 const INFINITE_WAIT: u32 = u32::MAX;
+
+pub(super) fn step_focus(m: &mut Memory, over: bool, back: bool) -> Option<Act> {
+  let hidden = |h: &Hit| over && h.at.h <= 0.0 && matches!(h.act, Act::Files(Do::Names(_)) | Act::Edit(crate::act::Field::Files(_)));
+  let list: Vec<&Hit> = m.hits.iter().filter(|h| (h.on || hidden(h)) && h.role != Role::Still && !h.key.starts_with("w/r") && !(over && h.key.starts_with("w/cap-"))).collect();
+  if list.is_empty() {
+    return None;
+  }
+  let now = m.focus.as_ref().and_then(|k| list.iter().position(|h| h.key == *k));
+  let to = match (now, back) {
+    (Some(n), false) if n + 1 < list.len() => Some(n + 1),
+    (Some(n), true) if n > 0 => Some(n - 1),
+    (Some(_), false) if over => Some(0),
+    (Some(_), true) if over => Some(list.len() - 1),
+    (Some(_), _) => None,
+    (None, false) => Some(0),
+    (None, true) => Some(list.len() - 1),
+  };
+  let next = to.map(|t| (list[t].key.clone(), list[t].act.clone()));
+  let place = to.map(|t| list[t].at);
+  if let Some(at) = place.filter(|_| over) {
+    reveal(m, at, to == Some(0));
+  }
+  m.focus = next.as_ref().map(|n| n.0.clone());
+  m.show_focus = true;
+  next.map(|n| n.1)
+}
+
+fn reveal(m: &mut Memory, at: crate::geom::Rect, first: bool) {
+  let inside = |s: &Scroll| s.full > s.view + 1.0 && s.at.w > 0.0 && at.x >= s.at.x - 1.0 && at.r() <= s.at.r() + 1.0 && at.b() > s.at.y - 1.0;
+  let Some((k, s)) = m.scrolls.iter_mut().find(|(k, s)| k.starts_with("w/names-") && inside(s)) else { return };
+  if at.y >= s.at.b() && at.h > 0.0 {
+    return;
+  }
+  let now = m.anims.value(&format!("{k}~s")).unwrap_or(s.to);
+  if first {
+    s.to = 0.0;
+  } else if at.b() >= s.at.b() {
+    s.to = now + at.y + BUTTON + S8 - s.at.b();
+  } else if at.y <= s.at.y {
+    s.to = now - BUTTON * 3.0;
+  }
+}

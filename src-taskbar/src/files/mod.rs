@@ -1,6 +1,7 @@
 pub mod act;
 mod admin;
 mod app;
+mod bin;
 mod drag;
 mod drives;
 mod engine;
@@ -14,10 +15,14 @@ mod look;
 #[cfg(test)]
 mod looks;
 mod model;
+mod names;
 mod ops;
 mod paths;
 mod place;
+mod search;
 mod sheet;
+mod sieve;
+mod sizes;
 mod store;
 mod takeover;
 #[cfg(test)]

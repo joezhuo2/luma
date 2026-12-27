@@ -1,4 +1,4 @@
-use super::act::{action, Cmd, Do, Field, Seen, MENU};
+use super::act::{action, offered, Cmd, Do, Field, Seen, BIN_MENU, MENU};
 use super::drives::{Drive, Known, Marks};
 use super::engine::{Hooks, Progress, Why};
 use super::icons::Icons;
@@ -11,7 +11,7 @@ use super::place::Place;
 use super::store::{self, KeptTab, KeptWindow, Settings, State};
 use super::watch::Watch;
 use super::work::{self, Msg, Post};
-use super::hand;
+use super::{bin, hand, names, search, sizes};
 use crate::edit::Edit;
 use crate::sys::clip;
 use std::collections::{HashMap, HashSet};
@@ -29,6 +29,7 @@ const SETTLE: Duration = Duration::from_millis(200);
 const SAVE: Duration = Duration::from_millis(1500);
 const MANY: usize = 15;
 const BACK: usize = 100;
+const LISTED: usize = 5000;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
@@ -49,6 +50,9 @@ pub enum Over {
   Menu { at: (f32, f32), lines: Vec<Line>, pick: Option<usize> },
   Clash { clash: Clash, every: bool, tell: Sender<Option<(Choice, bool)>> },
   Erase(Vec<PathBuf>),
+  Clear { list: Vec<super::ops::Pair>, size: u64, whole: bool },
+  Names(Box<names::Bulk>),
+  Missed { title: String, list: Vec<(String, &'static str)>, admin: bool, undo: bool },
   Jump,
   Name,
 }
@@ -107,6 +111,7 @@ pub struct Win {
   pub letters: (String, Option<Instant>),
   pub into: Option<PathBuf>,
   pub title: Vec<u16>,
+  pub everywhere: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -129,7 +134,7 @@ pub enum Shift {
 
 impl Win {
   pub fn new(id: isize) -> Win {
-    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, letters: (String::new(), None), into: None, title: vec![] }
+    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, letters: (String::new(), None), into: None, title: vec![], everywhere: false }
   }
 
   pub fn text(&self, f: Field) -> &str {
@@ -144,7 +149,7 @@ impl Win {
     self.note = Some(Note { words: words.into(), bad, act, since: Instant::now() });
   }
 
-  fn start_typing(&mut self, f: Field, text: &str, all: bool) {
+  pub fn start_typing(&mut self, f: Field, text: &str, all: bool) {
     let e = self.edit(f);
     e.set(text);
     if all {
@@ -176,6 +181,8 @@ pub struct App {
   pub icons: Icons,
   pub history: History,
   pub jobs: Vec<Running>,
+  pub sizes: sizes::Shared,
+  pub weighing: Vec<sizes::Weighing>,
   pub wins: Vec<Win>,
   pub wants: Vec<Want>,
   pub cut: HashSet<String>,
@@ -211,10 +218,11 @@ pub fn thousands(n: usize) -> String {
 impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
     let (set, state) = (Settings::load(&dir), State::load(&dir));
-    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
+    let sizes = sizes::Sizes::new(&dir);
+    App { post, dir, sizes, weighing: vec![], set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
   }
 
-  fn id(&mut self) -> u64 {
+  pub fn id(&mut self) -> u64 {
     self.next += 1;
     self.next
   }
@@ -243,7 +251,7 @@ impl App {
   }
 
   pub fn look_for(&self, place: &Place) -> (Look, bool) {
-    match self.state.look(place.folder()) {
+    match self.state.look(place.key()) {
       Some(l) => (l.clone(), false),
       None => (Look::first(place, &self.marks), true),
     }
@@ -262,7 +270,7 @@ impl App {
     (p.focus, p.anchor, p.watch) = (None, None, None);
     p.got = Got::Loading(Instant::now());
     let known = self.known.iter().any(|k| p.place.is(&k.path)) || p.place.up().is_none();
-    if !known && self.keep {
+    if !known && self.keep && p.place.is_folder() {
       self.state.visited(p.place.folder());
     }
     self.changed();
@@ -277,15 +285,20 @@ impl App {
     if !self.live {
       return;
     }
+    p.reading = true;
     if p.watch.is_none() {
       let (post, id) = (self.post.clone(), p.id);
-      p.watch = Watch::new(p.place.folder(), self.post.wake, move || post.send(Msg::Changed(id)));
+      p.watch = p.place.watched().and_then(|at| Watch::new(&at, self.post.wake, move || post.send(Msg::Changed(id))));
     }
     p.began = Instant::now();
-    work::read(&self.post, p.id, p.gen, p.place.clone(), p.look.order(self.set.hidden), p.stop.clone(), as_admin);
+    work::read(&self.post, p.id, p.gen, self.how(p), p.stop.clone(), as_admin);
   }
 
-  fn with(&mut self, w: usize, id: u64, f: impl FnOnce(&mut App, &mut Pane)) {
+  fn how(&self, p: &Pane) -> work::How {
+    work::How { place: p.place.clone(), order: p.look.order(self.set.hidden), sieve: p.sift.clone(), sizes: self.sizes.clone() }
+  }
+
+  pub fn with(&mut self, w: usize, id: u64, f: impl FnOnce(&mut App, &mut Pane)) {
     let mut found = None;
     for t in &mut self.wins[w].book.tabs {
       if let Some(i) = t.panes.iter().position(|p| p.id == id) {
@@ -302,19 +315,18 @@ impl App {
   }
 
   pub fn resort(&mut self, w: usize, id: u64) {
-    let hidden = self.set.hidden;
     self.with(w, id, |a, p| {
-      if !matches!(p.got, Got::Ready) || !a.live {
+      if !matches!(p.got, Got::Ready) || p.reading || !a.live {
         return if a.live { a.load(p, None) };
       }
       p.gen += 1;
-      work::sort(&a.post, p.id, p.gen, p.list.clone(), p.look.order(hidden));
+      work::sort(&a.post, p.id, p.gen, p.list.clone(), a.how(p));
     });
   }
 
   pub fn open_kept(&mut self, w: usize, tabs: &[KeptTab], on: usize) {
     for t in tabs {
-      let panes: Vec<Pane> = t.panes.iter().map(|p| self.pane(Place::Folder(p.clone()))).collect();
+      let panes: Vec<Pane> = t.panes.iter().map(|p| self.pane(Place::of(p.clone()))).collect();
       if panes.is_empty() {
         continue;
       }
@@ -333,24 +345,29 @@ impl App {
       if p.place == to && matches!(p.got, Got::Ready) {
         return p.reveal.extend(reveal);
       }
-      p.back.push(p.visit());
-      let extra = p.back.len().saturating_sub(BACK);
-      p.back.drain(..extra);
-      p.next.clear();
+      a.push_back(p);
       a.turn(p, to, None);
       p.reveal = reveal.into_iter().collect();
     });
   }
 
-  fn turn(&mut self, p: &mut Pane, to: Place, back: Option<Visit>) {
+  pub fn push_back(&self, p: &mut Pane) {
+    p.back.push(p.visit());
+    let extra = p.back.len().saturating_sub(BACK);
+    p.back.drain(..extra);
+    p.next.clear();
+  }
+
+  pub fn turn(&mut self, p: &mut Pane, to: Place, back: Option<Visit>) {
     (p.look, p.guessed) = self.look_for(&to);
     p.place = to;
+    p.sift = None;
     p.reveal.clear();
     p.back_to = back;
     self.enter(p, None);
   }
 
-  fn step(&mut self, w: usize, id: u64, forward: bool) {
+  pub fn step(&mut self, w: usize, id: u64, forward: bool) {
     self.with(w, id, |a, p| {
       let v = if forward { p.next.pop() } else { p.back.pop() };
       let Some(v) = v else { return };
@@ -363,7 +380,7 @@ impl App {
   pub fn keep_look(&mut self, w: usize) {
     let p = self.wins[w].book.pane_mut();
     p.guessed = false;
-    let (folder, look) = (p.place.folder().to_path_buf(), p.look.clone());
+    let (folder, look) = (p.place.key().to_path_buf(), p.look.clone());
     self.state.set_look(&folder, &look);
     self.changed();
   }
@@ -377,9 +394,9 @@ impl App {
   pub fn menu(&mut self, w: usize, at: (f32, f32)) {
     let s = self.seen(w);
     let mut lines = vec![];
-    for g in MENU {
+    for g in if s.place == Place::Bin { BIN_MENU } else { MENU } {
       let mut first = !lines.is_empty();
-      for c in g.iter().filter(|c| (action(**c).fits)(&s)) {
+      for c in g.iter().filter(|c| offered(**c, &s)) {
         let a = action(*c);
         let keys = a.letter.map(String::from).unwrap_or_default();
         lines.push(Line { keys, danger: a.danger, gap: std::mem::take(&mut first), ..line(a.icon, a.name, Do::Run(*c)) });
@@ -393,14 +410,20 @@ impl App {
 
   fn views(&self, w: usize) -> Vec<Line> {
     use list::{By, COLUMNS};
+    let place = &self.wins[w].book.pane().place;
     let l = &self.wins[w].book.pane().look;
     let id = self.wins[w].book.pane().id;
     let on = |line: Line, on: bool| Line { on: Some(on), ..line };
     let keyed = |c: Cmd, is: bool| on(Line { keys: action(c).keys.first().map(|k| k.words()).unwrap_or_default(), ..line(action(c).icon, action(c).name, Do::Run(c)) }, is);
     let mut out = vec![keyed(Cmd::Details, l.view == View::Details), keyed(Cmd::Grid, l.view == View::Grid)];
-    for (i, by) in COLUMNS.into_iter().enumerate() {
+    let more: &[By] = match place {
+      Place::Folder(_) => &[],
+      Place::Search(_) => &[By::Where, By::Best],
+      Place::Bin => &[By::Where],
+    };
+    for (i, by) in COLUMNS.iter().chain(more).copied().enumerate() {
       let way = match (l.by == by, by, l.down) {
-        (false, ..) => "",
+        (false, ..) | (_, By::Best, _) => "",
         (_, By::Date, true) => ", newest first",
         (_, By::Date, false) => ", oldest first",
         (_, By::Size, true) => ", largest first",
@@ -408,11 +431,11 @@ impl App {
         (_, _, true) => ", Z to A",
         (_, _, false) => ", A to Z",
       };
-      let name = format!("Sort by {}{way}", by.title().to_lowercase());
+      let name = format!("Sort by {}{way}", place.title(by).to_lowercase());
       out.push(Line { gap: i == 0, ..on(line('\u{E8CB}', &name, Do::Sort(id, by)), l.by == by) });
     }
     for (i, g) in [None, Some(By::Date), Some(By::Type), Some(By::Size), Some(By::Name)].into_iter().enumerate() {
-      let name = g.map_or("No groups".into(), |g| format!("Group by {}", g.title().to_lowercase()));
+      let name = g.map_or("No groups".into(), |g| format!("Group by {}", place.title(g).to_lowercase()));
       out.push(Line { gap: i == 0, ..on(line('\u{F168}', &name, Do::Group(g)), l.group == g) });
     }
     out.push(Line { gap: true, ..keyed(Cmd::Hidden, self.set.hidden) });
@@ -436,6 +459,9 @@ impl App {
     if !matches!(d, Do::Every | Do::Answer(_)) && matches!(self.wins[w].over, Some(Over::Menu { .. })) {
       self.wins[w].over = None;
     }
+    if matches!(d, Do::Run(_) | Do::Admin) && matches!(self.wins[w].over, Some(Over::Missed { .. })) {
+      self.wins[w].over = None;
+    }
     let active = self.wins[w].book.pane().id;
     match d {
       Do::Run(c) => return self.run(w, c),
@@ -456,7 +482,7 @@ impl App {
         }
         self.changed();
       }
-      Do::Go(p) => self.go(w, active, Place::Folder(p), None),
+      Do::Go(p) => self.go(w, active, Place::of(p), None),
       Do::GoNew(p) => self.new_tab(w, p),
       Do::Pane(id) => self.wins[w].book.focus(id),
       Do::Row(id, _) | Do::Ground(id) => self.wins[w].book.focus(id),
@@ -518,6 +544,10 @@ impl App {
       }
       Do::SideMenu(p, pinned) => {
         let mut lines = vec![line('\u{E8E5}', "Open", Do::Go(p.clone())), line('\u{E8A7}', "Open in a new tab", Do::GoNew(p.clone()))];
+        if bin::is(&p) {
+          self.wins[w].over = Some(Over::Menu { at, lines, pick: None });
+          return;
+        }
         lines.push(Line { gap: true, ..if pinned { line('\u{E77A}', "Unpin from the sidebar", Do::Unpin(p)) } else { line('\u{E718}', "Pin to the sidebar", Do::PinIt(p)) } });
         self.wins[w].over = Some(Over::Menu { at, lines, pick: None });
       }
@@ -572,6 +602,11 @@ impl App {
           self.start(w, Job::Erase(l), false);
         }
       }
+      Do::ClearNow => self.clear_now(w),
+      Do::Sift(id, a) => self.sift(w, id, a, at),
+      Do::Search(a) => self.search_act(w, a),
+      Do::Names(a) => self.names_act(w, a),
+      Do::StopWeighing(id) => self.stop_weighing(|x| x.id == id),
       Do::Shut => self.back(w),
       Do::Stop(id) => {
         if let Some(j) = self.jobs.iter().find(|j| j.id == id) {
@@ -614,7 +649,7 @@ impl App {
 
   pub fn new_tab(&mut self, w: usize, p: PathBuf) {
     self.leave_field(w);
-    let pane = self.pane(Place::Folder(p));
+    let pane = self.pane(Place::of(p));
     self.wins[w].book.add(Tab::new(vec![pane]));
     self.changed();
   }
@@ -644,6 +679,9 @@ impl App {
     let here = self.wins[w].book.pane().place.folder().to_path_buf();
     let window = self.wins[w].id;
     let seen = self.seen(w);
+    if !seen.place.allows(c, seen.picked) {
+      return self.refused(w, c);
+    }
     if !(action(c).fits)(&seen) && !matches!(c, Cmd::Terminal | Cmd::Pin | Cmd::Explorer | Cmd::NewFolder) {
       if c == Cmd::Paste && !seen.can_paste {
         self.wins[w].say("Copy or cut some files first, then paste them here", false, None);
@@ -681,7 +719,15 @@ impl App {
         let done = clip::write_text(HWND(window as _), &text);
         self.wins[w].say(if done { if l.len() == 1 { "Path copied" } else { "Paths copied" } } else { "The clipboard is busy. Try again" }, !done, None);
       }
+      Cmd::Rename if seen.picked > 1 => self.rename_many(w),
       Cmd::Rename => self.rename(w),
+      Cmd::Find => self.find_files(w),
+      Cmd::Filter => self.filter(w),
+      Cmd::ShowIn => self.show_in(w),
+      Cmd::Weigh => self.weigh(w),
+      Cmd::Restore => self.restore(w),
+      Cmd::Empty => self.ask_clear(w, true),
+      Cmd::Bin | Cmd::Erase if seen.place == Place::Bin => self.ask_clear(w, false),
       Cmd::Bin => {
         let l = self.wins[w].book.pane().paths();
         self.start(w, Job::Bin(l), false);
@@ -733,12 +779,15 @@ impl App {
           }
           a.load(p, None)
         });
+        self.search_again(w);
         if self.live {
           work::drives_again(&self.post);
         }
       }
-      Cmd::Back => self.step(w, id, false),
-      Cmd::Forward => self.step(w, id, true),
+      Cmd::Back | Cmd::Forward => {
+        self.leave_field(w);
+        self.step(w, id, c == Cmd::Forward);
+      }
       Cmd::Up => {
         let p = self.wins[w].book.pane();
         if let Some(up) = p.place.up() {
@@ -829,9 +878,9 @@ impl App {
     if self.wins[w].book.tab().panes.len() > 1 {
       let t = self.wins[w].book.tab();
       let other = t.panes[1 - t.on.min(1)].id;
-      return self.go(w, other, Place::Folder(p), None);
+      return self.go(w, other, Place::of(p), None);
     }
-    let pane = self.pane(Place::Folder(p));
+    let pane = self.pane(Place::of(p));
     let t = self.wins[w].book.tab_mut();
     t.panes.push(pane);
     t.on = 1;
@@ -840,6 +889,9 @@ impl App {
 
   pub fn open(&mut self, w: usize) {
     let p = self.wins[w].book.pane();
+    if p.place == Place::Bin {
+      return self.refused(w, Cmd::Open);
+    }
     let (id, picked, here) = (p.id, p.picked_items(), p.place.folder().to_path_buf());
     if picked.len() > MANY {
       return self.wins[w].say(format!("Open {MANY} items or fewer at a time"), false, None);
@@ -891,6 +943,10 @@ impl App {
     if from.is_empty() || kind == Some(Kind::Move) && from.iter().all(|f| f.parent().is_some_and(|u| paths::same(u, &to))) {
       return None;
     }
+    if bin::is(&to) {
+      self.start(w, Job::Bin(from), false);
+      return self.jobs.last().map(|j| j.id);
+    }
     match kind {
       Some(k) => self.start(w, Job::Put(k, from, to), false),
       None => {
@@ -911,19 +967,21 @@ impl App {
   }
 
   pub fn start(&mut self, w: usize, job: Job, admin: bool) {
-    if matches!(&job, Job::Put(_, l, _) | Job::Bin(l) | Job::Erase(l) if l.is_empty()) {
+    if matches!(&job, Job::Put(_, l, _) | Job::Bin(l) | Job::Erase(l) if l.is_empty()) || matches!(&job, Job::Names(l) | Job::Restore(l) | Job::Clear(l) if l.is_empty()) {
       return;
     }
     self.wins[w].note = None;
     let moving: Vec<PathBuf> = match &job {
       Job::Put(Kind::Move, l, _) | Job::Bin(l) | Job::Erase(l) => l.clone(),
       Job::Rename(p, _) => vec![p.clone()],
+      Job::Names(l) => l.iter().map(|p| p.0.clone()).collect(),
       Job::Undo(r) | Job::Redo(r) => r.touches(),
       _ => vec![],
     };
     if !moving.is_empty() {
+      let moving: HashSet<String> = moving.iter().map(|m| store::key(m)).collect();
       for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
-        if moving.iter().any(|m| paths::holds(m, p.place.folder())) {
+        if p.place.is_folder() && p.place.folder().ancestors().any(|a| moving.contains(&store::key(a))) {
           if let Some(x) = p.watch.take() {
             x.close();
           }
@@ -952,6 +1010,7 @@ impl App {
       clip::empty(HWND(j.window as _));
       self.cut.clear();
     }
+    search::made(&r.made);
     let mut folders: Vec<PathBuf> = r.record.iter().flat_map(Record::folders).chain(r.made.iter().filter_map(|m| m.parent().map(Path::to_path_buf))).collect();
     if let Some(Job::Undo(x) | Job::Redo(x)) = &j.job {
       folders.extend(x.folders());
@@ -959,10 +1018,11 @@ impl App {
     if let Some(Job::Erase(l)) = &j.job {
       folders.extend(l.iter().filter_map(|p| p.parent().map(Path::to_path_buf)));
     }
+    folders.push(bin::MARKER.into());
     for x in 0..self.wins.len() {
       let ids: Vec<u64> = self.wins[x].book.panes().filter(|p| p.watch.is_none() || p.stale.is_some() || folders.iter().any(|f| p.place.is(f))).map(|p| p.id).collect();
       for p in ids {
-        let names: Vec<String> = r.made.iter().filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && q.place.is(u)))).map(|m| paths::name(m)).collect();
+        let names: Vec<String> = r.made.iter().take(LISTED).filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && q.place.is(u)))).map(|m| paths::name(m)).collect();
         self.with(x, p, |a, p| {
           if !names.is_empty() {
             p.naming = j.rename;
@@ -991,12 +1051,21 @@ impl App {
       } else {
         None
       };
+      if bad.len() > 1 && self.wins[w].over.is_none() && matches!(j.job, Some(Job::Names(_) | Job::Restore(_) | Job::Clear(_) | Job::Undo(Record::Names(_)))) {
+        let list = bad.iter().take(LISTED).map(|m| (paths::name(&m.path), m.why.words())).collect();
+        self.wins[w].over = Some(Over::Missed { title: format!("{} could not be {verb}", items(bad.len())), list, admin: r.again.is_some(), undo: r.record.is_some() && !matches!(j.job, Some(Job::Undo(_))) });
+        return;
+      }
       return self.wins[w].say(words, true, act);
     }
     let undo = Some(("Undo", Do::Run(Cmd::Undo)));
     match (&j.job, &r.record) {
       (_, _) if r.stopped => self.wins[w].say("Stopped", false, r.record.as_ref().and(undo)),
       (Some(Job::Bin(l)), Some(_)) => self.wins[w].say(format!("{} moved to the Recycle Bin", if l.len() == 1 { paths::name(&l[0]) } else { items(l.len()) }), false, undo),
+      (Some(Job::Names(_)), Some(Record::Names(g))) => self.wins[w].say(format!("{} renamed", items(names::count(g))), false, undo),
+      (Some(Job::Restore(_)), Some(Record::Back(l, _))) => self.wins[w].say(format!("{} restored", if let [(p, _)] = l.as_slice() { paths::name(p) } else { items(l.len()) }), false, undo),
+      (Some(Job::Clear(l)), _) => self.wins[w].say(format!("{} deleted for good", items(l.len())), false, None),
+      (Some(Job::Undo(x @ Record::Back(..))), _) => self.wins[w].say(format!("Undone: {}", x.words()), false, None),
       (Some(Job::Undo(x)), _) => self.wins[w].say(format!("Undone: {}", x.words()), false, Some(("Do it again", Do::Run(Cmd::Redo)))),
       (Some(Job::Redo(x)), _) => self.wins[w].say(format!("Done again: {}", x.words()), false, undo),
       (Some(Job::Erase(l)), _) => self.wins[w].say(format!("{} deleted for good", items(l.len())), false, None),
@@ -1058,9 +1127,12 @@ impl App {
     let window = self.wins[w].id;
     let text = self.wins[w].text(f).to_string();
     match f {
+      Field::Search => self.search_typed(w),
+      Field::Filter => self.filter_typed(w),
+      Field::Find | Field::Swap | Field::Before | Field::After | Field::Start => self.names_typed(w),
       Field::Address => {
         self.wins[w].found.pick = None;
-        let here = self.wins[w].book.pane().place.folder().to_path_buf();
+        let here = self.wins[w].book.pane().place.here();
         if self.live {
           work::suggest(&self.post, window, text, here);
         }
@@ -1108,6 +1180,10 @@ impl App {
       }
       (Some(Over::Erase(_)), _) => self.act(w, Do::EraseNow, (0.0, 0.0)),
       (Some(Over::Clash { .. }), _) => {}
+      (Some(Over::Clear { .. }), _) => self.clear_now(w),
+      (Some(Over::Names(_)), _) => self.names_act(w, names::Ask::Go),
+      (Some(Over::Missed { .. }), _) => self.back(w),
+      (_, Some(Field::Search | Field::Filter)) => self.into_list(w),
       (_, Some(Field::Rename)) => _ = self.finish_rename(w),
       (_, Some(Field::Name)) => self.act(w, Do::SaveSet, (0.0, 0.0)),
       (_, Some(Field::Jump | Field::Address)) if win.found.pick.is_some() => {
@@ -1123,7 +1199,10 @@ impl App {
   }
 
   fn typed_address(&mut self, w: usize, id: u64, text: &str) {
-    let here = self.wins[w].book.pane().place.folder().to_path_buf();
+    if bin::is(Path::new(text.trim())) {
+      return self.go(w, id, Place::Bin, None);
+    }
+    let here = self.wins[w].book.pane().place.here();
     let window = self.wins[w].id;
     match paths::read(text, &here) {
       Typed::Nothing => self.wins[w].stop_typing(),
@@ -1155,10 +1234,11 @@ impl App {
     match self.wins[w].over.take() {
       Some(Over::Clash { tell, .. }) => _ = tell.send(None),
       Some(_) => {}
+      None if self.escape_field(w) => return,
       None if self.wins[w].typing.is_some() => {}
       None if self.wins[w].note.is_some() => return self.wins[w].note = None,
       None if self.wins[w].book.pane().picked.len() > 0 => return self.wins[w].book.pane_mut().picked.clear(),
-      None => {}
+      None => return self.step_out(w),
     }
     self.wins[w].stop_typing();
   }
@@ -1198,7 +1278,7 @@ impl App {
       Msg::Failed { pane, gen, why } => {
         let Some(p) = self.find(pane).filter(|p| p.gen == gen) else { return false };
         p.take(super::model::empty_list(), Default::default());
-        (p.got, p.fresh, p.watch) = (Got::Failed(why), false, None);
+        (p.got, p.fresh, p.reading, p.watch) = (Got::Failed(why), false, false, None);
       }
       Msg::Changed(pane) => {
         let Some(p) = self.find(pane) else { return false };
@@ -1250,6 +1330,11 @@ impl App {
         self.wants.push(Want::Settings);
       }
       Msg::LunaLeft => self.wants.push(Want::Settings),
+      Msg::NewList => self.new_list(),
+      Msg::Sifted(id, list, sorted) => return self.sifted(id, list, sorted),
+      Msg::Weighed(id, done, bytes) => return self.weighed(id, done, bytes),
+      Msg::WeighedAll(id) => return self.weighed_all(id),
+      Msg::Named(window, turn, p) => return self.named(window, turn, p),
       Msg::Open(p) => match p {
         Some(p) => self.wants.push(Want::Window(one(p))),
         None => {
@@ -1267,7 +1352,7 @@ impl App {
     true
   }
 
-  fn find(&mut self, pane: u64) -> Option<&mut Pane> {
+  pub fn find(&mut self, pane: u64) -> Option<&mut Pane> {
     self.wins.iter_mut().find_map(|w| w.book.by_id(pane))
   }
 
@@ -1282,11 +1367,13 @@ impl App {
     }
     let renamed = self.wins[w].rename.as_ref().filter(|r| r.0 == pane).map(|r| r.1);
     let p = self.wins[w].book.by_id(pane).unwrap();
-    let old = renamed.map(|i| p.list.name(i as usize));
+    let old = renamed.filter(|i| (*i as usize) < p.list.len()).map(|i| p.list.mark(i as usize).into_owned());
     p.take(list, sorted);
     if whole {
       p.got = Got::Ready;
-      p.took = p.began.elapsed();
+      if std::mem::take(&mut p.reading) {
+        p.took = p.began.elapsed();
+      }
     }
     if first {
       if let Some(v) = p.back_to.take() {
@@ -1296,7 +1383,10 @@ impl App {
         }
       }
     }
-    let found: Vec<u32> = p.reveal.iter().filter_map(|n| p.list.find(n)).map(|i| i as u32).collect();
+    let there = p.list.find_all(&p.reveal);
+    let shown: HashSet<u32> = if there.is_empty() { HashSet::new() } else { p.sorted.rows.iter().copied().collect() };
+    let found: Vec<u32> = there.iter().copied().filter(|i| shown.contains(i)).collect();
+    let covered = whole && !there.is_empty() && found.is_empty() && p.sorted.sieve.is_some();
     let mut naming = None;
     if let Some(i) = found.first().copied() {
       p.only(i);
@@ -1308,7 +1398,8 @@ impl App {
       p.reveal.clear();
       p.naming = false;
     }
-    let item = old.and_then(|n| p.list.find(&n));
+    let unsifted = !super::sieve::settled(p);
+    let item = old.and_then(|n| p.list.find_mark(&n));
     if let Some(r) = self.wins[w].rename.as_mut().filter(|r| r.0 == pane) {
       match item {
         Some(i) => r.1 = i as u32,
@@ -1318,10 +1409,17 @@ impl App {
     if let Some(i) = naming {
       self.rename_item(w, pane, i);
     }
+    if covered {
+      self.wins[w].say("It is there, but the filter hides it", false, Some(("Clear the filter", Do::Sift(pane, super::sieve::Ask::Shut))));
+    }
+    if unsifted {
+      self.sift_again(pane);
+    }
   }
 
   pub fn timers(&mut self, next: &mut Vec<Duration>) -> bool {
     let now = Instant::now();
+    self.resize_due();
     let mut dirty = self.ask_next();
     let due = |at: Instant, next: &mut Vec<Duration>| {
       if at <= now {
@@ -1379,7 +1477,7 @@ impl App {
         let _ = tell.send(None);
         continue;
       };
-      if matches!(self.wins[w].over, Some(Over::Clash { .. })) {
+      if matches!(self.wins[w].over, Some(Over::Clash { .. } | Over::Names(_) | Over::Clear { .. })) {
         self.asks.push((job, clash, tell));
         continue;
       }
@@ -1396,6 +1494,8 @@ impl App {
     if let Some(Over::Clash { tell, .. }) = self.wins[w].over.take() {
       let _ = tell.send(None);
     }
+    let id = self.wins[w].id;
+    self.stop_weighing(|x| x.window == id);
     self.save();
     self.wins.remove(w);
     if !self.wins.is_empty() {

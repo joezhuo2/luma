@@ -1,4 +1,4 @@
-use super::super::act::{Do, Field};
+use super::super::act::{Cmd, Do, Field};
 use super::super::app::{items, App, Line, Over};
 use super::super::list;
 use super::super::ops::{Choice, Side};
@@ -55,6 +55,46 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
           let list = vec![(words("Cancel"), act(Do::Shut)), (words("Delete for good").kind(Kind::Danger), act(Do::EraseNow))];
           u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
         }
+        Over::Clear { list, size, whole } => {
+          let r = dialog(u, all, 148.0);
+          let n = list.len();
+          let title = if *whole { "Empty the Recycle Bin?" } else { "Delete for good?" };
+          let what = if let [(p, _)] = list.as_slice() { paths::name(p) } else { items(n) };
+          heading(u, r, title, &format!("{what}, {}", bytes(*size)));
+          u.text("This can't be undone.", rect(r.x, r.y + 56.0, r.w, 34.0), BODY.lines(2), u.t.soft);
+          let yes = if *whole { "Empty it".to_string() } else if n == 1 { "Delete for good".into() } else { format!("Delete {} for good", items(n)) };
+          let list = vec![(words("Cancel"), act(Do::Shut)), (words(&yes).kind(Kind::Danger), act(Do::ClearNow))];
+          u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
+        }
+        Over::Names(b) => {
+          let (wide, tall) = super::names::size(all);
+          let r = panel(u, all, wide, tall);
+          super::names::draw(u, b, r);
+        }
+        Over::Missed { title, list, admin, undo } => {
+          let r = dialog(u, all, (list.len().min(6) as f32 * TALL_ROW + 44.0 + S16 + BUTTON).max(148.0));
+          heading(u, r, title, "The rest is done");
+          u.scroll("missed", rect(r.x, r.y + 56.0, r.w, (r.h - 56.0 - BUTTON - S16).max(0.0)), |u, r| {
+            for (i, (name, why)) in list.iter().enumerate() {
+              let row = rect(r.x, r.y + i as f32 * 48.0, r.w, 48.0);
+              if u.visible(row.y, row.h) {
+                u.text(name, rect(row.x, row.y + S4, row.w, 20.0), STRONG, u.t.text);
+                u.text(why, rect(row.x, row.y + 24.0, row.w, 18.0), SMALL, u.t.soft);
+                u.hit(&format!("miss{i}"), row, Act::None, Role::Still, &format!("{name}. {why}"));
+              }
+            }
+            list.len() as f32 * 48.0
+          });
+          let mut all = vec![];
+          if *undo {
+            all.push((words("Undo the rest"), act(Do::Run(Cmd::Undo))));
+          }
+          if *admin {
+            all.push((words("Try as administrator"), act(Do::Admin)));
+          }
+          all.push((words("Close").kind(Kind::Main), act(Do::Shut)));
+          u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, all);
+        }
         Over::Name => {
           let r = dialog(u, all, 148.0);
           heading(u, r, "Save these tabs", "Open them again later from the arrow beside the tabs");
@@ -73,7 +113,11 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
 }
 
 fn dialog(u: &mut Ui, all: Rect, tall: f32) -> Rect {
-  let r = all.boxed(440.0f32.min(all.w - S32), (tall + S24 * 2.0).min(all.h - S16));
+  panel(u, all, 440.0f32.min(all.w - S32), (tall + S24 * 2.0).min(all.h - S16))
+}
+
+fn panel(u: &mut Ui, all: Rect, wide: f32, tall: f32) -> Rect {
+  let r = all.boxed(wide, tall);
   let up = u.spring_from("over~y", S16, 0.0, SOFT);
   let r = r.shift(0.0, up);
   ground(u, "over", r, PANEL_ROUND);

@@ -11,6 +11,13 @@ pub enum Field {
   Rename,
   Jump,
   Name,
+  Search,
+  Filter,
+  Find,
+  Swap,
+  Before,
+  After,
+  Start,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -58,6 +65,12 @@ pub enum Cmd {
   Extensions,
   SaveTabs,
   Side,
+  Find,
+  Filter,
+  ShowIn,
+  Weigh,
+  Restore,
+  Empty,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -93,7 +106,12 @@ pub enum Do {
   Every,
   Grab(super::app::Shift),
   EraseNow,
+  ClearNow,
   Shut,
+  Sift(u64, super::sieve::Ask),
+  Search(super::search::Ask),
+  Names(super::names::Ask),
+  StopWeighing(u64),
   Stop(u64),
   Admin,
   ForGood,
@@ -204,6 +222,10 @@ fn paste(s: &Seen) -> bool {
   s.can_paste && (s.picked == 0 || one_folder(s))
 }
 
+fn any_folder(s: &Seen) -> bool {
+  s.picked == 0 || s.folders > 0
+}
+
 fn folder(s: &Seen) -> bool {
   s.picked == 0 || one_folder(s)
 }
@@ -236,7 +258,7 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Copy, "copy", "Copy", '\u{E8C8}', &[ctrl(VK_C), ctrl(VK_INSERT)]).letter('C').when(some),
   a(Cmd::Paste, "paste", "Paste", '\u{E77F}', &[ctrl(VK_V), shift(key(VK_INSERT))]).letter('V').when(paste),
   a(Cmd::CopyPath, "copy-path", "Copy path", '\u{E71B}', &[shift(ctrl(VK_C))]).letter('P'),
-  a(Cmd::Rename, "rename", "Rename", '\u{E8AC}', &[key(VK_F2)]).letter('R').when(one),
+  a(Cmd::Rename, "rename", "Rename", '\u{E8AC}', &[key(VK_F2)]).letter('R').when(some),
   a(Cmd::Bin, "delete", "Delete", '\u{E74D}', &[key(VK_DELETE), ctrl(VK_D)]).letter('D').when(some),
   a(Cmd::Erase, "erase", "Delete for good", '\u{E74D}', &[shift(key(VK_DELETE))]).when(some).danger(),
   a(Cmd::NewFolder, "new-folder", "New folder", '\u{E8F4}', &[shift(ctrl(VK_N))]).letter('N').when(none),
@@ -270,14 +292,26 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Extensions, "extensions", "Show file extensions", '\u{E8EC}', &[]),
   a(Cmd::SaveTabs, "save-tabs", "Save these tabs", '\u{E74E}', &[ctrl(VK_S)]),
   a(Cmd::Side, "sidebar", "Show the sidebar", '\u{E700}', &[ctrl(VK_B)]),
+  a(Cmd::Find, "search", "Search by name", '\u{E721}', &[ctrl(VK_F), key(VK_F3), ctrl(VK_E)]),
+  a(Cmd::Filter, "filter", "Filter this list", '\u{E71C}', &[shift(ctrl(VK_F))]),
+  a(Cmd::ShowIn, "show-in", "Show in its folder", '\u{E838}', &[shift(ctrl(VK_E))]).letter('F').when(one),
+  a(Cmd::Weigh, "folder-sizes", "Work out folder sizes", '\u{E9D9}', &[shift(ctrl(VK_S))]).letter('S').when(any_folder),
+  a(Cmd::Restore, "restore", "Restore", '\u{E7A7}', &[]).letter('R').when(some),
+  a(Cmd::Empty, "empty-bin", "Empty the Recycle Bin", '\u{E74D}', &[]).danger(),
 ];
 
 pub static MENU: &[&[Cmd]] = &[
-  &[Cmd::Open, Cmd::NewTabHere, Cmd::NewWindowHere, Cmd::OtherSide, Cmd::OpenWith],
+  &[Cmd::Open, Cmd::NewTabHere, Cmd::NewWindowHere, Cmd::OtherSide, Cmd::OpenWith, Cmd::ShowIn],
   &[Cmd::Cut, Cmd::Copy, Cmd::Paste, Cmd::CopyPath],
   &[Cmd::Rename, Cmd::Bin, Cmd::NewFolder],
-  &[Cmd::Pin, Cmd::Terminal, Cmd::Explorer, Cmd::Properties],
+  &[Cmd::Pin, Cmd::Terminal, Cmd::Explorer, Cmd::Weigh, Cmd::Properties],
 ];
+
+pub static BIN_MENU: &[&[Cmd]] = &[&[Cmd::Restore, Cmd::Erase], &[Cmd::Empty]];
+
+pub fn offered(c: Cmd, s: &Seen) -> bool {
+  s.place.allows(c, s.picked) && (action(c).fits)(s)
+}
 
 pub fn action(cmd: Cmd) -> &'static Action {
   ACTIONS.iter().find(|a| a.cmd == cmd).unwrap_or(&ACTIONS[0])
@@ -315,14 +349,14 @@ mod tests {
   fn only_what_fits_is_offered() {
     let offered = |picked, folders, can_paste| {
       let s = Seen { picked, folders, can_paste, place: Place::Folder("C:\\".into()) };
-      MENU.iter().flat_map(|g| *g).filter(|c| (action(**c).fits)(&s)).copied().collect::<Vec<_>>()
+      MENU.iter().flat_map(|g| *g).filter(|c| offered(**c, &s)).copied().collect::<Vec<_>>()
     };
     let ground = offered(0, 0, false);
     assert!(ground.contains(&Cmd::NewFolder) && !ground.contains(&Cmd::Bin) && !ground.contains(&Cmd::Paste));
     let file = offered(1, 0, true);
     assert!(file.contains(&Cmd::OpenWith) && file.contains(&Cmd::Rename) && !file.contains(&Cmd::Paste) && !file.contains(&Cmd::NewTabHere));
     let many = offered(3, 1, true);
-    assert!(many.contains(&Cmd::Bin) && !many.contains(&Cmd::Rename) && !many.contains(&Cmd::Terminal));
+    assert!(many.contains(&Cmd::Bin) && many.contains(&Cmd::Rename) && !many.contains(&Cmd::ShowIn) && !many.contains(&Cmd::Terminal));
   }
 
   #[test]

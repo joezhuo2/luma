@@ -84,6 +84,7 @@ pub fn answer(name: &str, path: &Path) -> std::io::Result<()> {
         Fail::Gone => 2,
         Fail::NotReady => 21,
         Fail::Offline => 53,
+        Fail::NoList => 0,
         Fail::Other(c) => c,
       };
       to.write_all(&[1])?;
