@@ -350,7 +350,7 @@ impl Host {
 
   fn adopt(&mut self, luna: Option<u32>) -> bool {
     let Some(pid) = luna else { return false };
-    self.luna = Some(pid);
+    (self.luna, self.waiting) = (Some(pid), None);
     let post = self.a.post.clone();
     let _ = std::thread::Builder::new().name("luna".into()).stack_size(64 << 10).spawn(move || {
       ipc::wait_for(pid);

@@ -73,7 +73,11 @@ pub fn main() {
       let path = ipc::rest_of(&ipc::line(), &format!("--list {name}"));
       admin::answer(&name, path.as_ref()).is_err() as i32
     }
-    _ => ipc::open(&ipc::rest_of(&ipc::line(), "--open")) as i32,
+    "" | "--open" => ipc::open(&ipc::rest_of(&ipc::line(), "--open")) as i32,
+    _ => {
+      eprintln!("Use --open <folder>, --restore or --quit");
+      2
+    }
   };
   std::process::exit(code);
 }
