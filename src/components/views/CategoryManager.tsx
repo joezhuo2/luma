@@ -1,6 +1,8 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { useAppActions, useFinancialCategories, useTaskCategories, type FinancialCategory } from "@/contexts/AppContext";
+import { useAppActions, useFinancialCategories, useTaskCategories, useTasks, useTransactions, type FinancialCategory } from "@/contexts/AppContext";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
 import { NumberInput } from "@/components/ui/number-input";
@@ -82,6 +84,7 @@ function FinancialRow({ cat, onRemove }: { cat: FinancialCategory; onRemove: () 
       />
       <button
         onClick={onRemove}
+        aria-label={`Delete ${cat.name}`}
         className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
       >
         <Trash2 className="w-3.5 h-3.5" />
@@ -110,9 +113,20 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
     setName("");
   };
 
-  const remove = (id: string) => {
-    if (mode === "task") deleteTaskCategory(id);
-    else deleteFinancialCategory(id);
+  const [doomed, setDoomed] = useState<FinancialCategory | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const taskCount = useTasks((tasks) => tasks.filter((t) => t.categoryId === doomed?.id).length);
+  const transactionCount = useTransactions((txs) => txs.filter((t) => t.categoryId === doomed?.id).length);
+  const count = mode === "task" ? taskCount : transactionCount;
+  const items = `${count} ${mode === "task" ? "task" : "transaction"}${count === 1 ? "" : "s"}`;
+  const ask = (cat: FinancialCategory) => {
+    setDoomed(cat);
+    setRemoving(true);
+  };
+  const remove = () => {
+    if (!doomed) return;
+    if (mode === "task") deleteTaskCategory(doomed.id);
+    else deleteFinancialCategory(doomed.id);
   };
 
   return (
@@ -134,13 +148,14 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
         {/* Existing categories */}
         <div className="space-y-2 mb-5">
           {mode === "financial"
-            ? financialCategories.map((cat) => <FinancialRow key={cat.id} cat={cat} onRemove={() => remove(cat.id)} />)
+            ? financialCategories.map((cat) => <FinancialRow key={cat.id} cat={cat} onRemove={() => ask(cat)} />)
             : taskCategories.map((cat) => (
             <div key={cat.id} className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30 group">
               <div className="w-3 h-3 rounded-full shrink-0" style={{ background: cat.color }} />
               <span className="text-sm font-medium flex-1">{cat.name}</span>
               <button
-                onClick={() => remove(cat.id)}
+                onClick={() => ask(cat)}
+                aria-label={`Delete ${cat.name}`}
                 className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -204,6 +219,24 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
             <Plus className="w-3.5 h-3.5" /> Add Category
           </button>
         </div>
+
+        <AlertDialog open={removing} onOpenChange={setRemoving}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete “{doomed?.name}”?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {count === 0 ? `No ${mode === "task" ? "tasks" : "transactions"} use it.` : `${items} will have no category.`}
+                {doomed?.budget != null && " Its monthly budget is deleted too."} This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={remove} className={buttonVariants({ variant: "destructive" })}>
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
     </ModalDialog>
   );
 }

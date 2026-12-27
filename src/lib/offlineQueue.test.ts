@@ -57,6 +57,11 @@ describe("enqueue", () => {
     expect(q).toHaveLength(2);
   });
 
+  it("keeps the delete of a saved row through delete, undo, delete again", () => {
+    const undone = enqueue(enqueue([], remove("a")), insert("a", { name: "x" }));
+    expect(enqueue(undone, remove("a"))).toEqual([remove("a")]);
+  });
+
   it("leaves entries before `from` alone", () => {
     const q = enqueue([insert("a", { name: "x" })], update("a", { name: "y" }), 1);
     expect(q).toEqual([insert("a", { name: "x" }), update("a", { name: "y" })]);

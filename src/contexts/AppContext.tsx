@@ -99,7 +99,7 @@ export type TaskChange = { id: string; updates: Partial<Task> };
  */
 export type AppActions = {
   addTask: (task: Omit<Task, "id">) => Promise<string | null>;
-  updateTask: (id: string, updates: Partial<Task>) => void;
+  updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>;
   deleteTask: (id: string | string[]) => void;
   /** Marks a task done today, or moves an "after completion" repeat to its next date. */
   completeTask: (task: Task | Task[]) => void;
@@ -107,9 +107,9 @@ export type AppActions = {
    * Applies date, snooze or column changes to one or more tasks with a single
    * Undo toast that puts every changed field back.
    */
-  rescheduleTasks: (changes: TaskChange[], title: string, description?: string) => void;
-  addTransaction: (tx: Omit<Transaction, "id">) => Promise<void>;
-  updateTransaction: (id: string, updates: Partial<Transaction>) => void;
+  rescheduleTasks: (changes: TaskChange[], title: string, description?: string) => Promise<boolean>;
+  addTransaction: (tx: Omit<Transaction, "id">) => Promise<boolean>;
+  updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<boolean>;
   deleteTransaction: (id: string) => void;
   addTaskCategory: (cat: Omit<TaskCategory, "id">) => Promise<string | null>;
   deleteTaskCategory: (id: string) => void;
@@ -458,6 +458,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [reloadToken, setReloadToken] = useState(0);
   const reloadData = useCallback(() => setReloadToken((n) => n + 1), []);
   const loadedFor = useRef<string | null>(null);
+  const allTasksIn = useRef(false);
 
   // Signing out must not hand the next session this one's data while it
   // loads, or reopen the forms and dialogs it left open.
@@ -522,10 +523,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return true;
       };
-      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-      if (offlineQueue.size() > 0 || offline) {
+      if (offlineQueue.size() > 0) {
         queue();
-        if (!offline) void flushQueue();
+        void flushQueue();
         return true;
       }
       const result = await sendWrite({ ...spec, queuedAt: "" });
@@ -648,6 +648,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // everything".
       const [tasksError, txError] = await Promise.all([tasksLoad.done, txLoad.done]);
       if (!active) return;
+      allTasksIn.current = !tasksError;
       reportError("load all of your tasks", tasksError);
       reportError("load all of your transactions", txError);
       setLoadError(!!(tasksError || taskCatRes.error));
@@ -703,24 +704,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // window, the tray, another device): deleted or completed unlinks it,
   // renamed renames it. Skipped while loading, when the list is still empty.
   useEffect(() => {
+    if (!user) return;
     const sync = () => {
       if (queryClient.getQueryData<boolean>(APP_DATA_KEYS.loading) !== false) return;
       const tasks = queryClient.getQueryData<Task[]>(APP_DATA_KEYS.tasks) ?? EMPTY_TASKS;
       const linked = pomodoro.getState().task;
       const change = reconcileFocusTask(linked, tasks);
       if (!linked || change.action === "keep") return;
-      if (change.action === "unlink") pomodoro.unlinkTask(linked.id);
-      else pomodoro.renameTask(linked.id, change.title);
+      if (change.action === "unlink") {
+        if (allTasksIn.current || tasks.some((t) => t.id === linked.id)) pomodoro.unlinkTask(linked.id);
+      } else pomodoro.renameTask(linked.id, change.title);
     };
     sync();
-    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    return queryClient.getQueryCache().subscribe((event) => {
       if (event.type === "updated" && (event.query.queryHash === TASKS_HASH || event.query.queryHash === LOADING_HASH)) sync();
     });
-    // Signing out drops the link with the rest of the account's data.
-    return () => {
-      unsubscribe();
-      if (!user) pomodoro.setTask(null);
-    };
   }, [queryClient, user]);
 
   // ── Completion history for The Orbit ──
@@ -827,7 +825,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const repeat = cleanRepeat(updates.repeat);
     if (repeatChanged) Object.assign(dbUpdates, mapRepeatToDb(repeat));
 
-    if (!(await saveWrite({ op: "update", table: "tasks", id, row: dbUpdates }, "update the task"))) return;
+    if (!(await saveWrite({ op: "update", table: "tasks", id, row: dbUpdates }, "update the task"))) return false;
     setTasks((prev) =>
       prev.map((t) =>
         t.id === id
@@ -850,6 +848,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // counted as done in The Orbit. Only a real untick: saving an open task's
     // edit form also sends completed: false.
     if (updates.completed === false && current?.completed) void forgetCompletion(id);
+    return true;
   }, [forgetCompletion, queryClient, saveWrite, setTasks]);
 
   const completeTask = useCallback(
@@ -944,19 +943,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [queryClient, restoreTask, saveWrite, setTasks]);
 
   const rescheduleTasks = useCallback(
-    (changes: TaskChange[], title: string, description?: string) => {
+    async (changes: TaskChange[], title: string, description?: string) => {
       const tasks = queryClient.getQueryData<Task[]>(APP_DATA_KEYS.tasks) ?? [];
-      const undo: TaskChange[] = [];
-      for (const { id, updates } of changes) {
-        const before = tasks.find((t) => t.id === id);
-        if (!before) continue;
-        updateTask(id, updates);
-        undo.push({ id, updates: restorePatch(before, updates) });
+      const results = await Promise.all(
+        changes.map(async ({ id, updates }) => {
+          const before = tasks.find((t) => t.id === id);
+          if (!before) return null;
+          return (await updateTask(id, updates)) ? { id, updates: restorePatch(before, updates) } : false;
+        }),
+      );
+      const undo = results.flatMap((r) => r || []);
+      if (undo.length) {
+        undoToast(title, () => {
+          for (const { id, updates } of undo) updateTask(id, updates);
+        }, description);
       }
-      if (!undo.length) return;
-      undoToast(title, () => {
-        for (const { id, updates } of undo) updateTask(id, updates);
-      }, description);
+      return !results.includes(false);
     },
     [queryClient, updateTask],
   );
@@ -965,8 +967,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addTransaction = useCallback(async (tx: Omit<Transaction, "id"> & { id?: string }) => {
     const id = tx.id ?? crypto.randomUUID();
     const row = mapTransactionToDb(tx);
-    if (!(await saveWrite({ op: "insert", table: "transactions", id, row }, "add the transaction"))) return;
+    if (!(await saveWrite({ op: "insert", table: "transactions", id, row }, "add the transaction"))) return false;
     setTransactions((prev) => [...prev, mapTransactionFromDb({ ...row, id })]);
+    return true;
   }, [saveWrite, setTransactions]);
 
   const updateTransaction = useCallback(async (id: string, updates: Partial<Transaction>) => {
@@ -986,8 +989,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       { op: "update", table: "transactions", id, row: dbUpdates },
       "update the transaction",
     );
-    if (!saved) return;
+    if (!saved) return false;
     setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
+    return true;
   }, [saveWrite, setTransactions]);
 
   const deleteTransaction = useCallback(async (id: string) => {

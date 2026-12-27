@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type SyntheticEvent } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { m, type MotionProps } from "framer-motion";
+import { m, useIsPresent, type MotionProps } from "framer-motion";
 
 import { modalMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -11,9 +11,16 @@ const SCRIMS = {
   search: { className: "search-overlay-backdrop", style: undefined },
 };
 
+const swallow = (e: SyntheticEvent) => {
+  e.preventDefault();
+  e.stopPropagation();
+};
+const CLOSING = { onClickCapture: swallow, onKeyDownCapture: swallow, onSubmitCapture: swallow };
+
 interface ModalDialogProps {
   onClose: () => void;
   locked?: boolean;
+  dirty?: boolean;
   scrim?: keyof typeof SCRIMS;
   motion?: MotionProps;
   described?: boolean;
@@ -23,11 +30,12 @@ interface ModalDialogProps {
   children: ReactNode;
 }
 
-export function ModalDialog({ onClose, locked, scrim = "blur", motion = modalMotion, described, panel = "glass-card", place = "items-center", className, children }: ModalDialogProps) {
+export function ModalDialog({ onClose, locked, dirty, scrim = "blur", motion = modalMotion, described, panel = "glass-card", place = "items-center", className, children }: ModalDialogProps) {
   const { className: scrimClass, style: scrimStyle } = SCRIMS[scrim];
   const [opener] = useState(() => document.activeElement);
+  const present = useIsPresent();
   const dismiss = () => {
-    if (!locked) onClose();
+    if (!locked && !dirty) onClose();
   };
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && dismiss()}>
@@ -62,7 +70,7 @@ export function ModalDialog({ onClose, locked, scrim = "blur", motion = modalMot
           }}
           onInteractOutside={(e) => e.preventDefault()}
         >
-          <m.div {...motion} className={cn(panel, "pointer-events-auto w-full outline-none", className)}>
+          <m.div {...motion} {...(present ? {} : CLOSING)} className={cn(panel, "pointer-events-auto w-full outline-none", className)}>
             {children}
           </m.div>
         </DialogPrimitive.Content>
