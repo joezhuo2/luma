@@ -334,7 +334,7 @@ fn the_bar_runs_from_luna_to_the_calendar() {
   let t = Theme::new(true, false, hex(0x4f8cff));
   let (p, _) = picture(&gpu, &a, t, (1920, 1080), 1.0, false, |_| {});
   let at = |k: &str| p.memory.hits.iter().find(|h| h.key == format!("bar/{k}")).unwrap_or_else(|| panic!("{k}")).at.x;
-  let order = ["pill", "mail", "tasks", "weather", "start", "cpu", "limits", "quick", "clock", "calendar"].map(at);
+  let order = ["pill", "mail", "tasks", "weather", "start", "cpu", "limits", "bin", "convert", "system", "terminal", "quick", "clock", "calendar"].map(at);
   assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}");
   assert_eq!(p.memory.hits.iter().filter(|h| h.key.starts_with("bar/limits")).count(), 1);
   let gpu_ring = |a: &App| crate::views::bar::entries(a, &gpu).iter().any(|e| e.key == "gpu");

@@ -15,7 +15,6 @@ const RING: f32 = 30.0;
 const TRAY_MOST: usize = 10;
 pub const LUNA: [&str; 6] = ["mail", "tasks", "trades", "financials", "observatory", "orbit"];
 const KEPT: [&str; 2] = ["clock", "calendar"];
-const TALL_ICON: f32 = 26.0;
 const BADGE: crate::canvas::Font = crate::canvas::font(10.0, 700);
 const SMALL_STEP: f32 = 0.04;
 const PILL_LEAST: f32 = 160.0;
@@ -59,6 +58,7 @@ fn plan_rings(l: &Limit) -> Vec<Arc> {
 pub enum Place {
   Pill,
   Rings,
+  Tools,
   End,
 }
 
@@ -66,6 +66,7 @@ pub fn place(item: &str) -> Place {
   match item {
     "mail" | "tasks" | "trades" | "financials" | "observatory" | "orbit" | "weather" => Place::Pill,
     "cpu" | "ram" | "igpu" | "gpu" | "disk" | "network" | "limits" => Place::Rings,
+    "bin" | "github" | "time" | "convert" | "system" | "terminal" => Place::Tools,
     _ => Place::End,
   }
 }
@@ -89,6 +90,7 @@ pub struct Plan {
   pub pill: Rect,
   pub tray_at: Rect,
   pub rings: Rect,
+  pub tools: Rect,
   pub items: Rect,
   pub slots: Vec<Slot>,
   pub cell: f32,
@@ -233,7 +235,7 @@ fn about_luna(a: &App, item: &str) -> Option<(char, String, Option<(i64, Mood)>)
 pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
   let mut out: Vec<Entry> = vec![];
   let mut add = |key: &str, icon: Option<char>, rings: Vec<Arc>, text: String, more: String, name: String, act: Act| {
-    let lead = if icon.is_none() { 0.0 } else if key == "calendar" { TALL_ICON } else { 18.0 };
+    let lead = if icon.is_none() { 0.0 } else { 18.0 };
     let gap = if lead > 0.0 && !text.is_empty() { 6.0 } else { 0.0 };
     let words = g.width(&text, STRONG).max(if more.is_empty() { 0.0 } else { g.width(&more, SMALL) }).ceil();
     let w = if !rings.is_empty() { RING } else { S8 * 2.0 + lead + gap + words };
@@ -305,6 +307,11 @@ pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
       _ => {}
     }
   }
+  for (on, k, icon, name, act) in [(a.cfg.convert, "convert", '\u{E8AB}', "Converter", pill::tab(crate::act::Tab::Convert)), (a.cfg.system, "system", '\u{E9D9}', "Task manager", system), (a.cfg.terminal, "terminal", '\u{E756}', "Luna Terminal", Act::TerminalOpen)] {
+    if on {
+      add(k, Some(icon), vec![], String::new(), String::new(), name.into(), act);
+    }
+  }
   if let Some(e) = out.iter_mut().find(|e| e.key == "limits" && !mark.is_empty()) {
     e.mark = mark;
     e.w += S12;
@@ -341,9 +348,9 @@ pub fn plan(a: &App, g: &Gpu, screen: &Screen, w: f32, y: f32) -> Plan {
   let room = w - S16;
   let tray_wide = |shown: usize| if icons == 0 { 0.0 } else { S8 + shown as f32 * 32.0 + if icons > shown { 32.0 } else { 0.0 } };
   let sum = |e: &[Entry], at: Place| e.iter().filter(|x| x.place == at).map(|x| x.w).sum::<f32>();
-  let rings_wide = |e: &[Entry]| if e.iter().any(|x| x.place == Place::Rings) { S8 + sum(e, Place::Rings) } else { 0.0 };
+  let own_wide = |e: &[Entry], at: Place| if e.iter().any(|x| x.place == at) { S8 + sum(e, at) } else { 0.0 };
   let whole = |cell: f32, n: usize, pill: f32, e: &[Entry], shown: usize| {
-    let pieces = [pill + sum(e, Place::Pill), S8 + (n + 1) as f32 * cell, rings_wide(e), tray_wide(shown), S8 + sum(e, Place::End) + quick];
+    let pieces = [pill + sum(e, Place::Pill), S8 + (n + 1) as f32 * cell, own_wide(e, Place::Rings), own_wide(e, Place::Tools), tray_wide(shown), S8 + sum(e, Place::End) + quick];
     pieces.iter().filter(|w| **w > 0.0).map(|w| w + GAP).sum::<f32>() - GAP
   };
   let over = whole(cell, slots.len(), pill, &entries, seen.len()) - room;
@@ -368,17 +375,18 @@ pub fn plan(a: &App, g: &Gpu, screen: &Screen, w: f32, y: f32) -> Plan {
   let whole_w = total(cell, slots.len(), pill, &entries);
   let apps_w = S8 + (slots.len() + 1) as f32 * cell;
   let items_w = S8 + sum(&entries, Place::End) + quick;
-  let (pill, rings_w) = (pill + sum(&entries, Place::Pill), rings_wide(&entries));
+  let (pill, rings_w) = (pill + sum(&entries, Place::Pill), own_wide(&entries, Place::Rings));
+  let tools_w = own_wide(&entries, Place::Tools);
   let mut x = ((w - whole_w) / 2.0).max(S8).round();
   let mut piece = |width: f32| {
     let r = rect(x, y + (BAR - PIECE) / 2.0, width, PIECE);
     x += width + if width > 0.0 { GAP } else { 0.0 };
     r
   };
-  let (pill, apps, rings, tray_at, items) = (piece(pill), piece(apps_w), piece(rings_w), piece(tray_wide(seen.len())), piece(items_w));
+  let (pill, apps, rings, tools, tray_at, items) = (piece(pill), piece(apps_w), piece(rings_w), piece(tools_w), piece(tray_wide(seen.len())), piece(items_w));
   let overflow = icons > seen.len();
   a.tray_shown.borrow_mut().clone_from(&seen);
-  Plan { apps, pill, tray_at, rings, items, slots, cell, show, entries, tray: seen, overflow, quick }
+  Plan { apps, pill, tray_at, rings, tools, items, slots, cell, show, entries, tray: seen, overflow, quick }
 }
 
 pub fn tray_name(t: &crate::sys::tray::Tray) -> String {
@@ -386,7 +394,7 @@ pub fn tray_name(t: &crate::sys::tray::Tray) -> String {
 }
 
 pub fn settle(u: &mut Ui, p: &mut Plan) {
-  for (k, r) in [("apps", &mut p.apps), ("pill", &mut p.pill), ("tray", &mut p.tray_at), ("rings", &mut p.rings), ("items", &mut p.items)] {
+  for (k, r) in [("apps", &mut p.apps), ("pill", &mut p.pill), ("tray", &mut p.tray_at), ("rings", &mut p.rings), ("tools", &mut p.tools), ("items", &mut p.items)] {
     if r.w > 0.0 {
       r.x = u.spring(&format!("{k}~x"), r.x, SOFT);
       r.w = u.spring(&format!("{k}~w"), r.w, SOFT).max(r.h);
@@ -397,13 +405,13 @@ pub fn settle(u: &mut Ui, p: &mut Plan) {
 pub fn draw(u: &mut Ui, a: &App, p: &Plan) {
   apps(u, a, p);
   the_pill(u, a, p);
-  rings(u, a, p);
+  group(u, a, p, p.rings, Place::Rings);
+  group(u, a, p, p.tools, Place::Tools);
   tray(u, a, p);
   items(u, a, p);
 }
 
-fn rings(u: &mut Ui, a: &App, p: &Plan) {
-  let r = p.rings;
+fn group(u: &mut Ui, a: &App, p: &Plan, r: Rect, of: Place) {
   if r.w <= 0.0 {
     return;
   }
@@ -412,7 +420,7 @@ fn rings(u: &mut Ui, a: &App, p: &Plan) {
   let m = &mut *u.m;
   u.c.clipped(r, r.h / 2.0, 1.0, |c| {
     let u = &mut Ui { c, t, m, fields, off, bounds, alive };
-    for e in p.entries.iter().filter(|e| e.place == Place::Rings) {
+    for e in p.entries.iter().filter(|e| e.place == of) {
       entry(u, a, e, rect(x, r.y, e.w, r.h));
       x += e.w;
     }
@@ -648,13 +656,12 @@ fn entry(u: &mut Ui, a: &App, e: &Entry, r: Rect) {
   u.feel(&e.key, spot, 16.0, true);
   let mut line = r.pad2(S8, 0.0);
   if let Some(i) = e.icon {
-    let size = if e.key == "calendar" { TALL_ICON } else { 18.0 };
-    let at = line.left(size);
-    u.icon(i, at, if size > 18.0 { 22.0 } else { 15.0 }, u.t.text);
+    let at = line.left(18.0);
+    u.icon(i, at, 15.0, u.t.text);
     if let Some((n, mood)) = e.badge {
-      badge(u, (at.r() - 1.0, r.mid().1 - size / 2.0 + if size > 18.0 { 4.0 } else { 0.0 }), n, mood);
+      badge(u, (at.r() - 1.0, r.mid().1 - 9.0), n, mood);
     }
-    line = line.after(size + 6.0);
+    line = line.after(24.0);
   }
   let wide = if e.rings.len() > 1 { 2.5 } else { 3.5 };
   let mid = (r.mid().0 + if e.mark.is_empty() { 0.0 } else { 6.0 }, r.mid().1);
@@ -688,5 +695,9 @@ fn entry(u: &mut Ui, a: &App, e: &Entry, r: Rect) {
   }
   let hit = u.hit(&e.key, r, e.act.clone(), Role::Button, &e.name);
   hit.tip = true;
-  hit.menu = Some(if e.key == "bin" { Act::BinMenu(false) } else { Act::BarMenu });
+  hit.menu = Some(match e.key.as_str() {
+    "bin" => Act::BinMenu(false),
+    "terminal" => Act::TerminalMenu,
+    _ => Act::BarMenu,
+  });
 }

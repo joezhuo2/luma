@@ -44,10 +44,6 @@ fn exe() -> Option<PathBuf> {
   std::env::current_exe().ok().map(|e| e.with_file_name("luna-terminal.exe")).filter(|e| e.is_file())
 }
 
-pub fn there() -> bool {
-  exe().is_some()
-}
-
 fn class(admin: bool) -> Vec<u16> {
   wide(match (ipc::testing(), admin) {
     (false, false) => "LunaTerminalHost",
@@ -100,7 +96,7 @@ pub fn open_admin(dir: &Path) -> bool {
 fn read(args: &[String], admin: bool) -> Ask {
   let of = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
   let dir = of("--dir").map(PathBuf::from).filter(|d| d.is_absolute() && d.is_dir());
-  Ask { shell: of("--shell").and_then(|s| Shell::read(&s)), dir, run: of("--run").filter(|r| !admin && !r.contains(|c: char| c.is_control())), window: args.iter().any(|a| a == "--window") }
+  Ask { shell: of("--shell").and_then(|s| Shell::read(&s)), dir, run: of("--run").filter(|r| !admin && !r.contains(|c: char| c.is_control())), window: args.is_empty() || args.iter().any(|a| a == "--window") }
 }
 
 fn start(ask: Ask, admin: bool) -> i32 {
