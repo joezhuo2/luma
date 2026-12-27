@@ -43,7 +43,7 @@ fn found() -> Listing {
   let mut l = Listing::default();
   for (i, (n, folder, size, days)) in NAMES.iter().enumerate() {
     let one = list::tests::made(&[(*n, *folder, *size, *days)]);
-    let up = ["C:\\Users\\joe\\Documents", "C:\\Users\\joe\\Documents\\School\\Waterloo\\Term 3\\Circuits\\Lab reports", "D:\\Backup"][i % 3];
+    let up = ["C:\\Users\\joe\\Documents", "C:\\Users\\joe\\Documents\\School\\Term 3\\Circuits\\Lab reports", "D:\\Backup"][i % 3];
     l.push_from(one.raw(0), one.all[0], PathBuf::from(up).into());
   }
   l
