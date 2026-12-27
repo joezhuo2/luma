@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Uninstall** in Start's right-click menu opens Luna's own uninstaller for that app instead of Windows Settings.
 - The taskbar's **Tasks card** shows upcoming tasks, with their day and time, once nothing is left for today.
+- **Graphs move to new values** instead of jumping: the taskbar's processor, memory, stock, cash flow and spending graphs, and the charts in The Vault, The Ledger, The Orbit and The Atmosphere.
+- **Loading placeholders shimmer** everywhere, such as while the taskbar scans a disk. Less motion keeps them still.
 
 ## [v0.22.6] - 2026-12-26 - Luma becomes Luna, with dictation, screen text and more AI plans.
 

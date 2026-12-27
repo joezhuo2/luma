@@ -341,7 +341,7 @@ fn gauge(u: &mut Ui, k: &str, r: Rect, name: &str, value: f32, more: &str, histo
   u.text(more, rect(inner.x, inner.y + 18.0, inner.w, 22.0), SMALL.end(), u.t.soft);
   let at = rect(inner.x, inner.b() - 24.0, inner.w, 24.0);
   if history.len() > 2 {
-    u.c.plot(at, history, 1.5, ink);
+    u.plot(k, at, history, ink);
   } else {
     u.meter(k, rect(at.x, at.b() - 6.0, at.w, 6.0), value, ink);
   }
@@ -549,13 +549,14 @@ pub fn stocks(u: &mut Ui, a: &App, r: Rect) -> f32 {
         (Some(q), _) => {
           let ink = if q.change_pct < 0.0 { u.t.bad } else { u.t.good };
           let points: Vec<f32> = normal(&q.points);
-          u.c.plot(rect(left.r() + S8, x.y + S4, x.w - 110.0 - 90.0 - tail.w - S24, x.h - S8), &points, 1.5, ink);
+          u.plot(&format!("quote{s}"), rect(left.r() + S8, x.y + S4, x.w - 110.0 - 90.0 - tail.w - S24, x.h - S8), &points, ink);
           let v = rect(tail.x - 90.0 - S8, x.y, 90.0, x.h);
           u.text(&format!("{:.2}", q.price), rect(v.x, v.y + 6.0, v.w, 18.0), STRONG.end(), u.t.text);
           u.text(&format!("{:+.2}%", q.change_pct), rect(v.x, v.y + 25.0, v.w, 16.0), SMALL.end(), ink);
         }
         (None, Some(e)) => u.text(e, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL.lines(2), u.t.bad),
-        (None, None) => u.text(if a.luna_up { "Loading…" } else { "Open Luna for prices" }, rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL, u.t.soft),
+        (None, None) if a.luna_up => u.shimmer(rect(left.r() + S8, x.y + S12, tail.x - left.r() - S24, x.h - S24), S8, x),
+        (None, None) => u.text("Open Luna for prices", rect(left.r() + S8, x.y, tail.x - left.r() - S16, x.h), SMALL, u.t.soft),
       }
       u.button(&format!("pin{s}"), rect(tail.x, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b(if pinned { PINNED } else { PIN }, if pinned { "Unpin from the pill" } else { "Pin to the pill" }).when(a.luna_up), Act::StockPin(s.clone()));
       u.button(&format!("del{s}"), rect(tail.x + BUTTON + S4, x.y + (x.h - BUTTON) / 2.0, BUTTON, BUTTON), b('\u{E711}', "Remove").when(a.luna_up), Act::StockRemove(s.clone()));

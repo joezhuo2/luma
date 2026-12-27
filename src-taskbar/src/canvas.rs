@@ -544,6 +544,21 @@ impl<'a> Canvas<'a> {
     }
   }
 
+  pub fn sweep(&self, r: Rect, q: f32, (x, w): (f32, f32), c: Color) {
+    if x >= r.r() || x + w <= r.x || !self.seen(r) {
+      return;
+    }
+    self.aim();
+    let stop = |position: f32, a: f32| D2D1_GRADIENT_STOP { position, color: d2d(c.fade(a)) };
+    let line = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: point(x, 0.0), endPoint: point(x + w, 0.0) };
+    unsafe {
+      let stops = self.gpu.dc.CreateGradientStopCollection(&[stop(0.0, 0.0), stop(0.5, 1.0), stop(1.0, 0.0)], D2D1_COLOR_SPACE_SRGB, D2D1_COLOR_SPACE_SRGB, D2D1_BUFFER_PRECISION_8BPC_UNORM, D2D1_EXTEND_MODE_CLAMP, D2D1_COLOR_INTERPOLATION_MODE_PREMULTIPLIED);
+      if let Ok(b) = stops.and_then(|s| self.gpu.dc.CreateLinearGradientBrush(&line, None, &s)) {
+        self.gpu.dc.FillRoundedRectangle(&self.rounded(r, q), &b);
+      }
+    }
+  }
+
   pub fn outline(&self, r: Rect, q: f32, width: f32, c: Color) {
     if c.a <= 0.002 || r.w <= 0.0 || !self.seen(r) {
       return;
@@ -660,15 +675,15 @@ impl<'a> Canvas<'a> {
     }
   }
 
-  pub fn plot(&self, r: Rect, points: &[f32], width: f32, c: Color) {
+  pub fn plot(&self, r: Rect, points: &[f32], (lo, hi): (f32, f32), slid: Option<f32>, width: f32, c: Color) {
     if points.len() < 2 || !self.seen(r) {
       return;
     }
     self.aim();
-    let (lo, hi) = points.iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
     let span = (hi - lo).max(f32::EPSILON);
-    let step = r.w / (points.len() - 1) as f32;
-    let spot = |i: usize| point(r.x + step * i as f32, r.b() - (points[i] - lo) / span * r.h);
+    let step = r.w / (points.len() - 1 - slid.is_some() as usize).max(1) as f32;
+    let from = r.x - step * slid.unwrap_or(0.0);
+    let spot = |i: usize| point(from + step * i as f32, r.b() - (points[i] - lo) / span * r.h);
     let made = |closed: bool| -> Result<ID2D1PathGeometry1> {
       unsafe {
         let g = self.gpu.d2d_factory.CreatePathGeometry()?;

@@ -441,6 +441,37 @@ fn save_a_look(a: &App, name: &str) {
 }
 
 #[test]
+fn loading_rows_shimmer_until_less_motion_is_asked_for() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  let mut a = demo(dir.path(), false);
+  (a.tab, a.open) = (Tab::System, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
+  disk_state(&mut a, "first", false);
+  let size = (1920, 1080);
+  let (mut p, still) = picture(&gpu, &a, t, size, 1.25, false, |p| _ = p.memory.scrolls.insert("home:System/list".into(), crate::ui::Scroll { to: 150.0, full: 5000.0, ..Default::default() }));
+  assert!(!p.memory.anims.busy);
+  let (w, h) = (still.w, still.h);
+  let mut frame = |dt: f32, reduced: bool| {
+    (p.memory.anims.reduced, p.memory.anims.pace) = (reduced, 1.0);
+    p.memory.anims.begin(dt);
+    let out = gpu.picture(w, h, 1.25, |c| p.paint(&gpu, &a, t, c)).unwrap();
+    p.memory.anims.end();
+    (out, p.memory.anims.busy)
+  };
+  let (one, busy) = frame(0.7, false);
+  let (two, _) = frame(0.8, false);
+  assert!(busy && one != two);
+  if let Some(out) = std::env::var_os("LUNA_LOOKS") {
+    for (n, px) in [("one", &one), ("two", &two)] {
+      pictures::save_png(&std::path::Path::new(&out).join(format!("shimmer-{n}.png")), &Image::new(w, h, px.clone()).unwrap()).unwrap();
+    }
+  }
+  let (one, busy) = frame(0.7, true);
+  assert!(!busy && one == frame(0.2, true).0);
+}
+
+#[test]
 fn panels_survive_every_frame_of_opening_and_closing() {
   sys::com_worker();
   let gpu = Gpu::new().unwrap();

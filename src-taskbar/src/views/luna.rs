@@ -159,10 +159,12 @@ fn cash_flow(u: &mut Ui, a: &App, at: Rect, m: &Money) {
   ];
   let all = || lines.iter().flat_map(|l| l.0.iter().copied());
   let (lo, hi) = (all().fold(0.0, f32::min), all().fold(1.0, f32::max));
-  let y = |v: f32| area.b() - (v - lo) / (hi - lo) * area.h;
+  let (lo, hi) = (u.spring("flow~lo", lo, SOFT), u.spring("flow~hi", hi, SOFT));
+  let y = |v: f32| area.b() - (v - lo) / (hi - lo).max(f32::EPSILON) * area.h;
   u.c.line((area.x, y(0.0)), (area.r(), y(0.0)), 1.0, u.t.line);
-  for (values, ink, width, fill) in &lines {
-    let mut points: Vec<f32> = values.iter().map(|v| v * grown).collect();
+  for (i, (values, ink, width, fill)) in lines.iter().enumerate() {
+    let key = u.key(&format!("flow~line{i}"));
+    let mut points: Vec<f32> = u.m.anims.series(&key, values, 0.45).0.iter().map(|v| v * grown).collect();
     if points.len() == 1 {
       points.push(points[0]);
     }
@@ -200,10 +202,13 @@ fn spending(u: &mut Ui, a: &App, at: Rect, m: &Money) {
   let any = (0..m.spending.len()).any(|i| u.hot(&format!("spent{i}")));
   let gap = if m.spending.len() > 1 { 1.5 / (std::f32::consts::TAU * radius) } else { 0.0 };
   let mut from = 0.0;
+  let start = |part: f32| if grown > 0.99 { 0.0 } else { part };
+  let shares: Vec<f32> = m.spending.iter().map(|s| (s.value / all) as f32).map(f32::abs).zip(&m.spending).map(|(part, s)| u.spring_from(&format!("spent~{}", s.name), start(part), part, SOFT).max(0.0)).collect();
+  let whole = shares.iter().sum::<f32>().max(f32::EPSILON);
   for (i, s) in m.spending.iter().enumerate() {
     let k = format!("spent{i}");
     let part = s.value / all;
-    let to = from + part as f32;
+    let to = from + shares[i] / whole;
     let up = u.spring(&format!("{k}~on"), u.hot(&k) as u8 as f32, QUICK).clamp(0.0, 1.0);
     let dim = u.spring(&format!("{k}~dim"), if any && !u.hot(&k) { 0.45 } else { 1.0 }, QUICK).clamp(0.0, 1.0);
     let ink = u32::from_str_radix(s.color.trim_start_matches('#'), 16).map_or(u.t.soft, crate::theme::hex);
