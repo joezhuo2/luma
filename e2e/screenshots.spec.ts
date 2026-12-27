@@ -6,17 +6,19 @@ import path from "node:path";
 import { queryNotes } from "../src/lib/vaultCore";
 import * as sample from "./fixtures/sampleData";
 
-test.skip(!process.env.SCREENSHOTS, "Set SCREENSHOTS=1 (and E2E_BASE_URL if the dev server is not on 127.0.0.1:8080) to recapture the README images.");
+test.skip(!process.env.SCREENSHOTS, "Set SCREENSHOTS=1, or a list like home,vault (and E2E_BASE_URL if the dev server is not on 127.0.0.1:8080) to recapture the README images.");
 
 test.use({ actionTimeout: 20_000 });
 
 const SIZE = { width: 1400, height: 880 };
+// Twice the pixels, so text stays sharp on dense screens and when a picture is opened.
+const SCALE = 2;
 const OUT = path.resolve("docs/images");
 
 type Shot = { file: string; page: string; then?: (page: Page) => Promise<unknown> };
 
-const settingsSection = (id: string) => (page: Page) =>
-  page.locator(`[data-settings-section="${id}"]`).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+const settingsSection = (name: string) => (page: Page) =>
+  page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name, exact: true }).click();
 
 // Observatory shots run in this order, each one starting from the view the previous one left.
 const SHOTS: Shot[] = [
@@ -27,6 +29,19 @@ const SHOTS: Shot[] = [
   { file: "vault", page: "The Vault" },
   { file: "ledger", page: "The Ledger" },
   { file: "courier", page: "The Courier" },
+  { file: "voyage", page: "The Voyage" },
+  {
+    file: "signal",
+    page: "The Signal",
+    then: async (p) => {
+      await p.getByRole("button", { name: "Past chats" }).click();
+      await p.getByText("How did my last posts do?").first().click();
+    },
+  },
+  { file: "signal-replies", page: "The Signal", then: async (p) => {
+      await p.getByRole("tab", { name: /Replies/ }).click();
+      await p.getByText("Theo").first().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    } },
   { file: "atmosphere", page: "The Atmosphere" },
   { file: "observatory", page: "The Observatory" },
   { file: "deep-sky", page: "The Observatory", then: (p) => p.getByRole("tab", { name: "Deep Sky" }).click() },
@@ -39,6 +54,7 @@ const SHOTS: Shot[] = [
       await p.getByRole("tab", { name: /Subtopics/ }).click();
       await p.getByRole("button", { name: "Taylor Series", exact: true }).click();
       // Opening the topic scrolls it into view; scroll back so the course header stays in the shot.
+      await p.waitForTimeout(1500);
       await p.mouse.wheel(0, -2000);
     },
   },
@@ -53,8 +69,10 @@ const SHOTS: Shot[] = [
   },
   { file: "archive", page: "The Archive", then: (p) => p.locator("button.obsidian-note", { hasText: "Website Redesign" }).click() },
   { file: "portal", page: "The Portal" },
-  { file: "settings", page: "Settings", then: settingsSection("modules") },
-  { file: "settings-ai", page: "Settings", then: settingsSection("ai") },
+  { file: "arcade", page: "The Arcade" },
+  { file: "settings", page: "Settings", then: settingsSection("Packages") },
+  { file: "settings-ai", page: "Settings", then: settingsSection("AI") },
+  { file: "settings-assistant", page: "Settings", then: settingsSection("The assistant") },
 ];
 
 const VERSION = JSON.parse(readFileSync("package.json", "utf8")).version as string;
@@ -70,6 +88,9 @@ const storage: Record<string, string> = {
   "luna-flux-lines": "1",
   "luna-modules": JSON.stringify({ uninstalled: [] }),
   "luna-observatory": JSON.stringify(sample.observatorySettings),
+  "luna-observatory-ask-chats": JSON.stringify([sample.signalChat]),
+  "luna-posts-chat-last": JSON.stringify(sample.signalChat.id),
+  "luna-assistant": JSON.stringify({ aiProvider: "claude", aiModel: "claude-opus-5-6", features: {} }),
   "luna-weather-city": "on-143",
   "luna-atmosphere-auto-locate": "0",
   "luna-onboarding-dismissed": "1",
@@ -129,6 +150,8 @@ function api(route: Route, url: URL, blocked: string[]) {
     return json(route, { events: sample.calendarEvents.filter((e) => compare(String(e.endISO), min) > 0 && compare(String(e.startISO), max) < 0) });
   }
   if (get && p === "/api/ai/status") return json(route, sample.aiStatus);
+  if (get && p === "/api/ai/plans") return json(route, sample.aiPlans);
+  if (p === "/api/ai/chat") return json(route, { text: sample.dayDraftText });
   if (get && p === "/api/plaid/status") return json(route, sample.bankStatus);
   if (p === "/api/plaid/sync") return json(route, { banks: [] });
   if (get && p === "/api/mail/messages") return json(route, sample.mailMessages());
@@ -156,6 +179,7 @@ async function sampleContext(browser: Browser, baseURL: string): Promise<{ conte
   const context = await browser.newContext({
     baseURL,
     viewport: SIZE,
+    deviceScaleFactor: SCALE,
     serviceWorkers: "block",
     locale: "en-US",
   });
@@ -179,7 +203,9 @@ async function sampleContext(browser: Browser, baseURL: string): Promise<{ conte
 
 async function settle(page: Page, pause = 1500) {
   await expect(page.locator("main")).not.toBeEmpty();
-  await expect(page.locator(SKELETONS)).toHaveCount(0, { timeout: 20_000 });
+  const waiting = () =>
+    page.locator(SKELETONS).evaluateAll((all) => all.filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }).length);
+  await expect.poll(waiting, { timeout: 20_000 }).toBe(0);
   await expect(page.getByRole("button", { name: /^sign in/i })).toHaveCount(0);
   await page.waitForTimeout(pause);
 }
@@ -224,10 +250,11 @@ test("README screenshots", async ({ browser, baseURL }) => {
   const { context, blocked } = await sampleContext(browser, baseURL!);
   const page = await context.newPage();
   await boot(page);
-  await tour(page, SHOTS, 1500, async ({ file }) => {
+  const only = process.env.SCREENSHOTS!.split(",");
+  await tour(page, SHOTS.filter((s) => only[0] === "1" || only.includes(s.file)), 1500, async ({ file }) => {
     const png = test.info().outputPath(`${file}.png`);
     await page.screenshot({ path: png });
-    ffmpeg("-i", png, "-c:v", "libwebp", "-quality", "82", path.join(OUT, "screenshots", `${file}.webp`));
+    ffmpeg("-i", png, "-c:v", "libwebp", "-quality", "90", "-compression_level", "6", path.join(OUT, "screenshots", `${file}.webp`));
   });
   await context.close();
   report(blocked);

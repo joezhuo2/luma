@@ -4,6 +4,8 @@ import type { MailDigest, MailStatus } from "../../src/lib/mail";
 import type { AiStatus } from "../../src/lib/ai";
 import { parseFrontmatter } from "../../src/lib/vaultNative";
 import { emptyProgress, serializeCourse, serializeProgress, serializeTopic, type Course, type Topic } from "../../src/modules/observatory/model";
+import { EMPTY_JOB, jobNote, type JobFields } from "../../src/modules/jobs/model";
+import { EMPTY_POST, postNote, type PostFields } from "../../src/modules/posts/model";
 import { formatQuestion, type QuestionDraft, type QuestionType } from "../../src/modules/observatory/questions";
 
 export const SAMPLE_EMAIL = "sample@example.com";
@@ -655,6 +657,67 @@ const observatoryRaw: [path: string, raw: string, offset: number][] = [
   ]),
 ];
 
+const POSTS = "career/posts";
+
+const postSeeds: [file: string, offset: number, fields: Partial<PostFields>, text: string][] = [
+  ["editor-cold-start", -2, { platform: "x", status: "posted", posted_at: at(-2, "09:10"), views: 18400, likes: 412, comments: 37, read_at: at(0, "08:00"), opening: "comparison", url: "https://x.com/i/status/1800000000000000001" }, "Editor A opens in 1.9 s.\nEditor B opens in 0.11 s.\n\nSame file. The slow one loads 41 plugins before it draws a single line."],
+  ["three-caches", -4, { platform: "x", status: "posted", posted_at: at(-4, "12:30"), views: 9100, likes: 188, comments: 14, read_at: at(0, "08:00"), opening: "list", url: "https://x.com/i/status/1800000000000000002" }, "Three caches between you and one byte of RAM:\n\nL1: 1 ns\nL2: 4 ns\nL3: 12 ns\n\nMain memory: 80 ns. Most of \"slow code\" is that last line."],
+  ["frame-budget", -6, { platform: "x", status: "posted", posted_at: at(-6, "10:00"), views: 6200, likes: 120, comments: 9, read_at: at(0, "08:00"), opening: "question", url: "https://x.com/i/status/1800000000000000003" }, "How long is 60 fps, really?\n\n16 ms. One garbage collection eats half of it."],
+  ["why-text-is-hard", -8, { platform: "x", status: "posted", posted_at: at(-8, "15:00"), views: 3900, likes: 71, comments: 5, read_at: at(0, "08:00"), opening: "mechanism", url: "https://x.com/i/status/1800000000000000004" }, "Drawing text is harder than drawing a 3D scene.\n\nEvery letter is a curve, on a grid it does not fit."],
+  ["side-project", -11, { platform: "x", status: "posted", posted_at: at(-11, "11:00"), views: 2100, likes: 38, comments: 2, read_at: at(0, "08:00"), opening: "story", url: "https://x.com/i/status/1800000000000000005" }, "I rewrote my side project in a weekend. It took four weekends."],
+  ["one-second", 0, { platform: "x", drafted_by: "claude-opus-5-6", opening: "comparison", media: "Screen recording: both editors opening the same file, side by side, with a timer" }, "One second does not sound like much.\n\nOpen your editor 40 times a day and it is 4 hours a year of watching a splash screen."],
+  ["plugins-first", 0, { platform: "x", drafted_by: "claude-opus-5-6", opening: "puzzle" }, "A program prints \"ready\" in 90 ms and is usable in 1.9 s.\n\nWhere did the other 1.8 s go? (Hint: 41 of them have names.)"],
+  ["measure-first", 0, { platform: "x", drafted_by: "claude-opus-5-6", opening: "list" }, "Before you optimise anything:\n\n1. Measure it\n2. Write the number down\n3. Guess the cause\n4. Find out you were wrong"],
+  ["draw-first", 1, { platform: "x", status: "queued", scheduled: at(1, "09:00"), opening: "mechanism" }, "Draw first, load later.\n\nThe window can be on screen before a single setting is read. Nobody notices the settings. Everybody notices the window."],
+];
+
+const jobSeeds: [offset: number, fields: Partial<JobFields>, body: string][] = [
+  [-1, { company: "Northwind Robotics", role: "Embedded Software Intern", status: "talking", contact: "Sam Rivera", applied: day(-16), last_contact: day(-1), waiting_on: "me", next: "Send two times for the technical call", next_date: day(0), source: "Campus fair" }, "Asked about the motor controller project."],
+  [-2, { company: "Fjord Analytics", role: "Data Engineering Intern", status: "talking", contact: "Alex Kim", applied: day(-20), last_contact: day(-3), waiting_on: "them", call_at: at(1, "14:00"), next: "Prepare for the call", next_date: day(1), source: "Referral" }, "Second round, 45 minutes."],
+  [-3, { company: "Lumen Labs", role: "Graphics Intern", status: "offer", contact: "Jo Park", applied: day(-34), last_contact: day(-2), waiting_on: "me", next: "Answer the offer", next_date: day(4), source: "Website" }, ""],
+  [-5, { company: "Harbour Health", role: "Backend Intern", status: "applied", applied: day(-9), last_contact: day(-9), waiting_on: "them", next: "Follow up", next_date: day(2), source: "Website" }, ""],
+  [-6, { company: "Tidewater Games", role: "Tools Programmer", status: "applied", applied: day(-6), last_contact: day(-6), waiting_on: "them", source: "Website" }, ""],
+  [-7, { company: "Papertrail", role: "Full Stack Intern", status: "idea", next: "Tailor the resume", next_date: day(3), source: "Newsletter" }, ""],
+];
+
+const plan = (id: string, name: string, main: boolean, tier: string) => ({ id, name, main, env: {}, limited: false, installed: true, signedIn: true, plan: tier });
+
+export const aiPlans = {
+  next: true,
+  claude: { installed: true, accounts: [plan("main", "Personal", true, "Max"), plan("second", "Work", false, "Pro")] },
+  codex: { installed: true, accounts: [plan("main", "Personal", true, "Plus")] },
+  gemini: { installed: true, accounts: [] },
+};
+
+export const dayDraftText =
+  "A focused Friday. Five tasks went out, the Sample Studio invoice among them, and the laptop is backed up.\n\nThe stand-up was short, and the call with Contoso took the afternoon. 1 h 15 min of focus time, then the gym and meal prep for the week.";
+
+export const signalChat = {
+  id: "sample-chat", scope: "_signal", title: "How did my last posts do?", side: [], files: [], ai: null, usage: { input: 5200, output: 640 }, context: 5200, pinned: false,
+  created: Date.parse(at(0, "09:40")), used: Date.parse(at(0, "09:46")),
+  turns: [
+    { role: "user", text: "How did my last posts do, and what should I write next?" },
+    { role: "assistant", text: "Your **comparison** post did best: 18,400 views, twice the next one. The posts that open with a number people can feel beat the stories by far.\n\nI wrote two more that open the same way.", sources: [
+      { key: `${POSTS}/one-second.md`, code: "post", label: "X draft: One second does not sound like much." },
+      { key: `${POSTS}/plugins-first.md`, code: "post", label: "X draft: A program prints \"ready\" in 90 ms and is usable in 1.9 s." },
+    ] },
+  ],
+};
+
+const reply = (n: number, offset: number, time: string, from: string, text: string, state = "") =>
+  `## ${at(offset, time).slice(0, 16)} · X · from ${from}${state}\n\n[Open](https://x.com/i/status/190000000000000000${n}) · on [your post](https://x.com/i/status/1800000000000000001)\n\n> ${text}\n`;
+
+const studioRaw: [path: string, raw: string, offset: number][] = [
+  ...postSeeds.map(([file, offset, fields, text]): [string, string, number] => [`${POSTS}/${file}.md`, postNote({ ...EMPTY_POST, ...fields }, text), Math.min(offset, 0)]),
+  ...jobSeeds.map(([offset, fields, body]): [string, string, number] => [`career/jobs/${fields.company!.toLowerCase().replace(/ /g, "-")}.md`, jobNote({ ...EMPTY_JOB, ...fields }, body), offset]),
+  [`${POSTS}/_replies.md`, `# Replies\n\n${[
+    reply(1, 0, "08:12", "Mina", "Which plugin was the slowest of the 41?"),
+    reply(2, -1, "21:40", "Theo", "Did you measure with a cold disk cache?"),
+    reply(3, -1, "18:05", "Priya", "Now do the same for browsers please", " · answered"),
+  ].join("\n")}`, 0],
+  [`${POSTS}/_lessons.md`, "# Lessons\n\n## Rules\n\n- Open with a number people can feel.\n- No exclamation marks.\n- One idea per post.\n", -1],
+];
+
 export const vaultNotes: (VaultNoteDetail & { raw: string })[] = [
   ...noteSeeds.map((seed) => {
     const mtime = Date.parse(at(seed.offset, "09:00"));
@@ -663,7 +726,7 @@ export const vaultNotes: (VaultNoteDetail & { raw: string })[] = [
       raw: rawNote(seed),
     };
   }),
-  ...observatoryRaw.map(([path, raw, offset]) => {
+  ...[...observatoryRaw, ...studioRaw].map(([path, raw, offset]) => {
     const mtime = Date.parse(at(offset, "09:00"));
     const { data, content } = parseFrontmatter(raw);
     return { ...buildNote(path, data, content, mtime, raw.length, mtime), raw };
@@ -673,7 +736,9 @@ export const vaultNotes: (VaultNoteDetail & { raw: string })[] = [
 export const observatorySettings = { aiProvider: "claude", aiModel: "claude-sonnet-5-6", aiDraft: true, deepSkyProjects: true, deepSkyRandom: true };
 
 export const aiStatus: AiStatus = {
-  claude: { configured: true, model: "claude-sonnet-5-6" },
+  claude: { configured: true, hasKey: false, subscription: true, model: "claude-opus-5-6" },
+  codex: { configured: true, model: "" },
+  gemini: { configured: true, model: "" },
   nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
   omniroute: { configured: false, hasKey: false, baseUrl: "http://localhost:20128/v1", model: "auto/coding" },
 };
