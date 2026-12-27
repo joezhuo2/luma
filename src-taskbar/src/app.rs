@@ -1266,6 +1266,7 @@ impl App {
       }
       Act::Space(d) => self.space_act(d),
       Act::Tidy(d) => self.tidy_act(d),
+      Act::Files(_) => {}
       Act::StartupLoad => {
         self.startup = None;
         self.load_startup(None);

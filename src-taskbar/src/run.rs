@@ -32,6 +32,7 @@ const SHOW: windows::core::PCWSTR = w!("LunaBarShow");
 const INPUT: windows::core::PCWSTR = w!("LunaBarInput");
 const PREVIEW_AFTER: Duration = Duration::from_millis(320);
 const PREVIEW_GONE: Duration = Duration::from_millis(260);
+const BAR_TONE: &str = "SystemUsesLightTheme";
 const BLINK: Duration = Duration::from_millis(530);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -180,8 +181,8 @@ pub fn accent() -> crate::theme::Color {
   hex(v.map(|c| (c & 0xff) << 16 | c & 0xff00 | c >> 16 & 0xff).unwrap_or(0x0078d4))
 }
 
-fn look(tone: Tone) -> (Theme, bool) {
-  let light: Option<u32> = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize").ok().and_then(|k| k.get_value("SystemUsesLightTheme").ok());
+pub fn look(tone: Tone, which: &str) -> (Theme, bool) {
+  let light: Option<u32> = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize").ok().and_then(|k| k.get_value(which).ok());
   let dark = match tone {
     Tone::System => light != Some(1),
     Tone::Dark => true,
@@ -307,6 +308,13 @@ fn picture(key: &str) -> Option<Image> {
 impl Host {
   pub fn new(trial: bool) -> windows::core::Result<Host> {
     register();
+    uia::tell(|a| match a {
+      uia::Asked::Names => {
+        push(Ev::Windows);
+        push(Ev::Look);
+      }
+      uia::Asked::Press(w, key) => push(Ev::Press(w, key)),
+    });
     let main = window(MAIN, WS_EX_TOOLWINDOW, RECT::default());
     let (tx, rx) = channel();
     let post = Post { tx, wake: main.0 as isize };
@@ -329,7 +337,7 @@ impl Host {
       a.cfg.takeover = Default::default();
       a.cfg.enabled = true;
     }
-    let (theme, reduced) = look(a.cfg.tone);
+    let (theme, reduced) = look(a.cfg.tone, BAR_TONE);
     let p = post.clone();
     load::watch_privacy(move |m, c| p.send(Msg::Private(m, c)));
     let p = post.clone();
@@ -1154,7 +1162,7 @@ impl Host {
         });
       }
       Ev::Look => {
-        (self.theme, self.reduced) = look(self.a.cfg.tone);
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
         self.repaper = true;
         self.screens_at = Some(Instant::now() + Duration::from_millis(400));
         self.all_dirty();
@@ -1263,7 +1271,7 @@ impl Host {
           self.quit = true;
           return;
         }
-        (self.theme, self.reduced) = look(self.a.cfg.tone);
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
         self.take_over();
         self.arrange();
       }
@@ -1533,11 +1541,11 @@ fn list_at(m: &Memory, key: String) -> Option<crate::geom::Rect> {
   m.hits.iter().find(|h| h.key == key).map(|h| h.at)
 }
 
-fn down(k: VIRTUAL_KEY) -> bool {
+pub fn down(k: VIRTUAL_KEY) -> bool {
   unsafe { GetAsyncKeyState(k.0 as i32) < 0 }
 }
 
-fn shift() -> bool {
+pub fn shift() -> bool {
   down(VK_SHIFT)
 }
 

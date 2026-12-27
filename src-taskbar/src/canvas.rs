@@ -270,6 +270,20 @@ impl Gpu {
     }
   }
 
+  pub fn resize(&self, s: &mut Surface, w: u32, h: u32) -> Result<()> {
+    let (b, w, h) = (&mut s.main, w.max(1), h.max(1));
+    if (b.w, b.h) == (w, h) {
+      return Ok(());
+    }
+    b.back = None;
+    unsafe {
+      let _ = self.dc.Flush(None, None);
+      b.chain.ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG(0))?;
+    }
+    (b.w, b.h) = (w, h);
+    Ok(())
+  }
+
   pub fn small(&self, s: &mut Surface, scale: f32, r: Rect, draw: impl FnOnce(&mut Canvas)) -> Result<()> {
     let (x, y) = ((r.x * scale).floor(), (r.y * scale).floor());
     let (w, h) = (((r.r() * scale).ceil() - x) as u32, ((r.b() * scale).ceil() - y) as u32);

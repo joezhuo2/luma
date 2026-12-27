@@ -4,15 +4,20 @@
 name = "luna-bar"
 version = "0.0.0"
 publish = false
-description = "Luna taskbar"
+description = "Luna taskbar and Luna Files"
 authors = ["Joe Zhuo"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"
 
+[lib]
+name = "luna_native"
+
 [[bin]]
 name = "luna-bar"
-path = "src/main.rs"
+
+[[bin]]
+name = "luna-files"
 
 [dependencies]
 memchr = "2"
@@ -63,6 +68,7 @@ features = [
   "Win32_Graphics_Imaging",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
+  "Win32_NetworkManagement_WNet",
   "Win32_NetworkManagement_WiFi",
   "Win32_Security",
   "Win32_Storage_EnhancedStorage",
@@ -72,9 +78,12 @@ features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Console",
   "Win32_System_DataExchange",
+  "Win32_System_Environment",
+  "Win32_System_IO",
   "Win32_System_LibraryLoader",
   "Win32_System_Memory",
   "Win32_System_Ole",
+  "Win32_System_Pipes",
   "Win32_System_Power",
   "Win32_System_Rpc",
   "Win32_System_Wmi",

@@ -13,6 +13,7 @@ pub enum Field {
   Ticker,
   Process,
   WifiKey,
+  Files(crate::files::act::Field),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -149,6 +150,7 @@ pub enum Act {
   OpenProcess(String),
   Space(crate::space::Do),
   Tidy(crate::tidy::Do),
+  Files(crate::files::act::Do),
   Startup(String, bool),
   StartupLoad,
   AskEnd(String),

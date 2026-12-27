@@ -13,6 +13,7 @@ use windows::Win32::UI::Shell::{DragQueryFileW, DROPFILES, HDROP};
 const CF_UNICODETEXT: u32 = 13;
 const CF_HDROP: u32 = 15;
 const CF_DIB: u32 = 8;
+const EFFECT: windows::core::PCWSTR = w!("Preferred DropEffect");
 const KEEP: usize = 200;
 const BIGGEST: usize = 64 << 20;
 
@@ -313,6 +314,25 @@ pub fn write_files(w: HWND, files: &[String]) -> bool {
   let Some(_open) = Open::new(w) else { return false };
   let _ = unsafe { EmptyClipboard() };
   give(CF_HDROP, &file_list(files))
+}
+
+pub fn write_moving(w: HWND, files: &[String], cut: bool) -> bool {
+  let Some(_open) = Open::new(w) else { return false };
+  let _ = unsafe { EmptyClipboard() };
+  let how: u32 = if cut { 2 } else { 5 };
+  give(CF_HDROP, &file_list(files)) && give(unsafe { RegisterClipboardFormatW(EFFECT) }, &how.to_le_bytes())
+}
+
+pub fn read_moving(w: HWND) -> Option<(Vec<String>, bool)> {
+  let _open = Open::new(w)?;
+  let files = dropped(HDROP(unsafe { GetClipboardData(CF_HDROP) }.ok()?.0));
+  let cut = bytes(unsafe { RegisterClipboardFormatW(EFFECT) }).is_some_and(|b| b.first().is_some_and(|v| v & 2 != 0));
+  (!files.is_empty()).then_some((files, cut))
+}
+
+pub fn empty(w: HWND) {
+  let Some(_open) = Open::new(w) else { return };
+  let _ = unsafe { EmptyClipboard() };
 }
 
 pub fn write_picture(w: HWND, path: &Path) -> bool {

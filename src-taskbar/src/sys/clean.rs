@@ -200,7 +200,7 @@ fn still_there(t: &Tally, kind: Option<Kind>) -> String {
   format!("{} {what} {}", t.left, if kind == Some(Kind::Temp) { "skipped" } else { "in use" })
 }
 
-fn weigh(path: &Path) -> u64 {
+pub fn weigh(path: &Path) -> u64 {
   let mut todo = vec![whole(path)];
   let mut size = 0;
   while let Some(d) = todo.pop() {
@@ -217,7 +217,7 @@ fn weigh(path: &Path) -> u64 {
   size
 }
 
-fn room(path: &Path, size: u64) -> Result<(), String> {
+pub fn room(path: &Path, size: u64) -> Result<(), String> {
   use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
   let drive = &path.to_string_lossy()[..2].to_uppercase();
   let no = |why: &str| Err(format!("{why}. Nothing was removed"));
