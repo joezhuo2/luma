@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.1] - 2026-12-27 - A Recycle Bin on the taskbar, and deleting several things at once.
+
+### Added
+
+- **Recycle Bin on the taskbar.** Click it to open the bin in Luna Files, hover for how much it holds, drop files on it to delete them, and right-click to empty it (it asks first). The Recycle Bin on the Windows desktop hides meanwhile, and comes back when you turn this off or Luna quits. Its switch is in Settings → Taskbar. (#283)
+- **Delete several folders and caches at once** in the taskbar's Disks card: tick them, answer one question, and Luna deletes them one after another, even if you close the card. (#281)
+- **Select all** in Installed apps and in the leftovers of removed apps. With a search, it takes only the apps shown. Saved data is still asked about separately. (#282)
+
+### Changed
+
+- **Luna Files opens faster from the taskbar and Start.** The taskbar now asks Luna Files for a window directly instead of starting two programs first, and the window appears without Windows' opening fade.
+- **Tooltips in Luna Files stay warm**: once one shows, the next appears at once and slides over, as on the taskbar. (#280)
+- More icons have tooltips: minimize, close and the folder arrows in Luna Files, and the wallpapers and round tick marks on the taskbar.
+
 ## [v0.23.0] - 2026-12-26 - Luna Files, a file explorer of its own, and clean uninstalls.
 
 ### Added
