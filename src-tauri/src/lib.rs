@@ -8,6 +8,8 @@ mod converter;
 mod github;
 mod diagnostics;
 mod files;
+#[cfg(windows)]
+mod folders;
 mod harness;
 mod hotkey;
 mod installer;
@@ -221,6 +223,7 @@ pub fn run() {
       converter::entry::hold(converter::entry::paths_from_args(&std::env::args().collect::<Vec<_>>()));
       taskbar::init(_app.handle());
       files::init(_app.handle());
+      terminal::keep_ready();
 
       // The window starts hidden (tauri.conf.json). The login entry keeps it
       // in the tray; any other launch shows it.

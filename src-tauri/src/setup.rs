@@ -3,7 +3,7 @@
 //! never returned to the webview, only whether each one is set.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -16,6 +16,13 @@ fn env_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
   let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
   std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
   Ok(dir.join(".env.local"))
+}
+
+fn read_env(path: &Path) -> Result<String, String> {
+  match std::fs::read_to_string(path) {
+    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+    read => read.map_err(|e| format!("Luna could not read .env.local, so nothing was changed: {e}. Close any program using that file, then try again.")),
+  }
 }
 
 fn line_key(line: &str) -> Option<&str> {
@@ -80,16 +87,16 @@ fn apply(content: &str, values: &HashMap<String, String>) -> Result<String, Stri
 
 #[tauri::command]
 pub fn setup_env_status<R: Runtime>(app: AppHandle<R>) -> Result<HashMap<String, bool>, String> {
-  let content = std::fs::read_to_string(env_path(&app)?).unwrap_or_default();
+  let content = read_env(&env_path(&app)?)?;
   Ok(KEYS.iter().map(|key| (key.to_string(), is_set(&content, key))).collect())
 }
 
 #[tauri::command]
 pub fn setup_write_env<R: Runtime>(app: AppHandle<R>, values: HashMap<String, String>) -> Result<HashMap<String, bool>, String> {
   let path = env_path(&app)?;
-  let content = std::fs::read_to_string(&path).unwrap_or_default();
+  let content = read_env(&path)?;
   let next = apply(&content, &values)?;
-  std::fs::write(&path, &next).map_err(|e| e.to_string())?;
+  crate::harness::atomic_write(&path, next.as_bytes())?;
   // The sidecar reads .env.local once at start: the next /api request restarts it.
   crate::sidecar::stop(&app);
   Ok(KEYS.iter().map(|key| (key.to_string(), is_set(&next, key))).collect())
@@ -114,6 +121,15 @@ mod tests {
   fn adds_the_redirect_uri_with_a_new_google_client() {
     let after = apply("", &values(&[("GOOGLE_CLIENT_ID", "id")])).unwrap();
     assert_eq!(after, format!("GOOGLE_CLIENT_ID=id\n{REDIRECT_KEY}={REDIRECT_URI}\n"));
+  }
+
+  #[test]
+  fn only_a_missing_file_counts_as_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(".env.local");
+    assert_eq!(read_env(&path), Ok(String::new()));
+    std::fs::write(&path, b"A=\xff\n").unwrap();
+    assert!(read_env(&path).unwrap_err().contains("nothing was changed"));
   }
 
   #[test]

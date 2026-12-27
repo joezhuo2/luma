@@ -14,6 +14,16 @@
   ${EndIf}
 !macroend
 
+!macro GIVE_BACK_FOLDER VERB
+  ReadRegStr $R0 HKCU "Software\Classes\${VERB}\command" ""
+  ${If} $R0 == '"$INSTDIR\luna-files.exe" --open "%1"'
+    DeleteRegValue HKCU "Software\Classes\${VERB}\command" "DelegateExecute"
+    DeleteRegValue HKCU "Software\Classes\${VERB}\command" ""
+    DeleteRegKey /ifempty HKCU "Software\Classes\${VERB}\command"
+    DeleteRegKey /ifempty HKCU "Software\Classes\${VERB}"
+  ${EndIf}
+!macroend
+
 !macro KEEP_TERMINALS
   Delete "$INSTDIR\luna-terminal-*.old"
   ${If} ${FileExists} "$INSTDIR\luna-terminal.exe"
@@ -149,4 +159,13 @@
   Delete "$INSTDIR\luna-terminal-*.old"
   Delete "$SMPROGRAMS\Luna Terminal.lnk"
   !insertmacro LUNA_NATIVE "--restore"
+  ${If} $UpdateMode <> 1
+    Push $R0
+    !insertmacro GIVE_BACK_FOLDER "Folder\shell\open"
+    !insertmacro GIVE_BACK_FOLDER "Folder\shell\explore"
+    !insertmacro GIVE_BACK_FOLDER "CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow"
+    Pop $R0
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+    DeleteRegKey HKCU "Software\Classes\*\shell\Luna.Convert"
+  ${EndIf}
 !macroend

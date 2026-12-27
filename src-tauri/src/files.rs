@@ -16,6 +16,7 @@ const CHANGED_EVENT: &str = "files://changed";
 const ACTION_EVENT: &str = "files://action";
 const NO_BAR: &str = "Turn on the Luna taskbar in Settings to use this";
 const PROGRAM: &str = if cfg!(windows) { "luna-files.exe" } else { "luna-files" };
+const MISSING: &str = "Luna Files is missing. Your antivirus may have removed it. Install Luna again to get it back.";
 const MOST_TEXT: u64 = 1 << 20;
 const VAULT_FILES: [&str; 4] = ["pdf", "png", "jpg", "jpeg"];
 const TOO_SOON: Duration = Duration::from_secs(60);
@@ -37,7 +38,7 @@ fn file(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn program() -> Result<PathBuf, String> {
-  native(PROGRAM).ok_or_else(|| "The Luna Files program is missing. Install Luna again.".into())
+  native(PROGRAM).ok_or_else(|| MISSING.into())
 }
 
 fn wanted(file: &Path) -> bool {
@@ -53,13 +54,30 @@ fn may_start_again(clean: bool, short_runs: u32) -> bool {
   short_runs <= if clean { CLEAN_RUNS } else { 0 }
 }
 
+fn give_back(dir: &Path) {
+  #[cfg(windows)]
+  if let Err(err) = crate::folders::give_back(dir) {
+    log::error!("[files] folders could not be given back to File Explorer: {err}");
+  }
+  #[cfg(not(windows))]
+  let _ = dir;
+}
+
+fn tell_missing(app: &AppHandle) {
+  log::error!("[files] {MISSING}");
+  FAILED.store(true, Ordering::Release);
+  #[cfg(windows)]
+  crate::converter::sys::toast("Folders open in File Explorer", MISSING);
+  let _ = app.emit(CHANGED_EVENT, ());
+}
+
 fn watch(program: &Path, file: &Path) {
   let mut short_runs = 0;
   while wanted(file) {
     let began = Instant::now();
     let clean = Command::new(program).args(["--ready", &std::process::id().to_string()]).status().is_ok_and(|s| s.success());
-    if !clean {
-      let _ = Command::new(program).arg("--restore").status();
+    if !clean && !Command::new(program).arg("--restore").status().is_ok_and(|s| s.success()) {
+      give_back(file.parent().unwrap_or(Path::new("")));
     }
     short_runs = if began.elapsed() < TOO_SOON { short_runs + 1 } else { 0 };
     if !may_start_again(clean, short_runs) {
@@ -149,13 +167,28 @@ fn keep_ready(app: &AppHandle) -> Result<(), String> {
         break;
       }
     }
+    if FAILED.load(Ordering::Acquire) && !program.is_file() {
+      tell_missing(&app);
+    }
     let _ = app.emit(CHANGED_EVENT, ());
   });
   Ok(())
 }
 
 pub fn init(app: &AppHandle) {
-  if cfg!(windows) && file(app).is_ok_and(|f| wanted(&f)) {
+  let Ok(file) = file(app) else { return };
+  if !cfg!(windows) {
+    return;
+  }
+  if program().is_err() {
+    let app = app.clone();
+    std::thread::spawn(move || {
+      give_back(file.parent().unwrap_or(Path::new("")));
+      if wanted(&file) {
+        tell_missing(&app);
+      }
+    });
+  } else if wanted(&file) {
     if let Err(err) = keep_ready(app) {
       log::error!("[files] {err}");
     }

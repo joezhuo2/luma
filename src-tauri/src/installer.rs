@@ -565,7 +565,7 @@ pub fn installer_reveal(app: AppHandle, path: String) -> Result<(), String> {
     // explorer.exe exits non-zero even when it opens the window, so only the
     // spawn is checked.
     Command::new("explorer.exe")
-      .arg(format!("/select,{}", file.display()))
+      .raw_arg(format!("/select,\"{}\"", file.display()))
       .creation_flags(CREATE_NO_WINDOW)
       .spawn()
       .map_err(|err| format!("Could not open File Explorer: {err}"))?;

@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Window};
 
 use process::{ProcKind, Registry, SpawnSpec};
@@ -64,7 +64,14 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
   }
   let tmp = path.with_extension(format!("{}.tmp", path.extension().and_then(|e| e.to_str()).unwrap_or("")));
-  std::fs::write(&tmp, bytes).map_err(|e| format!("Could not write {}: {e}", tmp.display()))?;
+  let staged = std::fs::File::create(&tmp).and_then(|mut f| {
+    std::io::Write::write_all(&mut f, bytes)?;
+    f.sync_all()
+  });
+  if let Err(err) = staged {
+    let _ = std::fs::remove_file(&tmp);
+    return Err(format!("Could not write {}: {err}", tmp.display()));
+  }
   let mut delay = 50;
   for attempt in 0..4 {
     match std::fs::rename(&tmp, path) {
@@ -80,6 +87,35 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     }
   }
   unreachable!()
+}
+
+pub(crate) enum Saved {
+  Missing,
+  Damaged,
+  Found(Map<String, Value>),
+}
+
+pub(crate) fn read_map(path: &Path) -> std::io::Result<Saved> {
+  match std::fs::read(path) {
+    Ok(bytes) => Ok(serde_json::from_slice(&bytes).map_or(Saved::Damaged, Saved::Found)),
+    Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Saved::Missing),
+    Err(err) => Err(err),
+  }
+}
+
+pub(crate) fn read_map_to_change(path: &Path) -> Result<Map<String, Value>, String> {
+  match read_map(path).map_err(|e| e.to_string())? {
+    Saved::Found(map) => Ok(map),
+    Saved::Missing => Ok(Map::new()),
+    Saved::Damaged => {
+      let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+      let mut kept = path.as_os_str().to_owned();
+      kept.push(format!(".damaged-{now}"));
+      std::fs::rename(path, &kept).map_err(|e| e.to_string())?;
+      log::error!("{} was damaged and is kept as {}", path.display(), kept.to_string_lossy());
+      Ok(Map::new())
+    }
+  }
 }
 
 fn app_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {

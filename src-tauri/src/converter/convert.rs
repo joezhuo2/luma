@@ -224,7 +224,7 @@ fn convert(
         }
         _ if fmt == "nobg" => remove_background(input, &out, cancel),
         Category::Audio if fmt == "srt" => transcribe(input, &out, cancel),
-        Category::Document => office(input, &fmt, &out),
+        Category::Document => office(input, &fmt, &out, cancel),
         Category::Image if p.favicon => favicon(input, &out, cancel, progress),
         Category::Image if p.lossless => lossless_png(input, &out, cancel, progress),
         Category::Image if p.strip_gps => strip_gps_file(input, &out),
@@ -1471,6 +1471,7 @@ fn run_tool(mut cmd: Command, cancel: &AtomicBool) -> Result<(), String> {
     let err = drain(child.stderr.take().map(|p| Box::new(p) as _));
     let status = loop {
         if cancel.load(Ordering::Relaxed) {
+            crate::harness::job::kill_tree(child.id());
             let _ = child.kill();
         }
         if let Some(s) = child.try_wait().map_err(|e| e.to_string())? {
@@ -1536,7 +1537,7 @@ fn transcribe(input: &Path, out: &Path, cancel: &AtomicBool) -> Result<(), Strin
     result
 }
 
-fn office(input: &Path, fmt: &str, out: &Path) -> Result<(), String> {
+fn office(input: &Path, fmt: &str, out: &Path, cancel: &AtomicBool) -> Result<(), String> {
     let soffice = soffice().ok_or("LibreOffice is needed to convert documents")?;
     let tmp = env::temp_dir().join(format!(
         "crystal-converter-{}-{}",
@@ -1553,24 +1554,23 @@ fn office(input: &Path, fmt: &str, out: &Path) -> Result<(), String> {
     if ext_of(input) == "pdf" {
         cmd.arg("--infilter=writer_pdf_import");
     }
-    let status = cmd
-        .args([
-            "--headless",
-            "--norestore",
-            "--convert-to",
-            filter,
-            "--outdir",
-        ])
-        .arg(&tmp)
-        .arg(input)
-        .status()
-        .map_err(|e| e.to_string())?;
+    cmd.args([
+        "--headless",
+        "--norestore",
+        "--convert-to",
+        filter,
+        "--outdir",
+    ])
+    .arg(&tmp)
+    .arg(input);
     let produced = tmp.join(format!("{}.{fmt}", stem(input)));
-    let result = if status.success() && produced.exists() {
-        move_file(&produced, out)
-    } else {
-        Err("LibreOffice could not convert this file".into())
-    };
+    let result = run_tool(cmd, cancel).and_then(|_| {
+        if produced.exists() {
+            move_file(&produced, out)
+        } else {
+            Err("LibreOffice could not convert this file".into())
+        }
+    });
     let _ = fs::remove_dir_all(&tmp);
     result
 }
