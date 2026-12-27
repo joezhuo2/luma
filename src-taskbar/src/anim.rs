@@ -55,6 +55,26 @@ struct Glide {
   seen: u64,
 }
 
+#[derive(Default)]
+struct Series {
+  from: Vec<f32>,
+  to: Vec<f32>,
+  slides: bool,
+  part: f32,
+  seen: u64,
+}
+
+fn sample(list: &[f32], part: f32) -> f32 {
+  let at = part * list.len().saturating_sub(1) as f32;
+  let (a, b) = (list.get(at as usize).copied().unwrap_or(0.0), list.get(at as usize + 1));
+  b.map_or(a, |b| a + (b - a) * at.fract())
+}
+
+fn blend(from: &[f32], to: &[f32], part: f32) -> Vec<f32> {
+  let last = to.len().saturating_sub(1).max(1) as f32;
+  to.iter().enumerate().map(|(i, v)| if part < 1.0 { let old = sample(from, i as f32 / last); old + (v - old) * part } else { *v }).collect()
+}
+
 pub fn ease_out(x: f32) -> f32 {
   let bezier = |t: f32, a: f32, b: f32| 3.0 * (1.0 - t) * (1.0 - t) * t * a + 3.0 * (1.0 - t) * t * t * b + t * t * t;
   let (mut low, mut high) = (0.0f32, 1.0f32);
@@ -69,7 +89,9 @@ pub fn ease_out(x: f32) -> f32 {
 pub struct Anims {
   map: HashMap<String, Spring>,
   glides: HashMap<String, Glide>,
+  series: HashMap<String, Series>,
   frame: u64,
+  clock: f32,
   pub dt: f32,
   pub reduced: bool,
   pub calm: bool,
@@ -81,6 +103,7 @@ impl Anims {
   pub fn begin(&mut self, dt: f32) {
     self.frame += 1;
     self.dt = dt;
+    self.clock = (self.clock + dt) % 3600.0;
     self.busy = false;
   }
 
@@ -88,6 +111,7 @@ impl Anims {
     let old = self.frame.saturating_sub(2);
     self.map.retain(|_, s| s.seen >= old);
     self.glides.retain(|_, g| g.seen >= old);
+    self.series.retain(|_, s| s.seen >= old);
   }
 
   pub fn go(&mut self, key: &str, to: f32, feel: Feel) -> f32 {
@@ -135,9 +159,42 @@ impl Anims {
     g.at
   }
 
+  pub fn series(&mut self, key: &str, to: &[f32], secs: f32) -> (Vec<f32>, f32) {
+    let s = self.series.entry(key.to_string()).or_insert_with(|| Series { to: to.to_vec(), part: 1.0, ..Default::default() });
+    let repeat = s.seen == self.frame;
+    s.seen = self.frame;
+    if s.to != to {
+      let slides = s.to.len() == to.len() && to.len() > 2 && s.to[1..] == to[..to.len() - 1];
+      let now = if slides || s.slides { std::mem::take(&mut s.to) } else { blend(&s.from, &s.to, ease_out(s.part)) };
+      (s.from, s.to, s.slides, s.part) = (now, to.to_vec(), slides, 0.0);
+    } else if !repeat && s.part < 1.0 {
+      s.part = (s.part + self.dt * self.pace.max(0.1) / secs).min(1.0);
+    }
+    if self.reduced {
+      s.part = 1.0;
+    }
+    self.busy |= s.part < 1.0;
+    let part = ease_out(s.part);
+    if s.slides && s.part < 1.0 {
+      (s.from[..1].iter().chain(&s.to).copied().collect(), part)
+    } else {
+      (blend(&s.from, &s.to, if s.part < 1.0 { part } else { 1.0 }), 0.0)
+    }
+  }
+
+  pub fn turn(&mut self, secs: f32) -> Option<f32> {
+    self.busy |= !self.reduced;
+    (!self.reduced).then(|| self.clock / secs % 1.0)
+  }
+
   pub fn jump(&mut self, key: &str, at: f32) {
     let frame = self.frame;
     self.map.insert(key.to_string(), Spring { seen: frame, ..Spring::rest(at) });
+  }
+
+  pub fn nudge(&mut self, key: &str, by: f32) {
+    let s = self.map.entry(key.to_string()).or_insert(Spring::rest(0.0));
+    s.at += by;
   }
 
   pub fn value(&self, key: &str) -> Option<f32> {
@@ -147,6 +204,7 @@ impl Anims {
   pub fn forget(&mut self, prefix: &str) {
     self.map.retain(|k, _| !k.starts_with(prefix));
     self.glides.retain(|k, _| !k.starts_with(prefix));
+    self.series.retain(|k, _| !k.starts_with(prefix));
   }
 }
 
@@ -206,6 +264,47 @@ mod tests {
     (0..11).for_each(|_| _ = go(&mut a, 0.0));
     assert_eq!(go(&mut a, 0.0), 0.0);
     assert!(!a.busy);
+  }
+
+  #[test]
+  fn a_graph_slides_when_a_value_is_added_and_blends_when_it_changes() {
+    let mut a = Anims { pace: 1.0, ..Default::default() };
+    let go = |a: &mut Anims, to: &[f32], dt: f32| {
+      a.begin(dt);
+      let out = a.series("x", to, 0.4);
+      a.end();
+      (out.0, out.1, a.busy)
+    };
+    assert_eq!(go(&mut a, &[1.0, 2.0, 3.0], 0.1), (vec![1.0, 2.0, 3.0], 0.0, false));
+    let (points, slid, busy) = go(&mut a, &[2.0, 3.0, 9.0], 0.1);
+    assert!(points == [1.0, 2.0, 3.0, 9.0] && slid < 0.01 && busy);
+    let (points, slid, busy) = go(&mut a, &[2.0, 3.0, 9.0], 0.2);
+    assert!(points.len() == 4 && slid > 0.3 && slid < 1.0 && busy);
+    assert_eq!(go(&mut a, &[2.0, 3.0, 9.0], 0.4), (vec![2.0, 3.0, 9.0], 0.0, false));
+    let (points, slid, _) = go(&mut a, &[0.0, 0.0, 0.0, 0.0, 0.0], 0.1);
+    assert!(slid == 0.0 && points.iter().zip([2.0, 2.5, 3.0, 6.0, 9.0]).all(|(a, b)| (a - b).abs() < 0.001));
+    let (points, ..) = go(&mut a, &[0.0; 5], 0.1);
+    assert!(points[4] > 0.0 && points[4] < 9.0);
+    assert_eq!(go(&mut a, &[], 0.4).0, Vec::<f32>::new());
+    assert_eq!(go(&mut a, &[4.0, 4.0], 0.4).0.len(), 2);
+    a.reduced = true;
+    assert_eq!(go(&mut a, &[7.0, 8.0], 0.1), (vec![7.0, 8.0], 0.0, false));
+  }
+
+  #[test]
+  fn a_turn_goes_round_while_it_is_drawn_and_rests_with_less_motion() {
+    let mut a = Anims::default();
+    let mut seen = vec![];
+    for _ in 0..5 {
+      a.begin(0.4);
+      seen.push((a.turn(1.6).unwrap() * 100.0).round());
+      assert!(a.busy);
+    }
+    assert_eq!(seen, [25.0, 50.0, 75.0, 0.0, 25.0]);
+    a.begin(0.4);
+    assert!(!a.busy);
+    a.reduced = true;
+    assert!(a.turn(1.6).is_none() && !a.busy);
   }
 
   #[test]

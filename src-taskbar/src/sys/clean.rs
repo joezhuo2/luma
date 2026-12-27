@@ -1,7 +1,7 @@
 use super::caches::{holds, low, Kind, Places};
 use crate::canvas::{pcw, wide};
 use crate::ui::bytes;
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::fs::File;
 use std::io;
@@ -9,6 +9,7 @@ use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 use windows::core::{implement, Ref, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{E_ABORT, HANDLE};
@@ -36,7 +37,7 @@ pub fn is_link(looks: u32) -> bool {
   looks & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0
 }
 
-fn is_folder(looks: u32) -> bool {
+pub fn is_folder(looks: u32) -> bool {
   looks & FILE_ATTRIBUTE_DIRECTORY.0 != 0
 }
 
@@ -44,13 +45,13 @@ fn whole(path: &Path) -> PathBuf {
   format!("\\\\?\\{}", path.display()).into()
 }
 
-fn pin(path: &Path) -> io::Result<File> {
+pub fn pin(path: &Path) -> io::Result<File> {
   let f = File::options().access_mode(FILE_LIST_DIRECTORY.0 | FILE_READ_ATTRIBUTES.0).share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0).custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0).open(path)?;
   let looks = f.metadata()?.file_attributes();
   if is_link(looks) || !is_folder(looks) { Err(io::ErrorKind::NotADirectory.into()) } else { Ok(f) }
 }
 
-fn real(f: &File) -> String {
+pub fn real(f: &File) -> String {
   let mut b = vec![0u16; 32768];
   let n = unsafe { GetFinalPathNameByHandleW(HANDLE(f.as_raw_handle()), &mut b, GETFINALPATHNAMEBYHANDLE_FLAGS(0)) } as usize;
   let s = String::from_utf16_lossy(&b[..n.min(b.len())]);
@@ -91,7 +92,7 @@ fn empty(dir: &Path, t: &mut Tally) {
   }
 }
 
-fn remove(path: &Path, looks: u32, t: &mut Tally) {
+pub fn remove(path: &Path, looks: u32, t: &mut Tally) {
   let before = t.left;
   if is_folder(looks) && !is_link(looks) {
     empty(path, t);
@@ -129,7 +130,7 @@ fn empty_old(dir: &Path, before: SystemTime, busy: &[String], t: &mut Tally) -> 
   Ok(())
 }
 
-fn running() -> Vec<String> {
+pub fn running() -> Vec<String> {
   use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
   let mut s = System::new();
   s.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_exe(UpdateKind::Always));
@@ -140,6 +141,10 @@ pub fn why_not(path: &Path, kind: Option<Kind>, places: &Places) -> Option<&'sta
   if let Some(why) = places.refuse(path, kind) {
     return Some(why);
   }
+  marked(path)
+}
+
+pub fn marked(path: &Path) -> Option<&'static str> {
   let looks = path.symlink_metadata().map(|m| m.file_attributes()).unwrap_or(0);
   if is_link(looks) {
     return Some("This is a link, or OneDrive keeps it");
@@ -175,7 +180,7 @@ pub fn clean(plan: &Plan, places: &Places) -> Result<(String, Tally), String> {
   match plan.kind {
     None => {
       drop(held);
-      let size = weigh(path);
+      let size = weigh(path, &AtomicBool::new(false));
       recycle(path, size)?;
       return Ok(("Moved to the Recycle Bin".into(), Tally { freed: size, left: 0 }));
     }
@@ -200,10 +205,10 @@ fn still_there(t: &Tally, kind: Option<Kind>) -> String {
   format!("{} {what} {}", t.left, if kind == Some(Kind::Temp) { "skipped" } else { "in use" })
 }
 
-fn weigh(path: &Path) -> u64 {
+pub fn weigh(path: &Path, stop: &AtomicBool) -> u64 {
   let mut todo = vec![whole(path)];
   let mut size = 0;
-  while let Some(d) = todo.pop() {
+  while let Some(d) = todo.pop().filter(|_| !stop.load(Ordering::Relaxed)) {
     for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
       let Ok(m) = e.metadata() else { continue };
       let looks = m.file_attributes();
@@ -217,7 +222,7 @@ fn weigh(path: &Path) -> u64 {
   size
 }
 
-fn room(path: &Path, size: u64) -> Result<(), String> {
+pub fn room(path: &Path, size: u64) -> Result<(), String> {
   use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
   let drive = &path.to_string_lossy()[..2].to_uppercase();
   let no = |why: &str| Err(format!("{why}. Nothing was removed"));
@@ -249,7 +254,7 @@ fn room(path: &Path, size: u64) -> Result<(), String> {
 
 #[implement(IFileOperationProgressSink)]
 struct Watch {
-  kept: Rc<Cell<bool>>,
+  kept: Rc<RefCell<String>>,
 }
 
 #[allow(non_snake_case)]
@@ -258,7 +263,9 @@ impl IFileOperationProgressSink_Impl for Watch_Impl {
     if how & TSF_DELETE_RECYCLE_IF_POSSIBLE.0 as u32 == 0 { Err(E_ABORT.into()) } else { Ok(()) }
   }
   fn PostDeleteItem(&self, _: u32, _: Ref<IShellItem>, done: HRESULT, new: Ref<IShellItem>) -> windows::core::Result<()> {
-    self.kept.set(done.is_ok() && new.is_some());
+    if let Some(i) = new.as_ref().filter(|_| done.is_ok()) {
+      self.kept.replace(unsafe { i.GetDisplayName(SIGDN_FILESYSPATH) }.map(super::take).unwrap_or_default());
+    }
     Ok(())
   }
   fn StartOperations(&self) -> windows::core::Result<()> {
@@ -305,12 +312,12 @@ impl IFileOperationProgressSink_Impl for Watch_Impl {
   }
 }
 
-fn recycle(path: &Path, size: u64) -> Result<(), String> {
+pub fn recycle(path: &Path, size: u64) -> Result<String, String> {
   room(path, size)?;
   let path = path.to_path_buf();
   let job = std::thread::Builder::new().name("recycle".into()).spawn(move || {
     super::com_ui();
-    let kept = Rc::new(Cell::new(false));
+    let kept = Rc::new(RefCell::new(String::new()));
     let done = (|| unsafe {
       let op: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
       op.SetOperationFlags(FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE | FOFX_ADDUNDORECORD | FOFX_EARLYFAILURE | FOF_NORECURSEREPARSE | FOF_NO_CONNECTED_ELEMENTS | FOF_NO_UI)?;
@@ -320,12 +327,12 @@ fn recycle(path: &Path, size: u64) -> Result<(), String> {
       op.PerformOperations()?;
       if op.GetAnyOperationsAborted()?.as_bool() { Err(windows::core::Error::from(E_ABORT)) } else { Ok(()) }
     })();
-    (done, kept.get(), path.symlink_metadata().is_ok())
+    (done, kept.take(), path.symlink_metadata().is_ok())
   });
   let failed = "Windows could not move it to the Recycle Bin. A program may be using it";
   match job.map_err(|_| failed.to_string())?.join() {
-    Ok((Ok(()), true, false)) => Ok(()),
-    Ok((_, _, false)) => Err("The folder is gone, but Windows did not confirm it is in the Recycle Bin".into()),
+    Ok((Ok(()), kept, false)) if !kept.is_empty() => Ok(kept),
+    Ok((_, _, false)) => Err("It is gone, but Windows did not confirm it is in the Recycle Bin".into()),
     _ => Err(failed.into()),
   }
 }
@@ -434,7 +441,7 @@ pub mod tests {
     let dir = tempfile::Builder::new().prefix("luna-bin-test").tempdir().unwrap();
     let r = long(&dir);
     put(&r, "old/a.txt", "hello");
-    let size = weigh(&r.join("old"));
+    let size = weigh(&r.join("old"), &AtomicBool::new(false));
     assert_eq!(size, 5);
     assert!(room(&r, u64::MAX / 4).unwrap_err().contains("no room"));
     let held = File::options().read(true).share_mode(FILE_SHARE_READ.0).open(r.join("old\\a.txt")).unwrap();

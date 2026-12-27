@@ -21,15 +21,17 @@ export interface CourseEntry { course: Course; path: string }
 
 const ALL = { limit: 10000 };
 
+export const coursesIn = (notes: { path: string; frontmatter: Record<string, unknown> }[], folder: string): CourseEntry[] =>
+  notes
+    .filter((n) => new RegExp(`^${escapeRe(folder)}/[^/]+/_course\\.md$`).test(n.path))
+    .map((n) => ({ course: courseFromData(n.frontmatter), path: n.path }))
+    .filter((e) => validName(e.course.code) && e.path === coursePath(folder, e.course.code));
+
 export function useCourses(): { courses: CourseEntry[]; loading: boolean; error: Error | null } {
   const { folder } = useObservatorySettings();
   const { data, isLoading, error } = useVaultNotes(ALL);
   const courses = useMemo(
-    () =>
-      (data?.notes ?? [])
-        .filter((n) => new RegExp(`^${escapeRe(folder)}/[^/]+/_course\\.md$`).test(n.path))
-        .map((n) => ({ course: courseFromData(n.frontmatter), path: n.path }))
-        .filter((e) => validName(e.course.code) && e.path === coursePath(folder, e.course.code)),
+    () => coursesIn(data?.notes ?? [], folder),
     [data, folder],
   );
   return { courses, loading: isLoading, error };

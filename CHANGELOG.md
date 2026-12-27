@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.0] - 2026-12-26 - Luna Files, a file explorer of its own, and clean uninstalls.
+
+### Added
+
+- **Clean uninstall** in the taskbar. **Installed apps**, a new tab in the main panel, lists desktop and Store apps by size, install date or last use. Search it, pick one or several, and Luna closes and uninstalls them one after another.
+- After an uninstall, Luna shows what the app left behind: folders, settings, shortcuts, startup entries, services, tasks and firewall rules, with sizes and the reason each one matched. What is certain is ticked, guesses are not, and saved data is always asked about on its own.
+- **Leftovers of removed apps** finds what older uninstalls left on your PC. Nothing in it is ticked for you.
+- **Undo** brings a cleanup back: files from the Recycle Bin and registry entries from a backup.
+- **Luna Files**, a file explorer of Luna's own, off by default. Turn it on in Settings → Files and `Win+E` and folders from other apps open in it; turn it off, quit or uninstall Luna, and File Explorer is back. It has tabs that come back after a restart, two folders side by side, a folder tree, a grid with previews, a look per folder, and Undo for copy, move, rename and delete. A folder of 100,000 files opens at once.
+- **Jump to a folder** in Luna Files: press `/`, type part of its name, and go there. The address bar also runs commands such as `code .` in the open folder.
+- **Preview files** in Luna Files: press `Space` for a large preview, or `Alt+P` for a pane beside the list. It shows pictures, video, music, PDF pages, text and code, never locks the file, and downloads a file that is only online when you ask.
+- **Search in Luna Files**: `Ctrl+F` finds files by name in this folder and below, or everywhere, as you type. **Show in its folder** takes you to the file.
+- **Filter a folder** in Luna Files with `Ctrl+Shift+F`: by name, type, date and size. Actions only touch what is shown.
+- **Rename many files at once** in Luna Files: select them and press `F2`. Replace text, add text, number them or change the letters, see every new name first, and undo it all in one step.
+- **The Recycle Bin opens in Luna Files**: see where files came from, restore them, delete them for good or empty it.
+- **Folder sizes** in Luna Files: `Ctrl+Shift+S` works them out, and sorting by size uses them.
+- **Archives in Luna Files**: open ZIP, 7z and RAR like folders, copy or drag files out, and extract everything with progress, Stop and Undo. Press `Z` in the menu to compress or extract.
+- **Colour tags** in Luna Files: press `Ctrl+G` to tag files and folders, rename the tags, and list what has one from the sidebar. Tags follow items you move or rename in Luna Files.
+- **Git in Luna Files**: the current branch, and a letter beside files that are modified, new, added, ignored or in conflict.
+- **Column view** in Luna Files (`Ctrl+Shift+3`): walk through folders side by side with the arrow keys.
+- Luna Files never overwrites a file without asking, and Replace keeps the old one in the Recycle Bin.
+- **Your own right-click menu** in Luna Files: Settings → Files picks which actions show, their order and their one-letter keys.
+- **More from Windows** (`M`) in Luna Files shows the full Windows menu with other apps' entries. A slow app cannot freeze the window.
+- **New** (`N`) in Luna Files makes a folder, a text file or any document type your apps offer. Pasting copied text or a picture makes a file.
+- When a file is in use, Luna Files names the app, can ask it to close, and tries again.
+- Luna Files sends files to Convert, Stash, Claude, your vault or an Observatory topic, opens a Luna terminal in a folder, and shows what takes space in any folder or drive.
+
+### Changed
+
+- Luna uses less memory: the taskbar lets go of the wallpaper upload buffers, and 30 seconds after the window goes to the tray its page stops holding graphics memory. A minimised window now pauses its backdrop, as a hidden one already did.
+- **Uninstall** in Start's right-click menu opens Luna's own uninstaller for that app instead of Windows Settings.
+- The taskbar's **Tasks card** shows upcoming tasks, with their day and time, once nothing is left for today.
+- **Graphs move to new values** instead of jumping: the taskbar's processor, memory, stock, cash flow and spending graphs, and the charts in The Vault, The Ledger, The Orbit and The Atmosphere.
+- **Loading placeholders shimmer** everywhere, such as while the taskbar scans a disk. Less motion keeps them still.
+
 ## [v0.22.6] - 2026-12-26 - Luma becomes Luna, with dictation, screen text and more AI plans.
 
 ### Added

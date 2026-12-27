@@ -34,6 +34,7 @@ import {
   type HourlyForecast,
   type WeatherData,
 } from "@/hooks/useWeather";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { atmosphere, useAtmosphere } from "@/lib/atmosphereStore";
 import { GlassTip } from "@/components/ui/glass-tooltip";
@@ -415,7 +416,7 @@ function PrecipitationChart({ hourly }: { hourly: HourlyForecast[] }) {
           <div key={h.timestamp} className="flex flex-1 min-w-0 flex-col items-center gap-1">
             <span className="text-[11px] tabular-nums text-blue-400">{h.chance}%</span>
             <div className="flex h-20 w-full items-end rounded bg-background/20">
-              <div className="w-full rounded bg-blue-400/70" style={{ height: `${h.chance}%` }} />
+              <div className="graph-glide w-full rounded bg-blue-400/70" style={{ height: `${h.chance}%` }} />
             </div>
             <span className="text-[11px] text-muted-foreground">{formatHour(h.timestamp)}</span>
           </div>
@@ -515,15 +516,15 @@ export default function WeatherPage() {
       <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid gap-4">
         <div className="glass-card p-6 col-span-full">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 animate-pulse" />
+            <Skeleton className="w-10 h-10 rounded-xl" />
             <div className="space-y-2">
-              <div className="w-24 h-8 rounded bg-primary/10 animate-pulse" />
-              <div className="w-40 h-4 rounded bg-primary/5 animate-pulse" />
+              <Skeleton className="w-24 h-8" />
+              <Skeleton className="w-40 h-4" />
             </div>
           </div>
         </div>
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="glass-card p-6 col-span-full h-32 animate-pulse bg-primary/5 rounded-xl" />
+          <Skeleton key={i} className="col-span-full h-32 rounded-xl" />
         ))}
       </m.div>
     );

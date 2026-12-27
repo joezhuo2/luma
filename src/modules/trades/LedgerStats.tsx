@@ -129,7 +129,7 @@ function Bars({ items, fmt, label }: { items: { name: string; value: number }[];
         <li key={i.name} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-2 text-xs">
           <span className="truncate font-medium">{i.name}</span>
           <div className="h-2 rounded-full bg-secondary/40 overflow-hidden" aria-hidden>
-            <div className="h-full rounded-full" style={{ width: `${(Math.abs(i.value) / max) * 100}%`, background: i.value >= 0 ? GREEN : "hsl(0 72% 51%)" }} />
+            <div className="graph-glide h-full rounded-full" style={{ width: `${(Math.abs(i.value) / max) * 100}%`, background: i.value >= 0 ? GREEN : "hsl(0 72% 51%)" }} />
           </div>
           <span data-private className="text-right tabular-nums">
             {fmt(i.value)}

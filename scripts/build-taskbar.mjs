@@ -11,5 +11,7 @@ const triple = targetTriple();
 
 execFileSync("cargo", ["build", "--release", "--locked", "--target", triple], { cwd: crate, stdio: "inherit" });
 mkdirSync(binDir, { recursive: true });
-copyFileSync(path.join(crate, "target", triple, "release", "luna-bar.exe"), path.join(binDir, `luna-bar-${triple}.exe`));
-console.log(`[taskbar] luna-bar-${triple}.exe`);
+for (const name of ["luna-bar", "luna-files"]) {
+  copyFileSync(path.join(crate, "target", triple, "release", `${name}.exe`), path.join(binDir, `${name}-${triple}.exe`));
+  console.log(`[taskbar] ${name}-${triple}.exe`);
+}

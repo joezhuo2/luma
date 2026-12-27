@@ -4,14 +4,16 @@ use windows::Win32::Foundation::{GENERIC_READ, HWND, SIZE};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
-use windows::Win32::UI::Shell::{IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SHCreateMemStream, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT, SIIGBF_THUMBNAILONLY};
-use windows::Win32::UI::WindowsAndMessaging::{GetClassLongPtrW, GetIconInfo, SendMessageTimeoutW, GCLP_HICON, GCLP_HICONSM, HICON, ICONINFO, ICON_BIG, SMTO_ABORTIFHUNG, WM_GETICON};
+use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
+use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
+use windows::Win32::UI::Shell::{SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_SYSICONINDEX, SHGFI_USEFILEATTRIBUTES, SHIL_EXTRALARGE, SHIL_LARGE, SHIL_SMALL, IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SHCreateMemStream, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT, SIIGBF_THUMBNAILONLY};
+use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetClassLongPtrW, GetIconInfo, SendMessageTimeoutW, GCLP_HICON, GCLP_HICONSM, HICON, ICONINFO, ICON_BIG, SMTO_ABORTIFHUNG, WM_GETICON};
 
-fn wic() -> Result<IWICImagingFactory> {
+pub fn wic() -> Result<IWICImagingFactory> {
   unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
 }
 
-fn pixels(f: &IWICImagingFactory, source: &IWICBitmapSource, limit: u32, cover: Option<(u32, u32)>) -> Result<Image> {
+pub fn pixels(f: &IWICImagingFactory, source: &IWICBitmapSource, limit: u32, cover: Option<(u32, u32)>) -> Result<Image> {
   unsafe {
     let (mut w, mut h) = (0, 0);
     source.GetSize(&mut w, &mut h)?;
@@ -119,6 +121,10 @@ fn from_hbitmap(b: HBITMAP) -> Option<Image> {
   }
 }
 
+pub fn from_bitmap(b: HBITMAP) -> Option<Image> {
+  from_hbitmap(b).map(blend_ready)
+}
+
 fn blend_ready(mut i: Image) -> Image {
   if i.bgra.chunks_exact(4).all(|p| p[3] == 0) {
     i.bgra.chunks_exact_mut(4).for_each(|p| p[3] = 255);
@@ -143,6 +149,24 @@ pub fn from_shell(name: &str, size: i32, thumbnail: bool) -> Option<Image> {
     let image = from_hbitmap(b);
     let _ = DeleteObject(b.into());
     image.map(blend_ready)
+  }
+}
+
+pub fn of_type(ext: &str, size: i32) -> Option<Image> {
+  static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+  let _one = ONE.lock();
+  unsafe {
+    let name = wide(&if ext.is_empty() { "file".into() } else { format!("x.{ext}") });
+    let mut info = SHFILEINFOW::default();
+    let how = SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES;
+    if SHGetFileInfoW(pcw(&name), FILE_ATTRIBUTE_NORMAL, Some(&mut info), size_of::<SHFILEINFOW>() as u32, how) == 0 {
+      return None;
+    }
+    let list: IImageList = SHGetImageList(if size <= 16 { SHIL_SMALL } else if size <= 32 { SHIL_LARGE } else { SHIL_EXTRALARGE } as i32).ok()?;
+    let icon = list.GetIcon(info.iIcon, ILD_TRANSPARENT.0).ok()?;
+    let image = from_icon(icon);
+    let _ = DestroyIcon(icon);
+    image
   }
 }
 
@@ -203,6 +227,15 @@ mod tests {
     let small = from_file(&p, 16).unwrap();
     assert_eq!((small.w, small.h), (16, 8));
     assert!(from_bytes(b"not a picture", 16).is_err());
+  }
+
+  #[test]
+  fn every_type_has_an_icon_without_a_file() {
+    let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) };
+    for (ext, size) in [("txt", 16), ("", 24), ("zip", 48)] {
+      let i = of_type(ext, size).unwrap();
+      assert!(i.w as i32 >= size && i.bgra.chunks_exact(4).any(|p| p[3] > 0), "{ext}");
+    }
   }
 
   #[test]

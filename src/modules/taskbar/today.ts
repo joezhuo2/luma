@@ -7,7 +7,7 @@ import { accountBalances, budgetLines, cardPayments, cashFlow, periodStart, sinc
 import { inBase } from "@/lib/fx";
 import type { GitHubInbox } from "@/lib/github";
 import { currentStreak, indexChecks, isDueOn, restDays, type Habit, type HabitCheck } from "@/lib/habits";
-import { PRIORITY_RANK } from "@/lib/homeTasks";
+import { PRIORITY_RANK, upcomingTasks } from "@/lib/homeTasks";
 import { deliveries, jobCompany, jobPipeline, needsFollowUp, type MailItem } from "@/lib/mail";
 import { taskEndsOnDate } from "@/lib/notifications";
 import { isUnreadFill, readCutoff } from "@/lib/ledgerRead";
@@ -122,19 +122,26 @@ export function dueTasks(tasks: Task[], today: string): Task[] {
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.startDate.localeCompare(b.startDate) || a.startTime.localeCompare(b.startTime));
 }
 
+export const nextTasks = (tasks: Task[], today: string) => upcomingTasks(awakeTasks(tasks, today), today);
+
 export function tasksPart(tasks: Task[], now: number): TodayTasks {
   const today = toLocalDateStr(new Date(now));
   const written = (day: string, time: string, how: Intl.DateTimeFormatOptions) => new Date(localMs(day, time)).toLocaleString("en-US", how);
+  const clock = (t: Task) => (/^\d{2}:\d{2}$/.test(t.startTime) ? written(today, t.startTime, { hour: "numeric", minute: "2-digit" }) : "");
+  const dayName = (day: string) => (day === addDays(today, 1) ? "Tomorrow" : written(day, "12:00", { weekday: "short", month: "short", day: "numeric" }));
+  const due = dueTasks(tasks, today);
+  const next = due.length ? [] : nextTasks(tasks, today);
   return {
     today: todaysOpenTasks(tasks, today).length,
     all: awakeTasks(tasks, today).filter((t) => !t.completed).length,
-    items: dueTasks(tasks, today)
-      .slice(0, LIMITS.items)
-      .map((t) => {
+    upcoming: next.length,
+    items: [
+      ...due.slice(0, LIMITS.items).map((t) => {
         const overdue = isTaskOverdue(t, today);
-        const time = /^\d{2}:\d{2}$/.test(t.startTime) ? written(today, t.startTime, { hour: "numeric", minute: "2-digit" }) : "";
-        return { id: t.id, title: t.name, detail: overdue ? `Was due ${written(t.endDate, "12:00", { month: "short", day: "numeric" })}` : time, overdue };
+        return { id: t.id, title: t.name, detail: overdue ? `Was due ${written(t.endDate, "12:00", { month: "short", day: "numeric" })}` : clock(t), overdue };
       }),
+      ...next.slice(0, LIMITS.items).map(({ task: t, date }) => ({ id: t.id, title: t.name, detail: [dayName(date), clock(t)].filter(Boolean).join(", "), overdue: false })),
+    ],
   };
 }
 

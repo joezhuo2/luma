@@ -1,0 +1,106 @@
+pub mod act;
+mod admin;
+mod app;
+mod bin;
+mod archive;
+mod child;
+mod cols;
+mod drag;
+mod drives;
+mod engine;
+#[cfg(test)]
+mod film;
+mod flow;
+mod fresh;
+mod git;
+mod hand;
+mod holders;
+mod host;
+mod icons;
+mod inside;
+mod ipc;
+mod list;
+mod look;
+#[cfg(test)]
+mod looks;
+mod luna;
+mod menu;
+mod model;
+mod names;
+mod ops;
+mod pack;
+mod paths;
+mod peek;
+mod place;
+mod safe;
+mod search;
+mod sheet;
+mod shellmenu;
+mod sieve;
+mod sizes;
+mod store;
+mod tags;
+mod takeover;
+#[cfg(test)]
+mod tries;
+mod views;
+mod watch;
+mod work;
+
+const APP: windows::core::PCWSTR = windows::core::w!("com.luna.files");
+
+fn single() -> bool {
+  crate::guard::single(if ipc::testing() { "LunaFilesTry" } else { "LunaFiles" })
+}
+
+fn give_back() -> i32 {
+  ipc::takeover().is_some_and(|t| t.give_back().is_err()) as i32
+}
+
+fn ready(luna: Option<u32>) -> i32 {
+  let Some(luna) = luna else { return 2 };
+  let enabled = store::Settings::load(&crate::config::dir()).enabled;
+  if !enabled {
+    return give_back();
+  }
+  for _ in 0..50 {
+    if single() {
+      let _ = give_back();
+      return host::run(Some(luna));
+    }
+    if let Some(code) = ipc::adopt(luna) {
+      return code as i32;
+    }
+    std::thread::sleep(std::time::Duration::from_millis(200));
+  }
+  3
+}
+
+pub fn main() {
+  let _ = unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(APP) };
+  let args: Vec<String> = std::env::args().skip(1).collect();
+  let first = args.first().map(String::as_str).unwrap_or("");
+  let code = match first {
+    "--ready" => ready(args.get(1).and_then(|p| p.parse().ok())),
+    "--host" if single() => host::run(None),
+    "--host" => 0,
+    "--quit" => {
+      ipc::quit();
+      0
+    }
+    "--restore" => give_back(),
+    "--menu" => shellmenu::serve(),
+    "--list" => {
+      let name = args.get(1).cloned().unwrap_or_default();
+      let path = ipc::rest_of(&ipc::line(), &format!("--list {name}"));
+      admin::answer(&name, path.as_ref()).is_err() as i32
+    }
+    "--pack" => pack::child(),
+    "" | "--open" => ipc::open(&ipc::rest_of(&ipc::line(), "--open")) as i32,
+    _ => {
+      eprintln!("Use --open <folder>, --restore or --quit");
+      2
+    }
+  };
+  std::process::exit(code);
+}

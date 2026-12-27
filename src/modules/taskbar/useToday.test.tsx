@@ -45,7 +45,7 @@ describe("useToday", () => {
     rerender();
     expect(result.current).toBe(first);
     expect(first.pages.length).toBeGreaterThan(0);
-    expect(first.tasks).toEqual({ today: 0, all: 0, items: [] });
+    expect(first.tasks).toEqual({ today: 0, all: 0, upcoming: 0, items: [] });
     expect(first.packages).toContain("mail");
   });
 
@@ -73,6 +73,10 @@ describe("useToday", () => {
     const { result } = renderHook(() => useTodayActions(), { wrapper });
     await result.current({ type: "task-done", id: "a" });
     await expect(result.current({ type: "task-done", id: "b" })).rejects.toThrow("already done");
-    expect(h.completeTask.mock.calls).toEqual([[due]]);
+    const soon = toLocalDateStr(new Date(Date.now() + 2 * 86_400_000));
+    const next = { ...due, id: "c", startDate: soon, endDate: soon };
+    h.tasks = [next];
+    await renderHook(() => useTodayActions(), { wrapper }).result.current({ type: "task-done", id: "c" });
+    expect(h.completeTask.mock.calls).toEqual([[due], [next]]);
   });
 });

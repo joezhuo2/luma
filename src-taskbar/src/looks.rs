@@ -147,9 +147,10 @@ fn themes() -> [(&'static str, Theme, bool); 3] {
 
 const CARDS: [Panel; 6] = [Panel::Mail, Panel::Tasks, Panel::Trades, Panel::Financials, Panel::Observatory, Panel::Orbit];
 
-fn card_state(a: &mut App, state: &str) {
+pub fn card_state(a: &mut App, state: &str) {
   match state {
     "empty" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 4 }, "orbit": { "habits": [] } })),
+    "upcoming" => a.today_data = crate::data::read(&json!({ "at": a.now * 1000, "tasks": { "today": 0, "all": 12, "upcoming": 10, "items": [{ "id": "u1", "title": "Finish the lab report on operational amplifiers and hand it in", "detail": "Tomorrow, 9:00 AM" }, { "id": "u2", "title": "Pay rent", "detail": "Sat, Dec 12" }] } })),
     "private" => a.cfg.private = true,
     "closed" => (a.luna_up, a.today_data.at) = (false, a.now * 1000 - 7_200_000),
     "never" => (a.luna_up, a.today_data) = (false, Default::default()),
@@ -160,11 +161,11 @@ fn card_state(a: &mut App, state: &str) {
   }
 }
 
-const STATES: [&str; 7] = ["empty", "private", "closed", "never", "loading", "ticked", "answer"];
+const STATES: [&str; 8] = ["empty", "upcoming", "private", "closed", "never", "loading", "ticked", "answer"];
 
-const DISKS: [&str; 7] = ["open", "scanning", "first", "delete", "bin", "none", "private"];
+const DISKS: [&str; 10] = ["open", "scanning", "first", "delete", "bin", "none", "private", "inside", "inside-scan", "inside-none"];
 
-fn disk_state(a: &mut App, state: &str, long: bool) {
+pub fn disk_state(a: &mut App, state: &str, long: bool) {
   use sys::caches::Kind;
   let home = if long { "C:\\Users\\Me\\Documents\\a folder with a very long name that never seems to stop\\and another one inside it" } else { "C:\\Users\\Me\\Documents" };
   let folder = |n: &str, gb: u64, stays| sys::space::Folder { path: format!("{home}\\{n}"), size: gb << 30, git: n == "luna", stays };
@@ -186,7 +187,85 @@ fn disk_state(a: &mut App, state: &str, long: bool) {
     "delete" => (f.folders, a.space.asking) = (vec![], Some(f.caches[0].path.clone())),
     "bin" => a.space.asking = Some(f.folders[3].path.clone()),
     "none" => (f.folders, f.caches) = (vec![], vec![]),
+    "inside" => {
+      f.folders.truncate(4);
+      f.caches.truncate(2);
+      a.space.of = Some(home.into());
+    }
+    "inside-scan" => (a.space.scan, a.space.found, a.space.of) = (Some((12 << 30, 4_100)), None, Some(home.into())),
+    "inside-none" => (f.folders, f.caches, a.space.of) = (vec![], vec![], Some("D:\\".into())),
     "private" => a.cfg.private = true,
+    _ => {}
+  }
+}
+
+const APPS: [&str; 22] = ["list", "used", "picked", "last", "search", "empty", "problem", "ask", "ask-many", "run", "open", "stopped", "left", "left-many", "scanning", "sure", "saved", "clean", "done", "undone", "orphans", "private"];
+
+pub fn app_state(a: &mut App, state: &str, long: bool) {
+  use crate::uninstall::{Done, Fate, Last, Left, Page, Sort};
+  use sys::installed::Program;
+  use sys::leftovers::{Gone, Group, Item, Thing};
+  use sys::roots::Hive;
+  let names = [("Blender", "Blender Foundation"), ("Handy Notes", "Acme"), ("Some Game: The Very Long Subtitle That Goes On, Complete Collector's Edition", "A studio with a remarkably long company name GmbH & Co. KG"), ("OBS Studio", "OBS Project"), ("Old Tool", ""), ("Photo Editor", "Pictures Inc."), ("Terminal", "Acme")];
+  let program = |i: usize| {
+    let (name, maker) = names[i % names.len()];
+    let store = i % names.len() == 5;
+    let name = if i < names.len() { name.to_string() } else { format!("{name} {i}") };
+    Program { id: format!("p{i}"), key: format!("p{i}"), name, maker: maker.into(), hive: (!store).then_some(Hive::User), size: if i % 5 == 4 { 0 } else { (46u64 << 30) / (i as u64 * i as u64 + 1) }, at: a.now - i as i64 * 9 * 86400, used: if i % 4 == 3 { 0 } else { a.now - i as i64 * 7000 }, broken: i % names.len() == 4, ..Default::default() }
+  };
+  let list: Vec<Program> = (0..if long { 340 } else { 7 }).map(program).collect();
+  let thing = |t: Thing, why: &str, size: u64, group, admin| Item { thing: t, app: list[1].name.clone(), why: why.into(), size, group, admin };
+  let folder = |p: &str| Thing::Folder { path: format!("C:\\Users\\Me\\AppData\\{}{p}", if long { "Local\\A folder with a very long name\\and another one that goes on and on inside it\\" } else { "" }) };
+  let mut items = vec![
+    thing(folder("Local\\Programs\\Handy Notes"), "It was installed here", 340 << 20, Group::Sure, false),
+    thing(Thing::Folder { path: "C:\\Program Files\\Handy Notes".into() }, "It was installed here", 12 << 20, Group::Sure, true),
+    thing(Thing::Value { hive: Hive::User, path: "Microsoft\\Windows\\CurrentVersion\\Run".into(), name: "Handy Notes".into() }, "Points to notes.exe of this app", 0, Group::Sure, false),
+    thing(Thing::Service { name: "HandyNotesUpdater".into() }, "Points to updater.exe of this app", 0, Group::Sure, true),
+    thing(Thing::Task { path: "\\Handy Notes update".into() }, "Points to updater.exe of this app", 0, Group::Sure, false),
+    thing(folder("Local\\handy-notes-updater"), "Same name as the app", 88 << 20, Group::Guess, false),
+    thing(Thing::Key { hive: Hive::Machine, path: "Acme\\Handy Notes".into() }, "Same name, under its maker", 0, Group::Guess, true),
+    thing(folder("Roaming\\Handy Notes"), "Same name as the app", 1200 << 20, Group::Saved, false),
+    thing(Thing::Key { hive: Hive::User, path: "Handy Notes".into() }, "Its settings, which can hold saves or sign-ins", 0, Group::Saved, false),
+  ];
+  let gone = |n: usize| list[1..=n].iter().map(Gone::from).collect::<Vec<_>>();
+  let now = a.now;
+  let u = &mut a.uninstall;
+  u.list = Some(list.clone());
+  let fates = |f: Vec<Fate>| list.iter().cloned().zip(f).collect::<Vec<_>>();
+  let failed = Fate::Failed("Its uninstaller ended, but the app is still installed".into());
+  let mut left = Left { gone: gone(1), items: Some(items.clone()), ticked: (0..5).collect(), ..Default::default() };
+  match state {
+    "used" => (u.sort, u.measuring) = (Sort::Used, true),
+    "picked" => u.picked = vec!["p2".into(), "p0".into(), "p5".into()],
+    "last" => u.last = Some(Last { path: "x".into(), name: list[2].name.clone(), at: now - 900 }),
+    "empty" => u.list = Some(vec![]),
+    "problem" => u.problem = Some("Luna does not uninstall Microsoft Visual C++ 2015-2022 Redistributable (x64). Other apps need this to run.".into()),
+    "ask" => (u.page, u.picked) = (Page::Ask, vec!["p1".into()]),
+    "ask-many" => (u.page, u.picked) = (Page::Ask, list.iter().take(6).map(|p| p.id.clone()).collect()),
+    "run" => (u.page, u.queue) = (Page::Run, fates(vec![Fate::Gone, Fate::Running, Fate::Waiting, Fate::Waiting])),
+    "open" => (u.page, u.queue) = (Page::Run, fates(vec![Fate::Gone, failed, Fate::StillOpen, Fate::Waiting])),
+    "stopped" => (u.page, u.queue) = (Page::Run, fates(vec![failed, Fate::Skipped])),
+    "left" => (u.page, u.left) = (Page::Left, left),
+    "left-many" => {
+      left.gone = gone(3);
+      (u.page, u.left, u.queue) = (Page::Left, left, fates(vec![failed, Fate::Gone, Fate::Broken]));
+    }
+    "scanning" => (u.page, u.left) = (Page::Left, Left { gone: gone(1), ..Default::default() }),
+    "sure" => (u.page, u.left, u.asking) = (Page::Left, left, Some(Group::Sure)),
+    "saved" => {
+      left.ticked.extend([7, 8]);
+      (u.page, u.left, u.asking) = (Page::Left, left, Some(Group::Saved));
+    }
+    "clean" => (u.page, u.left) = (Page::Left, Left { gone: gone(2), items: Some(vec![]), ..Default::default() }),
+    "done" => (u.page, u.done) = (Page::Done, Some(Done { count: 5, size: 352 << 20, undo: true, undone: false, failed: vec![(items[0].thing.place(), "notes.exe runs from here. Close it first".into()), (items[3].thing.place(), "You did not allow it".into())] })),
+    "undone" => (u.page, u.done) = (Page::Done, Some(Done { count: 5, undone: true, ..Default::default() })),
+    "orphans" => {
+      items.retain(|i| i.group != Group::Sure);
+      items[1].app = String::new();
+      (u.page, u.left) = (Page::Left, Left { orphans: true, items: Some(items), ..Default::default() });
+    }
+    "private" => a.cfg.private = true,
+    "search" => a.set_text(Field::Apps, if long { "zzz" } else { "acme" }),
     _ => {}
   }
 }
@@ -319,6 +398,16 @@ fn save_every_look() {
           pictures::save_png(&out.join(file), &i).unwrap();
         }
       }
+      for state in APPS {
+        let file = format!("{theme}-{kind}-home-apps-{state}.png");
+        if file.contains(&only) {
+          let mut a = demo(dir.path(), kind == "small");
+          (a.tab, a.open) = (Tab::Apps, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
+          app_state(&mut a, state, kind == "small");
+          let (_, i) = picture(&gpu, &a, t, size, scale, light, |_| {});
+          pictures::save_png(&out.join(file), &i).unwrap();
+        }
+      }
       for (state, panel) in STATES.iter().flat_map(|s| CARDS.map(|p| (s, p))) {
         let file = format!("{theme}-{kind}-{}-{state}.png", format!("{panel:?}").to_lowercase());
         if file.contains(&only) {
@@ -356,6 +445,37 @@ fn save_a_look(a: &App, name: &str) {
   sys::com_worker();
   let (_, i) = picture(&Gpu::new().unwrap(), a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.25, false, |_| {});
   pictures::save_png(&std::path::Path::new(&out).join(format!("{name}.png")), &i).unwrap();
+}
+
+#[test]
+fn loading_rows_shimmer_until_less_motion_is_asked_for() {
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  let mut a = demo(dir.path(), false);
+  (a.tab, a.open) = (Tab::System, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
+  disk_state(&mut a, "first", false);
+  let size = (1920, 1080);
+  let (mut p, still) = picture(&gpu, &a, t, size, 1.25, false, |p| _ = p.memory.scrolls.insert("home:System/list".into(), crate::ui::Scroll { to: 150.0, full: 5000.0, ..Default::default() }));
+  assert!(!p.memory.anims.busy);
+  let (w, h) = (still.w, still.h);
+  let mut frame = |dt: f32, reduced: bool| {
+    (p.memory.anims.reduced, p.memory.anims.pace) = (reduced, 1.0);
+    p.memory.anims.begin(dt);
+    let out = gpu.picture(w, h, 1.25, |c| p.paint(&gpu, &a, t, c)).unwrap();
+    p.memory.anims.end();
+    (out, p.memory.anims.busy)
+  };
+  let (one, busy) = frame(0.7, false);
+  let (two, _) = frame(0.8, false);
+  assert!(busy && one != two);
+  if let Some(out) = std::env::var_os("LUNA_LOOKS") {
+    for (n, px) in [("one", &one), ("two", &two)] {
+      pictures::save_png(&std::path::Path::new(&out).join(format!("shimmer-{n}.png")), &Image::new(w, h, px.clone()).unwrap()).unwrap();
+    }
+  }
+  let (one, busy) = frame(0.7, true);
+  assert!(!busy && one == frame(0.2, true).0);
 }
 
 #[test]
@@ -432,6 +552,36 @@ fn the_cleanup_question_comes_into_view_and_private_mode_offers_none() {
   let asks = |p: &Pane| p.memory.hits.iter().filter(|h| matches!(h.act, Act::Space(Do::Ask(_) | Do::Clean(_)))).count();
   assert!(asks(&p) > 0);
   assert_eq!(asks(&show("private")), 0);
+}
+
+#[test]
+fn every_uninstall_page_is_named_whole_and_private_mode_shows_none() {
+  use crate::uninstall::Do;
+  sys::com_worker();
+  let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
+  for long in [false, true] {
+    for state in APPS {
+      let mut a = demo(dir.path(), true);
+      (a.tab, a.open) = (Tab::Apps, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
+      app_state(&mut a, state, long);
+      let p = picture(&gpu, &a, Theme::new(true, false, hex(0xffffff)), (1366, 768), 1.5, false, |_| {}).0;
+      let hits: Vec<_> = p.memory.hits.iter().filter(|h| h.key.starts_with("home:Apps:")).collect();
+      assert!(hits.iter().filter(|h| h.on).all(|h| !h.name.is_empty()), "{state}");
+      let mut keys: Vec<&String> = hits.iter().map(|h| &h.key).collect();
+      keys.sort();
+      keys.windows(2).for_each(|k| assert_ne!(k[0], k[1], "{state}: two controls share a key"));
+      let panel = p.memory.hits.iter().find(|h| h.key == "Home/ground").unwrap().at;
+      assert!(hits.iter().filter(|h| h.on).all(|h| h.at.x >= panel.x && h.at.r() <= panel.r() + 0.5 && h.at.b() <= panel.b() + 0.5), "{state}");
+      if state == "private" {
+        assert!(hits.is_empty());
+      } else if state != "scanning" {
+        assert!(!hits.is_empty(), "{state}");
+      }
+      if ["sure", "saved"].contains(&state) {
+        assert!(hits.iter().any(|h| h.on && h.act == Act::Uninstall(Do::Yes) && h.at.h > 20.0), "{state}");
+      }
+    }
+  }
 }
 
 #[test]

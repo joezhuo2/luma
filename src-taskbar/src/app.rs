@@ -44,6 +44,7 @@ pub enum Msg {
   Startup(Option<String>, Result<Vec<startup::Entry>, String>, Option<String>),
   Space(crate::space::Told),
   Tidy(crate::tidy::Told),
+  Uninstall(crate::uninstall::Told),
   Say(String, bool),
 }
 
@@ -223,6 +224,7 @@ pub struct App {
   pub unfolded: HashSet<String>,
   pub space: crate::space::Space,
   pub tidy: crate::tidy::Tidy,
+  pub uninstall: crate::uninstall::Uninstall,
   pub startup: Option<Result<Vec<startup::Entry>, String>>,
   pub startup_busy: HashSet<String>,
   pub health: Vec<warnings::Warning>,
@@ -300,7 +302,7 @@ impl App {
     let now = when::now();
     let saved = Saved::load(&cache);
     let mut fields: HashMap<Field, Edit> = HashMap::new();
-    for (f, limit) in [(Field::Start, 300), (Field::Clips, 200), (Field::Switcher, 100), (Field::QuickAdd, 500), (Field::ClaudeMessage, 8000), (Field::NoteText, 20_000), (Field::NoteFile, 200), (Field::Minutes, 3), (Field::Ticker, 12), (Field::Process, 80), (Field::WifiKey, 63)] {
+    for (f, limit) in [(Field::Start, 300), (Field::Clips, 200), (Field::Switcher, 100), (Field::QuickAdd, 500), (Field::ClaudeMessage, 8000), (Field::NoteText, 20_000), (Field::NoteFile, 200), (Field::Minutes, 3), (Field::Ticker, 12), (Field::Process, 80), (Field::Apps, 80), (Field::WifiKey, 63)] {
       let mut e = Edit::with(saved.drafts.text.get(&format!("{f:?}")).map(String::as_str).unwrap_or(""));
       (e.limit, e.many) = (limit, f == Field::NoteText);
       fields.insert(f, e);
@@ -314,7 +316,7 @@ impl App {
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
-      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), tidy: crate::tidy::Tidy::new(&cache), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
+      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), tidy: crate::tidy::Tidy::new(&cache), uninstall: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
       clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
       luna_up: false, nova_up: false, luna: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
@@ -658,6 +660,9 @@ impl App {
     if self.tab == Tab::Startup {
       self.load_startup(None);
     }
+    if self.tab == Tab::Apps {
+      self.enter_apps();
+    }
     if self.tab == Tab::Stocks {
       self.refresh_quotes(true);
     }
@@ -691,6 +696,7 @@ impl App {
       Some(Panel::Home) => {
         self.save_state();
         self.space.hide();
+        self.uninstall.hide();
       }
       Some(Panel::Start) => {
         let _ = self.work.find.send(String::new());
@@ -938,10 +944,16 @@ impl App {
     done
   }
 
-  fn front_screen(&self) -> isize {
+  pub fn front_screen(&self) -> isize {
     let mut p = Default::default();
     let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut p) };
     self.screens.iter().find(|s| p.x >= s.area.left && p.x < s.area.right && p.y >= s.area.top && p.y < s.area.bottom).or(self.screens.first()).map(|s| s.id).unwrap_or(0)
+  }
+
+  pub fn show_home(&mut self) {
+    if !self.is_open(Panel::Home) {
+      self.toggle(Panel::Home, "pill");
+    }
   }
 
   pub fn toggle(&mut self, panel: Panel, from: &str) {
@@ -992,6 +1004,9 @@ impl App {
         if t != Tab::System {
           self.space.hide();
         }
+        if t != Tab::Apps {
+          self.uninstall.hide();
+        }
         self.enter_tab();
         self.want_level();
       }
@@ -1023,12 +1038,7 @@ impl App {
           });
         }
       }
-      Act::AppUninstall => {
-        self.shut();
-        later(|| {
-          apps::uninstall();
-        });
-      }
+      Act::AppUninstall(id) => self.uninstall_app(id),
       Act::AppClose(id) => {
         self.shut();
         for w in self.slots.iter().find(|s| s.id == id).map(|s| s.windows.clone()).unwrap_or_default() {
@@ -1266,6 +1276,8 @@ impl App {
       }
       Act::Space(d) => self.space_act(d),
       Act::Tidy(d) => self.tidy_act(d),
+      Act::Uninstall(d) => self.uninstall_act(d),
+      Act::Files(_) => {}
       Act::StartupLoad => {
         self.startup = None;
         self.load_startup(None);
@@ -1583,7 +1595,7 @@ impl App {
     m.push(if pinned { item('\u{E77A}', "Unpin from the bar", Act::Unpin(id.clone())) } else { item('\u{E718}', "Pin to the bar", Act::Pin(id.clone())) });
     m.push(item('\u{E7EF}', "Run as administrator", Act::AppAdmin(id.clone())));
     m.push(item('\u{E838}', "Show the file", Act::AppReveal(id.clone())));
-    m.push(item('\u{E74D}', "Uninstall…", Act::AppUninstall));
+    m.push(item('\u{E74D}', "Uninstall…", Act::AppUninstall(id.clone())));
     if !windows.is_empty() {
       let label = if windows.len() > 1 { format!("Close {} windows", windows.len()) } else { "Close".into() };
       m.push(Item { danger: true, ..item('\u{E711}', &label, Act::AppClose(id)) });
@@ -1648,6 +1660,7 @@ impl App {
         self.switch_same(by);
       }
       Pressed::CopyText => self.read_screen(),
+      Pressed::Files => {}
       Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
       Pressed::SwitchKey(..) => {}
       Pressed::Talk => self.start_talking(crate::sys::windows::front()),
@@ -1868,6 +1881,7 @@ impl App {
       }
       Msg::Space(t) => return self.on_space(t),
       Msg::Tidy(t) => return self.on_tidy(t),
+      Msg::Uninstall(t) => return self.on_uninstall(t),
       Msg::Say(s, bad) => self.say(if bad { '\u{E783}' } else { '\u{E73E}' }, &s, "", if bad { Mood::Bad } else { Mood::Good }),
     }
     true
@@ -2145,6 +2159,20 @@ impl App {
           if !self.is_open(Panel::Home) {
             self.toggle(Panel::Home, "pill");
           }
+        }
+      }
+      "stash-files" => {
+        let f: Vec<String> = list(&v["paths"]);
+        self.dropped(None, f, String::new());
+      }
+      "claude-files" => {
+        let f: Vec<String> = list(&v["paths"]);
+        self.give_session(&f);
+        self.show_home();
+      }
+      "space-of" => {
+        if let Some(p) = v["path"].as_str().filter(|p| !p.is_empty()) {
+          self.space_of(p.into());
         }
       }
       "stocks" => {

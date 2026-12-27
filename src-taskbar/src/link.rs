@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -45,6 +45,33 @@ fn reply(v: &Value) -> Option<(u64, Result<Value, String>)> {
     let r = if v["ok"] == true { Ok(v["value"].clone()) } else { Err(v["error"].as_str().unwrap_or("failed").to_string()) };
     (v["id"].as_u64().unwrap_or(0), r)
   })
+}
+
+pub fn once(file: &Path, cmd: &str, args: Value, wait: Duration) -> Option<Result<Value, String>> {
+  let (port, token) = address(file)?;
+  let stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_secs(2)).ok()?;
+  stream.set_write_timeout(Some(Duration::from_secs(5))).ok()?;
+  let mut out = stream.try_clone().ok()?;
+  writeln!(out, "{}", json!({ "v": 1, "type": "hello", "token": token, "client": "files" })).ok()?;
+  writeln!(out, "{}", json!({ "type": "call", "id": 1, "cmd": cmd, "args": args })).ok()?;
+  let (end, mut lines) = (std::time::Instant::now() + wait, BufReader::new(stream));
+  loop {
+    let left = end.saturating_duration_since(std::time::Instant::now());
+    if left.is_zero() {
+      return Some(Err("Luna did not answer. Open it and try again".into()));
+    }
+    lines.get_ref().set_read_timeout(Some(left)).ok()?;
+    let mut buf = Vec::new();
+    match (&mut lines).take(LONGEST_LINE).read_until(b'\n', &mut buf) {
+      Ok(n) if n > 0 => {}
+      Ok(_) => return None,
+      Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => continue,
+      Err(_) => return None,
+    }
+    if let Some((1, r)) = serde_json::from_slice(&buf).ok().as_ref().and_then(reply) {
+      return Some(r);
+    }
+  }
 }
 
 impl Link {

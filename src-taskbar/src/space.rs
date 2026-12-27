@@ -1,8 +1,8 @@
 use crate::app::{App, Mood, Msg};
-use crate::act::{Panel, Tab};
+use crate::act::{Act, Panel, Tab};
 use crate::sys::caches::Places;
 use crate::sys::clean::{clean, Plan, Tally};
-use crate::sys::space::{drives, scan, Found};
+use crate::sys::space::{drives, inside, scan, Found};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -12,6 +12,7 @@ const FRESH: i64 = 3600;
 pub enum Do {
   Fold,
   Again,
+  All,
   More,
   Ask(String),
   Clean(Plan),
@@ -31,6 +32,7 @@ pub struct Space {
   pub busy: Option<String>,
   pub scan: Option<(u64, u64)>,
   pub found: Option<Found>,
+  pub of: Option<String>,
   stop: Arc<AtomicBool>,
   run: u64,
 }
@@ -39,6 +41,9 @@ impl Space {
   pub fn hide(&mut self) {
     self.stop.store(true, Ordering::Relaxed);
     (self.open, self.more, self.asking, self.scan) = (false, false, None, None);
+    if self.of.take().is_some() {
+      self.found = None;
+    }
   }
 
   fn cleaned(&mut self, path: &str, freed: u64, gone: bool) {
@@ -62,6 +67,11 @@ impl App {
         }
       }
       Do::Again => self.scan_space(),
+      Do::All => {
+        self.space.hide();
+        self.space.open = true;
+        self.scan_space();
+      }
       Do::More => self.space.more = !self.space.more,
       Do::Ask(p) => self.space.asking = (self.space.asking.as_ref() != Some(&p)).then_some(p),
       Do::Clean(plan) => {
@@ -82,6 +92,14 @@ impl App {
     }
   }
 
+  pub fn space_of(&mut self, path: String) {
+    self.act(Act::Tab(Tab::System));
+    self.space.hide();
+    (self.space.open, self.space.of, self.space.found) = (true, Some(path), None);
+    self.show_home();
+    self.scan_space();
+  }
+
   fn scan_space(&mut self) {
     let s = &mut self.space;
     if s.scan.is_some() || s.busy.is_some() {
@@ -89,7 +107,7 @@ impl App {
     }
     (s.scan, s.asking, s.stop) = (Some((0, 0)), None, Arc::default());
     s.run += 1;
-    let (run, stop, post) = (s.run, s.stop.clone(), self.work.post.clone());
+    let (run, stop, post, of) = (s.run, s.stop.clone(), self.work.post.clone(), s.of.clone());
     crate::sys::worker("space", move || {
       let p = std::sync::Mutex::new(post.clone());
       let tell = |bytes, folders| {
@@ -97,7 +115,10 @@ impl App {
           p.send(Msg::Space(Told::Seen(run, bytes, folders)));
         }
       };
-      let found = scan(&drives(), &Places::here(), &stop, &tell);
+      let found = match of {
+        Some(p) => inside(p.into(), &Places::here(), &stop, &tell),
+        None => scan(&drives(), &Places::here(), &stop, &tell),
+      };
       post.send(Msg::Space(Told::Done(run, found)));
     });
   }
@@ -121,7 +142,7 @@ impl App {
         self.space.scan = None;
         match found {
           Some(f) => self.space.found = Some(f),
-          None => self.say('\u{E783}', "The disks could not be scanned", "", Mood::Bad),
+          None => self.say('\u{E783}', if self.space.of.is_some() { "That folder could not be scanned" } else { "The disks could not be scanned" }, "", Mood::Bad),
         }
       }
       Told::Cleaned(path, done) => {
@@ -147,7 +168,6 @@ impl App {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use crate::act::Act;
   use crate::app::{Open, Work};
   use crate::sys::caches::Kind;
   use crate::sys::space::Folder;
@@ -181,6 +201,25 @@ mod tests {
     assert!(!a.space.open && a.space.scan.is_none() && a.space.asking.is_none() && a.space.stop.load(Ordering::Relaxed));
     assert!(!a.on_space(Told::Done(5, None)));
     assert!(a.space.found.is_some());
+  }
+
+  #[test]
+  fn a_folder_from_luna_files_is_scanned_alone_and_leaves_no_wrong_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app(dir.path());
+    a.tab = Tab::Now;
+    a.on_state("space-of", &serde_json::json!({ "path": "C:\\Work" }));
+    assert!(a.space_seen() && a.space.of.as_deref() == Some("C:\\Work") && a.space.scan.is_some() && a.space.found.is_none());
+    let run = a.space.run;
+    a.on_space(Told::Done(run, Some(Found::default())));
+    assert!(a.space.found.is_some());
+    a.act(Act::Space(Do::All));
+    assert!(a.space.open && a.space.of.is_none() && a.space.found.is_none() && a.space.run == run + 1);
+    assert!(!a.on_space(Told::Done(run, Some(Found::default()))));
+    a.on_state("space-of", &serde_json::json!({ "path": "C:\\Work" }));
+    a.space.found = Some(Found::default());
+    a.act(Act::Tab(Tab::Now));
+    assert!(a.space.found.is_none() && a.space.of.is_none());
   }
 
   #[test]

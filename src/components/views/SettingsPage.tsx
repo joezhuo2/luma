@@ -3,8 +3,9 @@ import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
+import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -92,6 +93,7 @@ const SECTION_ICONS: Record<string, React.ElementType> = {
   navbar: PanelLeft,
   startup: Power,
   taskbar: PanelBottom,
+  files: Folders,
   converter: ArrowLeftRight,
   ai: Bot,
   vault: FolderOpen,
@@ -1157,6 +1159,12 @@ export default function SettingsPage() {
         {desktop && (
           <Section id="taskbar" icon={PanelBottom} title="Taskbar">
             <TaskbarSettingsSection Row={Row} />
+          </Section>
+        )}
+
+        {desktop && (
+          <Section id="files" icon={Folders} title="Files">
+            <FilesSettingsSection Row={Row} />
           </Section>
         )}
 

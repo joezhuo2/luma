@@ -26,6 +26,8 @@ pub struct Look {
   pub scale: f32,
 }
 
+const BAND: u32 = 128;
+
 pub struct Scene {
   pub w: usize,
   pub h: usize,
@@ -62,7 +64,7 @@ fn bytes(b: &ID3DBlob) -> &[u8] {
   unsafe { std::slice::from_raw_parts(b.GetBufferPointer() as *const u8, b.GetBufferSize()) }
 }
 
-fn texture(device: &ID3D11Device, w: u32, h: u32, bind: D3D11_BIND_FLAG, from: Option<&[u8]>) -> Result<ID3D11Texture2D> {
+fn texture(device: &ID3D11Device, w: u32, h: u32, bind: D3D11_BIND_FLAG, staging: bool) -> Result<ID3D11Texture2D> {
   let desc = D3D11_TEXTURE2D_DESC {
     Width: w,
     Height: h,
@@ -70,14 +72,13 @@ fn texture(device: &ID3D11Device, w: u32, h: u32, bind: D3D11_BIND_FLAG, from: O
     ArraySize: 1,
     Format: DXGI_FORMAT_B8G8R8A8_UNORM,
     SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-    Usage: D3D11_USAGE_DEFAULT,
+    Usage: if staging { D3D11_USAGE_STAGING } else { D3D11_USAGE_DEFAULT },
     BindFlags: bind.0 as u32,
-    CPUAccessFlags: 0,
+    CPUAccessFlags: if staging { D3D11_CPU_ACCESS_WRITE.0 as u32 } else { 0 },
     MiscFlags: 0,
   };
-  let first = from.filter(|b| b.len() == w as usize * h as usize * 4).map(|b| D3D11_SUBRESOURCE_DATA { pSysMem: b.as_ptr() as *const c_void, SysMemPitch: w * 4, SysMemSlicePitch: 0 });
   let mut made = None;
-  unsafe { device.CreateTexture2D(&desc, first.as_ref().map(|f| f as *const _), Some(&mut made))? };
+  unsafe { device.CreateTexture2D(&desc, None, Some(&mut made))? };
   made.ok_or_else(|| E_FAIL.into())
 }
 
@@ -98,14 +99,31 @@ impl Lens {
   }
 
   pub fn still(&self, s: &Scene) -> Result<Backdrop> {
-    let t = texture(&self.device, s.w as u32, s.h as u32, D3D11_BIND_SHADER_RESOURCE, Some(&s.bgra))?;
+    let (w, h, row) = (s.w as u32, s.h as u32, s.w * 4);
+    if s.bgra.len() != row * s.h {
+      return Err(E_FAIL.into());
+    }
+    let t = texture(&self.device, w, h, D3D11_BIND_SHADER_RESOURCE, false)?;
+    let band = texture(&self.device, w, BAND.min(h), D3D11_BIND_FLAG(0), true)?;
+    for (i, part) in s.bgra.chunks(row * BAND as usize).enumerate() {
+      let mut map = D3D11_MAPPED_SUBRESOURCE::default();
+      let shape = D3D11_BOX { right: w, bottom: (part.len() / row) as u32, back: 1, ..Default::default() };
+      unsafe {
+        self.context.Map(&band, 0, D3D11_MAP_WRITE, 0, Some(&mut map))?;
+        for (y, line) in part.chunks_exact(row).enumerate() {
+          std::ptr::copy_nonoverlapping(line.as_ptr(), (map.pData as *mut u8).add(y * map.RowPitch as usize), row);
+        }
+        self.context.Unmap(&band, 0);
+        self.context.CopySubresourceRegion(&t, 0, 0, i as u32 * BAND, 0, &band, 0, Some(&shape));
+      }
+    }
     let mut view = None;
     unsafe { self.device.CreateShaderResourceView(&t, None, Some(&mut view))? };
     Ok(Backdrop { view: view.ok_or(E_FAIL)?, size: (s.w as f32, s.h as f32) })
   }
 
   pub fn sheet(&self, w: u32, h: u32) -> Result<(ID3D11Texture2D, ID3D11RenderTargetView)> {
-    let t = texture(&self.device, w, h, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET, None)?;
+    let t = texture(&self.device, w, h, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET, false)?;
     let mut view = None;
     unsafe { self.device.CreateRenderTargetView(&t, None, Some(&mut view))? };
     Ok((t, view.ok_or(E_FAIL)?))

@@ -1,5 +1,6 @@
 import { Leaf, Sun, Sunrise, Sunset } from "lucide-react";
 import type { WeatherData } from "@/hooks/useWeather";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAirQuality } from "@/hooks/useAirQuality";
 import { useNow } from "@/hooks/useOrbitReview";
 import { AQHI_MAX_KM, aqhiRisk, formatAqhi, uvOutlook, uvRisk, type RiskLevel } from "@/lib/airQuality";
@@ -71,9 +72,9 @@ function AqhiScale({ value }: { value: number }) {
 function SkeletonLines() {
   return (
     <div className="space-y-3" aria-hidden>
-      <div className="h-9 w-24 rounded bg-primary/10 animate-pulse" />
-      <div className="h-4 w-full rounded bg-primary/5 animate-pulse" />
-      <div className="h-4 w-2/3 rounded bg-primary/5 animate-pulse" />
+      <Skeleton className="h-9 w-24" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-2/3" />
     </div>
   );
 }

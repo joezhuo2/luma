@@ -4,15 +4,20 @@
 name = "luna-bar"
 version = "0.0.0"
 publish = false
-description = "Luna taskbar"
+description = "Luna taskbar and Luna Files"
 authors = ["Joe Zhuo"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"
 
+[lib]
+name = "luna_native"
+
 [[bin]]
 name = "luna-bar"
-path = "src/main.rs"
+
+[[bin]]
+name = "luna-files"
 
 [dependencies]
 memchr = "2"
@@ -29,7 +34,9 @@ ureq = "3"
 version = "0.62"
 features = [
   "ApplicationModel",
+  "ApplicationModel_Core",
   "ApplicationModel_DataTransfer",
+  "Data_Pdf",
   "Data_Xml_Dom",
   "Devices_Bluetooth",
   "Devices_Enumeration",
@@ -63,28 +70,43 @@ features = [
   "Win32_Graphics_Imaging",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
+  "Win32_Media_MediaFoundation",
+  "Win32_NetworkManagement_WNet",
   "Win32_NetworkManagement_WiFi",
+  "Win32_NetworkManagement_WindowsFirewall",
   "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
   "Win32_Storage_EnhancedStorage",
   "Win32_Storage_FileSystem",
   "Win32_Storage_Packaging_Appx",
+  "Win32_System_ApplicationInstallationAndServicing",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Console",
   "Win32_System_DataExchange",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
+  "Win32_System_IO",
   "Win32_System_LibraryLoader",
   "Win32_System_Memory",
   "Win32_System_Ole",
+  "Win32_System_Pipes",
   "Win32_System_Power",
+  "Win32_System_RestartManager",
   "Win32_System_Rpc",
   "Win32_System_Wmi",
   "Win32_System_Registry",
+  "Win32_System_Services",
   "Win32_System_SystemInformation",
   "Win32_System_SystemServices",
+  "Win32_System_TaskScheduler",
   "Win32_System_Threading",
   "Win32_System_Time",
   "Win32_System_Variant",
   "Win32_System_WinRT",
+  "Win32_System_WinRT_Pdf",
   "Win32_UI_Accessibility",
   "Win32_UI_Controls",
   "Win32_UI_HiDpi",

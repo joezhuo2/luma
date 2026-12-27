@@ -110,7 +110,7 @@ fn walk(queue: &Mutex<(Vec<Todo>, usize)>, more: &Condvar, out: &Mutex<Out>) {
 }
 
 pub fn list(roots: &[String], to: &Path) -> std::io::Result<()> {
-  let new = to.with_extension("new");
+  let new = to.with_extension(format!("{}.new", std::process::id()));
   let mut out = Out { file: BufWriter::with_capacity(1 << 20, File::create(&new)?), at: 0, folders: vec![], failed: false };
   let top: String = roots.iter().map(|r| format!("/{r}\n")).collect();
   out.block(NONE, 0, &top);
@@ -145,9 +145,21 @@ pub fn list(roots: &[String], to: &Path) -> std::io::Result<()> {
   std::fs::rename(&new, to)
 }
 
+pub fn age(at: &Path) -> Option<Duration> {
+  std::fs::metadata(at).and_then(|m| m.modified()).ok().map(|t| t.elapsed().unwrap_or_default())
+}
+
+pub fn listing() -> bool {
+  LISTING.load(Ordering::Acquire)
+}
+
 pub fn keep_fresh(to: &Path) {
-  let age = std::fs::metadata(to).and_then(|m| m.modified()).ok().map(|t| t.elapsed().unwrap_or_default());
-  if age.is_some_and(|a| a < OLD) || LISTING.swap(true, Ordering::AcqRel) {
+  renew(to, OLD, || ());
+}
+
+pub fn renew(to: &Path, old: Duration, then: impl FnOnce() + Send + 'static) {
+  let age = age(to);
+  if age.is_some_and(|a| a < old) || LISTING.swap(true, Ordering::AcqRel) {
     return;
   }
   FIRST.store(age.is_none(), Ordering::Relaxed);
@@ -158,6 +170,7 @@ pub fn keep_fresh(to: &Path) {
     }
     FIRST.store(false, Ordering::Relaxed);
     LISTING.store(false, Ordering::Release);
+    then();
   });
 }
 
@@ -220,13 +233,44 @@ impl List {
     p
   }
 
-  fn scan(&self, from: u64, to: u64, words: &[String], whole: &str) -> Vec<(i32, u32, bool)> {
+  fn below(&self, top: &Path) -> Option<Vec<bool>> {
+    let low = top.to_string_lossy().trim_end_matches('\\').to_lowercase();
+    let child = |of: u32, fits: &dyn Fn(&str) -> bool| {
+      (of + 1..self.folders.len() as u32).find(|i| {
+        let f = self.folders[*i as usize];
+        f[1] & !QUIET == of && fits(&self.line(f[2]).to_lowercase())
+      })
+    };
+    let mut at = child(0, &|n| low.strip_prefix(n).is_some_and(|r| r.is_empty() || r.starts_with('\\')))?;
+    let root = self.line(self.folders[at as usize][2]).to_lowercase();
+    for part in low[root.len()..].split('\\').filter(|p| !p.is_empty()) {
+      at = child(at, &|n| n == part)?;
+    }
+    let mut inside = vec![false; self.folders.len()];
+    inside[at as usize] = true;
+    for i in at as usize + 1..self.folders.len() {
+      inside[i] = inside.get((self.folders[i][1] & !QUIET) as usize).copied().unwrap_or(false);
+    }
+    Some(inside)
+  }
+
+  fn hits(&self, q: &Query, folders: bool, inside: Option<&[bool]>, stop: &AtomicBool) -> Vec<(i32, u32, bool)> {
+    let each = self.len.div_ceil(THREADS as u64).max(1);
+    let mut hits: Vec<(i32, u32, bool)> = std::thread::scope(|s| {
+      let jobs: Vec<_> = (0..THREADS as u64).map(|i| s.spawn(move || self.scan(i * each, ((i + 1) * each).min(self.len), q, folders, inside, stop))).collect();
+      jobs.into_iter().filter_map(|j| j.join().ok()).flatten().collect()
+    });
+    hits.sort_unstable_by_key(|h| (-h.0, h.1));
+    hits.dedup_by_key(|h| h.1);
+    hits
+  }
+
+  fn scan(&self, from: u64, to: u64, q: &Query, folders: bool, inside: Option<&[bool]>, stop: &AtomicBool) -> Vec<(i32, u32, bool)> {
     let mut out = vec![];
-    let needle = words.iter().max_by_key(|w| w.len()).map(|w| w.as_bytes()).unwrap_or_default();
-    let find = Finder::new(needle);
+    let find = Finder::new(q.needle());
     let mut b = vec![0u8; (PIECE + LONGEST * 2) as usize];
     let mut at = from;
-    while at < to {
+    while at < to && !stop.load(Ordering::Relaxed) {
       let end = (at + PIECE).min(to);
       let start = at.saturating_sub(LONGEST);
       let want = ((end + LONGEST).min(self.len) - start) as usize;
@@ -245,10 +289,17 @@ impl List {
         let left = memrchr(b'\n', &b[..i]).map_or(0, |x| x + 1);
         let right = memchr(b'\n', &b[i..]).map_or(b.len(), |x| i + x);
         let name = &b[left..right];
+        if folders && name.first() != Some(&b'/') {
+          p = right;
+          continue;
+        }
         let spot = start as u32 + left as u32;
-        let quiet = self.folders.get(self.folder_at(spot) as usize).is_some_and(|f| f[1] & QUIET != 0);
-        let (score, all) = rank(name, words, whole);
-        out.push((score - if quiet { 300 } else { 0 }, spot, all));
+        let up = self.folder_at(spot) as usize;
+        if inside.is_none_or(|l| l[up]) {
+          let quiet = self.folders.get(up).is_some_and(|f| f[1] & QUIET != 0);
+          let (score, all) = rank(name, &q.words, &q.whole);
+          out.push((score - if quiet { 300 } else { 0 }, spot, all));
+        }
         p = right;
       }
       if out.len() > KEPT * 8 {
@@ -295,45 +346,86 @@ fn split(find: &str) -> (String, Vec<String>) {
   (whole, words)
 }
 
+pub struct Query {
+  whole: String,
+  words: Vec<String>,
+}
+
+impl Query {
+  pub fn new(find: &str) -> Option<Query> {
+    let (whole, words) = split(find);
+    (whole.chars().count() >= 2).then_some(Query { whole, words })
+  }
+
+  fn needle(&self) -> &[u8] {
+    self.words.iter().max_by_key(|w| w.len()).map(|w| w.as_bytes()).unwrap_or_default()
+  }
+
+  pub fn fits(&self, name: &str, folder: &str) -> Option<i32> {
+    let low = name.to_ascii_lowercase();
+    memchr::memmem::find(low.as_bytes(), self.needle())?;
+    let (score, all) = rank(low.as_bytes(), &self.words, &self.whole);
+    (all || self.in_path(&format!("{folder}\\{name}"))).then_some(score)
+  }
+
+  fn in_path(&self, path: &str) -> bool {
+    let low = path.to_ascii_lowercase();
+    self.words.iter().all(|w| low.contains(w.as_str()))
+  }
+}
+
 pub fn score(name: &str, find: &str) -> i32 {
   let (whole, words) = split(find);
   rank(name.to_ascii_lowercase().as_bytes(), &words, &whole).0
 }
 
 pub fn search(at: &Path, find: &str, most: usize) -> Vec<Found> {
-  let (whole, words) = split(find);
-  if whole.chars().count() < 2 {
-    return vec![];
-  }
-  let Some(mut list) = List::open(at) else { return vec![] };
-  let each = list.len.div_ceil(THREADS as u64).max(1);
-  let mut hits: Vec<(i32, u32, bool)> = std::thread::scope(|s| {
-    let (list, words, whole) = (&list, &words, &whole);
-    let jobs: Vec<_> = (0..THREADS as u64).map(|i| s.spawn(move || list.scan(i * each, ((i + 1) * each).min(list.len), words, whole))).collect();
-    jobs.into_iter().filter_map(|j| j.join().ok()).flatten().collect()
-  });
-  hits.sort_unstable_by_key(|h| (-h.0, h.1));
-  hits.dedup_by_key(|h| h.1);
+  look(at, find, most, false)
+}
+
+pub fn folders(at: &Path, find: &str, most: usize) -> Vec<Found> {
+  look(at, find, most, true)
+}
+
+fn look(at: &Path, find: &str, most: usize, folders: bool) -> Vec<Found> {
   let mut out = vec![];
-  for (score, spot, all) in hits {
-    if out.len() >= most {
+  if let Some(q) = Query::new(find) {
+    through(at, &q, folders, None, &AtomicBool::new(false), &mut |score, path, name| {
+      if std::fs::symlink_metadata(&path).is_ok() {
+        out.push(Found { name, path, inside: false, score });
+      }
+      out.len() < most
+    });
+  }
+  out
+}
+
+pub fn within(at: &Path, q: &Query, under: Option<&Path>, stop: &AtomicBool, each: &mut dyn FnMut(i32, String, String) -> bool) -> bool {
+  through(at, q, false, under, stop, each)
+}
+
+fn through(at: &Path, q: &Query, folders: bool, under: Option<&Path>, stop: &AtomicBool, each: &mut dyn FnMut(i32, String, String) -> bool) -> bool {
+  let Some(mut list) = List::open(at) else { return false };
+  let inside = match under {
+    Some(top) => match list.below(top) {
+      Some(l) => Some(l),
+      None => return false,
+    },
+    None => None,
+  };
+  for (score, spot, all) in list.hits(q, folders, inside.as_deref(), stop) {
+    if stop.load(Ordering::Relaxed) {
       break;
     }
     let folder = list.path(list.folder_at(spot));
     let name = list.line(spot);
     let name = name.strip_prefix('/').unwrap_or(&name);
     let path = if folder.is_empty() { format!("{name}\\") } else { format!("{folder}\\{name}") };
-    if !all {
-      let low = path.to_ascii_lowercase();
-      if !words.iter().all(|w| low.contains(w.as_str())) {
-        continue;
-      }
-    }
-    if std::fs::symlink_metadata(&path).is_ok() {
-      out.push(Found { name: name.into(), path, inside: false, score });
+    if (all || q.in_path(&path)) && !each(score, path, name.into()) {
+      break;
     }
   }
-  out
+  true
 }
 
 #[cfg(test)]
@@ -358,7 +450,29 @@ mod tests {
     assert_eq!(names("er\\report"), names("er report"));
     assert_eq!(names("straße"), ["Ünder\\straße.txt"]);
     assert!(names("deep").contains(&"a\\deep".to_string()));
+    assert_eq!(folders(&at, "deep", 20).len(), 1);
     assert!(names("zzqq").is_empty() && names("").is_empty());
+    let under = |find: &str, top: &str| {
+      let mut out = vec![];
+      let done = within(&at, &Query::new(find).unwrap(), Some(&root.join(top)), &AtomicBool::new(false), &mut |_, p, _| {
+        out.push(p[root.to_string_lossy().len() + 1..].to_string());
+        true
+      });
+      done.then_some(out)
+    };
+    assert_eq!(under("report", "A").unwrap(), ["a\\deep\\er\\report.txt", "a\\Report 2026.docx"]);
+    assert_eq!(under("report", "a\\deep").unwrap().len(), 1);
+    assert_eq!(under("report", "").unwrap().len(), 5);
+    assert_eq!(under("report", "nowhere"), None);
+  }
+
+  #[test]
+  fn a_name_fits_the_way_the_list_finds_it() {
+    let q = |s: &str| Query::new(s).unwrap();
+    assert!(q("report").fits("My Report.txt", "C:\\x").is_some());
+    assert!(q("report work").fits("report.txt", "C:\\Work").is_some());
+    assert!(q("report work").fits("report.txt", "C:\\play").is_none());
+    assert!(Query::new(" a ").is_none());
   }
 
   #[test]

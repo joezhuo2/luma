@@ -1,5 +1,7 @@
 import { createServer } from "node:http";
 import path from "node:path";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import dotenv from "dotenv";
 import { createLocalVerifier, createRequireUser } from "./auth/requireUser";
 import { createApiHandler } from "./standalone";
@@ -31,7 +33,19 @@ if (!requireUser) {
   console.warn("[luna-api] LUNA_API_TOKEN is not set; every API route will return 503");
 }
 
-const server = createServer(createApiHandler({ env, requireUser, rootDir }));
+setFlagsFromString("--expose-gc");
+const collect = runInNewContext("gc") as () => void;
+let idle: NodeJS.Timeout | undefined;
+
+const handle = createApiHandler({ env, requireUser, rootDir });
+const server = createServer((req, res) => {
+  clearTimeout(idle);
+  res.on("close", () => {
+    clearTimeout(idle);
+    idle = setTimeout(collect, 10_000).unref();
+  });
+  handle(req, res);
+});
 
 server.on("error", (err) => {
   console.error("[luna-api] failed to start:", err.message);

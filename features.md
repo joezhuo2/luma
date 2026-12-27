@@ -1,10 +1,10 @@
 # Features
 
-Everything Luna does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures, see [screenshots.md](screenshots.md).
+Everything Luna does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures of the taskbar and Luna Files, see [screenshots.md](screenshots.md).
 
 **Pages:** [The Pulse](#the-pulse-home) · [The Orbit](#the-orbit-reviews-and-habits) · [The Engine](#the-engine-tasks) · [The Horizon](#the-horizon-google-calendar) · [The Courier](#the-courier-mail) · [The Vault](#the-vault-money) · [The Ledger](#the-ledger-trades) · [The Voyage](#the-voyage-job-hunt) · [The Signal](#the-signal-post-studio) · [The Atmosphere](#the-atmosphere-weather) · [The Archive](#the-archive-obsidian-vault) · [The Observatory](#the-observatory-study) · [The Nebula](#the-nebula-coding-agent) · [The Portal](#the-portal-web-apps) · [The Arcade](#the-arcade-daily-games) · [Terminal](#terminal) · [Settings](#settings)
 
-**Across the app:** [Log or ask](#log-or-ask) · [Desktop app](#desktop-app) · [Taskbar](#taskbar) · [Command palette](#command-palette) · [Quick Add](#quick-add) · [Notifications](#notifications) · [Performance](#performance) · [Privacy mode](#privacy-mode) · [Offline queue](#offline-queue) · [Theming and layout](#theming-and-layout)
+**Across the app:** [Log or ask](#log-or-ask) · [Desktop app](#desktop-app) · [Taskbar](#taskbar) · [Files](#files) · [Command palette](#command-palette) · [Quick Add](#quick-add) · [Notifications](#notifications) · [Performance](#performance) · [Privacy mode](#privacy-mode) · [Offline queue](#offline-queue) · [Theming and layout](#theming-and-layout)
 
 ---
 
@@ -682,7 +682,7 @@ A taskbar of Luna's own that replaces the Windows one (Windows 11, off by defaul
 
 **Hiding.** The bar moves away for fullscreen apps. With **Hide while apps are open** it also hides while any window is open on that screen; point at the edge to show it. An empty desktop always shows it.
 
-**The Vault card** opens from the Vault icon and shows cash flow and spending side by side, above the card payments and budgets. Hover a day or a category for its numbers. It covers the past 7 days; **Settings → The Vault → Taskbar charts** changes that to 30 days, this month or 3 months. US dollars are converted to Canadian. Private mode hides the charts. **The Ledger card** lists only the fills of today.
+**The Vault card** opens from the Vault icon and shows cash flow and spending side by side, above the card payments and budgets. Hover a day or a category for its numbers. It covers the past 7 days; **Settings → The Vault → Taskbar charts** changes that to 30 days, this month or 3 months. US dollars are converted to Canadian. Private mode hides the charts. **The Ledger card** lists only the fills of today. **The Tasks card** lists what is due today and overdue; once that is done it shows the upcoming tasks of the next 14 days with their day and time.
 
 **Main panel tabs**
 
@@ -693,6 +693,8 @@ A taskbar of Luna's own that replaces the Windows one (Windows 11, off by defaul
 - **System.** Usage, temperatures, disks, network and battery, and the top apps. An app with several processes counts everything it started and opens into the list. End asks first, for the whole app or one process. Windows' and Luna's own processes are refused.
 - **Disks.** One card in System that opens into the largest folders and the build caches: Rust `target`, `node_modules`, `.next`, `__pycache__`, the npm, pip, Gradle, Cargo and NuGet download caches, and temporary files older than 2 days. Caches untouched for 2 weeks come first. It scans the built-in drives only while the card is open, without following links or counting files that are only online, and keeps the last result until Luna's bar restarts. Click a folder to open it. The bin icon asks first, with the full path and the size: a cache is deleted for good, any other folder goes to the Recycle Bin, and if the bin cannot take it nothing is removed. Files in use stay and are counted in the result. System folders, your own top folders, AppData and anything Luna uses can only be opened.
 - **Startup apps.** Every app that opens when you sign in to Windows, with a switch. It changes the same setting as Task Manager. An app installed for every user asks for administrator permission.
+- **Installed apps.** Desktop and Store apps in one list, sorted by size, install date or last use (apps with no recorded use come first), with a search. Tick several, or use the bin icon on one; **Uninstall** in Start's right-click menu opens the same question for that app. Luna asks first, closes the app (it asks again before ending one that stays open), runs the app's own uninstaller and waits for it, and says an app is uninstalled only when Windows no longer lists it. An app whose uninstaller is missing can still be removed. Windows parts, drivers, runtimes that other apps need (Visual C++, .NET, WebView2) and Luna itself are not in the list.
+- **Leftovers.** After an uninstall Luna shows what stayed, with sizes and why each item matched. **Certain** items are ticked: the app's install folder, its product code, and shortcuts, startup entries, file types, services, tasks and firewall rules that start a program in that folder. Items that only share the app's name are guesses and start unticked. Folders and settings that may hold saves, projects or sign-ins are a third group, unticked, with a second question. **Leftovers of removed apps** at the top of the list does the same for apps that went earlier, with nothing ticked. Files go to the Recycle Bin, registry entries are backed up first, and **Undo** brings both back; the last cleanup can be undone for 30 days, as long as its files are still in the Recycle Bin. A shield marks what needs administrator rights, and Windows asks once for all of them. The scan runs only while the tab is open.
 - **Stocks, Focus, Notes.** The watchlist with graphs, the timer with its task and focus mode, and tagged notes into the vault with attachments. With no file name a note goes into today's daily note.
 - **Stash.** Files and text to keep at hand: drop them in, drag them out, or send them to the vault, a task, Convert or Claude.
 
@@ -726,6 +728,69 @@ The bar is a native program (`src-taskbar/`, `luna-bar.exe`), not a web page. It
 - Windows 11 only. It starts with Luna, so the Windows taskbar shows for a moment after signing in.
 - GitHub shows reviews and issues, not a contribution count.
 - Copying text needs a Windows language with text recognition, and can misread single characters such as `O` and `0`.
+
+---
+
+## Files
+
+Luna's own file explorer: a small native program with tabs and split view (Windows 11, off by default). **Settings → Files** has the switch, and **Open Files** opens a window without it.
+
+**With the switch on**, `Win+E` and folders you open from other apps come up in Luna Files while Luna runs. One hidden window-less copy waits, uses no CPU, and makes a window show at once. **File Explorer always comes back:** when you turn the switch off, quit or uninstall Luna, when Luna or Luna Files crashes, and at the latest when you sign out. Only your own Windows account changes, and what was set before is put back as it was. The Control Panel, This PC, search results, FTP and other special places always open in File Explorer, and the right-click menu of a folder has **Open in File Explorer**. `luna-files.exe --restore` gives folders back by hand.
+
+- **Tabs.** Open, close, reorder and reopen them; middle click opens a folder in a new tab or closes a tab. Tabs, splits, window size and place come back next time. The arrow beside the tabs saves the open tabs under a name and opens them again.
+- **Two folders side by side** with `Ctrl+\`, with a divider you can drag.
+- **Sidebar.** Pinned folders, OneDrive, drives with free space and an eject button for USB drives, network drives and recent folders. The small arrows open the folder tree. Drop files on any of them.
+- **Address bar.** Click a part to go there. Click the empty space or press `Ctrl+L` to type, with suggestions. Anything that is not a path runs as a command in the open folder, such as `code .` or `wt`.
+- **Jump.** Press `/`, type part of a folder's name, and go there. It uses the list of files that Start keeps.
+- **Details and grid**, with pictures and previews in the grid. Sort, group, resize and reorder columns. Each folder keeps its own look. Downloads start with the newest first, and folders of pictures start as a grid.
+- **Files.** Copy, cut, paste, move, rename, new folder, delete to the Recycle Bin, undo and redo, also between Luna Files and File Explorer. Dragging works the same way: `Ctrl` copies, `Shift` moves, `Alt` makes a shortcut. A folder updates by itself when its files change.
+- **Search.** `Ctrl+F` searches names in this folder and below, or everywhere, with the list of files that Start keeps. Results open, copy, rename and delete like any other files. `F5` refreshes the list.
+- **Filter.** `Ctrl+Shift+F` narrows the open folder by name (`*.pdf` works), type, date and size. The count shows a filter is on, and actions only touch what is visible.
+- **Rename many.** With several items selected, `F2` opens find and replace, text before and after, letters and numbers, with a live preview. Names that clash or are not allowed block the button. One Undo covers all of it.
+- **Archives.** ZIP, 7z and RAR open like folders. Files inside open as read-only copies. Extract all goes to a new folder beside the archive and never overwrites. `Z` in the right-click menu compresses or extracts the selection. Archives with a password can be browsed but not opened.
+- **Colour tags.** `Ctrl+G`, then `1` to `6`. Click a tag in the sidebar to list its items, or drop files on it. Tags do not follow items moved by other apps.
+- **Git.** In a repository on this PC, `M` is modified, `U` new, `A` added, `I` ignored and `!` a conflict. A folder shows the most important state inside it. If a repository's settings could start programs, changes are not shown.
+- **Columns.** Right goes into a folder and Left goes back. A selected file shows its type, size and date.
+- **Recycle Bin.** In the sidebar, with original place, deletion date and size. Restore never overwrites; delete for good and empty always ask first.
+- **Folder sizes.** `Ctrl+Shift+S` measures the selected folders, or all in view. Sizes are remembered with their age. Links are not followed.
+- **Preview.** `Space` opens the selected file large; the arrows go to the next file, and `Space` or `Esc` closes it. `Alt+P` or the toolbar button shows a pane on the right that you can resize; it comes back next time and steps aside in a small window. Pictures (also moving GIF, WebP, and HEIC where Windows has the codec), video and music with play, seek and volume, PDF page by page, and the first 256 KB of text and code with colours, to select and copy. Other files show their icon and details. Nothing plays by itself, a previewed file can still be renamed, moved or deleted, and a file that is only online has a button to download it.
+- **Nothing is lost by accident.** A name that is taken asks first: replace, skip or keep both. Replace sends the old file to the Recycle Bin, and Undo brings it back. Deleting for good (`Shift+Delete`) always asks.
+- **No permission?** The message has a button that asks Windows for administrator rights for that one action.
+- **Right-click menu.** Settings → Files chooses the actions, their order and their letters (one letter each, no doubles), with a reset. Only actions that fit what you clicked show.
+- **More from Windows.** `M` opens the Windows menu with other apps' entries. If it does not answer in 10 seconds, Luna Files says so and offers **Try again**.
+- **New and paste.** `N` offers a folder, a text file and your apps' document types, ready to rename. Pasted text becomes `.txt` or `.md`, a picture `.png`. Nothing is overwritten, and undo works.
+- **What uses this file.** If a delete, rename or move fails because a file is in use, Luna Files names the apps. It asks them to close, and forces them only after a second yes. Parts of Windows are never closed.
+- **Luna actions**, while Luna runs: Convert, Add to Stash, Send to Claude, Send to the vault (text becomes a note in `Inbox/`; PDFs and pictures attach to today's note), Send to the Observatory (a PDF, under a topic), Open a Luna terminal here, and Show what takes space. Convert, Stash, Claude and disk space need the taskbar.
+
+| Keys | Action |
+|---|---|
+| `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T` | New tab, close tab, open the closed tab again |
+| `Ctrl+Tab`, `Ctrl+1` to `Ctrl+9` | Next tab, that tab |
+| `Ctrl+N`, `Ctrl+Shift+W` | New window, close window |
+| `Ctrl+\`, `F6` | Two folders side by side, go to the other side |
+| `Alt+Left`, `Alt+Right`, `Alt+Up` | Back, forward, up |
+| `Ctrl+F`, `F3`, `Ctrl+E` | Search by name |
+| `Ctrl+Shift+F` | Filter this list |
+| `Ctrl+Shift+E` | Show in its folder |
+| `Ctrl+Shift+S` | Work out folder sizes |
+| `F2` with several selected | Rename many |
+| `Space`, `Alt+P` | Large preview, preview pane |
+| `Page Up`, `Page Down`, `Home`, `End` in the large preview | Turn PDF pages or scroll text |
+| `/` or `Ctrl+P`, `Ctrl+L` | Jump to a folder, edit the address |
+| `F2`, `Delete`, `Shift+Delete`, `Ctrl+Shift+N` | Rename, delete, delete for good, new folder |
+| `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
+| `Ctrl+Shift+C`, `Alt+Enter` | Copy path, properties |
+| `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+Shift+3`, `Ctrl+H`, `Ctrl+B` | Details, grid, columns, hidden files, sidebar |
+| `Ctrl+G` | Tags |
+
+In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `Z` compress or extract, `G` tags, `O` open with, `N` new, `T` terminal here, `I` properties, `F` show in its folder (search results), `S` folder sizes, `M` more from Windows. Change them in Settings → Files.
+
+**Limits**
+
+- "Show in folder" in other apps opens the folder, but may not select the file.
+- Undo works until the window's program closes, and a file deleted for good can't come back.
+- Windows does not say when a terminal keeps a folder open, so Luna Files can't name it.
+- `Win+E` is taken only while the switch is on, and not while a program with administrator rights is in front.
 
 ---
 

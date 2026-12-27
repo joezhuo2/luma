@@ -9,6 +9,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTween } from "@/hooks/useTween";
 import { useAppActivity } from "@/lib/appActivity";
 import {
   arcPath,
@@ -149,25 +150,27 @@ export function LineAreaChart<K extends string, R extends { [key in K]: number }
   const plotW = Math.max(1, width - Y_AXIS_WIDTH - PAD_RIGHT);
   const plotH = Math.max(1, height - X_AXIS_HEIGHT - PAD_TOP);
 
-  const { ticks, y, x } = useMemo(() => {
+  const { ticks, y, x, heights } = useMemo(() => {
     const values = data.flatMap((row) => series.map((s) => row[s.key] as number));
     // Zero always on the axis, as Recharts' default [0, "auto"] domain did.
     const ticks = niceTicks(Math.min(0, ...values), Math.max(0, ...values));
+    const y = linear(ticks[0], ticks[ticks.length - 1], PAD_TOP + plotH, PAD_TOP);
     return {
       ticks,
-      y: linear(ticks[0], ticks[ticks.length - 1], PAD_TOP + plotH, PAD_TOP),
+      y,
+      heights: [[y(Math.max(ticks[0], Math.min(0, ticks[ticks.length - 1])))], ...series.map((s) => data.map((row) => y(row[s.key] as number)))],
       x: (i: number) => Y_AXIS_WIDTH + (data.length > 1 ? (i / (data.length - 1)) * plotW : plotW / 2),
     };
   }, [data, series, plotW, plotH]);
 
+  const drawn = useTween(heights, animate);
   const paths = useMemo(
     () =>
-      series.map((s) => {
-        const points = data.map((row, i) => ({ x: x(i), y: y(row[s.key] as number) }));
-        const baseline = y(Math.max(ticks[0], Math.min(0, ticks[ticks.length - 1])));
-        return { s, line: monotonePath(points), area: s.fillOpacity ? areaPath(points, baseline) : null };
+      series.map((s, n) => {
+        const points = drawn[n + 1].map((at, i) => ({ x: x(i), y: at }));
+        return { s, line: monotonePath(points), area: s.fillOpacity ? areaPath(points, drawn[0][0]) : null };
       }),
-    [data, series, x, y, ticks],
+    [series, x, drawn],
   );
 
   const shown = useMemo(() => new Set(labelIndexes(data.length, plotW, labelGap)), [data.length, plotW, labelGap]);
@@ -306,7 +309,12 @@ export function DonutChart({
   const [hover, setHover] = useState<number | null>(null);
   const cx = width / 2;
   const cy = height / 2;
-  const angles = useMemo(() => pieAngles(data.map((d) => d.value)), [data]);
+  const shares = useMemo(() => {
+    const all = data.reduce((sum, d) => sum + Math.max(0, d.value), 0) || 1;
+    return data.map((d) => [Math.max(0, d.value) / all]);
+  }, [data]);
+  const drawn = useTween(shares, animate, 0);
+  const angles = useMemo(() => pieAngles(drawn.map((d) => d[0])), [drawn]);
   const mid = (inner + outer) / 2;
   const slice = hover !== null ? data[hover] : undefined;
 

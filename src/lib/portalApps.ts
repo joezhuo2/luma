@@ -1,3 +1,5 @@
+import { GAME_PRESETS } from "@/lib/funGames";
+
 /**
  * Apps the Portal tab can connect, and the pure helpers around them. Nothing
  * here touches Tauri, the DOM, or storage, so it is tested directly.
@@ -193,5 +195,5 @@ export function faviconUrl(url: string): string | null {
 }
 
 export function presetFor(id: string): PortalPreset | undefined {
-  return PRESETS.find((preset) => preset.id === id);
+  return [...PRESETS, ...GAME_PRESETS].find((preset) => preset.id === id);
 }

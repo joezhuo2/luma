@@ -10,6 +10,7 @@ import {
   normalizeUrl,
   parseBadge,
   parseStoredApps,
+  presetFor,
 } from "./portalApps";
 
 describe("normalizeUrl", () => {
@@ -169,5 +170,6 @@ describe("presets", () => {
       expect(faviconUrl(preset.url)).toMatch(/^https:\/\/[^/]+\/favicon\.ico$/);
     }
     expect(new Set(PRESETS.map((p) => p.id)).size).toBe(PRESETS.length);
+    expect(presetFor("wordle")?.color).toBe("#6AAA64");
   });
 });

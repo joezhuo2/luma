@@ -69,6 +69,29 @@ describe("today parts", () => {
       { id: "late", title: "Task", detail: "Was due Dec 8", overdue: true },
       { id: "noon", title: "Task", detail: "12:00 PM", overdue: false },
     ]);
+    expect(part.upcoming).toBe(0);
+  });
+
+  it("lists upcoming tasks with their day once nothing is left for today", () => {
+    const on = (id: string, day: string, over: Partial<Task> = {}) => task({ id, startDate: day, endDate: day, ...over });
+    const later = [
+      task({ id: "done", completed: true }),
+      on("far", "2027-02-01"),
+      on("asleep", "2026-12-12", { snoozedUntil: "2026-12-12" }),
+      on("sat", "2026-12-12", { startTime: "" }),
+      on("tomorrow", "2026-12-11"),
+    ];
+    expect(tasksPart(later, now)).toEqual({
+      today: 0,
+      all: 3,
+      upcoming: 2,
+      items: [
+        { id: "tomorrow", title: "Task", detail: "Tomorrow, 9:00 AM", overdue: false },
+        { id: "sat", title: "Task", detail: "Sat, Dec 12", overdue: false },
+      ],
+    });
+    expect(tasksPart([...later, on("late", "2026-12-08")], now)).toMatchObject({ upcoming: 0, items: [{ id: "late" }] });
+    expect(tasksPart(Array.from({ length: 12 }, (_, i) => on(`${i}`, "2026-12-11")), now)).toMatchObject({ upcoming: 12, items: { length: LIMITS.items } });
   });
 
   it("keeps interviews, follow-ups and coming deliveries", () => {

@@ -428,11 +428,33 @@ impl<'a, 'c> Ui<'a, 'c> {
     self.text(more, rect(r.x + S32, top + 56.0, r.w - S32 * 2.0, 60.0), SMALL.lines(3).mid(), self.t.soft);
   }
 
+  pub fn plot(&mut self, k: &str, r: Rect, points: &[f32], ink: Color) {
+    let (lo, hi) = points.iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
+    let ends = (self.spring(&format!("{k}~lo"), lo, SOFT), self.spring(&format!("{k}~hi"), hi, SOFT));
+    let key = self.key(&format!("{k}~plot"));
+    let (now, slid) = self.m.anims.series(&key, points, 0.45);
+    let slides = now.len() > points.len();
+    let room = rect(r.x, r.y - 2.0, r.w, r.h + 8.0);
+    if slides {
+      self.c.clipped(room, 0.0, 1.0, |c| c.plot(r, &now, ends, Some(slid), 1.5, ink));
+    } else {
+      self.c.plot(r, &now, ends, None, 1.5, ink);
+    }
+  }
+
+  pub fn shimmer(&mut self, at: Rect, q: f32, across: Rect) {
+    self.c.fill(at, q, self.t.tile);
+    if let Some(p) = self.m.anims.turn(1.6) {
+      let p = p * p * (3.0 - 2.0 * p);
+      self.c.sweep(at, q, (across.x - across.w * (1.0 - p * 2.0), across.w), self.t.text.fade(0.09));
+    }
+  }
+
   pub fn loading(&mut self, r: Rect, rows: usize) {
     for i in 0..rows {
       let at = rect(r.x, r.y + i as f32 * (ROW + S8), r.w * [1.0, 0.86, 0.94][i % 3], ROW);
       if at.b() <= r.b() + 1.0 {
-        self.c.fill(at, ROUND, self.t.tile);
+        self.shimmer(at, ROUND, r);
       }
     }
   }

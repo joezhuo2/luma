@@ -15,9 +15,11 @@ const THREADS: usize = 4;
 const TELL_EVERY: Duration = Duration::from_millis(400);
 const LEAST_FOLDER: u64 = 100 << 20;
 const LEAST_CACHE: u64 = 20 << 20;
+const LEAST_INSIDE: u64 = 1 << 20;
 const ROWS: usize = 8;
 const MOST_CACHES: usize = 300;
 const AWAY: u32 = FILE_ATTRIBUTE_OFFLINE.0 | FILE_ATTRIBUTE_RECALL_ON_OPEN.0 | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0;
+pub const SIZES: &str = "space-sizes.json";
 pub const OLD_AFTER: i64 = 14 * 86400;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -278,10 +280,15 @@ pub fn drives() -> Vec<PathBuf> {
 
 pub fn scan(roots: &[PathBuf], places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync)) -> Option<Found> {
   let used: u64 = super::stats::disks().iter().map(|d| d.used).sum();
-  look(roots, places, stop, tell, (LEAST_FOLDER.max(used / 10_000), LEAST_CACHE))
+  look(roots, places, stop, tell, (LEAST_FOLDER.max(used / 10_000), LEAST_CACHE), Some(&crate::config::cache_dir().join(SIZES)))
 }
 
-fn look(roots: &[PathBuf], places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync), least: (u64, u64)) -> Option<Found> {
+pub fn inside(root: PathBuf, places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync)) -> Option<Found> {
+  std::fs::read_dir(&root).ok()?;
+  look(&[root], places, stop, tell, (LEAST_INSIDE, LEAST_INSIDE), None)
+}
+
+fn look(roots: &[PathBuf], places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync), least: (u64, u64), keep: Option<&Path>) -> Option<Found> {
   let now = crate::when::now();
   let mut state = State::default();
   for r in roots {
@@ -297,6 +304,10 @@ fn look(roots: &[PathBuf], places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u6
     return None;
   }
   let mut state = s.state.into_inner().ok()?;
+  if let Some(at) = keep {
+    let rows: Vec<_> = state.big.iter().map(|b| (b.path.to_string_lossy(), b.size, now, false)).collect();
+    let _ = serde_json::to_vec(&rows).map(|b| crate::config::write_whole(at, &b));
+  }
   let folders = largest(state.big, ROWS).into_iter().map(|b| Folder { stays: why_not(&b.path, None, places), path: b.path.to_string_lossy().into_owned(), size: b.size, git: b.git }).collect();
   state.caches.sort_by_key(|c| (!c.old(now), std::cmp::Reverse(c.size)));
   state.caches.truncate(MOST_CACHES);
@@ -324,8 +335,10 @@ mod tests {
     put(&r, "Users/Me/code/app/.git/pack", &kb(80));
     put(&r, "outside/x", &kb(900));
     junction(&r.join("Users\\Me\\again"), &r.join("Users\\Me\\Videos"));
-    let find = |stop: bool| look(&[r.join("Users")], &Places::default(), &AtomicBool::new(stop), &|_, _| {}, (50_000, 50_000));
+    let find = |stop: bool| look(&[r.join("Users")], &Places::default(), &AtomicBool::new(stop), &|_, _| {}, (50_000, 50_000), Some(&r.join("sizes.json")));
     let f = find(false).unwrap();
+    let kept: Vec<(String, u64, i64, bool)> = serde_json::from_slice(&std::fs::read(r.join("sizes.json")).unwrap()).unwrap();
+    assert!(kept.iter().any(|k| k.0.ends_with("Users\\Me") && k.1 / 1000 == 870), "{kept:?}");
     let names: Vec<_> = f.folders.iter().map(|x| (x.path[r.to_string_lossy().len() + 7..].to_string(), x.size / 1000, x.git)).collect();
     assert_eq!(names, [("Me\\Videos".into(), 400, false), ("Me\\Games\\Big\\data\\content".into(), 300, false), ("Me\\code\\app".to_string(), 170, true)]);
     assert_eq!(f.caches.iter().map(|c| (c.path.ends_with("app\\target"), c.kind, c.size / 1000, c.old(f.at), c.old(f.at + OLD_AFTER))).collect::<Vec<_>>(), [(true, Kind::Rust, 90, false, true)]);

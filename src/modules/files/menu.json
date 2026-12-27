@@ -1,0 +1,45 @@
+[
+  [
+    {"id": "open", "name": "Open", "letter": "", "off": false},
+    {"id": "open-tab", "name": "Open in a new tab", "letter": "", "off": false},
+    {"id": "open-window", "name": "Open in a new window", "letter": "", "off": true},
+    {"id": "open-beside", "name": "Open beside this folder", "letter": "", "off": false},
+    {"id": "open-with", "name": "Open with", "letter": "O", "off": false},
+    {"id": "show-in", "name": "Show in its folder", "letter": "F", "off": false}
+  ],
+  [
+    {"id": "cut", "name": "Cut", "letter": "X", "off": false},
+    {"id": "copy", "name": "Copy", "letter": "C", "off": false},
+    {"id": "paste", "name": "Paste", "letter": "V", "off": false},
+    {"id": "copy-path", "name": "Copy path", "letter": "P", "off": false}
+  ],
+  [
+    {"id": "new", "name": "New", "letter": "N", "off": false},
+    {"id": "new-folder", "name": "New folder", "letter": "", "off": true},
+    {"id": "rename", "name": "Rename", "letter": "R", "off": false},
+    {"id": "delete", "name": "Delete", "letter": "D", "off": false},
+    {"id": "erase", "name": "Delete for good", "letter": "", "off": true},
+    {"id": "zip", "name": "Compress or extract", "letter": "Z", "off": false},
+    {"id": "tags", "name": "Tags", "letter": "G", "off": false}
+  ],
+  [
+    {"id": "convert", "name": "Convert", "letter": "", "off": false},
+    {"id": "stash", "name": "Add to Stash", "letter": "", "off": false},
+    {"id": "vault", "name": "Send to the vault", "letter": "", "off": false},
+    {"id": "claude", "name": "Send to Claude", "letter": "", "off": false},
+    {"id": "observatory", "name": "Send to the Observatory", "letter": "", "off": false}
+  ],
+  [
+    {"id": "pin", "name": "Pin to the sidebar", "letter": "", "off": false},
+    {"id": "terminal", "name": "Open a terminal here", "letter": "T", "off": false},
+    {"id": "luna-terminal", "name": "Open a Luna terminal here", "letter": "", "off": false},
+    {"id": "space", "name": "Show what takes space", "letter": "", "off": false},
+    {"id": "folder-sizes", "name": "Work out folder sizes", "letter": "S", "off": false},
+    {"id": "explorer", "name": "Open in File Explorer", "letter": "", "off": false}
+  ],
+  [
+    {"id": "view", "name": "View and sort", "letter": "", "off": false},
+    {"id": "properties", "name": "Properties", "letter": "I", "off": false},
+    {"id": "more", "name": "More from Windows", "letter": "M", "off": false}
+  ]
+]

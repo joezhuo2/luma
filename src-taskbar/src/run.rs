@@ -2,7 +2,7 @@ use crate::act::{Act, Field, Panel, Tab, TABS};
 use crate::app::{self, App, Carried, Msg, Post, Want, Work};
 use crate::canvas::{Gpu, Image};
 use crate::config::{self, Edge, Hide, Tone};
-use crate::edit::Move;
+use crate::edit::{Edit, Move};
 use crate::keys::{self, Taken};
 use crate::link::Link;
 use crate::pane::{no_region, Pane, TALL};
@@ -32,6 +32,7 @@ const SHOW: windows::core::PCWSTR = w!("LunaBarShow");
 const INPUT: windows::core::PCWSTR = w!("LunaBarInput");
 const PREVIEW_AFTER: Duration = Duration::from_millis(320);
 const PREVIEW_GONE: Duration = Duration::from_millis(260);
+const BAR_TONE: &str = "SystemUsesLightTheme";
 const BLINK: Duration = Duration::from_millis(530);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -78,7 +79,7 @@ pub fn push(e: Ev) {
   });
 }
 
-fn point(l: LPARAM) -> (f32, f32) {
+pub fn point(l: LPARAM) -> (f32, f32) {
   ((l.0 & 0xffff) as i16 as f32, (l.0 >> 16 & 0xffff) as i16 as f32)
 }
 
@@ -180,8 +181,8 @@ pub fn accent() -> crate::theme::Color {
   hex(v.map(|c| (c & 0xff) << 16 | c & 0xff00 | c >> 16 & 0xff).unwrap_or(0x0078d4))
 }
 
-fn look(tone: Tone) -> (Theme, bool) {
-  let light: Option<u32> = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize").ok().and_then(|k| k.get_value("SystemUsesLightTheme").ok());
+pub fn look(tone: Tone, which: &str) -> (Theme, bool) {
+  let light: Option<u32> = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize").ok().and_then(|k| k.get_value(which).ok());
   let dark = match tone {
     Tone::System => light != Some(1),
     Tone::Dark => true,
@@ -307,6 +308,13 @@ fn picture(key: &str) -> Option<Image> {
 impl Host {
   pub fn new(trial: bool) -> windows::core::Result<Host> {
     register();
+    uia::tell(|a| match a {
+      uia::Asked::Names => {
+        push(Ev::Windows);
+        push(Ev::Look);
+      }
+      uia::Asked::Press(w, key) => push(Ev::Press(w, key)),
+    });
     let main = window(MAIN, WS_EX_TOOLWINDOW, RECT::default());
     let (tx, rx) = channel();
     let post = Post { tx, wake: main.0 as isize };
@@ -329,7 +337,7 @@ impl Host {
       a.cfg.takeover = Default::default();
       a.cfg.enabled = true;
     }
-    let (theme, reduced) = look(a.cfg.tone);
+    let (theme, reduced) = look(a.cfg.tone, BAR_TONE);
     let p = post.clone();
     load::watch_privacy(move |m, c| p.send(Msg::Private(m, c)));
     let p = post.clone();
@@ -362,7 +370,7 @@ impl Host {
         self.a.say('\u{E783}', "The Windows taskbar was kept", "Luna could not start its safety check", app::Mood::Bad);
       }
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, talk: self.a.cfg.dictation.key() });
+    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, talk: self.a.cfg.dictation.key() });
   }
 
   fn watch_explorer(&mut self) {
@@ -985,39 +993,14 @@ impl Host {
       }
       return;
     }
-    let Some(e) = self.a.fields.get_mut(&f) else { return };
-    let mut changed = false;
-    match key {
-      VK_LEFT => e.go(if ctrl { Move::WordLeft } else { Move::Left }, shift()),
-      VK_RIGHT => e.go(if ctrl { Move::WordRight } else { Move::Right }, shift()),
-      VK_HOME => e.go(Move::Home, shift()),
-      VK_END => e.go(Move::End, shift()),
-      VK_BACK => {
-        e.delete(if ctrl { Move::WordLeft } else { Move::Left });
-        changed = true;
+    let window = win::handle(self.a.work.post.wake);
+    if key == VK_V && ctrl && f == Field::NoteText {
+      if let Some((clip::Got::Files(l), _)) = clip::read(window) {
+        return self.a.saved.drafts.files.extend(l);
       }
-      VK_DELETE => {
-        e.delete(if ctrl { Move::WordRight } else { Move::Right });
-        changed = true;
-      }
-      VK_A if ctrl => e.all(),
-      VK_C | VK_X if ctrl && !e.picked().is_empty() => {
-        let done = clip::write_text(win::handle(self.a.work.post.wake), e.picked_text());
-        if done && key == VK_X {
-          e.insert("");
-          changed = true;
-        }
-      }
-      VK_V if ctrl => match clip::read(win::handle(self.a.work.post.wake)) {
-        Some((clip::Got::Text(t), _)) => {
-          e.insert(&t);
-          changed = true;
-        }
-        Some((clip::Got::Files(l), _)) if f == Field::NoteText => self.a.saved.drafts.files.extend(l),
-        _ => {}
-      },
-      _ => {}
     }
+    let Some(e) = self.a.fields.get_mut(&f) else { return };
+    let changed = edit_key(window, e, key, ctrl, shift());
     if changed {
       self.a.typed(f);
     }
@@ -1154,7 +1137,7 @@ impl Host {
         });
       }
       Ev::Look => {
-        (self.theme, self.reduced) = look(self.a.cfg.tone);
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
         self.repaper = true;
         self.screens_at = Some(Instant::now() + Duration::from_millis(400));
         self.all_dirty();
@@ -1263,7 +1246,7 @@ impl Host {
           self.quit = true;
           return;
         }
-        (self.theme, self.reduced) = look(self.a.cfg.tone);
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
         self.take_over();
         self.arrange();
       }
@@ -1525,6 +1508,38 @@ impl Host {
 
 const INFINITE_WAIT: u32 = 60_000;
 
+pub fn edit_key(window: HWND, e: &mut Edit, key: VIRTUAL_KEY, ctrl: bool, shift: bool) -> bool {
+  match key {
+    VK_LEFT => e.go(if ctrl { Move::WordLeft } else { Move::Left }, shift),
+    VK_RIGHT => e.go(if ctrl { Move::WordRight } else { Move::Right }, shift),
+    VK_HOME => e.go(Move::Home, shift),
+    VK_END => e.go(Move::End, shift),
+    VK_A if ctrl => e.all(),
+    VK_BACK => {
+      e.delete(if ctrl { Move::WordLeft } else { Move::Left });
+      return true;
+    }
+    VK_DELETE => {
+      e.delete(if ctrl { Move::WordRight } else { Move::Right });
+      return true;
+    }
+    VK_C | VK_X if ctrl && !e.picked().is_empty() => {
+      if clip::write_text(window, e.picked_text()) && key == VK_X {
+        e.insert("");
+        return true;
+      }
+    }
+    VK_V if ctrl => {
+      if let Some((clip::Got::Text(t), _)) = clip::read(window) {
+        e.insert(&t);
+        return true;
+      }
+    }
+    _ => {}
+  }
+  false
+}
+
 fn to_key(k: &Option<String>) -> String {
   k.clone().unwrap_or_default()
 }
@@ -1533,11 +1548,11 @@ fn list_at(m: &Memory, key: String) -> Option<crate::geom::Rect> {
   m.hits.iter().find(|h| h.key == key).map(|h| h.at)
 }
 
-fn down(k: VIRTUAL_KEY) -> bool {
+pub fn down(k: VIRTUAL_KEY) -> bool {
   unsafe { GetAsyncKeyState(k.0 as i32) < 0 }
 }
 
-fn shift() -> bool {
+pub fn shift() -> bool {
   down(VK_SHIFT)
 }
 

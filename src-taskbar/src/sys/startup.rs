@@ -66,7 +66,7 @@ fn mark(on: bool, now: u64) -> [u8; 12] {
   b
 }
 
-fn expand(s: &str) -> String {
+pub fn expand(s: &str) -> String {
   let mut parts = s.split('%');
   let mut out = parts.next().unwrap_or_default().to_string();
   let mut rest: Vec<&str> = parts.collect();
@@ -86,7 +86,7 @@ fn expand(s: &str) -> String {
   out
 }
 
-fn exe_of(command: &str, exists: impl Fn(&str) -> bool) -> Option<String> {
+pub fn exe_of(command: &str, exists: impl Fn(&str) -> bool) -> Option<String> {
   let s = command.trim();
   if let Some(rest) = s.strip_prefix('"') {
     return rest.split('"').next().filter(|p| !p.is_empty()).map(String::from);

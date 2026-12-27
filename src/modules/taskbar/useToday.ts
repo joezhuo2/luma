@@ -36,7 +36,7 @@ import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
 import { useUsdCad } from "@/lib/fx";
 import { useVaultSettings } from "@/lib/vaultSettings";
-import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, LIMITS, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
+import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, LIMITS, mailPart, moneyPart, nextTasks, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
 import type { ReviewGrade, Today, TodayAction, TodayStudy } from "./todayTypes";
 
 const OFF: Today = { at: 0, weather: null, github: null, events: [], orbit: null, ledger: null, mail: [], money: null, study: null, gap: null, tasks: null, packages: [], pages: [], repos: [] };
@@ -249,7 +249,8 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
       case "task":
         return add(action.title.trim(), toLocalDateStr(), action.notes ? { notes: action.notes } : {});
       case "task-done": {
-        const task = dueTasks(tasks, toLocalDateStr()).find((t) => t.id === action.id);
+        const today = toLocalDateStr();
+        const task = [...dueTasks(tasks, today), ...nextTasks(tasks, today).map((n) => n.task)].find((t) => t.id === action.id);
         if (!task) throw new Error("That task is already done or gone");
         return completeTask(task);
       }

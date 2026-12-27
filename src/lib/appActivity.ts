@@ -19,14 +19,17 @@ import { themeSettings } from "@/lib/themeSettings";
 import { isDesktop } from "@/lib/platform";
 
 export const VISIBILITY_EVENT = "app://visibility";
+export const REST_EVENT = "app://rest";
 
 export interface AppActivity {
   visible: boolean;
+  resting: boolean;
   still: boolean;
   backdropStill: boolean;
 }
 
 let windowShown = true;
+let rested = false;
 const listeners = new Set<() => void>();
 
 const osReducedMotion = () =>
@@ -34,6 +37,7 @@ const osReducedMotion = () =>
 
 function compute(): AppActivity {
   return {
+    resting: rested && !windowShown,
     visible: windowShown && (typeof document === "undefined" || !document.hidden),
     still: osReducedMotion() || perfSettings.getState().reduceTransitions,
     backdropStill: osReducedMotion() || perfSettings.getState().stillBackdrops,
@@ -44,7 +48,7 @@ let state = compute();
 
 function update() {
   const next = compute();
-  if (next.visible === state.visible && next.still === state.still && next.backdropStill === state.backdropStill) return;
+  if (next.visible === state.visible && next.resting === state.resting && next.still === state.still && next.backdropStill === state.backdropStill) return;
   state = next;
   listeners.forEach((l) => l());
 }
@@ -58,8 +62,8 @@ export const appActivity = {
     };
   },
   /** Test hook. */
-  _setWindowShown(shown: boolean) {
-    windowShown = shown;
+  _setWindowShown(shown: boolean, rest = false) {
+    [windowShown, rested] = [shown, rest];
     update();
   },
 };
@@ -89,6 +93,7 @@ export function startAppActivity() {
   const root = document.documentElement;
   const apply = () => {
     root.classList.toggle("app-hidden", !state.visible);
+    root.classList.toggle("app-resting", state.resting);
     root.classList.toggle("perf-still", perfSettings.getState().reduceTransitions);
     root.classList.toggle("perf-backdrop-still", perfSettings.getState().stillBackdrops);
     root.classList.toggle("perf-no-blur", perfSettings.getState().blur === "off");
@@ -118,10 +123,16 @@ export function startAppActivity() {
   if (isDesktop()) {
     import("@tauri-apps/api/event")
       .then(({ listen }) =>
-        listen<boolean>(VISIBILITY_EVENT, ({ payload }) => {
-          windowShown = payload;
-          update();
-        }),
+        Promise.all([
+          listen<boolean>(VISIBILITY_EVENT, ({ payload }) => {
+            [windowShown, rested] = [payload, false];
+            update();
+          }),
+          listen(REST_EVENT, () => {
+            rested = true;
+            update();
+          }),
+        ]),
       )
       .catch((err) => console.warn("[activity] could not track window visibility", err));
     // A launch at login starts hidden in the tray, before any event is sent.

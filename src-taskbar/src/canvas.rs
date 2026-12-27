@@ -270,6 +270,20 @@ impl Gpu {
     }
   }
 
+  pub fn resize(&self, s: &mut Surface, w: u32, h: u32) -> Result<()> {
+    let (b, w, h) = (&mut s.main, w.max(1), h.max(1));
+    if (b.w, b.h) == (w, h) {
+      return Ok(());
+    }
+    b.back = None;
+    unsafe {
+      let _ = self.dc.Flush(None, None);
+      b.chain.ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG(0))?;
+    }
+    (b.w, b.h) = (w, h);
+    Ok(())
+  }
+
   pub fn small(&self, s: &mut Surface, scale: f32, r: Rect, draw: impl FnOnce(&mut Canvas)) -> Result<()> {
     let (x, y) = ((r.x * scale).floor(), (r.y * scale).floor());
     let (w, h) = (((r.r() * scale).ceil() - x) as u32, ((r.b() * scale).ceil() - y) as u32);
@@ -389,6 +403,9 @@ impl Gpu {
       });
       let _ = l.SetWordWrapping(if f.lines > 1 { DWRITE_WORD_WRAPPING_WRAP } else { DWRITE_WORD_WRAPPING_NO_WRAP });
       let _ = l.SetParagraphAlignment(if f.lines > 1 { DWRITE_PARAGRAPH_ALIGNMENT_NEAR } else { DWRITE_PARAGRAPH_ALIGNMENT_CENTER });
+      if f.mono {
+        let _ = l.SetIncrementalTabStop(f.size * 4.0 * 0.5859375);
+      }
       if !f.icon {
         if let Ok(sign) = self.write.CreateEllipsisTrimmingSign(&format) {
           let _ = l.SetTrimming(&DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, delimiter: 0, delimiterCount: 0 }, &sign);
@@ -461,7 +478,9 @@ impl Gpu {
       return Some(b.clone());
     }
     let made = unsafe { self.dc.CreateBitmap(D2D_SIZE_U { width: image.w, height: image.h }, Some(image.bgra.as_ptr().cast()), image.w * 4, &bitmap_props(D2D1_BITMAP_OPTIONS_NONE)) }.ok()?;
-    self.images.borrow_mut().insert(image.id, (Rc::downgrade(image), made.clone()));
+    let mut images = self.images.borrow_mut();
+    images.retain(|_, (owner, _)| owner.strong_count() > 0);
+    images.insert(image.id, (Rc::downgrade(image), made.clone()));
     Some(made)
   }
 
@@ -541,6 +560,21 @@ impl<'a> Canvas<'a> {
     self.aim();
     if let Some(b) = self.ink(c) {
       unsafe { self.gpu.dc.FillRoundedRectangle(&self.rounded(r, q), &b) };
+    }
+  }
+
+  pub fn sweep(&self, r: Rect, q: f32, (x, w): (f32, f32), c: Color) {
+    if x >= r.r() || x + w <= r.x || !self.seen(r) {
+      return;
+    }
+    self.aim();
+    let stop = |position: f32, a: f32| D2D1_GRADIENT_STOP { position, color: d2d(c.fade(a)) };
+    let line = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: point(x, 0.0), endPoint: point(x + w, 0.0) };
+    unsafe {
+      let stops = self.gpu.dc.CreateGradientStopCollection(&[stop(0.0, 0.0), stop(0.5, 1.0), stop(1.0, 0.0)], D2D1_COLOR_SPACE_SRGB, D2D1_COLOR_SPACE_SRGB, D2D1_BUFFER_PRECISION_8BPC_UNORM, D2D1_EXTEND_MODE_CLAMP, D2D1_COLOR_INTERPOLATION_MODE_PREMULTIPLIED);
+      if let Ok(b) = stops.and_then(|s| self.gpu.dc.CreateLinearGradientBrush(&line, None, &s)) {
+        self.gpu.dc.FillRoundedRectangle(&self.rounded(r, q), &b);
+      }
     }
   }
 
@@ -660,15 +694,15 @@ impl<'a> Canvas<'a> {
     }
   }
 
-  pub fn plot(&self, r: Rect, points: &[f32], width: f32, c: Color) {
+  pub fn plot(&self, r: Rect, points: &[f32], (lo, hi): (f32, f32), slid: Option<f32>, width: f32, c: Color) {
     if points.len() < 2 || !self.seen(r) {
       return;
     }
     self.aim();
-    let (lo, hi) = points.iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
     let span = (hi - lo).max(f32::EPSILON);
-    let step = r.w / (points.len() - 1) as f32;
-    let spot = |i: usize| point(r.x + step * i as f32, r.b() - (points[i] - lo) / span * r.h);
+    let step = r.w / (points.len() - 1 - slid.is_some() as usize).max(1) as f32;
+    let from = r.x - step * slid.unwrap_or(0.0);
+    let spot = |i: usize| point(from + step * i as f32, r.b() - (points[i] - lo) / span * r.h);
     let made = |closed: bool| -> Result<ID2D1PathGeometry1> {
       unsafe {
         let g = self.gpu.d2d_factory.CreatePathGeometry()?;
@@ -704,6 +738,30 @@ impl<'a> Canvas<'a> {
     let (Some(l), Some(b)) = (self.gpu.shaped(s, f, r.w, r.h), self.ink(c)) else { return };
     let options = D2D1_DRAW_TEXT_OPTIONS_CLIP | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT;
     unsafe { self.gpu.dc.DrawTextLayout(point(self.snap(r.x), self.snap(r.y)), &l, &b, options) };
+  }
+
+  pub fn tinted(&self, s: &str, r: Rect, f: Font, c: Color, spans: impl Iterator<Item = (std::ops::Range<usize>, Color, bool)>) {
+    if s.is_empty() || !self.seen(r) {
+      return;
+    }
+    self.aim();
+    let (Some(l), Some(b)) = (self.gpu.shaped(s, f, r.w, r.h), self.ink(c)) else { return };
+    let units = |s: &str| s.encode_utf16().count() as u32;
+    unsafe {
+      let all = DWRITE_TEXT_RANGE { startPosition: 0, length: units(s) };
+      let _ = l.SetDrawingEffect(None, all);
+      let _ = l.SetFontWeight(DWRITE_FONT_WEIGHT(f.weight as i32), all);
+      for (at, ink, strong) in spans {
+        let range = DWRITE_TEXT_RANGE { startPosition: units(&s[..at.start]), length: units(&s[at]) };
+        if let Some(b) = self.ink(ink) {
+          let _ = l.SetDrawingEffect(&b, range);
+        }
+        if strong {
+          let _ = l.SetFontWeight(DWRITE_FONT_WEIGHT(700), range);
+        }
+      }
+      self.gpu.dc.DrawTextLayout(point(self.snap(r.x), self.snap(r.y)), &l, &b, D2D1_DRAW_TEXT_OPTIONS_CLIP | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+    }
   }
 
   pub fn icon(&self, glyph: char, r: Rect, size: f32, c: Color) {

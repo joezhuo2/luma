@@ -88,7 +88,7 @@ export function TickerBars({ closed }: { closed: Position[] }) {
               <span className="truncate font-medium">{r.name}</span>
               <div className="h-2 rounded-full bg-secondary/40 overflow-hidden" aria-hidden>
                 <div
-                  className={`h-full rounded-full ${still ? "" : "trade-bar-grow"}`}
+                  className={`graph-glide h-full rounded-full ${still ? "" : "trade-bar-grow"}`}
                   style={{ width: `${(Math.abs(r.pnl) / max) * 100}%`, background: `hsl(${r.pnl >= 0 ? GREEN : RED})`, animationDelay: `${i * 45}ms` }}
                 />
               </div>

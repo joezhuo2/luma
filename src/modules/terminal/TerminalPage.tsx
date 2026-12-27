@@ -329,10 +329,25 @@ export default function TerminalPage() {
 
   const target = useAppUi((s) => s.terminalTarget);
   useEffect(() => {
-    const tab = target === null ? undefined : tabs.find((t) => t.id === target);
-    if (!tab) return;
-    select(tab.key);
-    appUi.setTerminalTarget(null);
+    if (target === null || !tabs.length) return;
+    const tab = tabs.find((t) => t.id === target);
+    if (tab) {
+      select(tab.key);
+      return appUi.setTerminalTarget(null);
+    }
+    let gone = false;
+    void listTerminals().then(
+      (list) => {
+        const opened = list.find((s) => s.id === target);
+        if (gone) return;
+        if (!opened) return appUi.setTerminalTarget(null);
+        setTabs((current) => (current.some((t) => t.id === opened.id) ? current : [...current, tabFor(opened.id, opened.shell, opened.exited)]));
+      },
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+    };
   }, [target, tabs, select]);
 
   const focusPane = useCallback((key: string) => {
