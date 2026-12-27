@@ -29,6 +29,7 @@ pub mod stats;
 pub mod system;
 pub mod timing;
 pub mod tray;
+pub mod uninstaller;
 pub mod wallpaper;
 pub mod warnings;
 pub mod watch;
