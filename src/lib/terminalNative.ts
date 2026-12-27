@@ -1,5 +1,5 @@
 /**
- * Webview side of the Terminal tab. The shell runs in Rust
+ * Webview side of the Nebula's CLI panes. The shell runs in Rust
  * (src-tauri/src/terminal.rs); this module only forwards keystrokes and
  * output. Desktop only: nothing from `@tauri-apps/*` loads until a function
  * here is called.
@@ -35,9 +35,6 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
   }
 }
 
-/** Shells that can run at once. Mirrors `MAX_SESSIONS` in terminal.rs. */
-export const MAX_TERMINALS = 5;
-
 /** Mirrors `TerminalSummary` in src-tauri/src/terminal.rs. */
 export interface TerminalSummary {
   id: number;
@@ -45,45 +42,20 @@ export interface TerminalSummary {
   exited: boolean;
 }
 
-/** `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` → `powershell`. */
-export function shellName(path: string): string {
-  const base = path.split(/[\\/]/).pop() ?? path;
-  return base.replace(/\.exe$/i, "");
-}
-
 /** The running shells in tab order. */
 export function listTerminals() {
   return invoke<TerminalSummary[]>("terminal_list");
 }
 
-/** Starts a new shell. Fails when `MAX_TERMINALS` are already running. */
-export function openTerminal(cols: number, rows: number, cwd?: string, shell: TerminalShell = "default") {
-  return invoke<TerminalInfo>("terminal_open", { cols, rows, cwd: cwd ?? null, shell });
+/** Starts a new shell. Fails when five are already running. */
+export function openTerminal(cols: number, rows: number, cwd?: string) {
+  return invoke<TerminalInfo>("terminal_open", { cols, rows, cwd: cwd ?? null, shell: "default" });
 }
 
-export const TERMINAL_SHELLS = { default: "PowerShell", cmd: "Command Prompt", bash: "Git Bash", wsl: "WSL" } as const;
-export type TerminalShell = keyof typeof TERMINAL_SHELLS;
+export type WindowShell = "powershell" | "cmd" | "bash" | "wsl";
 
-const SHELL_KEY = "luna-terminal-shell";
-
-export function parseShell(raw: string | null): TerminalShell {
-  return raw && Object.keys(TERMINAL_SHELLS).includes(raw) ? (raw as TerminalShell) : "default";
-}
-
-export function readShell(): TerminalShell {
-  try {
-    return parseShell(localStorage.getItem(SHELL_KEY));
-  } catch {
-    return "default";
-  }
-}
-
-export function writeShell(shell: TerminalShell) {
-  try {
-    localStorage.setItem(SHELL_KEY, shell);
-  } catch {
-    /* ignore localStorage errors */
-  }
+export function openTerminalWindow({ shell, dir, run }: { shell?: WindowShell; dir?: string; run?: string } = {}) {
+  return invoke<void>("terminal_window", { shell: shell ?? null, dir: dir ?? null, run: run ?? null });
 }
 
 /** Resizes shell `id` to the view and returns it with its scrollback. */

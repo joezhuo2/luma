@@ -805,7 +805,7 @@ impl App {
       Cmd::Observatory => self.act(w, Do::Menu(menu::Do::Topics), (0.0, 0.0)),
       Cmd::Views => self.act(w, Do::Views, (0.0, 0.0)),
       Cmd::Convert | Cmd::Stash | Cmd::Vault | Cmd::Claude => luna::give(&self.post, window, c, self.wins[w].book.pane().paths()),
-      Cmd::LunaTerminal | Cmd::Space => {
+      Cmd::Space => {
         let p = into.unwrap_or_else(|| self.target(w));
         luna::give(&self.post, window, c, vec![p]);
       }

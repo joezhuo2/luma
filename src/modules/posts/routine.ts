@@ -1,6 +1,6 @@
 import { appUi } from "@/lib/appUi";
 import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
-import { listTerminals, openTerminal, writeTerminal } from "@/lib/terminalNative";
+import { openTerminalWindow } from "@/lib/terminalNative";
 import { toLocalDateStr } from "@/lib/utils";
 import { getVaultStatus } from "@/lib/vaultNative";
 import { LESSONS_FILE } from "./lessons";
@@ -81,25 +81,14 @@ const OPEN_CHROME = "if (!(Get-Process chrome -ErrorAction Ignore | Where-Object
 export const routineCommand = (folder: string) =>
   `${OWN_LOGIN}; ${OPEN_CHROME}; claude --chrome "What should today's X and LinkedIn posts and comments be, or should I skip today? Follow ${/^[\p{L}\p{N} ._/-]+$/u.test(folder) ? `${folder}/${ROUTINE_FILE}` : `the ${ROUTINE_FILE} note in my posts folder`} in this vault."`;
 
-let last: { id: number; day: string } | null = null;
-
-/** Starts today's run in a Terminal tab, or goes back to the one already open. Returns the path of the routine note when it was just made. */
+/** Starts today's run in Luna Terminal. Returns the path of the routine note when it was just made. */
 export async function runRoutine(folder: string): Promise<{ created: string | null }> {
-  const day = toLocalDateStr();
-  const open = await listTerminals();
-  if (last?.day === day && open.some((s) => s.id === last?.id && !s.exited)) {
-    appUi.setTerminalTarget(last.id);
-    return { created: null };
-  }
   const { path: vault } = await getVaultStatus();
   if (!vault) throw new Error("Connect your vault in Settings first");
   const path = `${folder}/${ROUTINE_FILE}`;
   const isNew = !(await readNoteOrNull(path));
   await changeNote(path, (raw) => raw ?? routineNote(folder));
   await changeNote(`${folder}/${PRIORITIES_FILE}`, (raw) => raw ?? PRIORITIES_NOTE);
-  const { id } = await openTerminal(80, 24, vault);
-  last = { id, day };
-  await writeTerminal(id, `${routineCommand(folder)}\r`);
-  appUi.setTerminalTarget(id);
+  await openTerminalWindow({ shell: "powershell", dir: vault, run: routineCommand(folder) });
   return { created: isNew ? path : null };
 }

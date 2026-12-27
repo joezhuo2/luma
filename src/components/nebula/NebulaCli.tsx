@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { harnessNative } from "@/lib/harness/native";
 import { TerminalHub, closeTerminal, listTerminals, onTerminalEvent, openTerminal, writeTerminal } from "@/lib/terminalNative";
-import { TerminalPane } from "@/modules/terminal/TerminalPage";
+import { TerminalPane } from "./TerminalPane";
 
 export type CliKind = "claude" | "codex";
 

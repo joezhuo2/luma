@@ -1713,7 +1713,7 @@ export default function SettingsPage() {
           </Row>
           <Row
             title="Still backdrops"
-            description="The backdrops behind every page (stars, aurora, rain, nebula, terminal static, sparkles) hold one frame instead of animating, which also takes the load off the GPU. Nothing running in the Nebula, Terminal or Portal is affected."
+            description="The backdrops behind every page (stars, aurora, rain, nebula, sparkles) hold one frame instead of animating, which also takes the load off the GPU. Nothing running in the Nebula, Terminal or Portal is affected."
           >
             <Switch checked={perf.stillBackdrops} onCheckedChange={(on) => perfSettings.setSwitch("stillBackdrops", on)} />
           </Row>

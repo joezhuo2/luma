@@ -564,9 +564,46 @@ pub fn terminal_resize(state: State<'_, TerminalState>, id: u64, cols: u16, rows
   Ok(())
 }
 
+fn window_args(shell: Option<String>, dir: Option<String>, run: Option<String>) -> Result<Vec<String>, String> {
+  let mut args = vec!["--open".to_string()];
+  if let Some(s) = shell {
+    if !["powershell", "cmd", "bash", "wsl"].contains(&s.as_str()) {
+      return Err("Luna Terminal does not know this shell".into());
+    }
+    args.extend(["--shell".into(), s]);
+  }
+  if let Some(d) = dir {
+    args.extend(["--dir".into(), d]);
+  }
+  if let Some(r) = run {
+    if r.contains(|c: char| c.is_control()) {
+      return Err("A command must be one line".into());
+    }
+    args.extend(["--run".into(), r]);
+  }
+  Ok(args)
+}
+
+#[tauri::command]
+pub async fn terminal_window(shell: Option<String>, dir: Option<String>, run: Option<String>) -> Result<(), String> {
+  if !cfg!(windows) {
+    return Err("Luna Terminal needs Windows".into());
+  }
+  let args = window_args(shell, dir, run)?;
+  let program = crate::taskbar::native("luna-terminal.exe").ok_or("The Luna Terminal program is missing. Install Luna again")?;
+  std::process::Command::new(program).args(args).spawn().map(|_| ()).map_err(|e| format!("Luna Terminal could not start: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_window_takes_known_shells_and_one_line() {
+    let of = |s: &str, r: &str| window_args(Some(s.into()), Some("C:\\a b".into()), Some(r.into()));
+    assert_eq!(of("powershell", "codex login").unwrap(), ["--open", "--shell", "powershell", "--dir", "C:\\a b", "--run", "codex login"]);
+    assert!(of("calc", "x").is_err() && of("cmd", "a\rb").is_err());
+  }
 
   fn var(name: &str, value: &str, expand: bool) -> RegVar {
     (name.into(), value.into(), expand)

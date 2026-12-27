@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
-import { TerminalCommands, TradeCommands } from "@/components/PaletteCommands";
+import { TradeCommands } from "@/components/PaletteCommands";
 import { fun } from "@/lib/funStore";
 import { portal } from "@/lib/portalStore";
 import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, formatBinding } from "@/lib/keymap";
@@ -202,7 +202,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
 
   // Focus waits a frame: after the desktop hotkey, Rust shows the window and
   // the webview may not have focus back yet. Focus goes back to where it was
-  // on close, such as the Terminal.
+  // on close, such as the Nebula's shell.
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
@@ -987,7 +987,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
                           <div className="search-overlay-icon flex items-center justify-center w-8 h-8 rounded-lg">
                             <SquareTerminal className="w-4 h-4" />
                           </div>
-                          <span className="text-sm font-medium">Open Terminal</span>
+                          <span className="text-sm font-medium">Open Luna Terminal</span>
                           <span className="ml-auto text-xs text-muted-foreground">PowerShell</span>
                         </CommandItem>
                       )}
@@ -1308,7 +1308,6 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
 
                 {plain && on("trades") && <TradeCommands text={text} itemClass={ITEM} onNavigate={() => handleNavigate("trades")} />}
 
-                {plain && isDesktop() && on("terminal") && <TerminalCommands text={text} itemClass={ITEM} onNavigate={() => handleNavigate("terminal")} />}
 
                 {plain && (on("portal") || on("fun")) && (portalApps.length > 0 || games.length > 0) && (
                   <CommandGroup heading="Apps and games">

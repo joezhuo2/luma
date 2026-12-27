@@ -96,7 +96,7 @@ SCREENSHOTS=1 TOUR_DIR=<folder> TOUR_JOIN=1 npx playwright test screenshots -g "
 
 npm run dev:desktop   # Native window on the Vite dev server (needs Rust)
 npm run build:sidecar # Bundle server/ into src-tauri/binaries/luna-api-<triple>.exe
-npm run build:taskbar # Compile src-taskbar/ into src-tauri/binaries/luna-bar-<triple>.exe and luna-files-<triple>.exe
+npm run build:taskbar # Compile src-taskbar/ into src-tauri/binaries/luna-bar-, luna-files- and luna-terminal-<triple>.exe
 npm run build:desktop # Sidecar + taskbar + web build + Windows installer
 npm run build:release # Same, plus the updater signature and latest.json for a GitHub release
 ```

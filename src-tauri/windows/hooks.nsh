@@ -93,6 +93,7 @@
   Push $R6
   Push $R7
   !insertmacro REPLACE_LUMA
+  CreateShortcut "$SMPROGRAMS\Luna Terminal.lnk" "$INSTDIR\luna-terminal.exe"
   Pop $R7
   Pop $R6
 !macroend
@@ -146,5 +147,6 @@
   nsExec::Exec 'taskkill /F /IM luna-terminal.exe'
   Pop $0
   Delete "$INSTDIR\luna-terminal-*.old"
+  Delete "$SMPROGRAMS\Luna Terminal.lnk"
   !insertmacro LUNA_NATIVE "--restore"
 !macroend

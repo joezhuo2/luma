@@ -34,6 +34,7 @@ fn main() {
     "terminal_close",
     "terminal_write",
     "terminal_resize",
+    "terminal_window",
     "portal_show",
     "portal_hide",
     "portal_snapshot",

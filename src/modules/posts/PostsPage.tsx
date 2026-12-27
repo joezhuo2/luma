@@ -113,7 +113,6 @@ export default function PostsPage() {
         toast("The steps are in a note you can change", { description: created });
         void refresh();
       }
-      navigate?.("terminal");
     },
     onError: (err) => toast.error("Could not start today's run", { description: errorText(err) }),
   });

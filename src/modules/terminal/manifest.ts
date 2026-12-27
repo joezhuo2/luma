@@ -5,8 +5,8 @@ export default {
   id: "terminal",
   label: "Terminal",
   icon: SquareTerminal,
-  description: "A shell inside the app.",
+  description: "Opens Luna Terminal in its own window.",
   desktopOnly: true,
   bottom: true,
-  load: () => import("./TerminalPage"),
+  load: async () => ({ default: () => null }),
 } satisfies ModuleManifest<"terminal">;

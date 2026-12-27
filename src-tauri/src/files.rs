@@ -122,8 +122,7 @@ pub async fn asked(app: AppHandle, mut action: Value) -> Result<Value, String> {
   if let Some((key, value)) = to_bar(&action) {
     return if link::hand(key, value) { Ok(Value::Null) } else { Err(NO_BAR.into()) };
   }
-  let terminal = action["type"] == "terminal";
-  if !terminal && !matches!(action["type"].as_str(), Some("vault" | "topics" | "file")) {
+  if !matches!(action["type"].as_str(), Some("vault" | "topics" | "file")) {
     return Err("This Luna is older than Luna Files. Update Luna".into());
   }
   if action["type"] == "vault" {
@@ -131,11 +130,7 @@ pub async fn asked(app: AppHandle, mut action: Value) -> Result<Value, String> {
     action = tauri::async_runtime::spawn_blocking(move || for_vault(&paths)).await.map_err(|e| e.to_string())??;
   }
   let page = app.clone();
-  let answer = tauri::async_runtime::spawn_blocking(move || ask(&page, ACTION_EVENT, action)).await.map_err(|e| e.to_string())??;
-  if terminal {
-    crate::window::open_tab(&app, "terminal");
-  }
-  Ok(answer)
+  tauri::async_runtime::spawn_blocking(move || ask(&page, ACTION_EVENT, action)).await.map_err(|e| e.to_string())?
 }
 
 fn keep_ready(app: &AppHandle) -> Result<(), String> {
@@ -220,7 +215,7 @@ mod tests {
     let of = |kind: &str| to_bar(&json!({ "type": kind, "paths": ["C:\\a", "C:\\b"] }));
     assert_eq!(of("stash"), Some(("stash-files", json!({ "paths": ["C:\\a", "C:\\b"] }))));
     assert_eq!(of("space"), Some(("space-of", json!({ "path": "C:\\a" }))));
-    assert!(["vault", "topics", "file", "terminal", ""].iter().all(|k| of(k).is_none()));
+    assert!(["vault", "topics", "file", ""].iter().all(|k| of(k).is_none()));
   }
 
   #[test]

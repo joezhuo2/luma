@@ -60,7 +60,7 @@ export function isPaletteShortcut(e: Pick<KeyboardEvent, "code" | "ctrlKey" | "m
   return e.code === "KeyK" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
 }
 
-/** Keys typed into the Terminal tab belong to the shell. */
+/** Keys typed into a CLI pane belong to the shell. */
 export function inTerminal(e: Pick<KeyboardEvent, "target">): boolean {
   return e.target instanceof Element && e.target.closest(".xterm") !== null;
 }

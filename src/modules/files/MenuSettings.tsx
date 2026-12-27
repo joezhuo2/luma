@@ -14,7 +14,6 @@ const NEEDS: Record<string, string> = {
   space: "One folder, with the Luna taskbar on",
   vault: "Notes, text, pictures and PDFs, while Luna runs",
   observatory: "One PDF, while Luna runs",
-  "luna-terminal": "One folder, while Luna runs",
 };
 
 export function MenuSettings({ Row, menu, onSave }: { Row: RowComponent; menu: MenuItem[]; onSave: (next: MenuItem[] | null) => void }) {

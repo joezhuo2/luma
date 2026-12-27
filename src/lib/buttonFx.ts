@@ -75,7 +75,7 @@ export function iconEffectName(icon: string): IconEffectName | null {
 export const pressScale = (width: number, height: number) => Math.max(0.95, 1 - 6 / Math.max(width, height, 1));
 
 const SELF_EXCLUDE = '[role="switch"], [role="slider"], [role="tab"], [draggable="true"], [aria-roledescription]';
-const AREA_EXCLUDE = "nav, .sidebar-shell, .terminal-tab, .portal-pill, .portal-host, .xterm";
+const AREA_EXCLUDE = "nav, .sidebar-shell, .portal-pill, .portal-host, .xterm";
 
 let installed = false;
 

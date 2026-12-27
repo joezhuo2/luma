@@ -103,17 +103,17 @@ impl Place {
       Place::Search(_) => (c != Cmd::More || picked > 0) && !matches!(c, Cmd::NewFolder | Cmd::New | Cmd::Paste | Cmd::Restore | Cmd::Empty),
       Place::Archive { .. } => match c {
         Cmd::New | Cmd::NewFolder | Cmd::Paste | Cmd::Cut | Cmd::Rename | Cmd::Bin | Cmd::Erase | Cmd::Tags | Cmd::Properties | Cmd::Terminal | Cmd::Explorer | Cmd::Pin => false,
-        Cmd::More | Cmd::Convert | Cmd::Stash | Cmd::Vault | Cmd::Claude | Cmd::Observatory | Cmd::LunaTerminal | Cmd::Space | Cmd::Weigh | Cmd::ShowIn | Cmd::Restore | Cmd::Empty => false,
+        Cmd::More | Cmd::Convert | Cmd::Stash | Cmd::Vault | Cmd::Claude | Cmd::Observatory | Cmd::Space | Cmd::Weigh | Cmd::ShowIn | Cmd::Restore | Cmd::Empty => false,
         _ => true,
       },
       Place::Tag { .. } => match c {
         Cmd::New | Cmd::NewFolder | Cmd::Paste | Cmd::Restore | Cmd::Empty => false,
-        Cmd::More | Cmd::Terminal | Cmd::LunaTerminal | Cmd::Space | Cmd::Explorer | Cmd::Pin | Cmd::Weigh => picked > 0,
+        Cmd::More | Cmd::Terminal | Cmd::Space | Cmd::Explorer | Cmd::Pin | Cmd::Weigh => picked > 0,
         _ => true,
       },
       Place::Bin => match c {
         Cmd::Explorer => picked == 0,
-        Cmd::New | Cmd::More | Cmd::Convert | Cmd::Stash | Cmd::Vault | Cmd::Claude | Cmd::Observatory | Cmd::LunaTerminal | Cmd::Space => false,
+        Cmd::New | Cmd::More | Cmd::Convert | Cmd::Stash | Cmd::Vault | Cmd::Claude | Cmd::Observatory | Cmd::Space => false,
         Cmd::Open | Cmd::NewTabHere | Cmd::NewWindowHere | Cmd::OtherSide | Cmd::OpenWith | Cmd::Cut | Cmd::Copy | Cmd::Paste | Cmd::Zip | Cmd::Tags | Cmd::CopyPath | Cmd::Rename | Cmd::NewFolder | Cmd::Terminal | Cmd::Pin | Cmd::Properties | Cmd::ShowIn | Cmd::Weigh => false,
         _ => true,
       },

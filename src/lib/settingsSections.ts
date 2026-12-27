@@ -43,7 +43,6 @@ const KEYMAP_GROUP_MODULE: Record<KeymapCategory, TabId | undefined> = {
   archive: "archive",
   observatory: "observatory",
   nebula: "nebula",
-  terminal: "terminal",
   orbit: "orbit",
   voyage: "jobs",
   signal: "posts",

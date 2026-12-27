@@ -4,7 +4,7 @@ import App from "./App.tsx";
 // Self-hosted: the desktop CSP blocks Google Fonts, so a CDN link would
 // silently fall back to the system font in built apps.
 import "@fontsource-variable/inter";
-// The Terminal's typeface, bundled rather than taken from the machine so the
+// The typeface of the Nebula's CLI panes, bundled rather than taken from the machine so the
 // packaged app renders it whether or not Windows Terminal is installed. Only
 // the subsets a shell actually draws: latin, latin-ext, and symbols2, which
 // holds the box-drawing block (U+2500-259F) that TUIs use for borders.
