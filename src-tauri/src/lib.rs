@@ -79,6 +79,9 @@ pub fn run() {
     // Closing the window hides it to the tray so the hotkey stays live. Tray
     // Quit calls app.exit, which does not go through CloseRequested.
     .on_window_event(|window, event| {
+      if window.label() == "main" && matches!(event, WindowEvent::Resized(_)) {
+        window::resized(window);
+      }
       if let WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
         // Same path as the tray and hotkey, so caches are trimmed and the page

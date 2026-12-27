@@ -11,9 +11,10 @@ export default function FluxLines() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<() => void>(() => undefined);
   const [onMain, setOnMain] = useState(false);
-  const { visible, backdropStill } = useAppActivity();
-  const activity = useRef({ visible, backdropStill });
-  activity.current = { visible, backdropStill };
+  const sizeRef = useRef<() => void>(() => undefined);
+  const { visible, resting, backdropStill } = useAppActivity();
+  const activity = useRef({ visible, resting, backdropStill });
+  activity.current = { visible, resting, backdropStill };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -45,10 +46,12 @@ export default function FluxLines() {
     const unsubscribeFps = onBackdropFpsChange(MAX_FPS, wake);
 
     const resize = () => {
+      if (activity.current.resting) return post({ type: "size", width: 1, height: 1, scale: 1 });
       const ratio = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
       post({ type: "size", width, height: Math.max(1, Math.round(canvas.clientHeight * ratio)), scale: width / Math.max(1, canvas.clientWidth) });
     };
+    sizeRef.current = resize;
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
@@ -56,6 +59,7 @@ export default function FluxLines() {
 
     return () => {
       wakeRef.current = () => undefined;
+      sizeRef.current = () => undefined;
       unsubscribeFps();
       observer.disconnect();
       post({ type: "dispose" });
@@ -66,6 +70,10 @@ export default function FluxLines() {
   useEffect(() => {
     wakeRef.current();
   }, [visible, backdropStill]);
+
+  useEffect(() => {
+    sizeRef.current();
+  }, [resting]);
 
   return <canvas key={onMain ? "main" : "worker"} ref={canvasRef} aria-hidden="true" className="fixed inset-0 -z-10 h-full w-full pointer-events-none" />;
 }

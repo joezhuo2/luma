@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Luna uses less memory: the taskbar lets go of the wallpaper upload buffers, and 30 seconds after the window goes to the tray its page stops holding graphics memory. A minimised window now pauses its backdrop, as a hidden one already did.
 - **Uninstall** in Start's right-click menu opens Luna's own uninstaller for that app instead of Windows Settings.
 - The taskbar's **Tasks card** shows upcoming tasks, with their day and time, once nothing is left for today.
 - **Graphs move to new values** instead of jumping: the taskbar's processor, memory, stock, cash flow and spending graphs, and the charts in The Vault, The Ledger, The Orbit and The Atmosphere.

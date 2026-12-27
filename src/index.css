@@ -4271,6 +4271,10 @@ html.app-hidden *::after {
   animation-play-state: paused !important;
 }
 
+html.app-resting *:not(:focus) {
+  visibility: hidden !important;
+}
+
 /* Privacy mode: money amounts and unopened Archive notes are blurred.
    Set by src/lib/appActivity.ts from src/lib/privacySettings.ts. */
 html.privacy-mode [data-private] {

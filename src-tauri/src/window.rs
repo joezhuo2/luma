@@ -4,15 +4,25 @@
 //! child webviews to "main", Tauri stops treating it as a webview window and
 //! `get_webview_window("main")` returns `None`.
 
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
+
 use tauri::{AppHandle, Emitter, Manager, Runtime, Window};
 
 /// Tells the main webview whether the window is on screen, so it can pause
 /// animation and polling while hidden (src/lib/appActivity.ts).
 const VISIBILITY_EVENT: &str = "app://visibility";
+const REST_EVENT: &str = "app://rest";
 const OPEN_TAB_EVENT: &str = "tab://open";
 
 pub const MAIN_BROWSER_ARGS: &str =
   "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache";
+
+const REST_AFTER: Duration = Duration::from_secs(30);
+const FIRST_PAINT: Duration = Duration::from_millis(120);
+
+static RESTING: AtomicBool = AtomicBool::new(false);
+static TURN: AtomicU64 = AtomicU64::new(0);
 
 pub fn main_window<R: Runtime>(app: &AppHandle<R>) -> Option<Window<R>> {
   app.get_window("main")
@@ -38,9 +48,13 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
   // Gives the main page and the Portal app on screen their caches back before
   // they are painted; the others stay trimmed until they are shown.
   crate::portal::set_all_memory_saving(app, false);
+  let _ = app.emit(VISIBILITY_EVENT, true);
+  TURN.fetch_add(1, Ordering::SeqCst);
+  if RESTING.swap(false, Ordering::SeqCst) {
+    std::thread::sleep(FIRST_PAINT);
+  }
   let _ = window.show();
   let _ = window.set_focus();
-  let _ = app.emit(VISIBILITY_EVENT, true);
   // The window alone taking focus leaves keys going nowhere until a click, so
   // hand focus to the Portal app on screen or the main webview.
   crate::portal::focus_content(app);
@@ -76,6 +90,27 @@ pub fn hide<R: Runtime>(app: &AppHandle<R>) {
     // drops its caches at once rather than waiting out the idle delay. This is
     // where the Portal spends most of its time.
     crate::portal::set_all_memory_saving(app, true);
+    rest_soon(app);
+  }
+}
+
+fn rest_soon<R: Runtime>(app: &AppHandle<R>) {
+  let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
+  let app = app.clone();
+  std::thread::spawn(move || {
+    std::thread::sleep(REST_AFTER);
+    if TURN.load(Ordering::SeqCst) == turn {
+      RESTING.store(true, Ordering::SeqCst);
+      let _ = app.emit(REST_EVENT, ());
+    }
+  });
+}
+
+pub fn resized<R: Runtime>(window: &Window<R>) {
+  static AWAY: AtomicBool = AtomicBool::new(false);
+  let away = window.is_minimized().unwrap_or(false);
+  if AWAY.swap(away, Ordering::SeqCst) != away {
+    let _ = window.emit(VISIBILITY_EVENT, !away && window.is_visible().unwrap_or(true));
   }
 }
 
