@@ -96,7 +96,7 @@ pub struct Sheet {
 }
 
 pub struct Gpu {
-  pub lens: Lens,
+  lens: std::cell::OnceCell<Lens>,
   d3d: ID3D11Device,
   d2d_factory: ID2D1Factory1,
   dc: ID2D1DeviceContext,
@@ -128,6 +128,18 @@ pub struct Surface {
 impl Surface {
   pub fn has_small(&self) -> bool {
     self.small.as_ref().is_some_and(|s| s.1.is_some())
+  }
+}
+
+pub struct Early(std::thread::JoinHandle<Result<ID3D11Device>>);
+
+impl Early {
+  pub fn start() -> Early {
+    Early(std::thread::spawn(make_d3d))
+  }
+
+  pub fn gpu(self) -> Result<Gpu> {
+    Gpu::on(self.0.join().unwrap_or_else(|_| make_d3d())?)
   }
 }
 
@@ -176,8 +188,11 @@ fn hit(l: &IDWriteTextLayout, text: &str, at: (f32, f32)) -> usize {
 
 impl Gpu {
   pub fn new() -> Result<Gpu> {
+    Gpu::on(make_d3d()?)
+  }
+
+  fn on(d3d: ID3D11Device) -> Result<Gpu> {
     unsafe {
-      let d3d = make_d3d()?;
       let dxgi: IDXGIDevice1 = d3d.cast()?;
       let _ = dxgi.SetMaximumFrameLatency(1);
       let d2d_factory: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
@@ -189,7 +204,7 @@ impl Gpu {
       let ends = D2D1_STROKE_STYLE_PROPERTIES { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, dashCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, miterLimit: 1.0, ..Default::default() };
       let round = d2d_factory.cast::<ID2D1Factory>()?.CreateStrokeStyle(&ends, None)?;
       let mut gpu = Gpu {
-        lens: Lens::new(&d3d)?,
+        lens: Default::default(),
         d3d,
         d2d_factory,
         dc,
@@ -209,6 +224,13 @@ impl Gpu {
     }
   }
 
+  pub fn lens(&self) -> Result<&Lens> {
+    if self.lens.get().is_none() {
+      let _ = self.lens.set(Lens::new(&self.d3d)?);
+    }
+    self.lens.get().ok_or_else(windows::core::Error::empty)
+  }
+
   fn first_font(&self, names: &[&str]) -> String {
     let installed = |name: &str| unsafe {
       let mut fonts = None;
@@ -226,14 +248,16 @@ impl Gpu {
   }
 
   pub fn sheet(&self, w: u32, h: u32) -> Result<Sheet> {
-    let (texture, view) = self.lens.sheet(w, h)?;
+    let (texture, view) = self.lens()?.sheet(w, h)?;
     let bitmap = unsafe { self.dc.CreateBitmapFromDxgiSurface(&texture.cast::<IDXGISurface>()?, Some(&bitmap_props(D2D1_BITMAP_OPTIONS_NONE)))? };
     Ok(Sheet { view, bitmap, w, h })
   }
 
   pub fn glass(&self, from: &Backdrop, shape: Rect, radius: f32, look: Look, to: &Sheet) {
     let _ = unsafe { self.dc.Flush(None, None) };
-    self.lens.draw(from, shape, radius, look, &to.view, (to.w, to.h));
+    if let Ok(lens) = self.lens() {
+      lens.draw(from, shape, radius, look, &to.view, (to.w, to.h));
+    }
   }
 
   fn buffer(&self, w: u32, h: u32) -> Result<Buffer> {

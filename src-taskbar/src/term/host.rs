@@ -6,7 +6,7 @@ use super::view;
 use super::work::{Msg, Post};
 use super::Ask;
 use crate::act::{Act, Field};
-use crate::canvas::{pcw, wide, Gpu};
+use crate::canvas::{pcw, wide, Early, Gpu};
 use crate::files::act::Chord;
 use crate::files::drag::{self, Hover, How};
 use crate::files::host::{caption, dress, frame_of, mods, place, pump, step_focus, INFINITE_WAIT};
@@ -41,6 +41,7 @@ const BLINK: Duration = Duration::from_millis(530);
 const BLINKS: Duration = Duration::from_secs(10);
 const ROLL: Duration = Duration::from_millis(30);
 const FAR: f32 = 6.0;
+const LUNA_LEFT: u32 = WM_APP + 2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Button {
@@ -64,9 +65,12 @@ enum Ev {
   Front(isize, bool),
   Dirty(isize),
   Theme,
+  Env,
   Names,
   Press(isize, String),
   Close(isize),
+  Adopt(u32),
+  LunaLeft(u32),
   Quit,
 }
 
@@ -104,7 +108,14 @@ unsafe extern "system" fn main_proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> LR
       turn();
       return LRESULT(done.unwrap_or(false) as isize);
     }
-    WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => push(Ev::Theme),
+    WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => {
+      if m == WM_SETTINGCHANGE && l.0 != 0 && PCWSTR(l.0 as _).to_string().is_ok_and(|s| s == "Environment") {
+        push(Ev::Env);
+      }
+      push(Ev::Theme);
+    }
+    super::ADOPT => push(Ev::Adopt(a.0 as u32)),
+    LUNA_LEFT => push(Ev::LunaLeft(a.0 as u32)),
     WM_CLOSE => push(Ev::Quit),
     WM_ENDSESSION if a.0 != 0 => {
       with(|h| h.a.save());
@@ -276,6 +287,8 @@ pub struct Host {
   a: App,
   rx: Receiver<Msg>,
   gpu: Option<Gpu>,
+  early: Option<Early>,
+  luna: Option<u32>,
   sheets: Vec<Sheet>,
   theme: Theme,
   reduced: bool,
@@ -289,6 +302,7 @@ pub struct Host {
   eat: bool,
   rested: bool,
   quit: bool,
+  main: isize,
 }
 
 fn register(class: &[u16]) {
@@ -301,7 +315,7 @@ fn register(class: &[u16]) {
 }
 
 impl Host {
-  fn new(admin: bool) -> windows::core::Result<Host> {
+  fn new(admin: bool, early: Early) -> windows::core::Result<Host> {
     let class = super::class(admin);
     register(&class);
     uia::tell(|a| match a {
@@ -314,7 +328,26 @@ impl Host {
     let a = App::new(Post { tx, wake: main.0 as isize }, admin);
     let (theme, reduced) = look(a.set.tone, APPS_TONE);
     let now = Instant::now();
-    Ok(Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: now, typed: now, pressed: None, grab: None, click: None, wheel: 0.0, spot: None, eat: false, rested: false, quit: false })
+    Ok(Host { a, rx, gpu: None, early: Some(early), luna: None, sheets: vec![], theme, reduced, blink: now, typed: now, pressed: None, grab: None, click: None, wheel: 0.0, spot: None, eat: false, rested: false, quit: false, main: main.0 as isize })
+  }
+
+  fn ready(&mut self) {
+    if self.gpu.as_ref().is_none_or(|g| g.lost()) {
+      self.sheets.iter_mut().for_each(|s| s.surface = None);
+      self.gpu = self.early.take().map_or_else(Gpu::new, Early::gpu).ok();
+    }
+  }
+
+  fn adopt(&mut self, luna: u32) {
+    if self.a.admin || self.luna == Some(luna) || !super::current() {
+      return;
+    }
+    self.luna = Some(luna);
+    let main = self.main;
+    crate::sys::worker("luna", move || {
+      ipc::wait_for(luna);
+      let _ = unsafe { PostMessageW(Some(hwnd(main)), LUNA_LEFT, WPARAM(luna as usize), LPARAM(0)) };
+    });
   }
 
   fn at(&self, id: isize) -> Option<(usize, usize)> {
@@ -1068,6 +1101,11 @@ impl Host {
       }
       Ev::Dirty(id) => self.dirty(id),
       Ev::Theme => self.settle(),
+      Ev::Env => {
+        if let Some((_, path)) = super::pty::fresh_env().into_iter().find(|v| v.0.eq_ignore_ascii_case("PATH")) {
+          std::env::set_var("PATH", path);
+        }
+      }
       Ev::Names => self.all_dirty(),
       Ev::Press(id, key) => {
         let hit = self.at(id).and_then(|(_, s)| self.sheets[s].memory.hits.iter().find(|h| h.key == key && h.on).cloned());
@@ -1081,6 +1119,12 @@ impl Host {
           self.sheets[s].dirty = true;
         }
       }
+      Ev::Adopt(luna) => self.adopt(luna),
+      Ev::LunaLeft(luna) if self.luna == Some(luna) => {
+        self.luna = None;
+        self.quit |= self.sheets.is_empty();
+      }
+      Ev::LunaLeft(_) => {}
       Ev::Quit => self.quit = true,
     }
   }
@@ -1098,7 +1142,8 @@ impl Host {
               let _ = windows::Win32::System::Ole::RevokeDragDrop(sheet.w);
               let _ = DestroyWindow(sheet.w);
             }
-            self.quit |= self.sheets.is_empty();
+            self.quit |= self.sheets.is_empty() && self.luna.is_none();
+            self.rested = false;
           }
         }
         Want::Minimize(id) => _ = unsafe { ShowWindow(hwnd(id), SW_MINIMIZE) },
@@ -1172,10 +1217,7 @@ impl Host {
       } else if !self.sheets[s].dirty || unsafe { IsIconic(hwnd(id)).as_bool() } {
         continue;
       }
-      if self.gpu.as_ref().is_none_or(|g| g.lost()) {
-        self.sheets.iter_mut().for_each(|s| s.surface = None);
-        self.gpu = Gpu::new().ok();
-      }
+      self.ready();
       let Some(gpu) = &self.gpu else { continue };
       let (a, t) = (&mut self.a, self.theme);
       if !self.sheets[s].render(gpu, self.reduced, |s, c| paint(s, c, a, w, t)) {
@@ -1265,16 +1307,24 @@ fn turn() -> Option<Duration> {
   with(Host::step).flatten()
 }
 
-pub fn run(ask: Ask, admin: bool) -> i32 {
+pub fn run(ask: Option<Ask>, luna: Option<u32>, admin: bool) -> i32 {
+  let early = Early::start();
   let _ = unsafe { windows::Win32::System::Ole::OleInitialize(None) };
-  match Host::new(admin) {
+  match Host::new(admin, early) {
     Ok(h) => HOST.set(Some(h)),
     Err(e) => {
       eprintln!("Luna Terminal could not start: {e}");
       return 2;
     }
   }
-  if !with(|h| h.open(ask)).unwrap_or(false) {
+  let ready = with(|h| {
+    if let Some(l) = luna {
+      h.adopt(l);
+      h.ready();
+    }
+    ask.is_none_or(|a| h.open(a))
+  });
+  if !ready.unwrap_or(false) {
     return 2;
   }
   let mut wait = turn();

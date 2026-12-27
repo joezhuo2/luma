@@ -169,7 +169,7 @@ impl Pane {
       c.outline(r.pad(0.5), radius, 1.0, t.line);
       return;
     }
-    if let Some(b) = self.scene.take().and_then(|s| c.gpu().lens.still(&s).ok()) {
+    if let Some(b) = self.scene.take().and_then(|s| c.gpu().lens().and_then(|l| l.still(&s)).ok()) {
       self.back = Some(b);
     }
     let shade = if kind == Kind::Bar { 10.0 } else { 24.0 };
