@@ -66,7 +66,7 @@ const PACES = [
 
 const TICKER = /^[A-Za-z0-9.^=-]{1,12}$/;
 
-function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as T)}>
       <SelectTrigger className="h-8 w-40 text-xs" aria-label={label}>

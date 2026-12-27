@@ -11,7 +11,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Surface | Entry | Root component |
 |---|---|---|
 | Main window | `index.html` -> `src/main.tsx` | `src/App.tsx` -> `src/pages/Index.tsx` |
-| Taskbar (its own program) | `src-taskbar/src/main.rs` | `src-taskbar/src/run.rs` (`Host`), section 17 |
+| Taskbar (its own program) | `src-taskbar/src/lib.rs` | `src-taskbar/src/run.rs` (`Host`), section 17 |
+| Luna Files (its own program) | `src-taskbar/src/files/mod.rs` | `src-taskbar/src/files/host.rs` (`Host`), section 17a |
 | Converter engine, queue, commands, Explorer menu, drag catch | `src-tauri/src/converter/` (`mod.rs`, `queue.rs`, `commands.rs`, `entry.rs`, `hook.rs`, `dropcatch.rs`, and the engine: `convert.rs`, `formats.rs`, `config.rs`, `tools.rs`, `archive.rs`, `pdfmerge.rs`, `markdown.rs`, `ocr.rs`, `import.rs`, `sys.rs`) |
 | Converter hotkeys (Explorer selection, clipboard) | `src-tauri/src/hotkey.rs` |
 | Log or ask box window | `lite.html` -> `src/lite.tsx` (flag `__CRYSTAL_COMMAND_BOX__`) | `src/components/CommandBox.tsx` (`CommandBox`), which shows `src/components/OneBox.tsx` |
@@ -381,7 +382,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 +-----------------+--------------------------------+
 ```
 
-Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, converter, ai, vault, nebula, engine, notifications, orbit, ledger, observatory, mail, atmosphere, theme, backgrounds, privacy, performance, install, diagnostics.
+Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, converter, ai, vault, nebula, engine, notifications, orbit, ledger, observatory, mail, atmosphere, theme, backgrounds, privacy, performance, install, diagnostics.
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
@@ -397,6 +398,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, converter, ai
 | Install & update | Updater/installers | `src/components/views/InstallerSection.tsx` | file |
 | Category editor | Finance categories; row and new-category colour open the themed picker popover | `src/components/views/CategoryManager.tsx`, `src/components/ui/color-picker.tsx` | `FinancialRow`, `ColorSwatchButton` |
 | Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
+| Files settings | Master switch, Open Files, theme, motion, hidden files, extensions | `src/modules/files/FilesSettingsSection.tsx` | `FilesSettingsSection` |
 | Converter settings | Converter block: output, options, tools, presets | `src/modules/converter/ConverterSettingsSection.tsx`, `src/modules/converter/PresetEditor.tsx` | `ConverterSettingsSection`, `PresetEditor` |
 | Observatory / Nebula blocks | Own settings | `src/modules/observatory/ObservatorySettingsSection.tsx`, `src/components/nebula/NebulaSettingsSection.tsx` | files |
 | Global shortcut dialog | Open-search hotkey | `src/components/HotkeySettingsDialog.tsx` | file |
@@ -439,6 +441,30 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Liquid glass | The bent, frosted wallpaper | `src-taskbar/src/lens.rs` | file |
 | Data from Luna | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
 
+## 17a. Luna Files (separate program, Rust, `src-taskbar/src/files/`)
+
+```
++--------------------------------------------------------------+
+| tab | tab | + v                                      _  [] X |
+| <- -> ^  [ C: > Users > Joe                    ]  (o) [|] ^v |
+| Pinned    | Name            Date changed    Type       Size  |
+| Cloud     | rows, or a grid with previews                    |
+| Drives    | (a second folder beside it when split)           |
+| Recent    |            [ message or progress ]               |
+| 12 items, 2 selected                                         |
++--------------------------------------------------------------+
+```
+
+| Region | What it shows | File | Function |
+|---|---|---|---|
+| Tabs, saved tabs button, window buttons | Drag to reorder | `views/chrome.rs` | `title`, `tab` |
+| Back, forward, up, address, Jump, split, view | Parts to click, or text with suggestions | `views/chrome.rs` | `tools` |
+| Sidebar | Pinned, Cloud, Drives, Recent, folder tree | `views/side.rs` | `draw`, `drive`, `kids` |
+| File list | Details, grid, groups, loading, empty, failed and no permission | `views/list.rs` | `draw`, `item`, `picture` |
+| Status line, messages, copy progress | Undo and Try as administrator sit in the message | `views/bottom.rs` | `status`, `notes` |
+| Menus, taken name, delete for good, Jump, name for saved tabs | Over the window | `views/over.rs` | `draw` |
+| Sizes of all of these | | `views/mod.rs` | `areas` |
+
 ## 18. Command palette, log or ask, quick add
 
 | Surface | What you see | File | Component/function |
@@ -478,6 +504,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Behaviour | File |
 |---|---|
 | Taskbar start and stop, link to it | `src-tauri/src/taskbar/mod.rs`, `link.rs` |
+| Luna Files kept ready, folders given back | `src-tauri/src/files.rs`, `src-taskbar/src/files/takeover.rs`, `ipc.rs` |
 | Windows taskbar hidden and restored, keys taken over | `src-taskbar/src/guard.rs`, `dock.rs`, `keys.rs` |
 | Claude Code sessions, stock quotes | `src-tauri/src/taskbar/claude.rs`, `quotes.rs` |
 | System stats, warnings, tray icons, sound, network, notifications | `src-taskbar/src/sys/` |

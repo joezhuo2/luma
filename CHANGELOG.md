@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Luna Files**, a file explorer of Luna's own, off by default. Turn it on in Settings → Files and `Win+E` and folders from other apps open in it; turn it off, quit or uninstall Luna, and File Explorer is back. It has tabs that come back after a restart, two folders side by side, a folder tree, a grid with previews, a look per folder, and Undo for copy, move, rename and delete. A folder of 100,000 files opens at once.
+- **Jump to a folder** in Luna Files: press `/`, type part of its name, and go there. The address bar also runs commands such as `code .` in the open folder.
+- Luna Files never overwrites a file without asking, and Replace keeps the old one in the Recycle Bin.
+
 ## [v0.22.6] - 2026-12-26 - Luma becomes Luna, with dictation, screen text and more AI plans.
 
 ### Added
