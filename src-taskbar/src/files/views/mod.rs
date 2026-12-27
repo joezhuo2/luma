@@ -1,5 +1,5 @@
 mod bottom;
-mod chrome;
+pub mod chrome;
 pub mod list;
 mod over;
 mod side;

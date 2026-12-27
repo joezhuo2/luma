@@ -134,7 +134,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     let off = |p: &Path| a.state.off.iter().any(|o| paths::same(o, p));
     heading(u, x, &mut y, wide, "Pinned");
     let home = paths::home();
-    row(u, a, w, x, &mut y, wide, Item { key: "pin:home".into(), name: "Home", icon: '\u{E80F}', path: home, deep: 0, pinned: true, tree: true });
+    row(u, a, w, x, &mut y, wide, Item { key: "pin:home".into(), name: "Home", icon: '\u{E80F}', path: home.clone(), deep: 0, pinned: true, tree: true });
     for k in a.known.iter().filter(|k| !off(&k.path)) {
       row(u, a, w, x, &mut y, wide, Item { key: format!("pin:{}", k.path.display()), name: &k.name, icon: k.icon, path: k.path.clone(), deep: 0, pinned: true, tree: true });
     }
@@ -151,9 +151,11 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
       heading(u, x, &mut y, wide, "Drives");
       a.drives.iter().for_each(|d| drive(u, a, w, x, &mut y, wide, d));
     }
-    if !a.state.recent.is_empty() {
+    let above = |p: &Path| paths::same(p, &home) || a.state.pins.iter().chain(a.known.iter().chain(&a.clouds).map(|k| &k.path)).any(|o| paths::same(o, p));
+    let recent: Vec<_> = a.state.recent.iter().filter(|p| !above(p)).take(RECENT).collect();
+    if !recent.is_empty() {
       heading(u, x, &mut y, wide, "Recent");
-      for p in a.state.recent.iter().take(RECENT) {
+      for p in recent {
         row(u, a, w, x, &mut y, wide, Item { key: format!("recent:{}", p.display()), name: &paths::name(p), icon: '\u{E823}', path: p.clone(), deep: 0, pinned: false, tree: false });
       }
     }

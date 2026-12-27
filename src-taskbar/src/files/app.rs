@@ -997,8 +997,8 @@ impl App {
     match (&j.job, &r.record) {
       (_, _) if r.stopped => self.wins[w].say("Stopped", false, r.record.as_ref().and(undo)),
       (Some(Job::Bin(l)), Some(_)) => self.wins[w].say(format!("{} moved to the Recycle Bin", if l.len() == 1 { paths::name(&l[0]) } else { items(l.len()) }), false, undo),
-      (Some(Job::Undo(x)), _) => self.wins[w].say(format!("Undid {}", x.words()), false, Some(("Do it again", Do::Run(Cmd::Redo)))),
-      (Some(Job::Redo(x)), _) => self.wins[w].say(format!("Did {} again", x.words()), false, undo),
+      (Some(Job::Undo(x)), _) => self.wins[w].say(format!("Undone: {}", x.words()), false, Some(("Do it again", Do::Run(Cmd::Redo)))),
+      (Some(Job::Redo(x)), _) => self.wins[w].say(format!("Done again: {}", x.words()), false, undo),
       (Some(Job::Erase(l)), _) => self.wins[w].say(format!("{} deleted for good", items(l.len())), false, None),
       _ => {}
     }

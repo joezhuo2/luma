@@ -27,15 +27,12 @@ pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   }
   u.alive = was;
   let n = win.book.tabs.len();
-  let room = caption.x - S8 - 76.0 - S16;
-  let each = (room / n as f32).clamp(40.0, 220.0);
   let on = win.book.on;
+  let (each, all, first) = slots(r.w, n, on);
   let names: Vec<String> = win.book.tabs.iter().map(|t| t.name()).collect();
   let split: Vec<bool> = win.book.tabs.iter().map(|t| t.panes.len() > 1).collect();
   let ids: Vec<u64> = win.book.tabs.iter().map(|t| t.id).collect();
   let carried = if let Some(Shift::Tab(x)) = win.shift { Some(x) } else { None };
-  let all = (each * n as f32).min(room.max(0.0));
-  let first = ((on + 1) as f32 * each - all).max(0.0);
   let strip = rect(S8, r.y, all, r.h);
   let mut later = None;
   for (i, name) in names.iter().enumerate() {
@@ -62,6 +59,24 @@ pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let x = strip.r() + S4;
   u.button("tab-new", rect(x, r.y + S8, BUTTON, BUTTON), b('\u{E710}', &tip(Cmd::NewTab)), act(Do::Run(Cmd::NewTab)));
   u.button("tab-sets", rect(x + BUTTON + S4, r.y + S8, BUTTON, BUTTON), b('\u{E70D}', "Saved tabs"), act(Do::Sets));
+}
+
+fn slots(wide: f32, n: usize, on: usize) -> (f32, f32, f32) {
+  let room = wide - CAPTION * 3.0 - S4 - S8 - 76.0 - S16;
+  let each = (room / n as f32).clamp(40.0, 220.0);
+  let all = (each * n as f32).min(room.max(0.0));
+  (each, all, ((on + 1) as f32 * each - all).max(0.0))
+}
+
+pub fn slot_at(x: f32, wide: f32, n: usize, on: usize) -> usize {
+  let (each, _, first) = slots(wide, n, on);
+  ((x - S8 + first) / each).round().clamp(0.0, n.saturating_sub(1) as f32) as usize
+}
+
+#[test]
+fn a_dragged_tab_takes_the_nearest_place() {
+  let at = |x: f32| slot_at(x, 1080.0, 3, 1);
+  assert_eq!([at(-50.0), at(8.0), at(110.0), at(130.0), at(228.0), at(400.0), at(2000.0)], [0, 0, 0, 1, 1, 2, 2]);
 }
 
 fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, on: bool, split: bool, dim: f32) {

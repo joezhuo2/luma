@@ -636,13 +636,11 @@ impl Host {
       Some(Shift::Tab(_)) => {
         let x = at.0 - from.0;
         win.shift = Some(Shift::Tab(x));
-        let ids: Vec<u64> = win.book.tabs.iter().map(|t| t.id).collect();
         let on = win.book.on;
-        let hits = &self.sheets[s].memory.hits;
-        let place = |i: usize| hits.iter().find(|h| h.key == format!("w/tab{}", ids[i])).map(|h| h.at);
-        let Some(own) = place(on) else { return };
-        let mid = x + own.w / 2.0;
-        let to = if on > 0 && place(on - 1).is_some_and(|p| mid < p.mid().0) { on - 1 } else if on + 1 < ids.len() && place(on + 1).is_some_and(|p| mid > p.mid().0) { on + 1 } else { return };
+        let to = views::chrome::slot_at(x, area.title.w, win.book.tabs.len(), on);
+        if to == on {
+          return;
+        }
         win.book.move_tab(on, to);
         self.a.changed();
       }
