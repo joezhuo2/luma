@@ -64,6 +64,17 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
       if (url) openLink(url);
       onSent(answer.path);
     },
+    copy: (answer) =>
+      navigator.clipboard.writeText(answer.text).then(
+        () => {
+          onSent(answer.path);
+          return true;
+        },
+        () => {
+          toast.error("Could not copy the response", { description: "Copy it from the note instead." });
+          return false;
+        },
+      ),
     drop: (answer) => void change(answer.path, (raw) => editPost(raw, { status: "dropped" }), "Comment dropped"),
     restore: (answer) => void change(answer.path, (raw) => editPost(raw, { status: "draft" }), "Back in your drafts"),
     skip: (reply) => void mark(reply.url, "skipped", `${reply.from} is off your list`),

@@ -9,7 +9,7 @@ import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
-import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postNote, postSlug, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
+import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
 import { activityText, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, str, unknownNumbers, VOICE } from "./postsAi";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
 import { PRIORITIES_FILE } from "./routine";
@@ -37,7 +37,7 @@ export interface Studio {
 
 let recent: { at: number; day: string; facts: string } | null = null;
 
-async function recentWork(): Promise<string> {
+export async function recentWork(): Promise<string> {
   const day = toLocalDateStr();
   if (recent?.day === day && Date.now() - recent.at < ACTIVITY_MS) return recent.facts;
   const facts = await fetchGithubActivity(addDays(day, -6), day).then(activityText, () => null);
@@ -188,6 +188,18 @@ export interface Applied {
   problems: string[];
 }
 
+const draftRef = (path: string, p: Pick<PostFields, "kind" | "platform" | "to">, text: string): AskSource => ({
+  key: path,
+  code: p.kind,
+  label: `${PLATFORM_LABEL[p.platform]} ${p.kind === "post" ? "draft" : p.to ? `response to ${p.to}` : "comment"}: ${firstLine(text, 90)}`,
+});
+
+export async function draftRefs(folder: string, paths: Iterable<string>): Promise<AskSource[]> {
+  const drafts = [...paths].filter((p) => p.startsWith(`${folder}/`) && !p.split("/").pop()!.startsWith("_"));
+  const read = await Promise.all(drafts.map((path) => readNoteOrNull(path).then((raw) => raw && postFrom(path, raw.content), () => null)));
+  return read.flatMap((p) => (p ? draftRef(p.path, p, p.text) : []));
+}
+
 export async function applyActions(actions: ChatAction[], s: Studio, said: string, now: Date): Promise<Applied> {
   const done: Applied = { changes: [], refs: [], problems: [] };
   const paths = [...s.paths];
@@ -197,7 +209,7 @@ export async function applyActions(actions: ChatAction[], s: Studio, said: strin
     const path = await createNote(s.folder, slug, after, paths);
     paths.push(path);
     done.changes.push({ path, before: null, after });
-    done.refs.push({ key: path, code: fields.kind, label: `${PLATFORM_LABEL[fields.platform]} ${fields.kind === "post" ? "draft" : fields.to ? `response to ${fields.to}` : "comment"}: ${firstLine(text, 90)}` });
+    done.refs.push(draftRef(path, fields, text));
   };
   const edit = async (post: Post, fields: Partial<PostFields>, text: string, label: string) => {
     done.changes.push(await changeNote(post.path, (raw) => editPost(raw, { ...fields, ...(text && { check: unknownNumbers(text, known) }) }, text || undefined)));

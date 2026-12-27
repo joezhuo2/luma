@@ -1,15 +1,14 @@
 import { useMemo } from "react";
-import { FileText } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { IconButton } from "@/components/ui/icon-button";
 import { LazyList } from "@/components/ui/lazy-list";
 import { Markdown } from "@/components/Markdown";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { formatDay } from "@/lib/mail";
-import { AssistantHint, SectionTitle } from "@/modules/jobs/shared";
+import { AssistantHint } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
 import { firstLine, PLATFORM_LABEL, type Post } from "./model";
 import { median, MIN_RATED, numbers, type Group, type Rated } from "./lessons";
+import { PanelBody } from "./RoutineCards";
 
 const DIGITS = new Intl.NumberFormat("en-US");
 
@@ -63,15 +62,12 @@ function Ranked({ title, rows }: { title: string; rows: Rated[] }) {
 
 export function Results({ posts }: { posts: Post[] }) {
   const n = useMemo(() => numbers(posts), [posts]);
-  if (!n.rated.length) return null;
+  if (!n.rated.length) return <p className="text-sm text-muted-foreground">No results yet. Add views to a post and the numbers show here.</p>;
   return (
-    <section className="glass-card space-y-4 p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <SectionTitle>Results</SectionTitle>
-        <p className="text-xs text-muted-foreground">
-          Median <AnimatedNumber className="font-medium text-foreground" value={Math.round(median(n.rated.map((p) => p.views)))} /> views over {n.rated.length} {n.rated.length === 1 ? "post" : "posts"}
-        </p>
-      </div>
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">
+        Median <AnimatedNumber className="font-medium text-foreground" value={Math.round(median(n.rated.map((p) => p.views)))} /> views over {n.rated.length} {n.rated.length === 1 ? "post" : "posts"}
+      </p>
       <div className="grid gap-4 md:grid-cols-2">
         <Ranked title="Best" rows={n.best} />
         <Ranked title="Worst" rows={n.worst} />
@@ -80,23 +76,18 @@ export function Results({ posts }: { posts: Post[] }) {
         <Table title="Opens with" rows={n.openings} />
         <Table title="Length" rows={n.lengths} />
       </div>
-    </section>
+    </div>
   );
 }
 
-export function LessonsCard({ rules, learned, updated, rated, busy, error, onOpen }: { rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
+export function Lessons({ rules, learned, updated, rated, busy, error, onOpen }: { rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
   const ai = useAssistantAi("signal");
   return (
-    <section aria-busy={busy} className="glass-card space-y-3 p-5">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <SectionTitle>Lessons</SectionTitle>
-          <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
-            {busy ? "Learning from your posts..." : updated ? `Updated ${formatDay(updated)}. Every new draft reads this.` : "Written by itself from your results, drops and rewrites"}
-          </p>
-        </div>
-        {(updated || rules.length > 0) && <IconButton icon={FileText} label="Open the lessons note" variant="ghost" onClick={onOpen} />}
-      </div>
+    <PanelBody
+      detail={busy ? "Learning from your posts..." : updated ? `Updated ${formatDay(updated)}. Every new draft reads this.` : "Written by itself from your results, drops and rewrites"}
+      open={updated || rules.length > 0 ? "Open the lessons note" : undefined}
+      onOpen={onOpen}
+    >
       {error && (
         <p role="alert" className="text-xs text-amber-400">
           Could not refresh the lessons: {error}
@@ -105,7 +96,7 @@ export function LessonsCard({ rules, learned, updated, rated, busy, error, onOpe
       {rules.length > 0 && (
         <div className="space-y-1">
           <h3 className="text-xs text-muted-foreground">Your rules</h3>
-          <LazyList className="max-h-72 list-disc pl-5 text-sm" rows={rules.map((r) => <li key={r} className="break-words">{r}</li>)} />
+          <LazyList className="list-disc pl-5 text-sm" rows={rules.map((r) => <li key={r} className="break-words">{r}</li>)} />
         </div>
       )}
       {learned ? (
@@ -118,6 +109,6 @@ export function LessonsCard({ rules, learned, updated, rated, busy, error, onOpe
         </p>
       )}
       {!ai && <AssistantHint what="An AI can turn the numbers into advice." />}
-    </section>
+    </PanelBody>
   );
 }

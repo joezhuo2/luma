@@ -22,8 +22,8 @@ type Env = Record<string, string | undefined>;
 
 const TIMEOUT = 10 * 60 * 1000;
 const MAX_RUNNING = 2;
-const NOT_INSTALLED = "Claude Code is not installed on this computer. Install it, then sign in from Settings → AI.";
-const SIGNED_OUT = "Claude Code is signed out. Sign in again in Settings → AI.";
+export const NOT_INSTALLED = "Claude Code is not installed on this computer. Install it, then sign in from Settings → AI.";
+export const SIGNED_OUT = "Claude Code is signed out. Sign in again in Settings → AI.";
 
 export function findClaude(env: Env = process.env, home = homedir(), windows = process.platform === "win32"): string | null {
   const dirs = (env.PATH ?? env.Path ?? "").split(path.delimiter).filter((dir) => path.isAbsolute(dir));

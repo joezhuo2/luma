@@ -5,6 +5,7 @@ import { Check, Copy, FilePlus2, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { MorphButton } from "@/components/ui/morph-button";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -51,16 +52,15 @@ function Group({ title, action, children }: { title: string; action?: ReactNode;
 }
 
 function CopyQuestion() {
-  const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard.writeText(ASK_CLAUDE).then(
+      () => true,
       () => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1500);
+        toast.error("Could not copy the question");
+        return false;
       },
-      () => toast.error("Could not copy the question"),
     );
-  return <IconButton icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy a question for Claude"} hint="Ask it in Cowork, then paste the answer here" variant="ghost" onClick={() => void copy()} />;
+  return <MorphButton icon={Copy} done={Check} label="Copy a question for Claude" doneLabel="Copied" hint="Ask it in Cowork, then paste the answer here" onPress={copy} />;
 }
 
 export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { paths: string[]; folder: string; known: string[]; onAdd: (rules: string[]) => Promise<boolean>; onClose: () => void }) {

@@ -22,6 +22,7 @@ export interface AskChat {
   pinned: boolean;
   created: number;
   used: number;
+  session?: string;
   path?: string;
 }
 export interface ChatHead { id: string; title: string; pinned: boolean; used: number; text: string; path?: string }
@@ -71,6 +72,7 @@ export function cleanChat(v: unknown): AskChat | null {
     pinned: v.pinned === true,
     created: num(v.created),
     used: num(v.used),
+    ...(typeof v.session === "string" && { session: v.session }),
   };
 }
 

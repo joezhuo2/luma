@@ -91,11 +91,25 @@ describe("The Signal", () => {
     vault.files.set("Posts/_comments.md", "---\ntype: post-comments\n---\nIntro\n\n## 2026-12-20T10:00 · X · to @ann\n\n[Open](https://x.com/i/status/2000000000000000001) · 9 views · 1 likes\n\n> Nice kernel\n");
     render();
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Replies", "Dropped"]);
+    await waitFor(() => expect(tabs[3]).toHaveTextContent("Comments1"));
+    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Replies", "Dropped", "Last run", "Priorities", "Results", "Lessons"]);
     fireEvent.click(tabs[3]);
     expect(await screen.findByText("Nice kernel")).toBeInTheDocument();
     expect(screen.getByText("9 views, 1 like")).toBeInTheDocument();
     expect(screen.getByText("to @ann")).toBeInTheDocument();
+  });
+
+  it("says when the last run, priorities and results are empty, and keeps the open tab", async () => {
+    const first = render();
+    fireEvent.click(await screen.findByRole("tab", { name: "Last run" }));
+    expect(await screen.findByText(/No run yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Priorities" }));
+    expect(await screen.findByText(/No priorities yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Results" }));
+    expect(screen.getByText(/No results yet/)).toBeInTheDocument();
+    first.unmount();
+    render();
+    expect(await screen.findByRole("tab", { name: "Results", selected: true })).toBeInTheDocument();
   });
 
   it("shows only the site picked at the top, and keeps the pick", async () => {
@@ -122,7 +136,13 @@ describe("The Signal", () => {
     expect(await screen.findByText("How fast?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(open).toHaveBeenCalledWith("https://x.com/intent/post?in_reply_to=2000000000000000001&text=Twice%20as%20fast", "_blank", "noopener");
-    fireEvent.click(await screen.findByRole("button", { name: "Yes, posted" }));
+    expect(screen.queryByRole("form", { name: /Did you post it/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Not posted yet" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as posted" })).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Copy the response" }));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith("Twice as fast");
+    fireEvent.click(await screen.findByRole("button", { name: "Mark as posted" }));
     await waitFor(() => expect(vault.files.get("Posts/_replies.md")).toContain("from @ann · answered"));
     expect(await screen.findByText(/Nobody is waiting/)).toBeInTheDocument();
   });
@@ -138,7 +158,8 @@ describe("The Signal", () => {
     fireEvent.change(views, { target: { value: "1.2k" } });
     fireEvent.keyDown(views, { key: "Enter" });
     await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).data.views).toBe(1200));
-    expect(await screen.findByText("Results")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Results" }));
+    expect(await screen.findByText(/views over 1 post/)).toBeInTheDocument();
   });
 
   it("keeps an unsaved edit when the page is left", async () => {
@@ -163,9 +184,12 @@ describe("The Signal", () => {
     vault.files.set("Posts/_log.md", "## 2026-12-26\nSkip today, it is a holiday.\n\n## 2026-12-25\nOlder entry\n");
     vault.files.set("Posts/_priorities.md", "---\ntype: post-priorities\n---\n- Goal: meet engineers\n");
     render();
+    fireEvent.click(await screen.findByRole("tab", { name: "Last run" }));
     expect(await screen.findByText("Skip today, it is a holiday.")).toBeInTheDocument();
-    expect(await screen.findByText("Goal: meet engineers")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open the log" })).toBeInTheDocument();
     expect(screen.queryByText("Older entry")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Priorities" }));
+    expect(await screen.findByText("Goal: meet engineers")).toBeInTheDocument();
   });
 
   it("imports pasted rules, keeping the paste and the picks until they are added", async () => {

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { AlertTriangle, CheckCheck, ExternalLink, FileText, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, CircleCheck, CircleDashed, Clock, Copy, ExternalLink, FileText, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { MorphButton } from "@/components/ui/morph-button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
@@ -16,6 +17,7 @@ export interface AnswerActions {
   write: (reply: Reply, text: string) => Promise<boolean>;
   edit: (answer: Post, text: string) => Promise<boolean>;
   send: (answer: Post) => void;
+  copy: (answer: Post) => Promise<boolean>;
   drop: (answer: Post) => void;
   restore: (answer: Post) => void;
   skip: (reply: Reply) => void;
@@ -66,9 +68,12 @@ function AnswerEditor({ id, platform, text, onSave, onClose }: { id: string; pla
   );
 }
 
-function AnswerBody({ answer, actions, editing, onEdit }: { answer: Post; actions: AnswerActions; editing: boolean; onEdit: (path: string | null) => void }) {
+const MORPH_MS = 300;
+const morphed = () => new Promise((resolve) => window.setTimeout(resolve, MORPH_MS));
+
+function AnswerBody({ answer, actions, editing, onEdit, sent, onPosted, onNotYet }: Omit<EditProps, "spot"> & { answer: Post }) {
   const check = stillUnknown(answer);
-  if (editing) return <AnswerEditor id={answer.path} platform={answer.platform} text={answer.text} onSave={(text) => actions.edit(answer, text)} onClose={() => onEdit(null)} />;
+  if (editing === answer.path) return <AnswerEditor id={answer.path} platform={answer.platform} text={answer.text} onSave={(text) => actions.edit(answer, text)} onClose={() => onEdit(null)} />;
   return (
     <>
       <PostText text={answer.text} />
@@ -90,6 +95,13 @@ function AnswerBody({ answer, actions, editing, onEdit }: { answer: Post; action
             <>
               <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped" variant="ghost" onClick={() => actions.drop(answer)} />
               <IconButton icon={Pencil} label="Edit" variant="ghost" onClick={() => onEdit(answer.path)} />
+              <MorphButton icon={Copy} done={Check} label="Copy the response" doneLabel="Copied" disabled={!answer.text} onPress={() => actions.copy(answer)} />
+              {sent.includes(answer.path) && (
+                <>
+                  <MorphButton icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" onPress={() => morphed().then(() => onPosted(answer))} />
+                  <MorphButton icon={Clock} done={X} label="Not posted yet" doneLabel="Not posted yet" onPress={() => morphed().then(() => onNotYet(answer))} />
+                </>
+              )}
               <Button size="sm" disabled={!answer.text} onClick={() => actions.send(answer)}>
                 <Send /> Send
               </Button>
@@ -109,9 +121,12 @@ interface EditProps {
   editing: string | null;
   onEdit: (path: string | null) => void;
   spot: boolean;
+  sent: string[];
+  onPosted: (answer: Post) => Promise<boolean>;
+  onNotYet: (answer: Post) => boolean;
 }
 
-export function AnswerCard({ answer, actions, editing, onEdit, spot }: EditProps & { answer: Post }) {
+export function AnswerCard({ answer, spot, ...edits }: EditProps & { answer: Post }) {
   return (
     <li data-path={answer.path} className={`${CARD} ${spotRing(spot)}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -119,12 +134,13 @@ export function AnswerCard({ answer, actions, editing, onEdit, spot }: EditProps
         {answer.to && <span className="min-w-0 max-w-64 truncate">to {answer.to}</span>}
       </div>
       {answer.about && <p className="line-clamp-3 whitespace-pre-wrap break-words border-l-2 border-border pl-3 text-xs text-muted-foreground">{answer.about}</p>}
-      <AnswerBody answer={answer} actions={actions} editing={editing === answer.path} onEdit={onEdit} />
+      <AnswerBody answer={answer} {...edits} />
     </li>
   );
 }
 
-export function ReplyCard({ reply, answer, post, actions, editing, onEdit, spot }: EditProps & { reply: Reply; answer?: Post; post?: Post }) {
+export function ReplyCard({ reply, answer, post, spot, ...edits }: EditProps & { reply: Reply; answer?: Post; post?: Post }) {
+  const { actions, editing, onEdit } = edits;
   const writing = editing === reply.url;
   return (
     <li data-path={answer?.path} className={`${CARD} ${spotRing(spot)}`}>
@@ -143,7 +159,7 @@ export function ReplyCard({ reply, answer, post, actions, editing, onEdit, spot 
       {(answer || writing) && (
         <div className="space-y-3 border-l-2 border-primary/50 pl-4">
           {answer ? (
-            <AnswerBody answer={answer} actions={actions} editing={editing === answer.path} onEdit={onEdit} />
+            <AnswerBody answer={answer} {...edits} />
           ) : (
             <AnswerEditor id={reply.url} platform={reply.platform} text="" onSave={(text) => actions.write(reply, text)} onClose={() => onEdit(null)} />
           )}

@@ -1,25 +1,28 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { streamAi } from "@/lib/ai";
+import { streamAi, streamRun } from "@/lib/ai";
 import type { AssistantAi } from "@/lib/assistantSettings";
 import { readStored, writeStored } from "@/modules/jobs/stored";
 import type { AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { splitQuote, withQuote } from "@/modules/observatory/quote";
-import { applyActions, chatInput, parseActions, readStudio, splitReply, type Applied } from "./chatAi";
+import { applyActions, chatInput, draftRefs, parseActions, readStudio, recentWork, splitReply, type Applied } from "./chatAi";
 import type { Platform } from "./model";
+import { openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
 
 const DRAFT_KEY = "luna-posts-chat-draft";
 const QUOTE_KEY = "luna-posts-chat-quote";
 const LAST_KEY = "luna-posts-chat-last";
 const PAINT_MS = 60;
+const STOPPED = "This stopped before it was done. Ask it to go on, or press Run today to start again.";
 
 export interface LiveReply {
   chat: string;
   text: string;
   thinking: string;
   saving: boolean;
+  step?: string;
 }
 
 interface ChatState {
@@ -30,12 +33,16 @@ interface ChatState {
   focus: number;
 }
 
-export interface ChatJob {
-  ai: AssistantAi;
+export interface RunJob {
   folder: string;
+  onSaved: () => void;
+  onRan: () => Promise<void>;
+}
+
+export interface ChatJob extends RunJob {
+  ai: AssistantAi | null;
   guides: string[];
   platform: Platform;
-  onSaved: () => void;
   onApplied: (done: Applied) => Promise<void>;
 }
 
@@ -61,11 +68,101 @@ const keep = (chat: AskChat) => {
 const save = (folder: string, chat: AskChat, onSaved: () => void) =>
   saveChat(folder, chat).then(onSaved, (err: unknown) => void toast.error("Could not save the chat", { description: errorText(err) }));
 
+async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (step: (text: string) => void) => Promise<string>, onFailed: () => void) {
+  const asked: AskTurn[] = [...before.turns, { role: "user", text: said }];
+  const chat: AskChat = { ...before, turns: asked, title: before.title || chatTitle(asked), used: Date.now() };
+  const ctl = new AbortController();
+  const files = new Set<string>();
+  let [text, answer, step, began, timer] = ["", "", "Thinking…", false, 0];
+  const live = () => set({ live: { chat: chat.id, text, thinking: "", saving: false, step } });
+  const say = (now: string) => {
+    step = now;
+    live();
+  };
+  const finish = async (turn: AskTurn) => {
+    const sources = await draftRefs(job.folder, files);
+    const next = { ...(open.get(chat.id) ?? chat), turns: [...asked, { ...turn, ...(sources.length && { sources }) }], used: Date.now() };
+    keep(next);
+    void save(job.folder, next, job.onSaved);
+    await job.onRan();
+  };
+  stop = ctl;
+  keep(chat);
+  writeStored(LAST_KEY, chat.id);
+  live();
+  try {
+    const dir = await vaultFolder();
+    const ask = await prompt(say);
+    if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError");
+    say("Thinking…");
+    await streamRun(
+      { dir, folder: job.folder, text: ask, session: chat.session!, resume: before.turns.length > 0 },
+      (e) => {
+        if (!began) void save(job.folder, chat, job.onSaved);
+        began = true;
+        if (e.type === "text") text += e.text;
+        else if (e.type === "file") files.add(e.path);
+        else if (e.type === "done") answer = e.text;
+        else [text, step] = ["", e.text];
+        timer ||= window.setTimeout(() => {
+          timer = 0;
+          live();
+        }, PAINT_MS);
+      },
+      ctl.signal,
+    );
+    window.clearTimeout(timer);
+    await finish({ role: "assistant", text: answer.trim() || text.trim() || "Done." });
+    return true;
+  } catch (err) {
+    window.clearTimeout(timer);
+    if (began) await finish({ role: "assistant", text: text.trim() || STOPPED, ...(text.trim() && { truncated: true }) });
+    else {
+      keep({ ...(open.get(chat.id) ?? chat), turns: before.turns });
+      onFailed();
+    }
+    if (!ctl.signal.aborted) toast.error("Claude could not finish", { description: errorText(err) });
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+    stop = null;
+    set({ live: null });
+  }
+}
+
+async function run(job: RunJob) {
+  if (state.live) return;
+  const now = new Date();
+  const chat: AskChat = { ...fresh(), session: crypto.randomUUID(), title: `Run today, ${now.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` };
+  set({ chat, focus: state.focus + 1 });
+  const prompt = async (step: (text: string) => void) => {
+    const made = await readyRoutine(job.folder);
+    if (made) toast("The steps are in a note you can change", { description: made });
+    step("Opening Chrome…");
+    const chrome = openChrome().then(
+      (ready) => void (ready || toast.warning("Claude in Chrome did not answer", { description: "Check that the Claude extension is on and signed in. The run goes on with your notes." })),
+      (err: unknown) => void toast.error("Could not open Chrome", { description: errorText(err) }),
+    );
+    const [work] = await Promise.all([recentWork(), chrome]);
+    return runPrompt(job.folder, work, now);
+  };
+  const done = await askClaude(job, chat, "Run today", prompt, () => state.chat.id === chat.id && signalChat.start());
+  if (done) toast.success("Today's run is ready in The Signal");
+}
+
 async function send(job: ChatJob) {
   const ask = state.draft.trim();
   if (!ask || state.live) return;
   const { quote } = state;
   const before = state.chat;
+  if (before.session) {
+    const said = withQuote(quote, ask);
+    set({ draft: "", quote: "" });
+    await askClaude(job, before, said, async () => `The user says:\n${said}`, () => !state.draft && state.chat.id === before.id && set({ draft: ask, quote }));
+    return;
+  }
+  const { ai } = job;
+  if (!ai) return;
   const asked: AskTurn[] = [...before.turns, { role: "user", text: withQuote(quote, ask) }];
   const chat: AskChat = { ...before, turns: asked, title: before.title || chatTitle(asked), used: Date.now() };
   const ctl = new AbortController();
@@ -87,7 +184,7 @@ async function send(job: ChatJob) {
     const studio = await readStudio(job.folder, job.guides);
     if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError");
     await streamAi(
-      chatInput(job.ai, studio, asked, job.platform, new Date()),
+      chatInput(ai, studio, asked, job.platform, new Date()),
       (e) => {
         if (e.type === "text") text += e.text;
         else if (e.type === "thinking") thinking += e.text;
@@ -140,6 +237,8 @@ export const signalChat = {
   },
   get: () => state,
   send,
+  run,
+  running: () => (state.live ? (state.live.step ? "run" : "chat") : null),
   stop: () => stop?.abort(),
   setDraft: (draft: string) => set({ draft }),
   attach: (quote: string) => set({ quote, focus: state.focus + 1 }),
@@ -156,6 +255,7 @@ export const signalChat = {
     const last = chat.turns[chat.turns.length - 1];
     writeStored(LAST_KEY, chat.id);
     if (last?.role !== "user" || state.live?.chat === chat.id) return keepShown(chat);
+    if (chat.session) return keepShown({ ...chat, turns: [...chat.turns, { role: "assistant", text: STOPPED }] });
     const { quote, text } = splitQuote(last.text);
     keepShown({ ...chat, turns: chat.turns.slice(0, -1) });
     if (!state.draft) set({ draft: text, quote });
@@ -177,4 +277,5 @@ function keepShown(chat: AskChat) {
   set({ chat });
 }
 
+export const useSignalRunning = () => useSyncExternalStore(signalChat.subscribe, signalChat.running);
 export const useSignalChat = () => useSyncExternalStore(signalChat.subscribe, signalChat.get);

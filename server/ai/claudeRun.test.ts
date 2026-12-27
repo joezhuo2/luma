@@ -1,0 +1,104 @@
+import { EventEmitter } from "node:events";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const cli = vi.hoisted(() => ({ lines: [] as unknown[], stderr: "", args: [] as string[], cwd: "", stdin: "" }));
+vi.mock("node:child_process", () => {
+  const mock = {
+    execFile: vi.fn(),
+    spawn: (_bin: string, args: string[], opts: { cwd: string }) => {
+      const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), kill: vi.fn() });
+      Object.assign(cli, { args, cwd: opts.cwd, stdin: "" });
+      child.stdin.on("data", (d) => (cli.stdin += d));
+      child.stdin.on("end", () => {
+        child.stderr.write(cli.stderr);
+        child.stdout.on("end", () => child.emit("close", 0));
+        child.stdout.end(cli.lines.map((l) => `${JSON.stringify(l)}\n`).join(""));
+      });
+      return child;
+    },
+  };
+  return { ...mock, default: mock };
+});
+
+import { parseRunInput, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
+
+const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
+const session = "11111111-2222-4333-8444-555555555555";
+const input = { dir, folder: "career/posts", text: "Run", session, resume: false };
+const run = async (resume = false) => {
+  const events: RunEvent[] = [];
+  await runClaude({ ...input, resume }, (e) => events.push(e), new AbortController().signal, "claude");
+  return events;
+};
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+beforeEach(() => {
+  mkdirSync(path.join(dir, "career/posts"), { recursive: true });
+  writeFileSync(path.join(dir, "career/posts/_routine.md"), "Read `career/x-scoreboard.md`, `~/Documents/me/social.md`, `../../secret.md`, `C:/x.md` and `career/posts/YYYY-MM-DD-a.md`.");
+  Object.assign(cli, { lines: [], stderr: "" });
+});
+
+describe("claude run", () => {
+  it("refuses folders and sessions that are not plain", () => {
+    expect(parseRunInput(input)).toEqual(input);
+    for (const bad of [{ dir: "vault" }, { dir: path.join(dir, "gone") }, { folder: "../x" }, { folder: "a\\b" }, { folder: "" }, { folder: ".obsidian" }, { session: "--help" }, { text: " " }]) expect(() => parseRunInput({ ...input, ...bad })).toThrow();
+  });
+
+  it("lets Claude look at pages and write only the notes the routine names", () => {
+    const { permissions } = runSettings("career/posts", "`career/x-scoreboard.md` `~/me/social.md` `../secret.md` `C:/x.md` `career/posts/YYYY-MM-DD-a.md` `.obsidian/a.md` `a/*.md`");
+    expect(permissions.allow.filter((r) => /^(Edit|Read)/.test(r))).toEqual(["Edit(career/posts/**)", "Edit(career/x-scoreboard.md)", "Read(~/me/social.md)"]);
+    expect(permissions.deny).toContain("Edit(career/posts/_routine.md)");
+    for (const tool of ["computer", "browser_batch", "form_input", "javascript_tool"]) {
+      expect(permissions.deny).toContain(`mcp__claude-in-chrome__${tool}`);
+      expect(permissions.allow).not.toContain(`mcp__claude-in-chrome__${tool}`);
+    }
+  });
+
+  it("reports steps, saved notes and the last message", async () => {
+    const use = (id: string, name: string, tool: object) => ({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input: tool }] } });
+    const result = (id: string, is_error = false) => ({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, is_error }] } });
+    cli.lines = [
+      use("1", "mcp__claude-in-chrome__navigate", { url: "https://x.com/me" }),
+      use("2", "Write", { file_path: path.join(dir, "career/posts/a.md") }),
+      result("2"),
+      use("3", "Edit", { file_path: path.join(dir, "other.md") }),
+      result("3", true),
+      { type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "Skip" } } },
+      { type: "result", is_error: false, result: "Skip today" },
+    ];
+    expect(await run()).toEqual([
+      { type: "step", text: "Opening x.com…" },
+      { type: "step", text: "Writing it into your notes…" },
+      { type: "file", path: "career/posts/a.md" },
+      { type: "step", text: "Writing it into your notes…" },
+      { type: "text", text: "Skip" },
+      { type: "done", text: "Skip today" },
+    ]);
+    expect(cli.cwd).toBe(dir);
+    expect(cli.args).toEqual(expect.arrayContaining(["-p", "--chrome", "--permission-mode=dontAsk", `--session-id=${session}`]));
+    expect(cli.args.find((a) => a.startsWith("--tools="))).not.toMatch(/Bash|ToolSearch/);
+    expect(JSON.parse(cli.stdin).message.content[0].text).toBe("Run");
+  });
+
+  it("goes on in the same session, and says when it is gone", async () => {
+    cli.lines = [{ type: "result", is_error: false, result: "ok" }];
+    await run(true);
+    expect(cli.args).toContain(`--resume=${session}`);
+    cli.lines = [];
+    cli.stderr = "No conversation found with session ID";
+    await expect(run(true)).rejects.toThrow("Press Run today");
+    cli.stderr = "";
+    await expect(run()).rejects.toThrow("closed before it was done");
+    cli.lines = [{ type: "result", is_error: true, result: "You've hit your limit" }];
+    await expect(run()).rejects.toThrow("hit your limit");
+  });
+
+  it("names each step", () => {
+    expect(stepOf("Read", {})).toBe("Reading your notes…");
+    expect(stepOf("mcp__claude-in-chrome__navigate", { url: "www.linkedin.com/feed" })).toBe("Opening linkedin.com…");
+    expect(stepOf("mcp__claude-in-chrome__read_page", {})).toBe("Looking in Chrome…");
+  });
+});

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.4] - 2026-12-27 - Run today works inside The Signal.
+
+### Added
+
+- A copy icon on every drafted response and comment in The Signal.
+
+### Changed
+
+- **Run today runs in The Signal's chat.** There is no terminal and no question about trusting the folder. Luna opens Chrome with the profile that has the Claude extension and waits for it, the chat shows each step, and the result arrives there with links to the drafts it saved. Responses and comments it writes land in their own tabs. Ask a follow-up in the same chat to go on.
+- In Chrome, Run today can only open and read pages. It cannot click or type.
+- **Last run**, **Priorities**, **Results** and **Lessons** are tabs beside Drafts, Queue and Posted. Every tab has the same width, and every list the same height with its own scrolling.
+- After you send or copy a response, **Mark as posted** and **Not posted yet** are icons under that response, not a question at the top of the page.
+
+### Fixed
+
+- The chat's status text has a moving shine instead of a slow blink, and its first letter is no longer cut off.
+
 ## [v0.23.3] - 2026-12-27 - Luna Terminal opens at once, and a large round of fixes.
 
 ### Changed

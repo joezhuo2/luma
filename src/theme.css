@@ -124,6 +124,30 @@
   }
 }
 
+@layer components {
+  .text-shimmer {
+    width: fit-content;
+    max-width: 100%;
+    color: hsl(var(--muted-foreground));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .text-shimmer {
+      color: transparent;
+      background: linear-gradient(90deg, hsl(var(--muted-foreground)) 40%, hsl(var(--foreground)) 50%, hsl(var(--muted-foreground)) 60%);
+      background-size: 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: text-shimmer 1.8s linear infinite;
+    }
+  }
+
+  @keyframes text-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+}
+
 /* ------------------------------------------------------------------
  * Glass tooltip (components/ui/glass-tooltip.tsx): replaces the browser's
  * `title` box. `[data-side]` lifts it over the default TooltipContent
