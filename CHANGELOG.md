@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.0] - 2026-12-26 - Luna Files, a file explorer of its own, and clean uninstalls.
+
 ### Added
 
 - **Clean uninstall** in the taskbar. **Installed apps**, a new tab in the main panel, lists desktop and Store apps by size, install date or last use. Search it, pick one or several, and Luna closes and uninstalls them one after another.
