@@ -14,14 +14,13 @@ use std::time::{Duration, Instant};
 pub struct Try {
   pub a: App,
   rx: Receiver<Msg>,
-  dir: tempfile::TempDir,
+  root: PathBuf,
+  _dir: tempfile::TempDir,
 }
 
 impl Drop for Try {
   fn drop(&mut self) {
-    if let Ok(real) = fs::canonicalize(self.dir.path()) {
-      super::ops::tests::empty_bin_of(&super::paths::plain(&real));
-    }
+    super::ops::tests::empty_bin_of(&self.root);
   }
 }
 
@@ -29,17 +28,18 @@ impl Try {
   pub fn new(files: &[(&str, &str)]) -> Try {
     crate::sys::com_worker();
     let dir = tempfile::Builder::new().prefix("luna-ops-try").tempdir().unwrap();
+    let root = super::paths::real(dir.path()).unwrap();
     for (n, text) in files {
-      let p = dir.path().join("f").join(n);
+      let p = root.join("f").join(n);
       fs::create_dir_all(p.parent().unwrap()).unwrap();
       fs::write(p, text).unwrap();
     }
-    fs::create_dir_all(dir.path().join("f/to")).unwrap();
-    fs::create_dir_all(dir.path().join("data")).unwrap();
+    fs::create_dir_all(root.join("f/to")).unwrap();
+    fs::create_dir_all(root.join("data")).unwrap();
     let (tx, rx) = channel();
-    let mut a = App::new(Post { tx, wake: 0 }, dir.path().join("data"), Icons::default(), true);
+    let mut a = App::new(Post { tx, wake: 0 }, root.join("data"), Icons::default(), true);
     a.wins.push(Win::new(1));
-    let mut t = Try { a, rx, dir };
+    let mut t = Try { a, rx, root, _dir: dir };
     let here = t.at("");
     t.a.new_tab(0, here);
     t.settle();
@@ -47,7 +47,7 @@ impl Try {
   }
 
   pub fn at(&self, p: &str) -> PathBuf {
-    let f = self.dir.path().join("f");
+    let f = self.root.join("f");
     if p.is_empty() { f } else { f.join(p.replace('/', "\\")) }
   }
 
@@ -264,7 +264,7 @@ fn tabs_and_splits_come_back_and_a_bad_start_does_not_bring_them_back_twice() {
     a.on(Msg::Open(None));
     (a, rx)
   };
-  let data = t.dir.path().join("data");
+  let data = t.root.join("data");
   let (mut a, _rx) = again(&data);
   let Some(Want::Window(k)) = a.wants.pop() else { panic!("no window") };
   assert_eq!((k.tabs.len(), k.on, k.tabs[1].panes.len(), k.tabs[1].part), (2, 1, 2, 0.3));
@@ -502,7 +502,7 @@ fn tags_follow_a_file_through_every_change_and_undo() {
   t.quiet();
   assert_eq!((tags(&t, "a.txt"), t.a.tags.count(2)), (vec![2], 1));
   t.a.save();
-  assert_eq!(super::tags::Tags::load(&t.dir.path().join("data")).of(&t.at("a.txt")), [2]);
+  assert_eq!(super::tags::Tags::load(&t.root.join("data")).of(&t.at("a.txt")), [2]);
 }
 
 #[test]

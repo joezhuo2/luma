@@ -2,7 +2,7 @@ use crate::canvas::{pcw, wide};
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Component, Path, PathBuf, Prefix};
-use windows::Win32::Storage::FileSystem::GetFullPathNameW;
+use windows::Win32::Storage::FileSystem::{GetFullPathNameW, GetLongPathNameW};
 use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -74,6 +74,16 @@ pub fn tidy(path: &Path) -> PathBuf {
   OsString::from_wide(&out[..end]).into()
 }
 
+fn long(path: PathBuf) -> PathBuf {
+  if !path.to_string_lossy().contains('~') {
+    return path;
+  }
+  let raw = whole(&path).as_os_str().encode_wide().chain([0]).collect::<Vec<u16>>();
+  let mut out = vec![0u16; 32768];
+  let n = unsafe { GetLongPathNameW(pcw(&raw), Some(&mut out)) } as usize;
+  if n == 0 || n > out.len() { path } else { plain(Path::new(&OsString::from_wide(&out[..n]))) }
+}
+
 pub fn read(text: &str, here: &Path) -> Typed {
   let text = text.trim();
   let bare = text.strip_prefix('"').and_then(|t| t.strip_suffix('"')).filter(|t| !t.contains('"')).unwrap_or(text);
@@ -102,7 +112,7 @@ pub fn read(text: &str, here: &Path) -> Typed {
     here.join(&slashed)
   };
   let sure = Path::new(&slashed).is_absolute() || slashed.starts_with('~') || slashed.starts_with('\\');
-  let path = tidy(&path);
+  let path = long(tidy(&path));
   match std::fs::metadata(whole(&path)) {
     Ok(m) if m.is_dir() => Typed::Folder(path),
     Ok(_) => Typed::File(path),
@@ -230,6 +240,19 @@ pub fn free_name(name: &str, folder: bool, copy: bool, taken: impl Fn(&str) -> b
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_shortened_path_opens_under_its_full_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let full = plain(&std::fs::canonicalize(dir.path()).unwrap()).join("a long folder name");
+    std::fs::create_dir(&full).unwrap();
+    let raw: Vec<u16> = full.as_os_str().encode_wide().chain([0]).collect();
+    let mut out = vec![0u16; 1024];
+    let n = unsafe { windows::Win32::Storage::FileSystem::GetShortPathNameW(pcw(&raw), Some(&mut out)) } as usize;
+    let short = String::from_utf16_lossy(&out[..n]);
+    assert_eq!(read(&short, &full), Typed::Folder(full.clone()));
+    assert_eq!(read("Q:\\GONE~1\\folder", &full), Typed::Folder("Q:\\GONE~1\\folder".into()));
+  }
 
   #[test]
   fn what_is_typed_is_a_place_or_a_command() {
