@@ -15,6 +15,14 @@ struct Try {
   dir: tempfile::TempDir,
 }
 
+impl Drop for Try {
+  fn drop(&mut self) {
+    if let Ok(real) = fs::canonicalize(self.dir.path()) {
+      super::ops::tests::empty_bin_of(&super::paths::plain(&real));
+    }
+  }
+}
+
 impl Try {
   fn new(files: &[(&str, &str)]) -> Try {
     crate::sys::com_worker();

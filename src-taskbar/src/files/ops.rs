@@ -527,13 +527,34 @@ impl History {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
   use super::*;
   use crate::sys::clean::tests::junction;
+
+  pub fn empty_bin_of(dir: &Path) {
+    let mine = format!("{}\\", dir.display()).to_lowercase();
+    assert!(mine.contains("\\luna-ops"));
+    let bins = std::fs::read_dir(format!("{}\\$Recycle.Bin", &mine[..2])).into_iter().flatten().flatten();
+    for note in bins.filter_map(|b| std::fs::read_dir(b.path()).ok()).flatten().flatten().map(|e| e.path()) {
+      let Some(rest) = note.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("$I")) else { continue };
+      let from = std::fs::read(&note).unwrap_or_default().get(28..).map(|b| b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>());
+      if from.is_some_and(|f| String::from_utf16_lossy(&f).to_lowercase().starts_with(&mine)) {
+        let held = note.with_file_name(format!("$R{rest}"));
+        let _ = std::fs::remove_file(&held).or_else(|_| std::fs::remove_dir_all(&held));
+        let _ = std::fs::remove_file(&note);
+      }
+    }
+  }
 
   struct Box {
     _dir: tempfile::TempDir,
     r: PathBuf,
+  }
+
+  impl Drop for Box {
+    fn drop(&mut self) {
+      empty_bin_of(&self.r);
+    }
   }
 
   impl Box {
