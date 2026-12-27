@@ -30,6 +30,7 @@ pub enum Msg {
   Settings,
   Open(Option<PathBuf>),
   LunaLeft,
+  Peek(u64, super::peek::load::Part),
 }
 
 #[derive(Clone)]

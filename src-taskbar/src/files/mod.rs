@@ -16,6 +16,7 @@ mod looks;
 mod model;
 mod ops;
 mod paths;
+mod peek;
 mod place;
 mod sheet;
 mod store;

@@ -116,11 +116,18 @@ pub fn tools(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   }
   x += S4;
   let split = win.book.tab().panes.len() > 1;
-  let right = [("jump", '\u{E721}', tip(Cmd::Jump), Do::Run(Cmd::Jump)), ("split", '\u{E90C}', if split { "Close the other side (Ctrl+\\)".into() } else { tip(Cmd::Split) }, Do::Run(Cmd::Split)), ("views", '\u{E8CB}', "View and sort".into(), Do::Views)];
+  let peek = a.peek_shown(w);
+  let right = [("peek", '\u{E8FF}', if peek { "Hide the preview pane (Alt+P)".into() } else { tip(Cmd::PeekPane) }, Do::Run(Cmd::PeekPane)), ("jump", '\u{E721}', tip(Cmd::Jump), Do::Run(Cmd::Jump)), ("split", '\u{E90C}', if split { "Close the other side (Ctrl+\\)".into() } else { tip(Cmd::Split) }, Do::Run(Cmd::Split)), ("views", '\u{E8CB}', "View and sort".into(), Do::Views)];
   let mut end = r.r() - S8;
   for (k, glyph, name, d) in right.into_iter().rev() {
     end -= BUTTON;
+    let own = k == "peek";
+    let lit = if own { u.spring("peek~on", peek as u8 as f32, QUICK).clamp(0.0, 1.0) } else { 0.0 };
+    u.c.fill(rect(end, y, BUTTON, BUTTON), BUTTON / 2.0, u.t.press.fade(lit));
     u.button(k, rect(end, y, BUTTON, BUTTON), b(glyph, &name), act(d));
+    if own {
+      u.m.hits.last_mut().unwrap().role = Role::Toggle(peek);
+    }
     end -= S4;
   }
   address(u, a, w, rect(x, y, (end - S4 - x).max(0.0), BUTTON));

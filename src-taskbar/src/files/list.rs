@@ -21,7 +21,7 @@ const PIECE: usize = 256 << 10;
 const FIRST_PART: usize = 4000;
 const TICKS: i64 = 10_000_000;
 const TO_UNIX: i64 = 11_644_473_600;
-const KEPT_ELSEWHERE: u32 = 0x0040_0000 | 0x0004_0000 | 0x1000;
+pub const KEPT_ELSEWHERE: u32 = 0x0040_0000 | 0x0004_0000 | 0x1000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Entry {
