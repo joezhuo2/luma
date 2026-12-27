@@ -24,6 +24,7 @@ mod paths;
 mod place;
 mod sheet;
 mod store;
+mod tags;
 mod takeover;
 #[cfg(test)]
 mod tries;

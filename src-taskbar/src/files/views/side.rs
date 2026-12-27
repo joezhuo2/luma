@@ -71,7 +71,7 @@ fn kids(u: &mut Ui, a: &App, w: usize, x: f32, y: &mut f32, wide: f32, of: &Path
   }
 }
 
-fn heading(u: &Ui, x: f32, y: &mut f32, wide: f32, s: &str) {
+pub fn heading(u: &Ui, x: f32, y: &mut f32, wide: f32, s: &str) {
   if *y > 100.0 || s != "Pinned" {
     *y += S12;
   }
@@ -151,6 +151,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
       heading(u, x, &mut y, wide, "Drives");
       a.drives.iter().for_each(|d| drive(u, a, w, x, &mut y, wide, d));
     }
+    super::marks::tags(u, a, w, x, &mut y, wide);
     let above = |p: &Path| paths::same(p, &home) || a.state.pins.iter().chain(a.known.iter().chain(&a.clouds).map(|k| &k.path)).any(|o| paths::same(o, p));
     let recent: Vec<_> = a.state.recent.iter().filter(|p| !above(p)).take(RECENT).collect();
     if !recent.is_empty() {

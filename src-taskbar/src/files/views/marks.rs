@@ -1,7 +1,10 @@
 use super::super::act::{Cmd, Do};
+use super::super::app::App;
 use super::super::model::Pane;
-use super::super::{archive, paths};
-use super::act;
+use super::super::place::Place;
+use super::super::{archive, paths, tags};
+use super::{act, folder_glyph};
+use crate::canvas::{Align, Font};
 use crate::geom::{rect, Rect};
 use crate::ui::*;
 use std::path::Path;
@@ -38,4 +41,87 @@ pub fn failed(p: &Pane) -> Vec<(Spec<'static>, crate::act::Act)> {
     None => {}
   }
   list
+}
+
+pub const DOT: f32 = 14.0;
+const SHOWN: usize = 3;
+const LETTER: Font = Font { size: 9.0, weight: 700, align: Align::Middle, lines: 1, icon: false, mono: false };
+
+pub fn dot(u: &mut Ui, id: u32, name: &str, r: Rect) {
+  let at = r.boxed(DOT, DOT);
+  let (ground, ink) = tags::ink(id);
+  u.c.fill(at, DOT / 2.0, ground);
+  if u.t.high_contrast {
+    u.c.outline(at, DOT / 2.0, 1.0, u.t.text);
+  }
+  let first: String = name.trim().chars().take(1).flat_map(char::to_uppercase).take(1).collect();
+  u.text(&first, at, LETTER, ink);
+}
+
+pub fn dots(u: &mut Ui, a: &App, own: &[u32], r: Rect) -> f32 {
+  if own.is_empty() || r.w < 80.0 {
+    return 0.0;
+  }
+  let shown = own.len().min(SHOWN);
+  let more = if own.len() > shown { format!("+{}", own.len() - shown) } else { String::new() };
+  let tail = if more.is_empty() { 0.0 } else { u.width(&more, SMALL) + S4 };
+  let wide = shown as f32 * (DOT + 2.0) + tail;
+  let mut x = r.r() - wide;
+  for id in &own[..shown] {
+    dot(u, *id, a.tags.name(*id), rect(x, r.y, DOT, r.h));
+    x += DOT + 2.0;
+  }
+  u.text(&more, rect(x + 2.0, r.y, tail + 1.0, r.h), SMALL, u.t.soft);
+  wide + S4
+}
+
+pub fn about(a: &App, p: &Pane, i: u32, own: &[u32], mut name: String) -> String {
+  if let Some(h) = p.list.homes.get(i as usize) {
+    name = format!("{name}, in {}", paths::name(h));
+  }
+  if !own.is_empty() {
+    name = format!("{name}, tagged {}", own.iter().map(|t| a.tags.name(*t)).collect::<Vec<_>>().join(" and "));
+  }
+  name
+}
+
+pub fn nothing(p: &Pane) -> (char, &'static str, String) {
+  let hidden = p.list.len();
+  match &p.place {
+    _ if hidden > 0 => (folder_glyph(true), "Only hidden items", "Everything here is hidden. Press Ctrl+H to show it".into()),
+    Place::Folder(_) => (folder_glyph(true), "This folder is empty", "Drop files here, or press Ctrl+Shift+N to make a folder".into()),
+    Place::Archive { .. } => (folder_glyph(true), "This folder is empty", "Nothing is stored at this place in the archive".into()),
+    Place::Tag { .. } if p.list.gone > 0 => ('\u{E8EC}', "The tagged items are not there now", "They were moved outside Luna Files, deleted, or are on a drive that is not connected".into()),
+    Place::Tag { name, .. } => ('\u{E8EC}', "Nothing has this tag yet", format!("Select files and press Ctrl+G, or drop them on {name} in the sidebar")),
+  }
+}
+
+pub fn tags(u: &mut Ui, a: &App, w: usize, x: f32, y: &mut f32, wide: f32) {
+  let t = u.t;
+  super::side::heading(u, x, y, wide, "Tags");
+  for id in a.tags.ids() {
+    let r = rect(x, *y, wide, BUTTON);
+    *y += BUTTON;
+    if !u.visible(r.y, r.h) {
+      continue;
+    }
+    let place = Place::tag(id, a.tags.name(id));
+    let to = place.folder().to_path_buf();
+    let here = a.wins[w].book.pane().place.is(&to);
+    if here {
+      u.c.fill(r, S8, t.press);
+    }
+    let k = format!("tag:{id}");
+    u.feel(&k, r, S8, true);
+    let n = a.tags.count(id);
+    let name = place.name();
+    let h = u.hit(&k, r, act(Do::Go(to.clone())), Role::Item(here), &format!("Tag {name}, {}", super::super::app::items(n)));
+    (h.middle, h.menu) = (Some(act(Do::GoNew(to))), Some(act(Do::TagMenu(id))));
+    let inner = r.after(26.0).before(S8);
+    dot(u, id, &name, inner.left(16.0));
+    let many = if n > 0 { super::super::app::thousands(n) } else { String::new() };
+    let tail = u.width(&many, SMALL) + S8;
+    u.text(&name, inner.after(24.0).before(tail), if here { STRONG } else { BODY }, t.text.fade(if here { 1.0 } else { 0.88 }));
+    u.text(&many, inner.right(tail), SMALL.end(), t.quiet);
+  }
 }

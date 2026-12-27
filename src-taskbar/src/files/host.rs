@@ -1057,6 +1057,18 @@ impl Host {
     self.sheets[s].memory.mouse = Some(at);
     let hit = self.sheets[s].under(at).cloned();
     let b = &mut self.a.wins[w].book;
+    if let Some((id, h)) = hit.as_ref().and_then(|h| if let Act::Files(Do::Go(p)) = &h.act { Some((super::place::tag_in(p)?, h)) } else { None }) {
+      self.a.wins[w].drop = None;
+      self.sheets[s].hover(Some(h.key.clone()));
+      if files.is_empty() || files.iter().any(|f| archive::is_lent(f)) {
+        return How::No;
+      }
+      if drop {
+        self.a.tag(files, id, Some(true));
+        self.sheets[s].dirty = true;
+      }
+      return How::Link;
+    }
     let to = match hit.as_ref().map(|h| &h.act) {
       Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).filter(|p| p.place.archive().is_none()).and_then(|p| if p.list.all[*i as usize].folder() { Some((p.path(*i), true)) } else { p.place.real().then(|| (p.place.folder().to_path_buf(), false)) }),
       Some(Act::Files(Do::Ground(p) | Do::Pane(p))) => b.by_id(*p).filter(|p| p.place.real()).map(|p| (p.place.folder().to_path_buf(), false)),
@@ -1142,6 +1154,9 @@ impl Host {
       Ev::Front(id, on) => {
         if let Some((w, _)) = self.at(id) {
           self.a.wins[w].front = on;
+          if on {
+            self.a.fronted(w);
+          }
           self.dirty(id);
         }
       }

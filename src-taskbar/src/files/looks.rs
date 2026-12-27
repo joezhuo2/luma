@@ -182,6 +182,30 @@ fn state(kind: &str, scale: f32) -> Shot {
       a.wins[0].book.pane_mut().focus = Some(6);
     }
     "many" => a.wins[0].book.pane_mut().show = false,
+    "tags" | "small-tags" | "tags-grid" | "tags-menu" | "tag-name" | "tag-place" => {
+      for (n, l) in [("Budget.xlsx", &[0u32, 3][..]), ("main.rs", &[2]), ("Invoices 2026", &[4]), ("holiday.jpg", &[0, 1, 2, 5])] {
+        let at = PathBuf::from("C:\\Users\\joe\\Documents").join(n);
+        l.iter().for_each(|t| a.tag(&[at.clone()], *t, Some(true)));
+      }
+      let i = a.wins[0].book.pane().list.find("Budget.xlsx").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      match kind {
+        "tags-grid" => a.act(0, Do::View(View::Grid), (0.0, 0.0)),
+        "tags-menu" => a.tag_menu(0, (420.0, 220.0)),
+        "tag-name" => a.act(0, Do::TagName(3), (0.0, 0.0)),
+        "tag-place" => {
+          a.wins[0].book.pane_mut().place = Place::tag(0, "Red");
+          let mut l = list::tests::made(&NAMES[4..9]);
+          l.gone = 2;
+          s.fill(l);
+        }
+        _ => {}
+      }
+    }
+    "tag-empty" => {
+      a.wins[0].book.pane_mut().place = Place::tag(3, "Green");
+      s.fill(Listing::default());
+    }
     "archive" | "small-archive" => {
       a.wins[0].book.pane_mut().place = Place::at("C:\\Users\\joe\\Downloads\\photos.zip\\2026".into());
       let i = a.wins[0].book.pane().list.find("holiday.jpg").unwrap() as u32;
@@ -204,7 +228,8 @@ fn state(kind: &str, scale: f32) -> Shot {
   s
 }
 
-const STATES: [&str; 29] = [
+const STATES: [&str; 36] = [
+  "tags", "tags-grid", "tags-menu", "tag-name", "tag-place", "tag-empty", "small-tags",
   "archive", "archive-menu", "archive-locked", "small-archive",
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",
 ];

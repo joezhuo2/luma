@@ -60,6 +60,7 @@ pub struct Listing {
   names: Vec<u16>,
   pub all: Vec<Entry>,
   pub homes: Vec<PathBuf>,
+  pub gone: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

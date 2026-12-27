@@ -2,7 +2,7 @@ use super::act::{Cmd, Do, Seen};
 use super::app::{App, Running, Want};
 use super::model::Pane;
 use super::ops::{Job, Record, Report};
-use super::place::Place;
+use super::place::{tag_in, Place};
 use super::{archive, hand, paths, work};
 use crate::sys::clip;
 use std::collections::HashMap;
@@ -44,6 +44,9 @@ pub fn needs_a_folder(c: Cmd) -> bool {
 
 impl App {
   pub fn place(&self, p: PathBuf) -> Place {
+    if let Some(id) = tag_in(&p) {
+      return Place::tag(id, self.tags.name(id));
+    }
     Place::at(p)
   }
 

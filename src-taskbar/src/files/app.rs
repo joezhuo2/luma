@@ -40,10 +40,11 @@ pub struct Line {
   pub on: Option<bool>,
   pub danger: bool,
   pub gap: bool,
+  pub tag: Option<u32>,
 }
 
 pub fn line(icon: char, name: &str, act: Do) -> Line {
-  Line { icon, name: name.into(), keys: String::new(), act, on: None, danger: false, gap: false }
+  Line { icon, name: name.into(), keys: String::new(), act, on: None, danger: false, gap: false, tag: None }
 }
 
 pub enum Over {
@@ -52,6 +53,7 @@ pub enum Over {
   Erase(Vec<PathBuf>),
   Jump,
   Name,
+  Tag(u32),
 }
 
 pub struct Note {
@@ -146,7 +148,7 @@ impl Win {
     self.note = Some(Note { words: words.into(), bad, act, since: Instant::now() });
   }
 
-  fn start_typing(&mut self, f: Field, text: &str, all: bool) {
+  pub fn start_typing(&mut self, f: Field, text: &str, all: bool) {
     let e = self.edit(f);
     e.set(text);
     if all {
@@ -159,7 +161,7 @@ impl Win {
     self.typing = None;
     self.rename = None;
     self.found = Found::default();
-    if matches!(self.over, Some(Over::Jump | Over::Name)) {
+    if matches!(self.over, Some(Over::Jump | Over::Name | Over::Tag(_))) {
       self.over = None;
     }
   }
@@ -188,6 +190,7 @@ pub struct App {
   pub live: bool,
   pub keep: bool,
   pub lent: super::inside::Lent,
+  pub tags: super::tags::Tags,
   next: u64,
 }
 
@@ -213,8 +216,8 @@ pub fn thousands(n: usize) -> String {
 
 impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
-    let (set, state) = (Settings::load(&dir), State::load(&dir));
-    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, lent: Default::default(), next: 0 }
+    let (set, state, tags) = (Settings::load(&dir), State::load(&dir), super::tags::Tags::load(&dir));
+    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, lent: Default::default(), tags, next: 0 }
   }
 
   fn id(&mut self) -> u64 {
@@ -243,6 +246,7 @@ impl App {
     if self.live {
       let _ = self.state.save(&self.dir);
     }
+    self.save_tags();
   }
 
   pub fn look_for(&self, place: &Place) -> (Look, bool) {
@@ -284,6 +288,9 @@ impl App {
       self.watch(p);
     }
     p.began = Instant::now();
+    if let Place::Tag { id, .. } = p.place {
+      return self.load_tag(id, p.id, p.gen, p.look.order(self.set.hidden), p.stop.clone());
+    }
     work::read(&self.post, p.id, p.gen, p.place.clone(), p.look.order(self.set.hidden), p.stop.clone(), as_admin);
   }
 
@@ -392,6 +399,9 @@ impl App {
         lines.push(Line { keys, danger: a.danger, gap: std::mem::take(&mut first), ..line(a.icon, if *c == Cmd::Zip { self.zip_name(w) } else { a.name }, Do::Run(*c)) });
       }
     }
+    if let (Place::Tag { .. }, [one]) = (&s.place, self.wins[w].book.pane().paths().as_slice()) {
+      lines.push(line('\u{E8DA}', "Show in its folder", Do::Reveal(one.clone())));
+    }
     if s.picked == 0 {
       lines.push(Line { gap: true, ..line('\u{E8CB}', "View and sort", Do::Views) });
     }
@@ -445,6 +455,8 @@ impl App {
     }
     let active = self.wins[w].book.pane().id;
     match d {
+      Do::Run(Cmd::Tags) => self.tag_menu(w, at),
+      d @ (Do::TagIt(_) | Do::TagMenu(_) | Do::TagName(_) | Do::TagSave(_) | Do::TagClean(_)) => self.tag_act(w, d, at),
       Do::Run(c) => return self.run(w, c),
       Do::Tab(i) => {
         self.leave_field(w);
@@ -661,7 +673,7 @@ impl App {
     let here = self.wins[w].book.pane().place.folder().to_path_buf();
     let window = self.wins[w].id;
     let seen = self.seen(w);
-    if self.refused(w, c, &seen) {
+    if self.refused(w, c, &seen) || self.no_folder(w, c, seen.picked == 1 && seen.folders == 1, into.is_some()) {
       return;
     }
     if !(action(c).fits)(&seen) && !matches!(c, Cmd::Terminal | Cmd::Pin | Cmd::Explorer | Cmd::NewFolder) {
@@ -689,6 +701,11 @@ impl App {
       }
       Cmd::OpenWith if seen.place.archive().is_some() => self.lend(w, Then::OpenWith),
       Cmd::Zip => self.zip(w, false),
+      Cmd::Tags => {
+        let b = self.wins[w].book.pane().body;
+        self.tag_menu(w, (b.x + 24.0, b.y + 24.0));
+        self.pick(w, 1);
+      }
       Cmd::OpenWith => {
         if let Some(p) = self.wins[w].book.pane().paths().pop() {
           work::ask_shell(&self.post, window, move || hand::open_with(window, &p));
@@ -805,7 +822,8 @@ impl App {
       }
       Cmd::Address => {
         self.leave_field(w);
-        self.wins[w].start_typing(Field::Address, &here.to_string_lossy(), true);
+        let text = if matches!(seen.place, Place::Tag { .. }) { String::new() } else { here.to_string_lossy().into_owned() };
+        self.wins[w].start_typing(Field::Address, &text, true);
       }
       Cmd::Jump => {
         self.leave_field(w);
@@ -980,6 +998,7 @@ impl App {
       self.history.done(job, &r);
     }
     self.lent_done(w, &j, &r);
+    self.tags_follow(&j, &r);
     if j.cut && r.misses.is_empty() && !r.stopped {
       clip::empty(HWND(j.window as _));
       self.cut.clear();
@@ -994,7 +1013,7 @@ impl App {
     for x in 0..self.wins.len() {
       let ids: Vec<u64> = self.wins[x].book.panes().filter(|p| p.watch.is_none() || p.stale.is_some() || folders.iter().any(|f| p.place.is(f))).map(|p| p.id).collect();
       for p in ids {
-        let names: Vec<String> = r.made.iter().filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && q.place.is(u)))).map(|m| paths::name(m)).collect();
+        let names: Vec<String> = r.made.iter().filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && (q.place.is(u) || matches!(q.place, Place::Tag { .. }))))).map(|m| paths::name(m)).collect();
         self.with(x, p, |a, p| {
           if !names.is_empty() {
             p.naming = j.rename;
@@ -1145,6 +1164,7 @@ impl App {
       (Some(Over::Clash { .. }), _) => {}
       (_, Some(Field::Rename)) => _ = self.finish_rename(w),
       (_, Some(Field::Name)) => self.act(w, Do::SaveSet, (0.0, 0.0)),
+      (Some(Over::Tag(id)), _) => self.act(w, Do::TagSave(*id), (0.0, 0.0)),
       (_, Some(Field::Jump | Field::Address)) if win.found.pick.is_some() => {
         let p = win.found.pick.unwrap_or(0);
         self.act(w, Do::Found(p), (0.0, 0.0));
@@ -1158,7 +1178,7 @@ impl App {
   }
 
   fn typed_address(&mut self, w: usize, id: u64, text: &str) {
-    let here = self.wins[w].book.pane().place.folder().to_path_buf();
+    let here = self.wins[w].book.pane().place.crumbs().pop().map(|c| c.1).filter(|c| super::place::tag_in(c).is_none()).unwrap_or_else(paths::home);
     let window = self.wins[w].id;
     match paths::read(text, &here) {
       Typed::Nothing => self.wins[w].stop_typing(),
@@ -1256,6 +1276,7 @@ impl App {
         return !same;
       }
       Msg::Known(k, c) => self.know(k, c),
+      Msg::Untag(window, id, gone) => self.untag(window, id, gone),
       Msg::Kids(p, l) => _ = self.kids.insert(store::key(&p), l),
       Msg::Progress(id, p) => {
         let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) else { return false };
@@ -1325,7 +1346,7 @@ impl App {
     }
     let renamed = self.wins[w].rename.as_ref().filter(|r| r.0 == pane).map(|r| r.1);
     let p = self.wins[w].book.by_id(pane).unwrap();
-    let old = renamed.map(|i| p.list.name(i as usize));
+    let old = renamed.map(|i| p.list.key(i as usize));
     p.take(list, sorted);
     if whole {
       p.got = Got::Ready;
@@ -1351,7 +1372,7 @@ impl App {
       p.reveal.clear();
       p.naming = false;
     }
-    let item = old.and_then(|n| p.list.find(&n));
+    let item = old.and_then(|n| p.list.find_key(&n));
     if let Some(r) = self.wins[w].rename.as_mut().filter(|r| r.0 == pane) {
       match item {
         Some(i) => r.1 = i as u32,

@@ -289,3 +289,80 @@ fn a_folder_called_like_an_archive_is_still_a_folder() {
   fs::write(t.at("old.zip/b.txt"), "b").unwrap();
   t.until("the new file", |a| a.wins[0].book.pane().list.find("b.txt").is_some());
 }
+
+#[test]
+fn tags_follow_a_file_through_every_change_and_undo() {
+  let mut t = Try::new(&[("a.txt", "a"), ("d/in.txt", "in"), ("to/a.txt", "old")]);
+  let tags = |t: &Try, p: &str| t.a.tags.of(&t.at(p));
+  t.pick("a.txt");
+  t.a.run(0, Cmd::Tags);
+  t.a.letters(0, '3');
+  let old = t.at("to/a.txt");
+  let inner = t.at("d/in.txt");
+  t.a.tag(&[old], 5, None);
+  t.a.tag(&[inner], 1, None);
+  assert_eq!((tags(&t, "a.txt"), t.a.wins[0].over.is_none()), (vec![2], true));
+  t.a.run(0, Cmd::Rename);
+  t.a.wins[0].edit(Field::Rename).set("b.txt");
+  t.a.enter_key(0);
+  t.quiet();
+  assert_eq!((tags(&t, "a.txt"), tags(&t, "b.txt")), (vec![], vec![2]));
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  let (from, to) = (vec![t.at("a.txt"), t.at("d")], t.at("to"));
+  t.a.put(0, Some(Kind::Move), from, to);
+  t.asked();
+  t.act(Do::Answer(Choice::Replace));
+  t.quiet();
+  assert_eq!((tags(&t, "to/a.txt"), tags(&t, "to/d/in.txt"), t.a.tags.count(5)), (vec![2], vec![1], 0));
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!((tags(&t, "a.txt"), tags(&t, "to/a.txt"), tags(&t, "d/in.txt")), (vec![2], vec![5], vec![1]));
+  t.pick("a.txt");
+  t.a.run(0, Cmd::Bin);
+  t.quiet();
+  assert_eq!(t.a.tags.count(2), 0);
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!((tags(&t, "a.txt"), t.a.tags.count(2)), (vec![2], 1));
+  t.a.save();
+  assert_eq!(super::tags::Tags::load(&t.dir.path().join("data")).of(&t.at("a.txt")), [2]);
+}
+
+#[test]
+fn a_tag_opens_as_a_list_of_its_items_and_missing_ones_are_no_trouble() {
+  let mut t = Try::new(&[("a.txt", "a"), ("to/a.txt", "other"), ("d/x", "x"), ("gone.txt", "g")]);
+  let all: Vec<PathBuf> = ["a.txt", "to/a.txt", "d", "gone.txt"].iter().map(|p| t.at(p)).collect();
+  t.a.tag(&all, 0, Some(true));
+  fs::remove_file(t.at("gone.txt")).unwrap();
+  t.act(Do::Go("tag:0".into()));
+  t.settle();
+  let p = t.a.wins[0].book.pane();
+  assert_eq!((p.place.name().as_str(), p.list.len(), p.list.gone), ("Red", 3, 1));
+  let other = t.at("to/a.txt");
+  let i = (0..3).find(|i| p.path(*i) == other).unwrap();
+  t.a.wins[0].book.pane_mut().only(i);
+  t.a.run(0, Cmd::NewFolder);
+  t.a.run(0, Cmd::Paste);
+  assert!(t.a.jobs.is_empty() && t.a.wins[0].note.is_some());
+  t.a.run(0, Cmd::Rename);
+  t.a.wins[0].edit(Field::Rename).set("c.txt");
+  t.a.enter_key(0);
+  t.quiet();
+  assert_eq!((t.text("to/c.txt"), t.text("a.txt")), ("other".into(), "a".into()));
+  t.until("the new name", |a| a.wins[0].book.pane().list.find("c.txt").is_some());
+  t.act(Do::TagClean(0));
+  t.until("the clean list", |a| a.wins[0].book.pane().list.gone == 0);
+  assert_eq!(t.a.tags.count(0), 3);
+  t.act(Do::TagName(0));
+  t.a.wins[0].edit(Field::Tag).set("orange");
+  t.a.enter_key(0);
+  assert!(t.a.wins[0].note.as_ref().is_some_and(|n| n.bad));
+  t.a.wins[0].edit(Field::Tag).set("Later");
+  t.a.enter_key(0);
+  assert_eq!((t.a.wins[0].book.pane().place.name(), t.a.wins[0].over.is_none()), ("Later".into(), true));
+  t.pick("d");
+  t.a.run(0, Cmd::Open);
+  t.settle();
+  assert_eq!(t.a.wins[0].book.pane().place.folder(), t.at("d"));
+}

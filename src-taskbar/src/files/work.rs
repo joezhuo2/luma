@@ -17,6 +17,7 @@ pub enum Msg {
   Failed { pane: u64, gen: u64, why: Fail },
   Changed(u64),
   Placed(u64, u64, Place),
+  Untag(isize, u32, Vec<PathBuf>),
   Icon(String, Option<Image>),
   Drives(Vec<Drive>),
   Known(Vec<Known>, Vec<Known>),

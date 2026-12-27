@@ -11,6 +11,7 @@ pub enum Field {
   Rename,
   Jump,
   Name,
+  Tag,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -24,6 +25,7 @@ pub enum Cmd {
   Copy,
   Paste,
   Zip,
+  Tags,
   CopyPath,
   Rename,
   Bin,
@@ -73,6 +75,11 @@ pub enum Do {
   Reveal(PathBuf),
   Other(PathBuf),
   ExtractAll,
+  TagIt(u32),
+  TagMenu(u32),
+  TagName(u32),
+  TagSave(u32),
+  TagClean(u32),
   Row(u64, u32),
   RowMenu(u64, u32),
   Ground(u64),
@@ -196,6 +203,10 @@ fn about(s: &Seen) -> bool {
   loose(s) || s.picked == 0 && s.place.real()
 }
 
+fn named(s: &Seen) -> bool {
+  s.picked > 0 || !matches!(s.place, Place::Tag { .. })
+}
+
 fn zip(s: &Seen) -> bool {
   s.picked > 0 || s.place.archive().is_some()
 }
@@ -252,7 +263,8 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Copy, "copy", "Copy", '\u{E8C8}', &[ctrl(VK_C), ctrl(VK_INSERT)]).letter('C').when(some),
   a(Cmd::Paste, "paste", "Paste", '\u{E77F}', &[ctrl(VK_V), shift(key(VK_INSERT))]).letter('V').when(paste),
   a(Cmd::Zip, "zip", "Compress or extract", '\u{F012}', &[shift(ctrl(VK_E))]).letter('Z').when(zip),
-  a(Cmd::CopyPath, "copy-path", "Copy path", '\u{E71B}', &[shift(ctrl(VK_C))]).letter('P'),
+  a(Cmd::Tags, "tags", "Tags", '\u{E8EC}', &[ctrl(VK_G)]).letter('G').when(loose),
+  a(Cmd::CopyPath, "copy-path", "Copy path", '\u{E71B}', &[shift(ctrl(VK_C))]).letter('P').when(named),
   a(Cmd::Rename, "rename", "Rename", '\u{E8AC}', &[key(VK_F2)]).letter('R').when(one),
   a(Cmd::Bin, "delete", "Delete", '\u{E74D}', &[key(VK_DELETE), ctrl(VK_D)]).letter('D').when(loose),
   a(Cmd::Erase, "erase", "Delete for good", '\u{E74D}', &[shift(key(VK_DELETE))]).when(loose).danger(),
@@ -292,7 +304,7 @@ pub static ACTIONS: &[Action] = &[
 pub static MENU: &[&[Cmd]] = &[
   &[Cmd::Open, Cmd::NewTabHere, Cmd::NewWindowHere, Cmd::OtherSide, Cmd::OpenWith],
   &[Cmd::Cut, Cmd::Copy, Cmd::Paste, Cmd::CopyPath],
-  &[Cmd::Rename, Cmd::Bin, Cmd::Zip, Cmd::NewFolder],
+  &[Cmd::Rename, Cmd::Bin, Cmd::Zip, Cmd::Tags, Cmd::NewFolder],
   &[Cmd::Pin, Cmd::Terminal, Cmd::Explorer, Cmd::Properties],
 ];
 

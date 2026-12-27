@@ -16,7 +16,8 @@ pub fn status(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     Got::Failed(_) => String::new(),
     Got::Ready => {
       let hidden = p.list.len() - all;
-      if hidden > 0 { format!("{}, {hidden} hidden", items(all)) } else { items(all) }
+      let gone = if p.list.gone > 0 { format!(", {} not found", p.list.gone) } else { String::new() };
+      if hidden > 0 { format!("{}, {hidden} hidden{gone}", items(all)) } else { items(all) + &gone }
     }
   };
   let r = r.pad2(S16, 0.0);
