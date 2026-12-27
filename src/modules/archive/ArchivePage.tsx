@@ -20,6 +20,7 @@ import {
   Tag as TagIcon,
 } from "lucide-react";
 import { appUi, useAppUi } from "@/lib/appUi";
+import { Skeleton } from "@/components/ui/skeleton";
 import { readRecents, recordRecent } from "@/lib/recents";
 import { readPinned, togglePinned, writePinned } from "@/lib/pinnedNotes";
 import { useSemanticSearch } from "@/lib/semantic";
@@ -428,11 +429,11 @@ const NoteReader = memo(function NoteReader({
   if (isLoading) {
     return (
       <div className="glass-card p-6 space-y-3 min-h-[320px]">
-        <div className="w-1/2 h-6 rounded bg-primary/10 animate-pulse" />
-        <div className="w-1/3 h-3 rounded bg-primary/5 animate-pulse" />
+        <Skeleton className="w-1/2 h-6" />
+        <Skeleton className="w-1/3 h-3" />
         <div className="space-y-2 pt-4">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="w-full h-3 rounded bg-primary/5 animate-pulse" />
+            <Skeleton key={i} className="w-full h-3" />
           ))}
         </div>
       </div>
@@ -807,8 +808,8 @@ export default function ArchivePage() {
               {isLoading ? (
                 [...Array(6)].map((_, i) => (
                   <div key={i} className="px-3 py-2.5 space-y-1.5">
-                    <div className="w-2/3 h-4 rounded bg-primary/10 animate-pulse" />
-                    <div className="w-1/2 h-3 rounded bg-primary/5 animate-pulse" />
+                    <Skeleton className="w-2/3 h-4" />
+                    <Skeleton className="w-1/2 h-3" />
                   </div>
                 ))
               ) : (

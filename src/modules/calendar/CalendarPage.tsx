@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDialogExit } from "@/hooks/useDialogExit";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
 import { TopicNavigateContext } from "@/modules/observatory/topicLinkIndex";
 import type { TabId } from "@/modules/registry";
@@ -146,8 +147,8 @@ function ConnectPanel({
   if (isLoading) {
     return (
       <div className="glass-card p-6 space-y-3">
-        <div className="w-1/3 h-4 rounded bg-primary/10 animate-pulse" />
-        <div className="w-2/3 h-3 rounded bg-primary/10 animate-pulse" />
+        <Skeleton className="w-1/3 h-4" />
+        <Skeleton className="w-2/3 h-3" />
       </div>
     );
   }
