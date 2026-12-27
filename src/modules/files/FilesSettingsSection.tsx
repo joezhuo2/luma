@@ -5,6 +5,8 @@ import { Switch } from "@/components/ui/switch";
 import { Heading, type RowComponent } from "@/modules/taskbar/rows";
 import { Choice } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FILES_CHANGED_EVENT, filesApi, type FilesConfig, type FilesInfo } from "./api";
+import { MenuSettings } from "./MenuSettings";
+import { firstMenu, type MenuItem } from "./menu";
 
 const words = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -45,17 +47,19 @@ export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
   }
 
   const { config: c, supported, failed } = info;
-  const change = async (changes: Partial<FilesConfig>) => {
+  const keep = async (shown: Partial<FilesConfig>, send: () => Promise<FilesInfo>) => {
     setBusy(true);
-    setInfo({ ...info, config: { ...c, ...changes } });
+    setInfo({ ...info, config: { ...c, ...shown } });
     try {
-      setInfo(await filesApi.set(changes));
+      setInfo(await send());
     } catch (err) {
       toast.error(words(err));
       await refresh();
     }
     setBusy(false);
   };
+  const change = (changes: Partial<Omit<FilesConfig, "menu">>) => keep(changes, () => filesApi.set(changes));
+  const saveMenu = (menu: MenuItem[] | null) => keep({ menu: menu ?? firstMenu() }, () => filesApi.setMenu(menu));
   const toggle = (title: string, description: string, key: "calm" | "hidden" | "extensions") => (
     <Row title={title} description={description}>
       <Switch checked={c[key]} onCheckedChange={(on) => void change({ [key]: on })} aria-label={title} />
@@ -92,6 +96,7 @@ export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
           <Heading>What it shows</Heading>
           {toggle("Hidden files", "Ctrl+H does the same in a window.", "hidden")}
           {toggle("File name extensions", "", "extensions")}
+          <MenuSettings Row={Row} menu={c.menu} onSave={(menu) => void saveMenu(menu)} />
         </>
       )}
     </>
