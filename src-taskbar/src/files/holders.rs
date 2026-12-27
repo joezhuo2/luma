@@ -35,8 +35,15 @@ pub enum Stage {
   Looking,
   Ready,
   Closing,
+  Forcing,
   Refused,
   Sure,
+}
+
+impl Stage {
+  pub fn busy(self) -> bool {
+    matches!(self, Stage::Closing | Stage::Forcing)
+  }
 }
 
 #[derive(Clone, Debug)]
@@ -191,7 +198,7 @@ impl App {
   }
 
   pub fn on_closed(&mut self, id: u64, done: bool) {
-    let Some(h) = self.held(id).filter(|h| h.stage == Stage::Closing) else { return };
+    let Some(h) = self.held(id).filter(|h| h.stage.busy()) else { return };
     h.stage = Stage::Refused;
     let w = self.wins.iter().position(|w| matches!(&w.over, Some(Over::Held(h)) if h.id == id));
     if let (true, Some(w)) = (done, w) {
@@ -210,11 +217,12 @@ impl App {
     let live = self.live;
     let Some(Over::Held(h)) = &mut self.wins[w].over else { return };
     match (d, h.stage) {
-      (Do::Again, s) if s != Stage::Closing || h.closable().is_empty() => {}
+      (Do::Again, s) if !s.busy() || h.closable().is_empty() => {}
       (Do::Close, Stage::Ready) | (Do::ForceNow, Stage::Sure) if !h.closable().is_empty() => {
-        h.stage = Stage::Closing;
+        let force = d == Do::ForceNow;
+        h.stage = if force { Stage::Forcing } else { Stage::Closing };
         if live {
-          work::close_holders(&post, h.id, h.closable(), d == Do::ForceNow);
+          work::close_holders(&post, h.id, h.closable(), force);
         }
         return;
       }

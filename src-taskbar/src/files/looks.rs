@@ -181,7 +181,7 @@ fn state(kind: &str, scale: f32) -> Shot {
         a.on(super::shellmenu::tests::sample(a.sub.as_ref().unwrap(), true));
       }
     }
-    "held-wait" | "held" | "held-many" | "held-fixed" | "held-none" | "held-closing" | "held-refused" | "held-sure" | "small-held" => {
+    "held-wait" | "held" | "held-many" | "held-fixed" | "held-none" | "held-closing" | "held-forcing" | "held-refused" | "held-sure" | "small-held" => {
       let mut h = Held::new(1, "C:\\Users\\joe\\Documents\\Budget.xlsx".into(), "deleted", Job::Bin(vec![]));
       let app = |name: &str, stays| Holder::sample(name, stays);
       h.list = match kind {
@@ -193,6 +193,7 @@ fn state(kind: &str, scale: f32) -> Shot {
       h.stage = match kind {
         "held-wait" => Stage::Looking,
         "held-closing" => Stage::Closing,
+        "held-forcing" => Stage::Forcing,
         "held-refused" => Stage::Refused,
         "held-sure" => Stage::Sure,
         _ => Stage::Ready,
@@ -244,9 +245,9 @@ fn state(kind: &str, scale: f32) -> Shot {
   s
 }
 
-const STATES: [&str; 46] = [
+const STATES: [&str; 47] = [
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",
-  "ground", "luna", "new-wait", "new", "small-new", "topics-wait", "topics", "windows-wait", "windows", "windows-in", "small-windows", "held-wait", "held", "held-many", "held-fixed", "held-none", "held-closing", "held-refused", "held-sure", "small-held", "small-ground",
+  "ground", "luna", "new-wait", "new", "small-new", "topics-wait", "topics", "windows-wait", "windows", "windows-in", "small-windows", "held-wait", "held", "held-many", "held-fixed", "held-none", "held-closing", "held-forcing", "held-refused", "held-sure", "small-held", "small-ground",
 ];
 
 #[test]

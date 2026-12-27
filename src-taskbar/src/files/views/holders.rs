@@ -21,6 +21,8 @@ pub fn draw(u: &mut Ui, all: Rect, h: &Held) {
     Stage::Sure => format!("Work that is not saved in {who} is lost."),
     Stage::Refused if many => format!("{who} did not close. They may be asking you about unsaved work. Look at their windows, or force them to close."),
     Stage::Refused => format!("{who} did not close. It may be asking you about unsaved work. Look at its window, or force it to close."),
+    Stage::Forcing if many => format!("{who} are forced to close. This can take half a minute."),
+    Stage::Forcing => format!("{who} is forced to close. This can take half a minute."),
     _ if h.list.is_empty() => "Windows does not say what. It may be a terminal, a window or a device that has the folder open. Close it and try again.".into(),
     _ if fixed => "This is part of Windows or Luna, so it is not closed from here. Wait a moment and try again.".into(),
     _ if many => format!("{who} are asked to close, so you can save your work first."),
@@ -53,21 +55,24 @@ pub fn draw(u: &mut Ui, all: Rect, h: &Held) {
   if tall > 0.0 {
     u.text(&more, rect(r.x, y, r.w, tall - S12), BODY.lines(4), if h.stage == Stage::Refused { u.t.text } else { u.t.soft });
   }
-  let closing = h.stage == Stage::Closing;
+  let closing = h.stage.busy();
   let again = (words("Try again").kind(if fixed { Kind::Main } else { Kind::Soft }).when(!closing), act(Do::Held(Step::Again)));
   let name = format!("Close {}", if who.chars().count() > 18 { "it" } else { &who });
-  let mut buttons = vec![(words(if h.stage == Stage::Sure { "Keep it open" } else { "Cancel" }).kind(Kind::Plain), act(Do::Shut))];
+  let mut buttons = vec![(words(if closing { "Do not wait" } else { "Cancel" }).kind(Kind::Plain), act(Do::Shut))];
   match h.stage {
     Stage::Looking => buttons.push((words("Try again").kind(Kind::Soft), act(Do::Held(Step::Again)))),
-    Stage::Sure => buttons.push((words(force).kind(Kind::Danger), act(Do::Held(Step::ForceNow)))),
+    Stage::Sure => {
+      let keep = if many { "No, keep them open" } else { "No, keep it open" };
+      buttons = vec![(words(force).kind(Kind::Danger), act(Do::Held(Step::ForceNow))), (words(keep).kind(Kind::Soft), act(Do::Shut))];
+    }
     Stage::Refused => {
       buttons.push(again);
       buttons.push((words(force).kind(Kind::Danger), act(Do::Held(Step::Force))));
     }
-    Stage::Ready | Stage::Closing => {
+    Stage::Ready | Stage::Closing | Stage::Forcing => {
       buttons.push(again);
       if !fixed {
-        buttons.push((words(if closing { "Waiting for an answer" } else { &name }).kind(Kind::Main).when(!closing), act(Do::Held(Step::Close))));
+        buttons.push((words(if h.stage == Stage::Forcing { "Closing" } else if closing { "Waiting for an answer" } else { &name }).kind(Kind::Main).when(!closing), act(Do::Held(Step::Close))));
       }
     }
   }
