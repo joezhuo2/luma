@@ -40,8 +40,20 @@ fn inside(u: &mut Ui, a: &App, c: &mut Col, disks: &[Disk]) {
   if s.asking.is_none() {
     u.m.shown = None;
   }
+  let of = s.of.as_ref().map(|p| if a.cfg.private { "this folder".into() } else { file_name(p) });
+  if let Some(name) = &of {
+    let at = c.take(BUTTON);
+    let back = words("All disks");
+    let w = u.button_width(&back);
+    u.text(name, at.before(w + S8), STRONG, u.t.text);
+    u.button("all-disks", at.right(w), back.when(s.busy.is_none()), Act::Space(Do::All));
+  }
   let at = c.take(BUTTON);
-  if let Some((seen, folders)) = s.scan {
+  if let (Some((seen, folders)), true) = (s.scan, of.is_some()) {
+    u.text(&format!("Scanning… {}", bytes(seen)), rect(at.x, at.y, at.w, 20.0), SMALL, u.t.soft);
+    u.text(&format!("{folders} folders"), rect(at.x, at.y, at.w, 20.0), SMALL.end(), u.t.soft);
+    u.shimmer(rect(at.x, at.b() - 6.0, at.w, 6.0), 3.0, at);
+  } else if let Some((seen, folders)) = s.scan {
     let all = disks.iter().map(|d| d.used).sum::<u64>().max(1);
     u.text(&format!("Scanning… {} of {}", bytes(seen), bytes(all)), rect(at.x, at.y, at.w, 20.0), SMALL, u.t.soft);
     u.text(&format!("{folders} folders"), rect(at.x, at.y, at.w, 20.0), SMALL.end(), u.t.soft);
@@ -66,7 +78,7 @@ fn inside(u: &mut Ui, a: &App, c: &mut Col, disks: &[Disk]) {
   }
   section(u, c, "Largest folders");
   if f.folders.is_empty() {
-    paragraph(u, c, "No large folders.", 1, u.t.soft);
+    paragraph(u, c, if of.is_some() { "No folder of 1 MB or more in here." } else { "No large folders." }, 1, u.t.soft);
   }
   for x in &f.folders {
     folder(u, a, c, x);

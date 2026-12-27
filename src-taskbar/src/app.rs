@@ -950,6 +950,12 @@ impl App {
     self.screens.iter().find(|s| p.x >= s.area.left && p.x < s.area.right && p.y >= s.area.top && p.y < s.area.bottom).or(self.screens.first()).map(|s| s.id).unwrap_or(0)
   }
 
+  pub fn show_home(&mut self) {
+    if !self.is_open(Panel::Home) {
+      self.toggle(Panel::Home, "pill");
+    }
+  }
+
   pub fn toggle(&mut self, panel: Panel, from: &str) {
     let screen = self.front_screen();
     let screen = if self.cfg.all_screens { screen } else { self.screens.first().map(|s| s.id).unwrap_or(screen) };
@@ -2152,6 +2158,20 @@ impl App {
           if !self.is_open(Panel::Home) {
             self.toggle(Panel::Home, "pill");
           }
+        }
+      }
+      "stash-files" => {
+        let f: Vec<String> = list(&v["paths"]);
+        self.dropped(None, f, String::new());
+      }
+      "claude-files" => {
+        let f: Vec<String> = list(&v["paths"]);
+        self.give_session(&f);
+        self.show_home();
+      }
+      "space-of" => {
+        if let Some(p) = v["path"].as_str().filter(|p| !p.is_empty()) {
+          self.space_of(p.into());
         }
       }
       "stocks" => {

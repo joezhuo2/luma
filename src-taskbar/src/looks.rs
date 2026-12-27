@@ -163,7 +163,7 @@ fn card_state(a: &mut App, state: &str) {
 
 const STATES: [&str; 8] = ["empty", "upcoming", "private", "closed", "never", "loading", "ticked", "answer"];
 
-const DISKS: [&str; 7] = ["open", "scanning", "first", "delete", "bin", "none", "private"];
+const DISKS: [&str; 10] = ["open", "scanning", "first", "delete", "bin", "none", "private", "inside", "inside-scan", "inside-none"];
 
 fn disk_state(a: &mut App, state: &str, long: bool) {
   use sys::caches::Kind;
@@ -187,6 +187,13 @@ fn disk_state(a: &mut App, state: &str, long: bool) {
     "delete" => (f.folders, a.space.asking) = (vec![], Some(f.caches[0].path.clone())),
     "bin" => a.space.asking = Some(f.folders[3].path.clone()),
     "none" => (f.folders, f.caches) = (vec![], vec![]),
+    "inside" => {
+      f.folders.truncate(4);
+      f.caches.truncate(2);
+      a.space.of = Some(home.into());
+    }
+    "inside-scan" => (a.space.scan, a.space.found, a.space.of) = (Some((12 << 30, 4_100)), None, Some(home.into())),
+    "inside-none" => (f.folders, f.caches, a.space.of) = (vec![], vec![], Some("D:\\".into())),
     "private" => a.cfg.private = true,
     _ => {}
   }

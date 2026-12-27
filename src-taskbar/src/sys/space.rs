@@ -15,6 +15,7 @@ const THREADS: usize = 4;
 const TELL_EVERY: Duration = Duration::from_millis(400);
 const LEAST_FOLDER: u64 = 100 << 20;
 const LEAST_CACHE: u64 = 20 << 20;
+const LEAST_INSIDE: u64 = 1 << 20;
 const ROWS: usize = 8;
 const MOST_CACHES: usize = 300;
 const AWAY: u32 = FILE_ATTRIBUTE_OFFLINE.0 | FILE_ATTRIBUTE_RECALL_ON_OPEN.0 | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0;
@@ -279,6 +280,11 @@ pub fn drives() -> Vec<PathBuf> {
 pub fn scan(roots: &[PathBuf], places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync)) -> Option<Found> {
   let used: u64 = super::stats::disks().iter().map(|d| d.used).sum();
   look(roots, places, stop, tell, (LEAST_FOLDER.max(used / 10_000), LEAST_CACHE))
+}
+
+pub fn inside(root: PathBuf, places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync)) -> Option<Found> {
+  std::fs::read_dir(&root).ok()?;
+  look(&[root], places, stop, tell, (LEAST_INSIDE, LEAST_INSIDE))
 }
 
 fn look(roots: &[PathBuf], places: &Places, stop: &AtomicBool, tell: &(dyn Fn(u64, u64) + Sync), least: (u64, u64)) -> Option<Found> {
