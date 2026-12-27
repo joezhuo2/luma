@@ -88,8 +88,9 @@ npm run test:watch   # Watch mode
 npm run test:e2e     # Playwright smoke test in Edge (needs E2E_EMAIL / E2E_PASSWORD)
 npm run badges       # Refresh the README version and tests badges
 
-# README pictures, with made-up data (needs ffmpeg and a dev server; E2E_BASE_URL if it is not on 8080)
-SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts
+# README pictures and tour, with made-up data (needs ffmpeg; the first command runs in src-taskbar)
+LUNA_LOOKS=<folder> cargo test --lib files::film -- --ignored --test-threads=1
+ffmpeg -i <folder>/native.mkv -vf scale=2100:1320:flags=lanczos -c:v libsvtav1 -preset 4 -crf 21 -pix_fmt yuv420p10le -svtav1-params tune=0 -loop 0 docs/images/luna-tour.avif
 
 npm run dev:desktop   # Native window on the Vite dev server (needs Rust)
 npm run build:sidecar # Bundle server/ into src-tauri/binaries/luna-api-<triple>.exe
