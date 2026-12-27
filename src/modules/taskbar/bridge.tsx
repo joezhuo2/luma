@@ -6,18 +6,17 @@ import { usePomodoro } from "@/hooks/usePomodoro";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { useVaultNotes, useVaultStatus } from "@/hooks/useVault";
 import { dictate } from "@/lib/dictation";
-import { dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/dailyNote";
 import { db } from "@/lib/localDb";
 import { usesSidecar } from "@/lib/platform";
 import { pomodoro } from "@/lib/pomodoro";
 import { usePrivacyMode } from "@/lib/privacySettings";
 import { toLocalDateStr } from "@/lib/utils";
-import { NativeVaultError, createNoteNative, importVaultFile, listNotesNative, readRawNoteNative, saveNoteNative, type RawNote } from "@/lib/vaultNative";
 import { TASKBAR_ACTION_EVENT, taskbarApi } from "./api";
-import { attachmentPath, composeNote, focusTasks, parseNoteFile, selectUpcoming } from "./snapshot";
+import { writeNote } from "./note";
+import { focusTasks, selectUpcoming } from "./snapshot";
 import { changeTaskbar } from "./store";
 import { pickFolder } from "./tidy";
-import type { NoteAction, Snapshot, TaskbarAction } from "./types";
+import type { Snapshot, TaskbarAction } from "./types";
 import { useMinute, useToday, useTodayActions } from "./useToday";
 
 const FOCUS_TODAY_KEY = ["taskbar", "focus-today"];
@@ -28,38 +27,6 @@ async function focusToday(day: string): Promise<{ seconds: number; sessions: num
   if (error) throw error;
   const rows = (data ?? []) as Array<{ seconds: number }>;
   return { seconds: rows.reduce((sum, row) => sum + Number(row.seconds), 0), sessions: rows.length };
-}
-
-async function notePath(file: string): Promise<string> {
-  if (!file.trim()) return dailyNotePath(pickDailyFolder((await listNotesNative()).map((n) => n.path)), toLocalDateStr());
-  const parsed = parseNoteFile(file);
-  if ("error" in parsed) throw new Error(parsed.error);
-  return parsed.path;
-}
-
-async function writeNote({ file, tags, text: typed, attachments = [] }: NoteAction): Promise<string> {
-  if (!typed.trim() && !attachments.length) throw new Error("Note is empty");
-  const path = await notePath(file);
-  const embeds: string[] = [];
-  for (const source of attachments) {
-    const saved = await importVaultFile(source, attachmentPath(path, source)).catch((err) => {
-      if (!(err instanceof NativeVaultError && err.code === "conflict")) throw err;
-      return importVaultFile(source, attachmentPath(path, source, `-${Date.now()}`));
-    });
-    embeds.push(`![[${saved.path}]]`);
-  }
-  let existing: RawNote | null = null;
-  try {
-    existing = await readRawNoteNative(path);
-  } catch (err) {
-    if (!(err instanceof NativeVaultError && err.code === "not_found")) throw err;
-  }
-  const before = existing?.content ?? (file.trim() ? null : mergeToday(null, parseToday("")));
-  const content = composeNote(before, [typed.trim(), embeds.join("\n")].filter(Boolean).join("\n\n"), tags);
-  const written = existing
-    ? await saveNoteNative({ path, content, expectedMtime: existing.mtime })
-    : await createNoteNative({ path, content, overwrite: false });
-  return written.path;
 }
 
 function useSnapshot(wantTags: boolean): Snapshot {

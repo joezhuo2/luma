@@ -43,7 +43,7 @@ interface Placement {
   undoPdf: (to: string) => Promise<unknown>;
 }
 
-async function place(code: string | null, type: ResourceType, stem: string, p: Placement): Promise<Filed> {
+export async function place(code: string | null, type: ResourceType, stem: string, p: Placement): Promise<Filed> {
   const { folder } = readObservatorySettings();
   for (let n = 1; n <= MAX_NAMES; n++) {
     const to = target(folder, code, type, stem, n);
@@ -65,7 +65,7 @@ async function place(code: string | null, type: ResourceType, stem: string, p: P
   throw new Error(`No free file name for ${stem}.pdf`);
 }
 
-const sidecarNote = (type: ResourceType, pdf: string, title: string) =>
+export const sidecarNote = (type: ResourceType, pdf: string, title: string) =>
   patchNote("", { type, source: `[[${pdf}]]`, title, added: toLocalDateStr(), processed: false });
 
 export function fileTo(analysis: Pick<Analysis, "file" | "title">, code: string | null, type: ResourceType): Promise<Filed> {
@@ -144,6 +144,9 @@ export async function undoFile(filed: Pick<Filed, "pdf" | "sidecar">): Promise<v
 
 const resourceName = (sidecar: string) => (sidecar.endsWith("/_book.md") ? `${baseName(sidecar.slice(0, -"/_book.md".length))}.pdf` : baseName(pdfFor(sidecar)));
 const isResource = (n: { path: string; frontmatter: Record<string, unknown> }) => !n.path.includes("/_ai/") && isType(n.frontmatter.type) && typeof n.frontmatter.source === "string";
+
+export const isFiledIn = (notes: { path: string; frontmatter: Record<string, unknown> }[], folder: string, code: string, name: string) =>
+  notes.some((n) => n.path.startsWith(`${folder}/${code}/resources/`) && isResource(n) && resourceName(n.path) === name);
 
 const toResource = (n: { path: string; title: string; frontmatter: Record<string, unknown> }): Resource => ({
   sidecar: n.path,

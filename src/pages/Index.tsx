@@ -29,6 +29,7 @@ import { useVaultLiveUpdates } from "@/hooks/useVault";
 import { useAppActivity } from "@/lib/appActivity";
 import OrbitReadyNotifier from "@/modules/orbit/OrbitReadyNotifier";
 import { TaskbarBridge } from "@/modules/taskbar/TaskbarBridge";
+import { FilesBridge } from "@/modules/files/FilesBridge";
 import { useShortcut } from "@/hooks/useShortcut";
 import { stepTab } from "@/lib/stepTab";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
@@ -178,6 +179,7 @@ const GlobalOverlays = memo(function GlobalOverlays() {
         <BackgroundJobs />
       </Suspense>
       <TaskbarBridge />
+      <FilesBridge />
       <Suspense fallback={null}>
         <TaskFormOverlay />
         <TransactionFormOverlay />
