@@ -184,6 +184,8 @@ fn known() -> (Vec<Known>, Vec<Known>) {
 }
 
 fn dress(a: &mut App) {
+  let l = crate::when::local(a.now);
+  a.now += (10 * 60 + 30 - l.h as i64 * 60 - l.min as i64) * 60;
   let now = a.now * 1000;
   let apps = [("File Explorer", "C:\\Windows\\explorer.exe"), ("Notepad", "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App"), ("Calculator", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), ("Paint", "Microsoft.Paint_8wekyb3d8bbwe!App"), ("Photos", "Microsoft.Windows.Photos_8wekyb3d8bbwe!App"), ("Snipping Tool", "Microsoft.ScreenSketch_8wekyb3d8bbwe!App"), ("Settings", "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"), ("Microsoft Store", "Microsoft.WindowsStore_8wekyb3d8bbwe!App"), ("Clock", "Microsoft.WindowsAlarms_8wekyb3d8bbwe!App"), ("Terminal", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"), ("Camera", "Microsoft.WindowsCamera_8wekyb3d8bbwe!App")];
   (a.installed, a.slots, a.windows) = (vec![], vec![], vec![]);
@@ -219,6 +221,7 @@ fn dress(a: &mut App) {
     c.what = sys::clip::What::Text { text: n.into() };
   }
   a.converter = Default::default();
+  a.bin = Some((12, 3_400_000_000));
   if let Some(t) = &mut a.today_data.tasks {
     t.items = crate::data::list(&json!([{ "id": "t1", "title": "Call the landlord about the heater", "detail": "Yesterday", "overdue": true }, { "id": "t2", "title": "Write project status update", "detail": "2:00 PM" }, { "id": "t3", "title": "Review pull requests", "detail": "4:30 PM" }]));
   }
@@ -613,7 +616,13 @@ fn save_the_tour() {
   let dir = tempfile::tempdir().unwrap();
   let _disk = Disk::new();
   let mut f = Film::new(out, dir.path(), true);
-  f.frames(20);
+  f.rest();
+  let arrow = f.arrow.take();
+  (0..40).for_each(|_| drop(f.draw(DT)));
+  let px = f.draw(DT);
+  pictures::save_png(&f.out.join("desk.png"), &Image::new((WIDE * K) as u32, (TALL * K) as u32, px).unwrap()).unwrap();
+  f.arrow = arrow;
+  f.frames(40);
   f.look = [1.42, 0.0, 1.0];
   f.open(Panel::Home, "pill");
   f.frames(50);
@@ -637,10 +646,20 @@ fn save_the_tour() {
     f.pane.scroll_by(at, -11.0);
     f.frames(1);
   }
-  f.frames(30);
+  f.frames(16);
+  f.click("Pick 2025");
+  f.frames(8);
+  f.click("Pick luna");
+  f.frames(16);
+  f.click("Delete…");
+  f.frames(70);
+  f.click("Keep");
+  f.frames(10);
   f.go("Installed apps");
   apps(&mut f.bar);
   f.bar.tab = Tab::Apps;
+  f.frames(40);
+  f.click("Select all");
   f.frames(56);
   f.look = [1.16, 0.5, 1.0];
   f.open(Panel::Start, "start");
@@ -662,6 +681,10 @@ fn save_the_tour() {
   upcoming(&mut f.bar);
   f.open(Panel::Tasks, "tasks");
   f.frames(54);
+  f.look = [1.42, 1.0, 1.0];
+  f.bar.open = None;
+  f.go("bar/bin");
+  f.frames(60);
   f.look = [1.0, 0.12, 1.0];
   f.go("bar/app:C:\\Windows\\explorer.exe");
   f.bar.open = None;
