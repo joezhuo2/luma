@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.3] - 2026-12-27 - Luna Terminal opens at once, and a large round of fixes.
+
+### Changed
+
+- **Luna Terminal opens at once.** Luna keeps it ready in the background while it runs, and a cold start no longer waits for graphics it does not use.
+- The first launch asks for your city instead of showing the weather of one in Ontario.
+- Calendar and Mail have a button to enter your Google keys, and The Observatory no longer offers someone else's courses as starter topics.
+- Deleting a category asks first and says how many items use it.
+- Forms stay open when saving fails, and a click outside no longer throws away what you typed.
+
+### Fixed
+
+- **Damaged files no longer cost you data.** Trades, mail accounts, app settings, taskbar and Luna Files settings and all local tables are written safely, and a damaged file is kept beside the new one instead of being overwritten. Tables recover from their last good copy.
+- **Luna Files**: a file whose name ends in a dot or space can no longer be mistaken for its neighbour, pasting never goes to a folder you only right-clicked earlier, an undo that stops halfway can be tried again, replacing with two files of the same name keeps both, a dead network address no longer freezes the window, and moving files leaves a newer clipboard alone.
+- **Folders open in File Explorer again** when Luna Files is missing, for example after an antivirus removed it, and Luna says so.
+- **Taskbar**: `Win+`` opens Luna Terminal, `Win+0` opens the tenth app, Alt+Tab shows over full-screen windows, Sleep no longer hibernates, a clipboard paste never lands in the wrong window, open Wi-Fi networks can be joined, a wrong Wi-Fi password says so, emoji can be typed, and the Windows taskbar comes back after signing out or a crash.
+- **Removing apps**: apps registered under a short path keep their folder, and folders inside Documents, Desktop or Saved Games are never ticked for you.
+- **Luna Terminal**: Restart the shell no longer ends the new shell straight away.
+- **Starting up**: Luna says when another program uses port 8787, and no longer gets stuck after a crash. A malformed request can no longer stop its local API.
+- **The Vault**: a double click adds one transaction, a recurring payment that fails to save is tried again, and CSV imports read decimal commas, minus signs and day-first dates correctly.
+- **Notes**: one unreadable note no longer hides the vault, unsaved edits survive a restart, and notes that are not UTF-8 are left unchanged instead of being damaged.
+- **Orbit**: yesterday's unsaved entry and half-written reflections are kept.
+- **The Atmosphere**: times follow your own time zone, a missing reading shows "--" instead of 0, and Home says when the weather is unavailable.
+- **Calendar**: a failed connection says so and offers another try, clearing a description or location is saved, "repeat until" includes the last evening, and a second Google account keeps working when the first one expires.
+- **Tasks**: deleting, undoing and deleting again no longer brings a task back, and the Pomodoro timer survives a restart.
+- Saving works without internet, stalled Google, Microsoft and Supabase requests end after 30 seconds, failed settings saves are reported, a stuck document conversion can be cancelled, and launch at login stays off when you turn it off in Task Manager.
+
 ## [v0.23.2] - 2026-12-27 - Luna Terminal, and a utilities section on the taskbar.
 
 ### Added
