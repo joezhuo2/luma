@@ -334,7 +334,7 @@ impl Why {
       Why::Network => "The network place did not answer",
       Why::TooBig => "The file is too large for this drive",
       Why::Locked => "It has a password. Open it with an app that can ask for it",
-      Why::Damaged => "The archive is damaged. Get it again and retry",
+      Why::Damaged => "The archive could not be read and may be damaged. Get it again and retry",
       Why::Foreign => "This kind of archive can't be read here. Try another app",
       Why::TooMany => "It holds too many files. Try another app",
       Why::Trap => "It would grow to far more than its size, which looks like a trap, so nothing was kept",

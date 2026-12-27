@@ -27,6 +27,7 @@ pub const SLOW: Duration = Duration::from_millis(150);
 pub const NOTE: Duration = Duration::from_secs(7);
 pub const JOB_SHOWN: Duration = Duration::from_millis(400);
 const SETTLE: Duration = Duration::from_millis(200);
+const SIDE: Duration = Duration::from_secs(2);
 const SAVE: Duration = Duration::from_millis(1500);
 const MANY: usize = 15;
 const BACK: usize = 100;
@@ -1279,8 +1280,9 @@ impl App {
         });
       }
       Msg::Changed(pane) => {
+        let least = if (0..self.wins.len()).any(|w| self.is_side(w, pane)) { SIDE } else { SETTLE };
         let Some(p) = self.find(pane) else { return false };
-        let wait = SETTLE.max(p.took * 8);
+        let wait = least.max(p.took * 8);
         p.stale.get_or_insert_with(|| Instant::now() + wait);
         return false;
       }
