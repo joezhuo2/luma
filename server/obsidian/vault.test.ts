@@ -396,6 +396,18 @@ describe("appendToNote", () => {
   });
 });
 
+describe("notes that are not UTF-8", () => {
+  it("are left unchanged by quick add and save", async () => {
+    const abs = path.join(vault, "Old.md");
+    const bytes = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]);
+    await fs.writeFile(abs, bytes);
+    await expect(appendToNote(vault, "Old.md", "more")).rejects.toThrow(/not saved as UTF-8/);
+    const { mtimeMs } = await fs.stat(abs);
+    await expect(saveNote(vault, "Old.md", "new", mtimeMs)).rejects.toThrow(/not saved as UTF-8/);
+    expect(await fs.readFile(abs)).toEqual(bytes);
+  });
+});
+
 describe("saveNote", () => {
   it("replaces the whole file, frontmatter included, when the mtime matches", async () => {
     await write("Note.md", "---\ntags: [a]\n---\nold body\n");

@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ accounts: {} as Record<string, string | Error>, granted: "new" }));
@@ -25,6 +28,7 @@ vi.mock("./events", () => ({
 }));
 
 const { createCalendarAuth } = await import("./oauth");
+const { saveEnv } = await import("../ai/config");
 
 const auth = (refreshToken: string, extraRefreshTokens = "") => createCalendarAuth({ clientId: "id", clientSecret: "secret", refreshToken, extraRefreshTokens });
 const signIn = async (a: ReturnType<typeof auth>) => a.exchangeCode("code", new URL(a.buildConsentUrl()).searchParams.get("state"));
@@ -40,6 +44,21 @@ describe("calendar sign-in", () => {
     expect(await a.getStatus()).toMatchObject({ connected: true, accounts: ["work@x.com", "me@x.com"] });
     h.accounts.flaky = "late@x.com";
     expect((await a.getSources()).map((s) => s.account)).toEqual(["work@x.com", "late@x.com", "me@x.com"]);
+  });
+
+  it("marks only the first stored account, even when it is dead", async () => {
+    expect((await auth("dead", "other").getSources()).map((s) => [s.account, s.first])).toEqual([["work@x.com", false]]);
+  });
+
+  it("keeps every key when settings are saved at the same time", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "calendar-env-"));
+    await writeFile(path.join(dir, ".env.local"), "OBSIDIAN_VAULT_PATH=C:/v\n");
+    const a = createCalendarAuth({ clientId: "id", clientSecret: "secret", refreshToken: "tok", extraRefreshTokens: "more", rootDir: dir });
+    await Promise.all([saveEnv(dir, [["A", "1"]]), a.persistTokens(), saveEnv(dir, [["B", "2"]])]);
+    expect(await readFile(path.join(dir, ".env.local"), "utf-8")).toBe(
+      "OBSIDIAN_VAULT_PATH=C:/v\nA=1\nGOOGLE_REFRESH_TOKEN=tok\nGOOGLE_REFRESH_TOKENS_EXTRA=more\nB=2\n",
+    );
+    await rm(dir, { recursive: true, force: true });
   });
 
   it("stays connected when a live account is offline beside an expired one", async () => {

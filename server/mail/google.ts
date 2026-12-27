@@ -5,6 +5,7 @@ import type { FetchedMessage, MailConfig } from "./types";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const CONCURRENCY = 4;
+const TIMEOUT_MS = 30_000;
 // shortcut: stops listing after this many messages in the fetch window, raise it if a busier inbox still loses mail
 const MAX_MESSAGES = 3000;
 
@@ -59,6 +60,7 @@ export function googleClient(config: MailConfig, refreshToken?: string): OAuth2C
     clientId: config.googleClientId,
     clientSecret: config.googleClientSecret,
     redirectUri: config.redirectUri,
+    transporterOptions: { timeout: TIMEOUT_MS },
   });
   if (refreshToken) client.setCredentials({ refresh_token: refreshToken });
   return client;

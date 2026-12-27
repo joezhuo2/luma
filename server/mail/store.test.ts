@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -34,11 +34,14 @@ describe("mail store", () => {
     expect(JSON.parse(await readFile(path.join(dir, "mail-accounts.json"), "utf-8")).accounts).toHaveLength(1);
   });
 
-  it("treats a corrupt file as empty", async () => {
+  it("sets a damaged file aside before starting an empty one", async () => {
     await writeFile(path.join(dir, "mail-accounts.json"), "{not json");
     const store = createMailStore(dir);
     expect(await store.list()).toEqual([]);
     await store.upsert("google", "me@gmail.com", "rt");
     expect(await store.list()).toHaveLength(1);
+    const kept = (await readdir(dir)).filter((f) => f.startsWith("mail-accounts.json.damaged-"));
+    expect(kept).toHaveLength(1);
+    expect(await readFile(path.join(dir, kept[0]), "utf-8")).toBe("{not json");
   });
 });

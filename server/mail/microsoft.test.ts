@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listOutlook, microsoftAuthUrl } from "./microsoft";
 import { createMailStore } from "./store";
 
@@ -11,6 +11,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
+beforeEach(() => void vi.stubGlobal("AbortSignal", { timeout: (ms: number) => ({ ms }) }));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("microsoft", () => {
@@ -50,6 +51,15 @@ describe("microsoft", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("gives every request a time limit and reports a reply that never finishes", async () => {
+    const stalled = { ok: true, status: 200, json: () => Promise.reject(new Error("aborted")) };
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ access_token: "at" })).mockResolvedValueOnce(stalled);
+    vi.stubGlobal("fetch", fetchMock);
+    const account = { id: "1", provider: "microsoft" as const, email: "me@outlook.com", refreshToken: "rt" };
+    await expect(listOutlook(config, account, 0, async () => {})).rejects.toThrow("Microsoft did not answer");
+    expect(fetchMock.mock.calls.map((c) => c[1].signal)).toEqual([{ ms: 30_000 }, { ms: 30_000 }]);
   });
 
   it("surfaces a sign-in failure without the token", async () => {

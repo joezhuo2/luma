@@ -122,11 +122,12 @@ export function sendCallbackPage(
 function parseEventInput(body: unknown): EventInput {
   const b = (body ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const optional = (v: unknown) => (v === undefined ? undefined : str(v));
 
   return {
     summary: str(b.summary),
-    description: str(b.description),
-    location: str(b.location),
+    description: optional(b.description),
+    location: optional(b.location),
     allDay: Boolean(b.allDay),
     startDate: str(b.startDate),
     startTime: str(b.startTime),
@@ -177,10 +178,14 @@ async function handleAuthCallback(
   const code = url.searchParams.get("code");
   if (!code) throw new CalendarError("Missing authorization code");
 
-  // 1. In-memory first, so this process is connected the moment we reply.
   await auth.exchangeCode(code, url.searchParams.get("state"));
+  try {
+    await auth.persistTokens();
+  } catch (err) {
+    sendCallbackPage(res, 500, "Google Calendar was not saved", err instanceof Error ? err.message : String(err), returnUrl);
+    return;
+  }
 
-  // 2. Respond before touching disk.
   sendCallbackPage(
     res,
     200,
@@ -190,17 +195,6 @@ async function handleAuthCallback(
       : "Returning to Luna...",
     returnUrl,
   );
-
-  // 3. Mirror to .env.local detached. Vite restarts the dev server when an env
-  //    file changes, so a blocking write here would race the response above.
-  setImmediate(() => {
-    void auth.persistTokens().catch((err) => {
-      console.error(
-        "[calendar] failed to persist refresh token:",
-        err instanceof Error ? err.message : String(err),
-      );
-    });
-  });
 }
 
 export interface CalendarMiddlewareOptions {
@@ -228,7 +222,7 @@ export function createCalendarMiddleware(
     const rawUrl = req.url ?? "";
     if (!rawUrl.startsWith(ROUTE_PREFIX)) return next();
 
-    void (async () => {
+    return (async () => {
       try {
         // Parse the whole URL up front so no query value is ever hand-sliced.
         const url = new URL(rawUrl, "http://localhost");

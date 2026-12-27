@@ -1,6 +1,7 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import dotenv from "dotenv";
+import { writeAtomic } from "../files";
 
 /**
  * Minimal read/upsert access to `.env.local`.
@@ -84,7 +85,7 @@ export async function upsertEnvValue(
   else lines.push(next);
 
   const body = lines.join(eol) + (endsWithNewline ? eol : "");
-  await writeFile(envPath(cwd), body, "utf-8");
+  await writeAtomic(envPath(cwd), body);
 }
 
 /** Drop `key`'s line entirely. A no-op when the key is absent. */
@@ -104,5 +105,5 @@ export async function removeEnvValue(cwd: string, key: string): Promise<void> {
   if (kept.length === lines.length) return;
 
   const body = kept.join(eol) + (endsWithNewline && kept.length ? eol : "");
-  await writeFile(envPath(cwd), body, "utf-8");
+  await writeAtomic(envPath(cwd), body);
 }

@@ -85,7 +85,12 @@ let envQueue: Promise<void> = Promise.resolve();
 
 export function saveEnv(rootDir: string, changes: [string, string | null][]): Promise<void> {
   const run = envQueue.then(async () => {
-    for (const [key, value] of changes) await (value ? upsertEnvValue(rootDir, key, value) : removeEnvValue(rootDir, key));
+    try {
+      for (const [key, value] of changes) await (value ? upsertEnvValue(rootDir, key, value) : removeEnvValue(rootDir, key));
+    } catch (err) {
+      const reason = (err as NodeJS.ErrnoException).code ?? (err instanceof Error ? err.message : String(err));
+      throw new AiError(`Luna could not save this to .env.local (${reason}). Close any program using that file, then try again.`, 500);
+    }
   });
   envQueue = run.catch(() => undefined);
   return run;

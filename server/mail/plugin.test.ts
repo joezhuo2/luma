@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -81,6 +81,17 @@ describe("mail middleware", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it("reports AI settings that could not be saved", async () => {
+    const env = path.join(dir, ".env.local");
+    await mkdir(env);
+    const save = () => fetch(`${base}/ai`, { method: "POST", headers: { ...authed.headers, "content-type": "application/json" }, body: JSON.stringify({ provider: "claude" }) });
+    const res = await save();
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { error: string }).error).toMatch(/could not save this to \.env\.local/);
+    await rm(env, { recursive: true });
+    expect((await save()).status).toBe(200);
   });
 
   it("saves the Courier provider, model and override key without ever returning the key", async () => {

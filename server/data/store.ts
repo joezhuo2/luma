@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { CalendarError as DataError } from "../calendar/errors";
+import { backUp, loadJson, serial as queued, setAside, writeAtomic } from "../files";
 import { type Db, type Query, type Row, type Table, TABLES, runQuery, tablesFor } from "./query";
 
 const DIR = "data";
@@ -11,38 +13,37 @@ export interface DataMeta {
   skippedAt?: string;
 }
 
+const isRows = (value: unknown): value is Row[] => Array.isArray(value);
+const isMeta = (value: unknown): value is DataMeta => !!value && typeof value === "object" && !Array.isArray(value);
+
 export function createDataStore(rootDir: string) {
   const dir = path.join(rootDir, DIR);
-  let queue: Promise<unknown> = Promise.resolve();
 
-  async function readJson<T>(name: string, empty: T, ok: (value: unknown) => boolean): Promise<T> {
-    let raw: string;
-    try {
-      raw = await readFile(path.join(dir, name), "utf-8");
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return empty;
-      throw err;
+  async function readJson<T>(name: string, empty: T, ok: (value: unknown) => value is T): Promise<T> {
+    const file = path.join(dir, name);
+    const main = await loadJson(file, ok);
+    if (main.state === "ok") return main.value;
+    const backup = await loadJson(`${file}.bak`, ok);
+    const kept = main.state === "damaged" ? await setAside(file) : null;
+    if (backup.state === "ok") {
+      await writeAtomic(file, JSON.stringify(backup.value));
+      return backup.value;
     }
-    const parsed: unknown = JSON.parse(raw);
-    if (!ok(parsed)) throw new Error(`${name} is not in the expected format`);
-    return parsed as T;
+    if (backup.state === "damaged") await setAside(`${file}.bak`);
+    if (kept) throw new DataError(`${name} was damaged and has no backup. Luna kept it as ${kept} and started an empty one. Try again.`, 500);
+    return empty;
   }
 
   async function writeJson(name: string, value: unknown) {
     await mkdir(dir, { recursive: true });
     const file = path.join(dir, name);
-    const tmp = `${file}.tmp`;
-    await writeFile(tmp, JSON.stringify(value), { encoding: "utf-8", mode: 0o600 });
-    await rename(tmp, file);
+    await backUp(file);
+    await writeAtomic(file, JSON.stringify(value));
   }
 
-  const readTable = (table: Table) => readJson<Row[]>(`${table}.json`, [], Array.isArray);
+  const readTable = (table: Table) => readJson<Row[]>(`${table}.json`, [], isRows);
 
-  function serial<T>(fn: () => Promise<T>): Promise<T> {
-    const run = queue.then(fn);
-    queue = run.catch(() => undefined);
-    return run;
-  }
+  const serial = <T>(fn: () => Promise<T>) => queued(dir, fn);
 
   return {
     run(q: Query): Promise<Row[] | null> {
@@ -56,7 +57,7 @@ export function createDataStore(rootDir: string) {
     },
 
     meta(): Promise<DataMeta> {
-      return readJson<DataMeta>(META, {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+      return serial(() => readJson<DataMeta>(META, {}, isMeta));
     },
 
     merge(incoming: Db, meta: DataMeta): Promise<void> {

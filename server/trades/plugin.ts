@@ -287,7 +287,7 @@ export function createTradesMiddleware(
     const rawUrl = req.url ?? "";
     if (!rawUrl.startsWith(ROUTE_PREFIX)) return next();
 
-    void (async () => {
+    return (async () => {
       const route = new URL(rawUrl, "http://localhost").pathname.slice(ROUTE_PREFIX.length) || "/";
       const method = (req.method ?? "GET").toUpperCase();
 

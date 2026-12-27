@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -53,6 +53,18 @@ describe("ai middleware", () => {
     const saved = await (await post("/config", { nim: { apiKey: "nvapi-secret-key-2", model: "moonshotai/kimi-k3" } })).text();
     expect(JSON.parse(saved).nim.configured).toBe(true);
     expect(saved).not.toContain("nvapi-secret-key-2");
+  });
+
+  it("reports settings that could not be saved", async () => {
+    await envSaved();
+    const env = path.join(dir, ".env.local");
+    await rm(env, { force: true });
+    await mkdir(env);
+    const res = await post("/config", { claude: { model: "claude-opus-5-6" } });
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { error: string }).error).toMatch(/could not save this to \.env\.local/);
+    await rm(env, { recursive: true });
+    expect((await post("/config", { claude: { model: "" } })).status).toBe(200);
   });
 
   it("forwards a chat and returns the text", async () => {

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { CalendarError } from "./errors";
-import { removeEnvValue, upsertEnvValue } from "./envFile";
+import { saveEnv } from "../ai/config";
 import { type CalendarSource, getPrimaryCalendarId } from "./events";
 
 export const REFRESH_TOKEN_KEY = "GOOGLE_REFRESH_TOKEN";
@@ -19,6 +19,7 @@ export const SCOPES = [
 
 const DEFAULT_REDIRECT_URI = "http://localhost:8080/api/calendar/auth/callback";
 const STATE_TTL_MS = 10 * 60 * 1000;
+const TIMEOUT_MS = 30_000;
 
 const isRevoked = (err: unknown) => /invalid_grant/.test(err instanceof Error ? err.message : String(err));
 
@@ -76,6 +77,7 @@ export function createCalendarAuth(config: CalendarConfig) {
       clientId: config.clientId,
       clientSecret: config.clientSecret,
       redirectUri,
+      transporterOptions: { timeout: TIMEOUT_MS },
     });
   }
 
@@ -108,7 +110,7 @@ export function createCalendarAuth(config: CalendarConfig) {
   async function getSources(): Promise<CalendarSource[]> {
     requireConnected();
     const settled = await Promise.allSettled(
-      tokens.map(async (token) => ({ account: await accountOf(token), client: clientFor(token) })),
+      tokens.map(async (token, i) => ({ account: await accountOf(token), client: clientFor(token), first: i === 0 })),
     );
     const sources = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     if (sources.length === 0) {
@@ -127,17 +129,13 @@ export function createCalendarAuth(config: CalendarConfig) {
     return source.client;
   }
 
-  /**
-   * Mirror the tokens into .env.local. Callers schedule this *after* responding:
-   * Vite watches .env files and restarts on change, so a blocking write here
-   * would race the callback's own HTTP response.
-   */
-  async function persistTokens(): Promise<void> {
+  /** Mirror the tokens into .env.local. */
+  function persistTokens(): Promise<void> {
     const [first, ...extra] = tokens;
-    if (first) await upsertEnvValue(rootDir, REFRESH_TOKEN_KEY, first);
-    else await removeEnvValue(rootDir, REFRESH_TOKEN_KEY);
-    if (extra.length) await upsertEnvValue(rootDir, EXTRA_TOKENS_KEY, extra.join(","));
-    else await removeEnvValue(rootDir, EXTRA_TOKENS_KEY);
+    return saveEnv(rootDir, [
+      [REFRESH_TOKEN_KEY, first ?? null],
+      [EXTRA_TOKENS_KEY, extra.join(",") || null],
+    ]);
   }
 
   function buildConsentUrl(): string {

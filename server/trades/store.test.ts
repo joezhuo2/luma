@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -58,9 +58,27 @@ describe("trades store", () => {
     expect((await store.read()).events).toHaveLength(1);
   });
 
-  it("treats a corrupt file as empty", async () => {
+  it("sets a damaged file aside before starting an empty one", async () => {
     await writeFile(path.join(dir, "trades.json"), "{not json");
-    expect((await createTradesStore(dir).read()).events).toEqual([]);
+    const store = createTradesStore(dir);
+    expect((await store.read()).events).toEqual([]);
+    await store.update((s) => void s.events.push(event("a", "2026-10-01T00:00:00.000Z")));
+    const kept = (await readdir(dir)).filter((f) => f.startsWith("trades.json.damaged-"));
+    expect(kept).toHaveLength(1);
+    expect(await readFile(path.join(dir, kept[0]), "utf-8")).toBe("{not json");
+    expect((await store.read()).events).toHaveLength(1);
+  });
+
+  it("keeps the file when it cannot be read", async () => {
+    await mkdir(path.join(dir, "trades.json"));
+    await expect(createTradesStore(dir).update((s) => void s.events.push(event("a", "x")))).rejects.toThrow();
+    expect(await readdir(dir)).toEqual(["trades.json"]);
+  });
+
+  it("serializes updates from two stores on one file", async () => {
+    const stores = [createTradesStore(dir), createTradesStore(dir)];
+    await Promise.all(Array.from({ length: 10 }, (_, i) => stores[i % 2].update((s) => void s.events.push(event(`e${i}`, "2026-10-01T00:00:00.000Z")))));
+    expect((await stores[0].read()).events).toHaveLength(10);
   });
 
   it("applies edits, hides hidden events and sorts by time", () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { loadJson, serial, setAside, writeAtomic } from "../files";
 import type { MailProvider, StoredAccount } from "./types";
 
 const FILE = "mail-accounts.json";
@@ -16,36 +16,25 @@ function isAccount(value: unknown): value is StoredAccount {
   );
 }
 
+const hasAccounts = (value: unknown): value is { accounts: unknown[] } => Array.isArray((value as { accounts?: unknown } | null)?.accounts);
+
 export function createMailStore(rootDir: string) {
   const file = path.join(rootDir, FILE);
-  let queue: Promise<unknown> = Promise.resolve();
 
-  async function list(): Promise<StoredAccount[]> {
-    let raw: string;
-    try {
-      raw = await readFile(file, "utf-8");
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw err;
-    }
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed?.accounts) ? parsed.accounts.filter(isAccount) : [];
-    } catch {
-      return [];
-    }
+  async function load(): Promise<StoredAccount[]> {
+    const loaded = await loadJson(file, hasAccounts);
+    if (loaded.state === "damaged") await setAside(file);
+    return loaded.state === "ok" ? loaded.value.accounts.filter(isAccount) : [];
   }
 
+  const list = () => serial(file, load);
+
   function update<T>(fn: (accounts: StoredAccount[]) => { accounts: StoredAccount[]; result: T }): Promise<T> {
-    const run = queue.then(async () => {
-      const { accounts, result } = fn(await list());
-      const tmp = `${file}.tmp`;
-      await writeFile(tmp, JSON.stringify({ accounts }, null, 2), { encoding: "utf-8", mode: 0o600 });
-      await rename(tmp, file);
+    return serial(file, async () => {
+      const { accounts, result } = fn(await load());
+      await writeAtomic(file, JSON.stringify({ accounts }, null, 2));
       return result;
     });
-    queue = run.catch(() => undefined);
-    return run;
   }
 
   function upsert(provider: MailProvider, email: string, refreshToken: string): Promise<StoredAccount> {
