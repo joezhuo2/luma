@@ -39,6 +39,7 @@ const SHEET: PCWSTR = w!("LunaFilesWindow");
 const APPS_TONE: &str = "AppsUseLightTheme";
 const BLINK: Duration = Duration::from_millis(530);
 const FAR: f32 = 6.0;
+const FIRST_WINDOW: Duration = Duration::from_secs(10);
 const FIRST: (f32, f32) = (1080.0, 700.0);
 const TAB_OPENS: Duration = Duration::from_millis(600);
 
@@ -301,6 +302,7 @@ pub struct Host {
   took: bool,
   quit: bool,
   rested: bool,
+  waiting: Option<Instant>,
 }
 
 fn register() {
@@ -338,7 +340,7 @@ impl Host {
     a.know(super::drives::known(), super::drives::clouds());
     work::places(&post);
     let (theme, reduced) = look(a.set.tone, APPS_TONE);
-    let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false };
+    let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false, waiting: Some(Instant::now() + FIRST_WINDOW) };
     if luna.is_some() {
       h.gpu = Gpu::new().ok();
       h.adopt(luna);
@@ -431,6 +433,7 @@ impl Host {
     self.sheets.push(Sheet::new(w, scale(w)));
     self.a.changed();
     self.rested = false;
+    self.waiting = None;
     true
   }
 
@@ -1170,6 +1173,7 @@ impl Host {
           if let Some((w, s)) = self.at(id) {
             self.a.close(w);
             let sheet = self.sheets.remove(s);
+            self.rested = false;
             unsafe {
               let _ = windows::Win32::System::Ole::RevokeDragDrop(sheet.w);
               let _ = DestroyWindow(sheet.w);
@@ -1286,8 +1290,13 @@ impl Host {
     if self.frame() || !self.a.wants.is_empty() {
       return Some(Duration::ZERO);
     }
-    if self.sheets.is_empty() && self.a.jobs.is_empty() && self.luna.is_none() && !self.quit && self.a.save_at.is_none() {
-      self.quit = true;
+    let mut wait = wait;
+    if self.sheets.is_empty() && self.a.jobs.is_empty() && self.luna.is_none() && self.a.save_at.is_none() {
+      let left = self.waiting.map_or(Duration::ZERO, |t| t.saturating_duration_since(Instant::now()));
+      if left.is_zero() {
+        self.quit = true;
+      }
+      wait = Some(wait.map_or(left, |w| w.min(left)));
     }
     if !self.rested {
       self.rested = true;
@@ -1419,6 +1428,7 @@ pub fn run(luna: Option<u32>) -> i32 {
       let _ = DestroyWindow(s.w);
     }
   }
+  HOST.take();
   0
 }
 

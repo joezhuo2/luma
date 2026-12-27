@@ -149,6 +149,8 @@ pub fn from_shell(name: &str, size: i32, thumbnail: bool) -> Option<Image> {
 }
 
 pub fn of_type(ext: &str, size: i32) -> Option<Image> {
+  static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+  let _one = ONE.lock();
   unsafe {
     let name = wide(&if ext.is_empty() { "file".into() } else { format!("x.{ext}") });
     let mut info = SHFILEINFOW::default();

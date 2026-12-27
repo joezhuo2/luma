@@ -147,8 +147,9 @@ fn jump(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
   u.field(crate::act::Field::Files(Field::Jump), rect(inner.x, inner.y, inner.w, 36.0), "Jump to a folder by name", Some('\u{E721}'));
   let body = rect(inner.x, inner.y + 36.0 + S8, inner.w, (inner.h - 36.0 - S8).max(0.0));
   if found.list.is_empty() {
-    let text = a.wins[w].text(Field::Jump);
-    let say = if text.trim().chars().count() < 2 { "Type a folder name" } else if found.text != text { "Looking" } else { "No folder with this name" };
+    let text = u.fields.get(&crate::act::Field::Files(Field::Jump)).map_or("", |e| e.text.as_str());
+    let first = crate::sys::files::FIRST.load(std::sync::atomic::Ordering::Relaxed);
+    let say = if first { "Listing every folder for the first time. Try again in a minute." } else if text.trim().chars().count() < 2 { "Type a folder name" } else if found.text != text { "Looking" } else { "No folder with this name" };
     return u.text(say, rect(body.x + S8, body.y, body.w, ROW), BODY, t.soft);
   }
   let (list, pick) = (&found.list, found.pick);
