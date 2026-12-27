@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import {
   useWeather,
+  degrees,
   getMoonPhase,
   precipitationNext,
   useCityList,
@@ -69,7 +70,6 @@ function formatTime(isoString: string): string {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-    timeZone: "America/Toronto",
   });
 }
 
@@ -78,7 +78,6 @@ function formatHour(isoString: string): string {
   return date.toLocaleTimeString("en-US", {
     hour: "numeric",
     hour12: true,
-    timeZone: "America/Toronto",
   });
 }
 
@@ -107,12 +106,12 @@ function CurrentConditions({
           </div>
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-5xl font-bold tracking-tight">{Math.round(current.temperature)}°</span>
+              <span className="text-5xl font-bold tracking-tight">{degrees(current.temperature)}</span>
               <span className="text-lg text-muted-foreground">C</span>
             </div>
             <p className="text-sm text-muted-foreground mt-1">{current.condition}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Feels like {Math.round(feelsLike)}° · Normal: H {regionalNormals.high}° / L {regionalNormals.low}°
+              Feels like {degrees(feelsLike)} · Normal: H {degrees(regionalNormals.high)} / L {degrees(regionalNormals.low)}
             </p>
           </div>
         </div>
@@ -126,9 +125,9 @@ function CurrentConditions({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
         <StatChip icon={Wind} label="Wind" value={`${current.windSpeed} km/h ${current.windDirection}`} />
         <StatChip icon={Wind} label="Gusts" value={current.windGust ? `${current.windGust} km/h` : "--"} />
-        <StatChip icon={Droplets} label="Humidity" value={`${current.humidity}%`} />
-        <StatChip icon={Gauge} label="Pressure" value={`${current.pressure} kPa`} />
-        <StatChip icon={Thermometer} label="Dewpoint" value={`${current.dewpoint}°C`} />
+        <StatChip icon={Droplets} label="Humidity" value={current.humidity === null ? "--" : `${current.humidity}%`} />
+        <StatChip icon={Gauge} label="Pressure" value={current.pressure === null ? "--" : `${current.pressure} kPa`} />
+        <StatChip icon={Thermometer} label="Dewpoint" value={current.dewpoint === null ? "--" : `${current.dewpoint}°C`} />
         <StatChip icon={Sunrise} label="Sunrise" value={formatTime(sunTimes.sunrise)} />
         <StatChip icon={Sunset} label="Sunset" value={formatTime(sunTimes.sunset)} />
         <MoonChip moonData={moonData} />
@@ -176,7 +175,7 @@ function CityPicker({
   onChange,
 }: {
   cityId: string;
-  cityName: string;
+  cityName?: string;
   onChange: (id: string) => void;
 }) {
   const { data: cities, isLoading } = useCityList();
@@ -194,6 +193,7 @@ function CityPicker({
       options={options}
       suggestions={suggestions}
       loading={isLoading}
+      placeholder="Pick a city"
       searchPlaceholder="Search Canadian cities…"
       emptyText="No matching city"
       header={(close) => (
@@ -332,7 +332,7 @@ function TempBar({ high, low }: { high: number | null; low: number | null }) {
 
 /** The hour's full reading, for its tooltip: the box itself only fits the numbers. */
 function HourDetail({ hour }: { hour: HourlyForecast }) {
-  const rows: string[] = [`${Math.round(hour.temperature)}°C`];
+  const rows: string[] = [hour.temperature === null ? "No temperature" : `${Math.round(hour.temperature)}°C`];
   if (hour.windChill !== null && hour.windChill !== hour.temperature) rows.push(`Feels like ${Math.round(hour.windChill)}°`);
   rows.push(hour.lop > 0 ? `${hour.lop}% chance of precipitation` : "No precipitation expected");
   rows.push(`Wind ${hour.windDirection ? `${hour.windDirection} ` : ""}${hour.windSpeed} km/h`);
@@ -359,12 +359,12 @@ function HourlyForecastSection({ hourly }: { hourly: HourlyForecast[] }) {
     >
       <m.div
         tabIndex={0}
-        aria-label={`${formatHour(h.timestamp)}: ${Math.round(h.temperature)}°, ${h.condition}`}
+        aria-label={`${formatHour(h.timestamp)}: ${degrees(h.temperature)}, ${h.condition}`}
         className="flex flex-col items-center gap-1.5 p-2 rounded-lg bg-background/20 flex-1 min-w-0 cursor-default transition-colors hover:bg-background/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="text-[11px] text-muted-foreground">{formatHour(h.timestamp)}</span>
         <WeatherIcon code={h.iconCode} className="w-5 h-5 text-primary" />
-        <span className="text-sm font-semibold">{Math.round(h.temperature)}°</span>
+        <span className="text-sm font-semibold">{degrees(h.temperature)}</span>
         {h.windChill !== null && h.windChill !== h.temperature && (
           <span className="text-[11px] text-muted-foreground">
             FL {Math.round(h.windChill)}°
@@ -511,6 +511,20 @@ export default function WeatherPage() {
   const { cityId } = useAtmosphere();
   const { data, isLoading, error } = useWeather(cityId);
 
+  if (!cityId || (!data && error)) {
+    return (
+      <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-6 flex flex-wrap items-center justify-between gap-4">
+        <div role="status">
+          <p className="font-medium">{cityId ? "Weather is unavailable" : "Pick your city"}</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {cityId ? "Check your connection. Luna tries again every 10 minutes." : "Forecasts come from Environment Canada, so only Canadian cities are covered."}
+          </p>
+        </div>
+        <CityPicker cityId={cityId ?? ""} onChange={atmosphere.setCity} />
+      </m.div>
+    );
+  }
+
   if (isLoading) {
     return (
       <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid gap-4">
@@ -530,20 +544,6 @@ export default function WeatherPage() {
     );
   }
 
-  if (error) {
-    return (
-      <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-6">
-        <div className="flex items-center gap-3 text-destructive">
-          <AlertTriangle className="w-5 h-5" />
-          <div>
-            <p className="font-medium">Unable to load weather data</p>
-            <p className="text-sm text-muted-foreground mt-1">Please check your connection and try again.</p>
-          </div>
-        </div>
-      </m.div>
-    );
-  }
-
   return (
     <m.div
       initial={{ opacity: 0, y: 10 }}
@@ -558,7 +558,7 @@ export default function WeatherPage() {
 
       {data && (
         <p className="text-[11px] text-muted-foreground text-center col-span-full">
-          Last updated: {new Date(data.lastUpdated).toLocaleString("en-US", { timeZone: "America/Toronto" })} ·
+          Last updated: {new Date(data.lastUpdated).toLocaleString("en-US")} ·
           Data from Environment and Climate Change Canada
         </p>
       )}

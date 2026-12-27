@@ -26,10 +26,8 @@ export const AURORA_KEY = "luna-atmosphere-aurora";
 export const AUTO_LOCATE_KEY = "luna-atmosphere-auto-locate";
 export const IMAGE_BLUR_KEY = "luna-atmosphere-image-blur";
 
-export const DEFAULT_CITY = "on-85";
-
 export interface AtmosphereSettings {
-  cityId: string;
+  cityId: string | null;
   /** Clouds, and rain, snow, fog or lightning that follow the current conditions. */
   weatherEffects: boolean;
   /** Aurora ribbons over a pine treeline, bending toward the cursor. */
@@ -79,7 +77,7 @@ function write(key: string, value: string) {
 function load(): AtmosphereSettings {
   const city = read(CITY_KEY);
   return {
-    cityId: isCityId(city) ? city : DEFAULT_CITY,
+    cityId: isCityId(city) ? city : null,
     // Both on unless turned off.
     weatherEffects: read(WEATHER_EFFECTS_KEY) !== "0",
     aurora: read(AURORA_KEY) !== "0",

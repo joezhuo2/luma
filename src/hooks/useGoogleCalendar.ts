@@ -5,6 +5,7 @@ import { apiRequest, shouldRetry } from "@/lib/apiRequest";
 import { deletesEvent, isPendingDelete, scheduleDelete } from "@/lib/pendingEventDeletes";
 import { perfSettings } from "@/lib/perfSettings";
 import { isDesktop, openExternal } from "@/lib/platform";
+import { toLocalDateStr } from "@/lib/utils";
 
 const API_BASE = "/api/calendar";
 
@@ -98,11 +99,15 @@ export function buildRecurrence(
   freq: RecurrenceFreq,
   until?: string,
   interval = 1,
+  allDay = false,
 ): string[] | null {
   if (freq === "NONE") return null;
   let rule = `RRULE:FREQ=${freq}`;
   if (freq === "HOURLY" && interval > 1) rule += `;INTERVAL=${Math.floor(interval)}`;
-  if (until) rule += `;UNTIL=${until.replace(/-/g, "")}T235959Z`;
+  if (until) {
+    const last = allDay ? until : new Date(`${until}T23:59:59`).toISOString().slice(0, 19) + "Z";
+    rule += `;UNTIL=${last.replace(/[-:]/g, "")}`;
+  }
   return [rule];
 }
 
@@ -116,14 +121,15 @@ export function parseRecurrence(recurrence: string[] | null): {
   if (!rule) return { freq: "NONE", until: "", interval: 1 };
 
   const freq = (/FREQ=([A-Z]+)/.exec(rule)?.[1] ?? "NONE") as RecurrenceFreq;
-  const until = /UNTIL=(\d{4})(\d{2})(\d{2})/.exec(rule);
+  const until = /UNTIL=(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z)?/.exec(rule);
+  const day = until && `${until[1]}-${until[2]}-${until[3]}`;
   const interval = Number(/INTERVAL=(\d+)/.exec(rule)?.[1]);
 
   return {
     freq: ["HOURLY", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"].includes(freq)
       ? freq
       : "NONE",
-    until: until ? `${until[1]}-${until[2]}-${until[3]}` : "",
+    until: !day ? "" : until[4] ? toLocalDateStr(new Date(`${day}T${until[4]}:${until[5]}:${until[6]}Z`)) : day,
     interval: freq === "HOURLY" && interval > 0 ? interval : 1,
   };
 }

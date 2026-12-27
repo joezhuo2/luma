@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { m } from "framer-motion";
 import { ArrowLeft, Flame, FolderOpen, GraduationCap, Inbox, Plus } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { Button } from "@/components/ui/button";
@@ -39,7 +38,6 @@ import { ProcessAllButton } from "./ProcessAllButton";
 import { useResources } from "./resources/ingest";
 import { ReviewView } from "./ReviewView";
 import { useObservatorySettings } from "./settings";
-import { CourseExistsError, STARTER_COURSES, createCourse } from "./store";
 import { studyStats } from "./stats";
 import { useCourses, useProgress, useTopics, type CourseEntry } from "./useObservatory";
 
@@ -130,7 +128,6 @@ function StudyHeader({ codes }: { codes: string[] }) {
 export default function ObservatoryPage() {
   const { still } = useAppActivity();
   const { folder } = useObservatorySettings();
-  const queryClient = useQueryClient();
   const { courses, loading, error } = useCourses();
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -193,24 +190,6 @@ export default function ObservatoryPage() {
     if (existing) return setMerge({ course: existing.course, outline });
     const { course, topics } = outlineToCourse(outline, nextColor());
     setDialog({ initial: course, topics });
-  };
-
-  const addStarters = async () => {
-    const taken = new Set(used);
-    try {
-      for (const s of STARTER_COURSES) {
-        const color = HABIT_COLORS.find((c) => !taken.has(c)) ?? HABIT_COLORS[0];
-        taken.add(color);
-        try {
-          await createCourse(folder, { ...s, color, keywords: [], outcomes: [], exams: [], assessments: [], archived: false });
-        } catch (err) {
-          if (!(err instanceof CourseExistsError)) throw err;
-        }
-      }
-    } catch (err) {
-      toast.error("Could not add starter topics", { description: err instanceof Error ? err.message : String(err) });
-    }
-    await queryClient.invalidateQueries({ queryKey: ["vault"] });
   };
 
   const open = courses.find((e) => e.course.code === place.code);
@@ -324,15 +303,12 @@ export default function ObservatoryPage() {
           <div className="glass-card p-8 text-center text-sm text-destructive">Could not load topics: {error.message}</div>
         ) : courses.length === 0 ? (
           <div className="glass-card p-8 text-center space-y-4">
-            <p className="text-muted-foreground">No topics yet. Create one, import a UW outline, or start from the usual four.</p>
+            <p className="text-muted-foreground">No topics yet. Create one, or import a University of Waterloo course outline.</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={openNewCourse}>New topic</Button>
               <OutlineButton variant="outline" onOutline={importOutline}>
                 Import outline
               </OutlineButton>
-              <Button variant="outline" onClick={() => void addStarters()}>
-                Add starter topics
-              </Button>
             </div>
           </div>
         ) : visible.length === 0 ? (

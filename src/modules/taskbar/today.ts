@@ -52,7 +52,7 @@ export function weatherPart(data: WeatherData, alert: string | null, now: number
     humidity: current.humidity,
     wind: `${current.windDirection} ${current.windSpeed} km/h`.trim(),
     hours: data.hourly
-      .map((h) => ({ at: Date.parse(h.timestamp), temp: h.temperature, icon: weatherIcon(h.iconCode), rain: h.lop }))
+      .flatMap((h) => (h.temperature === null ? [] : { at: Date.parse(h.timestamp), temp: h.temperature, icon: weatherIcon(h.iconCode), rain: h.lop }))
       .filter((h) => h.at > now - 3_600_000)
       .slice(0, LIMITS.hours),
     days: data.dailyForecasts.map((d) => ({

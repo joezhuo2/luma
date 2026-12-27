@@ -21,13 +21,6 @@ import {
 } from "./model";
 import { newQuestionId, upsertQuestion, type QuestionDraft } from "./questions";
 
-export const STARTER_COURSES: Pick<Course, "code" | "name" | "term">[] = [
-  { code: "MATH117", name: "Calculus 1 for Engineering", term: "2026F" },
-  { code: "MATH115", name: "Linear Algebra for Engineering", term: "2026F" },
-  { code: "ECE105", name: "Classical Mechanics", term: "2026F" },
-  { code: "ECE150", name: "Fundamentals of Programming", term: "2026F" },
-];
-
 export class CourseExistsError extends Error {}
 
 const assertCode = (code: string) => {

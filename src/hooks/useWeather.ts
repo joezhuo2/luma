@@ -50,15 +50,15 @@ export function resolveSuggestions(cities: CityOption[] | undefined): CityOption
 }
 
 export interface CurrentConditions {
-  temperature: number;
+  temperature: number | null;
   condition: string;
   iconCode: number;
   windSpeed: number;
   windGust: number | null;
   windDirection: string;
-  humidity: number;
-  pressure: number;
-  dewpoint: number;
+  humidity: number | null;
+  pressure: number | null;
+  dewpoint: number | null;
   windChill: number | null;
 }
 
@@ -67,7 +67,7 @@ export interface ForecastPeriod {
   isNight: boolean;
   high: number | null;
   low: number | null;
-  temperature: number;
+  temperature: number | null;
   tempClass: "high" | "low";
   summary: string;
   iconCode: number;
@@ -100,7 +100,7 @@ export interface DayForecast {
 
 export interface HourlyForecast {
   timestamp: string;
-  temperature: number;
+  temperature: number | null;
   condition: string;
   iconCode: number;
   windChill: number | null;
@@ -126,7 +126,7 @@ export interface WeatherData {
   dailyForecasts: DayForecast[];
   hourly: HourlyForecast[];
   sunTimes: SunTimes;
-  regionalNormals: { high: number; low: number };
+  regionalNormals: { high: number | null; low: number | null };
   warnings: Record<string, unknown>[];
   lastUpdated: string;
 }
@@ -173,21 +173,21 @@ export function getMoonPhase(date: Date = new Date()): {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function parseWeatherData(feature: Record<string, any>): WeatherData {
   const props = feature.properties;
-  const cc = props.currentConditions;
+  const cc = props.currentConditions ?? {};
   const fg = props.forecastGroup;
   const hfg = props.hourlyForecastGroup;
   const rs = props.riseSet;
 
   const current: CurrentConditions = {
-    temperature: cc.temperature?.value?.en ?? 0,
+    temperature: cc.temperature?.value?.en ?? null,
     condition: cc.condition?.en ?? "Unknown",
     iconCode: cc.iconCode?.value ?? 0,
     windSpeed: cc.wind?.speed?.value?.en ?? 0,
     windGust: cc.wind?.gust?.value?.en ?? null,
     windDirection: cc.wind?.direction?.value?.en ?? "",
-    humidity: cc.relativeHumidity?.value?.en ?? 0,
-    pressure: cc.pressure?.value?.en ?? 0,
-    dewpoint: cc.dewpoint?.value?.en ?? 0,
+    humidity: cc.relativeHumidity?.value?.en ?? null,
+    pressure: cc.pressure?.value?.en ?? null,
+    dewpoint: cc.dewpoint?.value?.en ?? null,
     windChill: cc.windChill?.value?.en ?? null,
   };
 
@@ -201,7 +201,7 @@ export function parseWeatherData(feature: Record<string, any>): WeatherData {
                (f.period?.textForecastName?.en ?? "").toLowerCase().includes("tonight"),
       high: temp?.class?.en === "high" ? temp?.value?.en : null,
       low: temp?.class?.en === "low" ? temp?.value?.en : null,
-      temperature: temp?.value?.en ?? 0,
+      temperature: temp?.value?.en ?? null,
       tempClass: temp?.class?.en ?? "high",
       summary: f.abbreviatedForecast?.textSummary?.en ?? f.textSummary?.en ?? "",
       iconCode: f.abbreviatedForecast?.icon?.value ?? 0,
@@ -269,7 +269,7 @@ export function parseWeatherData(feature: Record<string, any>): WeatherData {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const hourly: HourlyForecast[] = (hfg?.hourlyForecasts ?? []).map((h: Record<string, any>) => ({
     timestamp: h.timestamp,
-    temperature: h.temperature?.value?.en ?? 0,
+    temperature: h.temperature?.value?.en ?? null,
     condition: h.condition?.en ?? "",
     iconCode: h.iconCode?.value ?? 0,
     windChill: h.windChill?.value?.en ?? null,
@@ -281,9 +281,9 @@ export function parseWeatherData(feature: Record<string, any>): WeatherData {
 
   const normals = fg?.regionalNormals?.temperature ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const highNormal = normals.find((t: Record<string, any>) => t.class?.en === "high")?.value?.en ?? 0;
+  const highNormal = normals.find((t: Record<string, any>) => t.class?.en === "high")?.value?.en ?? null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lowNormal = normals.find((t: Record<string, any>) => t.class?.en === "low")?.value?.en ?? 0;
+  const lowNormal = normals.find((t: Record<string, any>) => t.class?.en === "low")?.value?.en ?? null;
 
   const [lon, lat] = feature.geometry?.coordinates ?? [];
 
@@ -324,11 +324,14 @@ async function fetchWeather(cityId: string): Promise<WeatherData> {
   return parseWeatherData(data);
 }
 
-export function useWeather(cityId: string) {
+export const degrees = (value: number | null) => (value === null ? "--" : `${Math.round(value)}°`);
+
+export function useWeather(cityId: string | null) {
   const { backgroundRefresh } = usePerfSettings();
   return useQuery<WeatherData>({
     queryKey: ["weather", cityId],
-    queryFn: () => fetchWeather(cityId),
+    queryFn: () => fetchWeather(cityId!),
+    enabled: cityId !== null,
     refetchInterval: 10 * 60 * 1000, // refresh every 10 minutes
     refetchIntervalInBackground: backgroundRefresh,
     staleTime: 5 * 60 * 1000,

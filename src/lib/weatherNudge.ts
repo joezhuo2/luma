@@ -119,7 +119,7 @@ function coldNudge(hours: Hour[], now: Date): string | null {
   for (const x of hours) {
     const chill = x.h.windChill !== null;
     const value = x.h.windChill ?? x.h.temperature;
-    if (value <= COLD_LIMIT && (!coldest || value < coldest.value)) coldest = { at: x.at, value, chill };
+    if (value !== null && value <= COLD_LIMIT && (!coldest || value < coldest.value)) coldest = { at: x.at, value, chill };
   }
   if (!coldest) return null;
   const when = coldest.at.getTime() <= now.getTime() ? "now" : partOfDay(coldest.at, now);
@@ -130,13 +130,14 @@ function coldNudge(hours: Hour[], now: Date): string | null {
 
 /** The hottest hour at or above the heat limit. */
 function heatNudge(hours: Hour[], now: Date): string | null {
-  let hottest: Hour | null = null;
+  let hottest: { at: Date; value: number } | null = null;
   for (const x of hours) {
-    if (x.h.temperature >= HEAT_LIMIT && (!hottest || x.h.temperature > hottest.h.temperature)) hottest = x;
+    const value = x.h.temperature;
+    if (value !== null && value >= HEAT_LIMIT && (!hottest || value > hottest.value)) hottest = { at: x.at, value };
   }
   if (!hottest) return null;
   const when = hottest.at.getTime() <= now.getTime() ? "now" : partOfDay(hottest.at, now);
-  return `Up to ${degrees(hottest.h.temperature)} ${when}, drink water`;
+  return `Up to ${degrees(hottest.value)} ${when}, drink water`;
 }
 
 /**
