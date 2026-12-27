@@ -148,7 +148,9 @@ pub fn single(name: &str) -> bool {
     match CreateMutexW(None, false, pcw(&name)) {
       Ok(h) => {
         let first = GetLastError() != ERROR_ALREADY_EXISTS;
-        let _ = std::mem::ManuallyDrop::new(h);
+        if !first {
+          let _ = windows::Win32::Foundation::CloseHandle(h);
+        }
         first
       }
       Err(_) => false,

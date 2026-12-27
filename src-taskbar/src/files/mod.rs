@@ -42,11 +42,17 @@ fn ready(luna: Option<u32>) -> i32 {
   if !enabled {
     return give_back();
   }
-  if single() {
-    let _ = give_back();
-    return host::run(Some(luna));
+  for _ in 0..50 {
+    if single() {
+      let _ = give_back();
+      return host::run(Some(luna));
+    }
+    if let Some(code) = ipc::adopt(luna) {
+      return code as i32;
+    }
+    std::thread::sleep(std::time::Duration::from_millis(200));
   }
-  ipc::adopt(luna).map_or(3, |c| c as i32)
+  3
 }
 
 pub fn main() {

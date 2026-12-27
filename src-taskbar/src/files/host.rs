@@ -360,11 +360,13 @@ impl Host {
     true
   }
 
+  fn kept(&self) -> bool {
+    self.luna.is_some() && self.a.set.enabled
+  }
+
   fn settle(&mut self) {
-    if self.luna.is_some_and(|p| !alive(p)) || !self.a.set.enabled {
-      self.luna = None;
-    }
-    let want = self.luna.is_some();
+    self.luna = self.luna.filter(|p| alive(*p));
+    let want = self.kept();
     if want != self.took {
       let done = ipc::takeover().zip(std::env::current_exe().ok()).map(|(t, exe)| if want { t.take(&exe) } else { t.give_back() });
       if let Some(Err(e)) = done {
@@ -1289,7 +1291,7 @@ impl Host {
       return Some(Duration::ZERO);
     }
     let mut wait = wait;
-    if self.sheets.is_empty() && self.a.jobs.is_empty() && self.luna.is_none() && self.a.save_at.is_none() {
+    if self.sheets.is_empty() && self.a.jobs.is_empty() && !self.kept() && self.a.save_at.is_none() {
       let left = self.waiting.map_or(Duration::ZERO, |t| t.saturating_duration_since(Instant::now()));
       if left.is_zero() {
         self.quit = true;
