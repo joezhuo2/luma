@@ -200,8 +200,9 @@ impl Look<'_> {
       }
       Thing::Key { hive, path } => self.refuse_key(*hive, path),
       Thing::Value { hive, path, name } => r.refuse_value(path, name).or_else(|| {
-        let command = r.soft(*hive).open(path).and_then(|k| k.get_value::<String, _>(name)).ok()?;
-        self.free_exe(&split(&command).0)
+        let k = r.soft(*hive).open(path).ok()?;
+        k.get_raw_value(name).ok()?;
+        self.free_exe(&split(&k.get_value::<String, _>(name).unwrap_or_default()).0)
       }),
       Thing::Service { name } => match super::system::service(&r.services, name) {
         Some(s) if s.ordinary() && !name.contains('\\') => self.free_exe(&s.exe),
@@ -303,7 +304,9 @@ impl Finder<'_> {
   fn folder(&mut self, app: &str, path: &Path, why: &str, group: Group, installed_here: bool) {
     let at = Thing::Folder { path: path.to_string_lossy().into_owned() };
     if path.is_dir() && self.look.refuse(&at).is_none() {
-      let saved = may_hold_saves(path, installed_here, self.stop);
+      let r = self.look.roots;
+      let yours = r.documents.iter().chain(&r.desks).any(|d| holds(&low(d), &low(path)));
+      let saved = yours || may_hold_saves(path, installed_here, self.stop);
       self.put(app, at, why, if saved { Group::Saved } else { group });
     }
   }
@@ -324,8 +327,7 @@ impl Finder<'_> {
     }
     found.extend(folders(&r.home).into_iter().filter(|d| leaf(d).strip_prefix('.').is_some_and(|n| matches(n, &g.names) && !taken(n))).map(|d| (d, why[0])));
     for (d, why) in found {
-      let always = r.documents.iter().any(|x| holds(&low(x), &low(&d)));
-      self.folder(&g.name, &d, why, if always { Group::Saved } else { Group::Guess }, false);
+      self.folder(&g.name, &d, why, Group::Guess, false);
     }
   }
 

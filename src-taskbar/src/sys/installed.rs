@@ -183,6 +183,12 @@ fn missing(path: &str) -> bool {
   plain(path) && Path::new(&path[..3]).exists() && p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
 }
 
+fn long(path: &str) -> String {
+  let mut b = vec![0u16; 32768];
+  let n = if path.contains('~') { unsafe { windows::Win32::Storage::FileSystem::GetLongPathNameW(pcw(&wide(path)), Some(&mut b)) as usize } } else { 0 };
+  if n == 0 || n >= b.len() { path.into() } else { String::from_utf16_lossy(&b[..n]) }
+}
+
 fn entry(hive: Hive, key: String, k: &RegKey, roots: &Roots) -> Option<Program> {
   let name = text(k, "DisplayName");
   if name.is_empty() {
@@ -192,8 +198,9 @@ fn entry(hive: Hive, key: String, k: &RegKey, roots: &Roots) -> Option<Program> 
   let command = text(k, "UninstallString");
   let (exe, args) = split(&command);
   let msi = is_msi(&exe) || number("WindowsInstaller") == 1;
-  let icon = icon_file(&text(k, "DisplayIcon"));
-  let loc = expand(text(k, "InstallLocation").trim_matches('"')).replace('/', "\\").trim_end_matches('\\').to_string();
+  let exe = long(&exe);
+  let icon = long(&icon_file(&text(k, "DisplayIcon")));
+  let loc = long(expand(text(k, "InstallLocation").trim_matches('"')).replace('/', "\\").trim_end_matches('\\'));
   let fine = |p: &&str| plain(p) && !roots.of_windows(p) && !low(Path::new(p)).contains("\\package cache\\");
   let is_exe = |p: &str| p.to_lowercase().ends_with(".exe");
   let paths: Vec<String> = [loc.as_str(), &icon, &exe].into_iter().filter(fine).map(|p| low(Path::new(p))).collect();
