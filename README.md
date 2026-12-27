@@ -5,14 +5,14 @@
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-2577%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-0.23.0-6366F1)
+![Version](https://img.shields.io/badge/version-0.23.1-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 > A taskbar and a file explorer for Windows, with your tasks, calendar, mail, money and trades one click away, and one box to search everything. Your data stays on your device.
 
 <p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna on the desktop: the taskbar with its Home, System, Apps, Start, Financials and Tasks panels, then Luna Files" width="100%"></p>
 
-Current release: **v0.23.0** — see [CHANGELOG.md](CHANGELOG.md) for release history.
+Current release: **v0.23.1** — see [CHANGELOG.md](CHANGELOG.md) for release history.
 
 [Features](#-features) • [Install](#-install-windows) • [Quick start](#-quick-start) • [Screenshots](screenshots.md) • [Project structure](project-structure.md) • [Contributing](CONTRIBUTING.md) • [License](#-license)
 
