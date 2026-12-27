@@ -224,6 +224,38 @@ pub fn read(w: HWND) -> Option<(Got, String)> {
   None
 }
 
+fn has(format: u32) -> bool {
+  unsafe { IsClipboardFormatAvailable(format) }.is_ok()
+}
+
+pub fn has_files() -> bool {
+  has(CF_HDROP)
+}
+
+pub fn has_text() -> bool {
+  has(CF_UNICODETEXT)
+}
+
+pub fn has_picture() -> bool {
+  has(CF_DIB) || has(unsafe { RegisterClipboardFormatW(w!("PNG")) })
+}
+
+pub enum Copied {
+  Text(String),
+  Png(Vec<u8>),
+  Picture(Image),
+}
+
+pub fn copied() -> Option<Copied> {
+  let _open = Open::new(HWND::default())?;
+  if has_text() {
+    let u: Vec<u16> = bytes(CF_UNICODETEXT)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    return Some(text(&u)).filter(|t| !t.is_empty()).map(Copied::Text);
+  }
+  let png = bytes(unsafe { RegisterClipboardFormatW(w!("PNG")) }).filter(|b| b.starts_with(b"\x89PNG"));
+  png.map(Copied::Png).or_else(|| pictures::from_bytes(&with_file_header(&bytes(CF_DIB)?)?, u32::MAX).ok().map(Copied::Picture))
+}
+
 fn with_file_header(dib: &[u8]) -> Option<Vec<u8>> {
   let word = |i: usize| dib.get(i..i + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
   let (head, bits, how, used) = (word(0)?, word(12)? >> 16, word(16)?, word(32)?);

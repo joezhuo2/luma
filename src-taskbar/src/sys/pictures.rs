@@ -121,6 +121,10 @@ fn from_hbitmap(b: HBITMAP) -> Option<Image> {
   }
 }
 
+pub fn from_bitmap(b: HBITMAP) -> Option<Image> {
+  from_hbitmap(b).map(blend_ready)
+}
+
 fn blend_ready(mut i: Image) -> Image {
   if i.bgra.chunks_exact(4).all(|p| p[3] == 0) {
     i.bgra.chunks_exact_mut(4).for_each(|p| p[3] = 255);

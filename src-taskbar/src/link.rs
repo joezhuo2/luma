@@ -47,6 +47,32 @@ fn reply(v: &Value) -> Option<(u64, Result<Value, String>)> {
   })
 }
 
+pub fn once(file: &Path, cmd: &str, args: Value, wait: Duration) -> Option<Result<Value, String>> {
+  let (port, token) = address(file)?;
+  let stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_secs(2)).ok()?;
+  stream.set_write_timeout(Some(Duration::from_secs(5))).ok()?;
+  let mut out = stream.try_clone().ok()?;
+  writeln!(out, "{}", json!({ "v": 1, "type": "hello", "token": token, "client": "files" })).ok()?;
+  writeln!(out, "{}", json!({ "type": "call", "id": 1, "cmd": cmd, "args": args })).ok()?;
+  let (end, mut lines) = (std::time::Instant::now() + wait, BufReader::new(stream));
+  loop {
+    let left = end.saturating_duration_since(std::time::Instant::now());
+    if left.is_zero() {
+      return Some(Err("Luna did not answer. Open it and try again".into()));
+    }
+    lines.get_ref().set_read_timeout(Some(left)).ok()?;
+    let mut buf = Vec::new();
+    match (&mut lines).take(LONGEST_LINE).read_until(b'\n', &mut buf) {
+      Ok(n) if n > 0 => {}
+      Ok(_) => return None,
+      Err(_) => continue,
+    }
+    if let Some((1, r)) = serde_json::from_slice(&buf).ok().as_ref().and_then(reply) {
+      return Some(r);
+    }
+  }
+}
+
 impl Link {
   pub fn new(file: PathBuf, tell: impl Fn(Event) + Send + 'static) -> Arc<Link> {
     let link = Arc::new(Link { file, state: Mutex::new(State { look: true, ..Default::default() }), wake: Condvar::new(), next: AtomicU64::new(1) });
