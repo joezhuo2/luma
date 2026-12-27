@@ -9,11 +9,11 @@ use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
 use windows::Win32::UI::Shell::{SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_SYSICONINDEX, SHGFI_USEFILEATTRIBUTES, SHIL_EXTRALARGE, SHIL_LARGE, SHIL_SMALL, IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SHCreateMemStream, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT, SIIGBF_THUMBNAILONLY};
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetClassLongPtrW, GetIconInfo, SendMessageTimeoutW, GCLP_HICON, GCLP_HICONSM, HICON, ICONINFO, ICON_BIG, SMTO_ABORTIFHUNG, WM_GETICON};
 
-fn wic() -> Result<IWICImagingFactory> {
+pub fn wic() -> Result<IWICImagingFactory> {
   unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
 }
 
-fn pixels(f: &IWICImagingFactory, source: &IWICBitmapSource, limit: u32, cover: Option<(u32, u32)>) -> Result<Image> {
+pub fn pixels(f: &IWICImagingFactory, source: &IWICBitmapSource, limit: u32, cover: Option<(u32, u32)>) -> Result<Image> {
   unsafe {
     let (mut w, mut h) = (0, 0);
     source.GetSize(&mut w, &mut h)?;

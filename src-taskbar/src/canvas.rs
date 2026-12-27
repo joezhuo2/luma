@@ -403,6 +403,9 @@ impl Gpu {
       });
       let _ = l.SetWordWrapping(if f.lines > 1 { DWRITE_WORD_WRAPPING_WRAP } else { DWRITE_WORD_WRAPPING_NO_WRAP });
       let _ = l.SetParagraphAlignment(if f.lines > 1 { DWRITE_PARAGRAPH_ALIGNMENT_NEAR } else { DWRITE_PARAGRAPH_ALIGNMENT_CENTER });
+      if f.mono {
+        let _ = l.SetIncrementalTabStop(f.size * 4.0 * 0.5859375);
+      }
       if !f.icon {
         if let Ok(sign) = self.write.CreateEllipsisTrimmingSign(&format) {
           let _ = l.SetTrimming(&DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, delimiter: 0, delimiterCount: 0 }, &sign);
@@ -475,7 +478,9 @@ impl Gpu {
       return Some(b.clone());
     }
     let made = unsafe { self.dc.CreateBitmap(D2D_SIZE_U { width: image.w, height: image.h }, Some(image.bgra.as_ptr().cast()), image.w * 4, &bitmap_props(D2D1_BITMAP_OPTIONS_NONE)) }.ok()?;
-    self.images.borrow_mut().insert(image.id, (Rc::downgrade(image), made.clone()));
+    let mut images = self.images.borrow_mut();
+    images.retain(|_, (owner, _)| owner.strong_count() > 0);
+    images.insert(image.id, (Rc::downgrade(image), made.clone()));
     Some(made)
   }
 
@@ -733,6 +738,30 @@ impl<'a> Canvas<'a> {
     let (Some(l), Some(b)) = (self.gpu.shaped(s, f, r.w, r.h), self.ink(c)) else { return };
     let options = D2D1_DRAW_TEXT_OPTIONS_CLIP | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT;
     unsafe { self.gpu.dc.DrawTextLayout(point(self.snap(r.x), self.snap(r.y)), &l, &b, options) };
+  }
+
+  pub fn tinted(&self, s: &str, r: Rect, f: Font, c: Color, spans: impl Iterator<Item = (std::ops::Range<usize>, Color, bool)>) {
+    if s.is_empty() || !self.seen(r) {
+      return;
+    }
+    self.aim();
+    let (Some(l), Some(b)) = (self.gpu.shaped(s, f, r.w, r.h), self.ink(c)) else { return };
+    let units = |s: &str| s.encode_utf16().count() as u32;
+    unsafe {
+      let all = DWRITE_TEXT_RANGE { startPosition: 0, length: units(s) };
+      let _ = l.SetDrawingEffect(None, all);
+      let _ = l.SetFontWeight(DWRITE_FONT_WEIGHT(f.weight as i32), all);
+      for (at, ink, strong) in spans {
+        let range = DWRITE_TEXT_RANGE { startPosition: units(&s[..at.start]), length: units(&s[at]) };
+        if let Some(b) = self.ink(ink) {
+          let _ = l.SetDrawingEffect(&b, range);
+        }
+        if strong {
+          let _ = l.SetFontWeight(DWRITE_FONT_WEIGHT(700), range);
+        }
+      }
+      self.gpu.dc.DrawTextLayout(point(self.snap(r.x), self.snap(r.y)), &l, &b, D2D1_DRAW_TEXT_OPTIONS_CLIP | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+    }
   }
 
   pub fn icon(&self, glyph: char, r: Rect, size: f32, c: Color) {
