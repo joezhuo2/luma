@@ -251,6 +251,7 @@ src-tauri/
 | `list.rs`, `flow.rs`, `look.rs`, `icons.rs` | Reading and sorting a folder; where each row is; view per folder; icons and previews |
 | `ops.rs`, `engine.rs` | Copy, move, delete, rename, undo and the questions they ask, over `IFileOperation` |
 | `drag.rs`, `hand.rs`, `admin.rs`, `watch.rs`, `drives.rs`, `paths.rs` | Drag and drop, hand-over to Windows, administrator listing, folder changes, drives, path rules |
+| `peek.rs`, `peek/` | The preview: what is shown and when it lets go; `hold` (opens without locking), `kind` (type by extension), `load` (worker, pictures, GIF), `pages` (PDF), `play` (Media Foundation), `text` (encodings, colours, wrapping) |
 | `menu.rs`, `fresh.rs` | The right-click menu and its settings; new and pasted files |
 | `shellmenu.rs` | The Windows menu, read in a helper process (`luna-files.exe --menu`) |
 | `holders.rs` | Which apps use a file, and closing them (Restart Manager) |
@@ -263,7 +264,6 @@ Where new parts go:
 | Part | Place |
 |---|---|
 | Any action (menu, key, one letter) | A `Cmd` and one line in `ACTIONS` in `act.rs`, its group in `MENU` and the same line in `src/modules/files/menu.json`, its work in `App::run`. A user's own menu order can use the `id` of each line |
-| Preview on the right (`Alt+P`), panels beside the list | A rect in `views::areas`. `Space` with nothing typed arrives in `App::letters`, which leaves it alone |
 | Archives, Recycle Bin and search results as a folder | A variant of `Place` in `place.rs` (`name`, `up`, `read`, `item`); tabs, sorting, views and errors work from there |
 | Filter box | `list::order` decides which rows show and in what order |
 | Column view | A variant of `View` in `look.rs`, its places in `flow.rs`, its row in `views/list.rs` |

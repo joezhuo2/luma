@@ -8,6 +8,7 @@ use super::menu::{self, Face, Plan};
 use super::model::{Book, Got, Pane, Tab, Visit};
 use super::ops::{Choice, Clash, History, Job, Kind, Record, Report};
 use super::paths::{self, Typed};
+use super::peek::{Peek, Pull};
 use super::place::Place;
 use super::store::{self, KeptTab, KeptWindow, Settings, State};
 use super::watch::Watch;
@@ -57,6 +58,7 @@ pub enum Over {
   Held(holders::Held),
   Jump,
   Name,
+  Peek,
 }
 
 pub struct Note {
@@ -113,6 +115,8 @@ pub struct Win {
   pub letters: (String, Option<Instant>),
   pub into: Option<PathBuf>,
   pub title: Vec<u16>,
+  pub low: bool,
+  pub peek: Peek,
 }
 
 #[derive(Clone, Debug)]
@@ -131,11 +135,13 @@ pub enum Shift {
   Width(u64, list::By),
   Column(u64, list::By, f32),
   Bar(u64),
+  Peek,
+  Pull(Pull),
 }
 
 impl Win {
   pub fn new(id: isize) -> Win {
-    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, letters: (String::new(), None), into: None, title: vec![] }
+    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, letters: (String::new(), None), into: None, title: vec![], low: false, peek: Peek::default() }
   }
 
   pub fn text(&self, f: Field) -> &str {
@@ -148,6 +154,10 @@ impl Win {
 
   pub fn say(&mut self, words: impl Into<String>, bad: bool, act: Option<(&'static str, Do)>) {
     self.note = Some(Note { words: words.into(), bad, act, since: Instant::now() });
+  }
+
+  pub fn typing_ahead(&self) -> bool {
+    !self.letters.0.is_empty() && self.letters.1.is_some_and(|t| t.elapsed() <= Duration::from_millis(1000))
   }
 
   fn start_typing(&mut self, f: Field, text: &str, all: bool) {
@@ -435,6 +445,7 @@ impl App {
     let active = self.wins[w].book.pane().id;
     match d {
       Do::Run(c) => return self.run(w, c),
+      Do::Peek(t) => self.wins[w].peek.tap(t),
       Do::Tab(i) => {
         self.leave_field(w);
         let b = &mut self.wins[w].book;
@@ -540,6 +551,7 @@ impl App {
         self.changed();
       }
       Do::Eject(root) => {
+        self.peek_let_go_drive(&root);
         for x in 0..self.wins.len() {
           let on: Vec<u64> = self.wins[x].book.panes().filter(|p| super::drives::drive_of(p.place.folder()).as_deref() == Some(root.as_str())).map(|p| p.id).collect();
           let home = Place::Folder(paths::home());
@@ -825,6 +837,8 @@ impl App {
         self.state.side_shown = !self.state.side_shown;
         self.changed();
       }
+      Cmd::Peek => self.peek_over(w),
+      Cmd::PeekPane => self.peek_pane(w),
     }
   }
 
@@ -944,6 +958,7 @@ impl App {
         }
       }
     }
+    self.peek_let_go_for(&job);
     let new = matches!(&job, Job::NewFolder(..)) || matches!(&job, Job::NewFile(.., what) if *what != fresh::What::Clip);
     let id = self.begin(w, Some(job.clone()), admin);
     if let Some(j) = self.jobs.last_mut() {
@@ -1131,6 +1146,10 @@ impl App {
       (Some(Over::Erase(_)), _) => self.act(w, Do::EraseNow, (0.0, 0.0)),
       (Some(Over::Held(_)), _) => self.act(w, Do::Held(holders::Do::Again), (0.0, 0.0)),
       (Some(Over::Clash { .. }), _) => {}
+      (Some(Over::Peek), _) => {
+        self.back(w);
+        self.open(w);
+      }
       (_, Some(Field::Rename)) => _ = self.finish_rename(w),
       (_, Some(Field::Name)) => self.act(w, Do::SaveSet, (0.0, 0.0)),
       (_, Some(Field::Jump | Field::Address)) if win.found.pick.is_some() => {
@@ -1229,6 +1248,7 @@ impl App {
         p.stale.get_or_insert_with(|| Instant::now() + wait);
         return false;
       }
+      Msg::Peek(gen, part) => return self.peeked(gen, part),
       Msg::Icon(k, i) => self.icons.put(k, i),
       Msg::Drives(l) => {
         let same = self.drives == l;
@@ -1403,6 +1423,7 @@ impl App {
         next.push(JOB_SHOWN);
       }
     }
+    dirty |= self.peek_turn(now, next);
     dirty
   }
 
@@ -1440,14 +1461,17 @@ impl App {
 
   pub fn removed(&mut self, handle: isize) -> bool {
     let mut any = false;
+    let mut left = vec![];
     for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
       if p.watch.as_ref().is_some_and(|w| w.holds(handle)) {
         if let Some(w) = p.watch.take() {
           w.close();
         }
+        left.push(p.place.folder().to_path_buf());
         any = true;
       }
     }
+    left.iter().for_each(|f| self.peek_unplug(f));
     any
   }
 }

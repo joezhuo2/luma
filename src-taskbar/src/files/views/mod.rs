@@ -3,6 +3,7 @@ pub mod chrome;
 mod holders;
 pub mod list;
 pub mod over;
+pub mod peek;
 mod side;
 
 use super::act::Do;
@@ -30,15 +31,21 @@ pub struct Areas {
   pub tools: Rect,
   pub side: Option<Rect>,
   pub body: Rect,
+  pub peek: Option<Rect>,
   pub status: Rect,
 }
 
-pub fn areas(a: &App, (w, h): (f32, f32)) -> Areas {
+pub fn areas(a: &App, win: usize, (w, h): (f32, f32)) -> Areas {
   let top = TITLE_BAR + TOOLS;
   let room = rect(0.0, top, w, (h - top - STATUS).max(0.0));
   let side = (a.state.side_shown && w >= 560.0).then(|| rect(0.0, top, a.state.side.min(w * 0.45), room.h));
   let left = side.map_or(S8, |s| s.r());
-  Areas { title: rect(0.0, 0.0, w, TITLE_BAR), tools: rect(0.0, TITLE_BAR, w, TOOLS), side, body: rect(left, top, (w - left - S8).max(0.0), room.h), status: rect(0.0, h - STATUS, w, STATUS) }
+  let mut body = rect(left, top, (w - left - S8).max(0.0), room.h);
+  let peek = a.state.peek_shown.then(|| peek::room(body.w, a.wins[win].book.tab().panes.len()).min(a.state.peek)).filter(|p| *p >= super::peek::LEAST).map(|p| body.right(p));
+  if let Some(p) = peek {
+    body.w -= p.w + S8;
+  }
+  Areas { title: rect(0.0, 0.0, w, TITLE_BAR), tools: rect(0.0, TITLE_BAR, w, TOOLS), side, body, peek, status: rect(0.0, h - STATUS, w, STATUS) }
 }
 
 pub fn pane_rects(body: Rect, n: usize, part: f32) -> Vec<Rect> {
@@ -56,7 +63,9 @@ pub fn fit(u: &Ui, s: &str, f: Font, most: f32) -> f32 {
 pub fn draw(u: &mut Ui, a: &mut App, w: usize, size: (f32, f32)) {
   let all = rect(0.0, 0.0, size.0, size.1);
   u.c.fill(all, 0.0, u.t.popup);
-  let r = areas(a, size);
+  let r = areas(a, w, size);
+  a.wins[w].peek.room = peek::room(r.peek.map_or(r.body.r(), |p| p.r()) - r.body.x, a.wins[w].book.tab().panes.len());
+  a.wins[w].peek.box_at = Rect::default();
   let covered = a.wins[w].over.is_some();
   u.alive = !covered;
   chrome::title(u, a, w, r.title);
@@ -64,6 +73,9 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, size: (f32, f32)) {
     side::draw(u, a, w, s);
   }
   list::draw(u, a, w, r.body);
+  if let Some(p) = r.peek {
+    peek::pane(u, a, w, p);
+  }
   bottom::status(u, a, w, r.status);
   chrome::tools(u, a, w, r.tools);
   u.alive = true;

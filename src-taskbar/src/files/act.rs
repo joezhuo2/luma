@@ -68,10 +68,13 @@ pub enum Cmd {
   Observatory,
   LunaTerminal,
   Space,
+  Peek,
+  PeekPane,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Do {
+  Peek(super::peek::Tap),
   Run(Cmd),
   Tab(usize),
   CloseTab(usize),
@@ -153,6 +156,7 @@ impl Chord {
       VK_DELETE => "Del",
       VK_BACK => "Backspace",
       VK_TAB => "Tab",
+      VK_SPACE => "Space",
       VK_LEFT => "Left",
       VK_RIGHT => "Right",
       VK_UP => "Up",
@@ -321,6 +325,8 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::LunaTerminal, "luna-terminal", "Open a Luna terminal here", '\u{E756}', &[]).when(luna_folder),
   a(Cmd::Space, "space", "Show what takes space", '\u{EDA2}', &[]).when(bar_folder),
   a(Cmd::Side, "sidebar", "Show the sidebar", '\u{E700}', &[ctrl(VK_B)]),
+  a(Cmd::Peek, "preview", "Preview", '\u{E8FF}', &[key(VK_SPACE)]),
+  a(Cmd::PeekPane, "preview-pane", "Show the preview pane", '\u{E8FF}', &[alt(VK_P)]),
 ];
 
 pub static MENU: &[&[Cmd]] = &[

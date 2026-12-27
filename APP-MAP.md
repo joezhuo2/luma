@@ -460,7 +460,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Region | What it shows | File | Function |
 |---|---|---|---|
 | Tabs, saved tabs button, window buttons | Drag to reorder | `views/chrome.rs` | `title`, `tab` |
-| Back, forward, up, address, Jump, split, view | Parts to click, or text with suggestions | `views/chrome.rs` | `tools` |
+| Back, forward, up, address, preview, Jump, split, view | Parts to click, or text with suggestions | `views/chrome.rs` | `tools` |
 | Sidebar | Pinned, Cloud, Drives, Recent, folder tree | `views/side.rs` | `draw`, `drive`, `kids` |
 | File list | Details, grid, groups, loading, empty, failed and no permission | `views/list.rs` | `draw`, `item`, `picture` |
 | Status line, messages, copy progress | Undo and Try as administrator sit in the message | `views/bottom.rs` | `status`, `notes` |
@@ -468,6 +468,8 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | New, topics and right-click menus | Rows, loading rows | `menu.rs`, drawn in `views/over.rs` | `Plan::lines`, `show_sub` |
 | More from Windows | Other apps' entries, submenus, Back | `shellmenu.rs`, drawn in `views/over.rs` | `lines` |
 | Something is using this | Apps, Close, Force, Try again | `views/holders.rs` | `draw` |
+| Preview pane (`Alt+P`) | Picture, player, page or text, with details below; loading, failed, only online, nothing or several selected | `views/peek.rs` | `pane`, `facts`, `show`, `controls` |
+| Large preview (`Space`) | The same over the window, with open and close | `views/peek.rs` | `over` |
 | Sizes of all of these | | `views/mod.rs` | `areas` |
 
 ## 18. Command palette, log or ask, quick add

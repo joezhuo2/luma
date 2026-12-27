@@ -6,6 +6,7 @@ use super::icons::Icons;
 use super::ipc;
 use super::look::{COLUMN_LEAST, COLUMN_MOST};
 use super::paths;
+use super::peek::Pull;
 use super::sheet::{key_of, Sheet};
 use super::store::{KeptWindow, SETTINGS};
 use super::views;
@@ -223,6 +224,9 @@ unsafe extern "system" fn sheet_proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> L
     WM_KEYDOWN | WM_SYSKEYDOWN if !matches!(VIRTUAL_KEY(a.0 as u16), VK_CONTROL | VK_SHIFT | VK_MENU | VK_LWIN | VK_RWIN) => {
       let (ctrl, shift, alt) = mods();
       let key = a.0 as u16;
+      if key == VK_SPACE.0 && l.0 >> 30 & 1 == 1 {
+        return LRESULT(0);
+      }
       if m == WM_SYSKEYDOWN && (key == VK_F4.0 || key == VK_SPACE.0) {
         return DefWindowProcW(w, m, a, l);
       }
@@ -471,6 +475,7 @@ impl Host {
     let _ = unsafe { GetClientRect(hwnd(id), &mut r) };
     let sheet = &mut self.sheets[s];
     let small = unsafe { IsIconic(hwnd(id)) }.as_bool();
+    self.a.wins[w].low = small;
     if !small {
       sheet.size = (r.right.max(0) as u32, r.bottom.max(0) as u32);
       sheet.scale = unsafe { GetDpiForWindow(hwnd(id)) }.max(96) as f32 / 96.0;
@@ -568,7 +573,8 @@ impl Host {
     let hit = self.sheets[s].under(at);
     let cursor = match hit.map(|h| (&h.act, h.role)) {
       Some((_, Role::Field)) => IDC_IBEAM,
-      Some((Act::Files(Do::Grab(Shift::Divider | Shift::Side | Shift::Width(..))), _)) => IDC_SIZEWE,
+      Some((Act::Files(Do::Grab(Shift::Divider | Shift::Side | Shift::Peek | Shift::Width(..))), _)) => IDC_SIZEWE,
+      Some((Act::Files(Do::Grab(Shift::Pull(Pull::Text))), _)) => IDC_IBEAM,
       _ => IDC_ARROW,
     };
     CURSOR.set(cursor);
@@ -645,7 +651,7 @@ impl Host {
 
   fn shifting(&mut self, w: usize, s: usize, at: (f32, f32)) {
     let from = self.pressed.as_ref().map_or((0.0, 0.0), |p| p.from);
-    let area = views::areas(&self.a, self.sheets[s].area());
+    let area = views::areas(&self.a, w, self.sheets[s].area());
     let dirty = &mut self.sheets[s].dirty;
     *dirty = true;
     let win = &mut self.a.wins[w];
@@ -668,6 +674,19 @@ impl Host {
       Some(Shift::Side) => {
         self.a.state.side = at.0.clamp(160.0, 400.0);
         self.a.changed();
+      }
+      Some(Shift::Peek) => {
+        self.a.state.peek = (self.sheets[s].area().0 - S8 - S4 - at.0).clamp(super::peek::LEAST, super::peek::MOST);
+        self.a.changed();
+      }
+      Some(Shift::Pull(Pull::Text)) => {
+        if let Some(g) = &self.gpu {
+          win.peek.mark_to(g, at);
+        }
+      }
+      Some(Shift::Pull(p)) => {
+        let bar = win.peek.bars[(p == Pull::Volume) as usize];
+        win.peek.pull(p, (at.0 - bar.x) / bar.w.max(1.0));
       }
       Some(Shift::Width(pane, by)) => {
         let Some(p) = win.book.by_id(pane) else { return };
@@ -748,6 +767,7 @@ impl Host {
     if own.is_some() && self.a.wins[w].over.is_none() && own.as_ref() != Some(&key) && !key.starts_with("w/suggest") && !key.starts_with("w/note") {
       self.a.leave_field(w);
     }
+    self.a.wins[w].peek.mark = None;
     let Some(h) = hit else { return };
     self.sheets[s].memory.down = Some(h.key.clone());
     self.sheets[s].memory.focus = None;
@@ -803,6 +823,9 @@ impl Host {
             let on = at.1 - x.body.y - y;
             p.from.1 = if (0.0..tall).contains(&on) { on } else { tall / 2.0 };
           }
+          self.shifting(w, s, at);
+        }
+        if matches!(g, Shift::Pull(_)) {
           self.shifting(w, s, at);
         }
       }
@@ -861,6 +884,10 @@ impl Host {
   fn on_wheel(&mut self, id: isize, by: f32) {
     let Some((w, s)) = self.at(id) else { return };
     let Some(at) = self.sheets[s].memory.mouse else { return };
+    if matches!(self.a.wins[w].over, None | Some(Over::Peek)) && self.a.wins[w].peek.wheel(at, by) {
+      self.sheets[s].dirty = true;
+      return;
+    }
     let mut lines = 3u32;
     let _ = unsafe { SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, Some(&mut lines as *mut _ as _), Default::default()) };
     let by = by * lines.clamp(1, 20) as f32 * BUTTON;
@@ -881,6 +908,9 @@ impl Host {
     let key = VIRTUAL_KEY(c.key);
     let typing = self.a.wins[w].typing;
     let over = self.a.wins[w].over.is_some();
+    if typing.is_none() && self.peek_key(w, s, c) {
+      return;
+    }
     match key {
       VK_ESCAPE => {
         self.sheets[s].memory.show_focus = false;
@@ -956,6 +986,41 @@ impl Host {
     if let Some(cmd) = act::pressed(c) {
       self.a.run(w, cmd);
     }
+  }
+
+  fn peek_key(&mut self, w: usize, s: usize, c: Chord) -> bool {
+    let key = VIRTUAL_KEY(c.key);
+    let m = &mut self.sheets[s].memory;
+    let on = m.focus.as_ref().filter(|_| m.show_focus).and_then(|k| m.hits.iter().find(|h| h.key == *k)).map(|h| h.act.clone());
+    let win = &mut self.a.wins[w];
+    if let (Some(Act::Files(Do::Grab(Shift::Pull(p)))), VK_LEFT | VK_RIGHT) = (&on, key) {
+      win.peek.nudge(*p, if key == VK_LEFT { -1.0 } else { 1.0 });
+      return true;
+    }
+    if c.ctrl && key == VK_C && !c.shift && !c.alt {
+      if let Some(t) = win.peek.marked() {
+        if !crate::sys::clip::write_text(hwnd(win.id), &t) {
+          win.say("The clipboard is busy. Try again", true, None);
+        }
+        return true;
+      }
+    }
+    if key == VK_SPACE && win.over.is_none() && !c.ctrl && win.typing_ahead() {
+      return true;
+    }
+    if !matches!(win.over, Some(Over::Peek)) || matches!(key, VK_ESCAPE | VK_TAB | VK_RETURN) || on.is_some() && key == VK_SPACE {
+      return false;
+    }
+    let grid = win.book.pane().look.view == super::look::View::Grid;
+    match key {
+      VK_SPACE => self.a.back(w),
+      _ if win.peek.page_key(m, key) => {}
+      VK_LEFT if !grid => _ = self.steer(w, Chord { key: VK_UP.0, ctrl: false, shift: false, alt: false }),
+      VK_RIGHT if !grid => _ = self.steer(w, Chord { key: VK_DOWN.0, ctrl: false, shift: false, alt: false }),
+      VK_UP | VK_DOWN | VK_LEFT | VK_RIGHT | VK_PRIOR | VK_NEXT | VK_HOME | VK_END => _ = self.steer(w, Chord { ctrl: false, shift: false, alt: false, ..c }),
+      _ => {}
+    }
+    true
   }
 
   fn menu_by_key(&mut self, w: usize, s: usize) {
@@ -1303,7 +1368,11 @@ impl Host {
     }
     let mut changed = false;
     while let Ok(m) = self.rx.try_recv() {
-      changed |= self.a.on(m);
+      let one = if let Msg::Peek(gen, _) = &m { self.a.peek_window(*gen) } else { None };
+      match (self.a.on(m), one) {
+        (true, Some(id)) => self.dirty(id),
+        (on, _) => changed |= on,
+      }
     }
     if changed {
       self.all_dirty();
@@ -1321,7 +1390,7 @@ impl Host {
       }
       wait = Some(wait.map_or(left, |w| w.min(left)));
     }
-    if !self.rested {
+    if !self.rested && !self.a.peek_playing() {
       self.rested = true;
       if let Some(g) = &self.gpu {
         g.rest();
@@ -1452,6 +1521,7 @@ pub fn run(luna: Option<u32>) -> i32 {
     }
   }
   HOST.take();
+  super::peek::finish();
   0
 }
 

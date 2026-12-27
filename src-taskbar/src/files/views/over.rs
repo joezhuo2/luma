@@ -14,7 +14,7 @@ use crate::ui::*;
 const MENU: f32 = 288.0;
 const GAP: f32 = 9.0;
 
-fn ground(u: &mut Ui, k: &str, r: Rect, q: f32) {
+pub fn ground(u: &mut Ui, k: &str, r: Rect, q: f32) {
   let t = u.t;
   u.c.shadow(r, q, 24.0, 0.4);
   u.c.fill(r, q, t.popup);
@@ -65,6 +65,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
           let list = vec![(words("Cancel"), act(Do::Shut)), (words("Save").kind(Kind::Main), act(Do::SaveSet))];
           u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
         }
+        Over::Peek => super::peek::over(u, a, w, all),
         _ => jump(u, a, w, all),
       }
     }

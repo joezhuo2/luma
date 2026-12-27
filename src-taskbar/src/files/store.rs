@@ -79,12 +79,14 @@ pub struct State {
   pub looks: Vec<(String, Look)>,
   pub side: f32,
   pub side_shown: bool,
+  pub peek: f32,
+  pub peek_shown: bool,
   pub opening: bool,
 }
 
 impl Default for State {
   fn default() -> State {
-    State { windows: vec![], sets: vec![], pins: vec![], off: vec![], recent: vec![], looks: vec![], side: 232.0, side_shown: true, opening: false }
+    State { windows: vec![], sets: vec![], pins: vec![], off: vec![], recent: vec![], looks: vec![], side: 232.0, side_shown: true, peek: super::peek::FIRST, peek_shown: false, opening: false }
   }
 }
 
@@ -109,9 +111,12 @@ impl State {
       looks: each::<(String, Look)>(&v, "looks").into_iter().map(|(k, l)| (k, l.mend())).collect(),
       side: read(&v, "side", d.side),
       side_shown: read(&v, "side_shown", true),
+      peek: read(&v, "peek", d.peek),
+      peek_shown: read(&v, "peek_shown", false),
       opening: read(&v, "opening", false),
     };
     s.side = if s.side.is_finite() { s.side.clamp(160.0, 400.0) } else { d.side };
+    s.peek = if s.peek.is_finite() { s.peek.clamp(super::peek::LEAST, super::peek::MOST) } else { d.peek };
     s.windows.iter_mut().flat_map(|w| &mut w.tabs).chain(s.sets.iter_mut().flat_map(|w| &mut w.tabs)).for_each(|t| {
       t.panes.truncate(2);
       t.part = if t.part.is_finite() && t.part > 0.0 { t.part.clamp(0.2, 0.8) } else { 0.5 };
@@ -181,16 +186,17 @@ mod tests {
     std::fs::write(dir.path().join(STATE), "nonsense").unwrap();
     assert_eq!(State::load(dir.path()), State::default());
     assert!(dir.path().join("files-state.broken.json").exists());
-    let text = r#"{"windows":[{"tabs":[{"panes":["C:\\a","C:\\b","C:\\c"],"part":9.0},{"panes":[]}]},{"tabs":[]},5],"pins":["C:\\p",4],"side":1e9,"sets":[{"name":" ","tabs":[{"panes":["C:\\"]}]}]}"#;
+    let text = r#"{"windows":[{"tabs":[{"panes":["C:\\a","C:\\b","C:\\c"],"part":9.0},{"panes":[]}]},{"tabs":[]},5],"pins":["C:\\p",4],"side":1e9,"peek":-4,"peek_shown":1,"sets":[{"name":" ","tabs":[{"panes":["C:\\"]}]}]}"#;
     let s = State::parse(text.as_bytes()).unwrap();
     assert_eq!((s.windows.len(), s.windows[0].tabs.len(), s.windows[0].tabs[0].panes.len()), (1, 1, 2));
     assert_eq!((s.windows[0].tabs[0].part, s.side, s.sets.len(), s.pins.len()), (0.8, 400.0, 0, 1));
+    assert_eq!((s.peek, s.peek_shown), (super::super::peek::LEAST, false));
   }
 
   #[test]
   fn everything_comes_back_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
-    let mut s = State { windows: vec![KeptWindow { place: Some([1, 2, 3, 4]), max: true, tabs: vec![KeptTab { panes: vec!["C:\\x".into()], on: 0, part: 0.5 }], on: 0 }], ..State::default() };
+    let mut s = State { peek: 411.0, peek_shown: true, windows: vec![KeptWindow { place: Some([1, 2, 3, 4]), max: true, tabs: vec![KeptTab { panes: vec!["C:\\x".into()], on: 0, part: 0.5 }], on: 0 }], ..State::default() };
     s.visited(Path::new("C:\\A"));
     s.visited(Path::new("C:\\b"));
     s.visited(Path::new("c:\\a"));

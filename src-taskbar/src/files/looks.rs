@@ -10,6 +10,7 @@ use super::menu::Do as Pick;
 use super::look::View;
 use super::engine::{Hooks, Progress};
 use super::ops::{Clash, Job, Kind, Side};
+use super::peek::{kind::Lang, text, Bad, Body, Of};
 use super::place::Place;
 use super::sheet::Sheet;
 use super::store::Set;
@@ -18,6 +19,7 @@ use crate::canvas::{Gpu, Image};
 use crate::sys::pictures;
 use crate::theme::{hex, Theme};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -111,6 +113,71 @@ fn running(id: u64, part: f32) -> Running {
   let job = Job::Put(Kind::Copy, vec!["C:\\a\\recording.mp4".into(), "C:\\a\\song.mp3".into()], "D:\\Backup".into());
   let since = Instant::now() - Duration::from_secs(8);
   Running { id, window: 1, pane: 0, job: Some(job), hooks: Hooks::quiet(), at: Progress { part, size: (400 << 20, 900 << 20), items: (3, 12) }, since, rename: false, cut: false }
+}
+
+fn painted(w: u32, h: u32) -> Rc<Image> {
+  let px = (0..w * h).flat_map(|i| {
+    let (x, y) = ((i % w) as f32 / w as f32, (i / w) as f32 / h as f32);
+    let hill = y > 0.7 - 0.2 * (x * 7.0).sin().abs();
+    if hill { [70, 110, 60, 255] } else { [(230.0 - y * 90.0) as u8, (170.0 + y * 40.0) as u8, (110.0 + y * 130.0) as u8, 255] }
+  });
+  Rc::new(Image::new(w, h, px.collect()).unwrap())
+}
+
+const CODE: &str = "use std::fs;\n\n// Reads a folder and counts its files.\nfn count(at: &str) -> std::io::Result<usize> {\n  let mut n = 0;\n  for e in fs::read_dir(at)? {\n    if e?.file_type()?.is_file() {\n      n += 1;\n    }\n  }\n  println!(\"{n} files in {at}, which is a rather long line that has to wrap somewhere\");\n  Ok(n)\n}\n";
+
+fn peeked(s: &mut Shot, kind: &str) {
+  let what = kind.rsplit('-').next().unwrap();
+  let name = match what {
+    "picture" | "wait" | "online" => "holiday.jpg",
+    "code" => "main.rs",
+    "pages" => "Lecture 12 notes.pdf",
+    "video" | "failed" => "recording.mp4",
+    "song" => "song.mp3",
+    _ => "setup.exe",
+  };
+  if kind.contains("split") {
+    s.a.run(0, Cmd::Split);
+    s.fill(list::tests::made(NAMES));
+  }
+  let i = s.row(name);
+  let a = &mut s.a;
+  a.state.peek_shown = true;
+  a.wins[0].book.pane_mut().only(i);
+  if kind.contains("over") {
+    a.wins[0].over = Some(Over::Peek);
+  }
+  let e = a.wins[0].book.pane().list.all[i as usize];
+  let ext = name.rsplit('.').next().unwrap().to_string();
+  let p = &mut a.wins[0].peek;
+  p.of = match what {
+    "nothing" => Of::Nothing,
+    "several" => Of::Many(5, 2, 48_000_000),
+    _ => Of::File { path: format!("C:\\Users\\joe\\Documents\\{name}").into(), name: name.into(), ext, size: e.size, when: e.when, folder: false, online: false },
+  };
+  p.slow = true;
+  p.facts = match what {
+    "picture" => vec![("Dimensions", "4032 × 3024".into()), ("Taken", "12 Jul 2026, 18:04".into()), ("Camera", "Pixel 9 Pro".into())],
+    "pages" => vec![("Pages", "42".into())],
+    "video" | "song" => vec![("Length", "3:25".into())],
+    "code" => vec![("Lines", "13".into()), ("Text", "UTF-8".into())],
+    _ => vec![],
+  };
+  p.sound = (0.6, false);
+  p.body = match what {
+    "picture" => Body::Still { image: painted(1024, 768), full: (4032, 3024) },
+    "pages" => Body::Pages { image: Some(painted(724, 1024)), n: 2, of: 42, drawn: Some(2) },
+    "video" => Body::Media { image: Some(painted(1024, 576)), video: true, full: (1920, 1080), long: 205.0, at: 71.0, on: false },
+    "song" => Body::Media { image: None, video: false, full: (0, 0), long: 205.0, at: 12.0, on: true },
+    "code" => Body::Text(Rc::new(text::read(CODE.as_bytes(), true, Lang::Rust, false).unwrap())),
+    "failed" => Body::Failed(Bad::Media),
+    "online" => Body::Failed(Bad::Online),
+    "wait" => Body::Wait,
+    _ => Body::Plain,
+  };
+  if what == "code" {
+    p.mark = Some((60, 120));
+  }
 }
 
 fn state(kind: &str, scale: f32) -> Shot {
@@ -240,14 +307,16 @@ fn state(kind: &str, scale: f32) -> Shot {
       a.wins[0].book.pane_mut().focus = Some(6);
     }
     "many" => a.wins[0].book.pane_mut().show = false,
+    _ if kind.contains("peek-") => peeked(&mut s, kind),
     _ => {}
   }
   s
 }
 
-const STATES: [&str; 47] = [
+const STATES: [&str; 68] = [
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",
   "ground", "luna", "new-wait", "new", "small-new", "topics-wait", "topics", "windows-wait", "windows", "windows-in", "small-windows", "held-wait", "held", "held-many", "held-fixed", "held-none", "held-closing", "held-forcing", "held-refused", "held-sure", "small-held", "small-ground",
+  "peek-picture", "peek-code", "peek-pages", "peek-video", "peek-song", "peek-wait", "peek-failed", "peek-online", "peek-plain", "peek-nothing", "peek-several", "peek-split-code", "over-peek-picture", "over-peek-code", "over-peek-video", "over-peek-pages", "over-peek-song", "over-peek-failed", "small-over-peek-video", "small-over-peek-code", "small-peek-code",
 ];
 
 #[test]

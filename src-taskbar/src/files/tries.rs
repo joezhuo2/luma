@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
-struct Try {
-  a: App,
+pub struct Try {
+  pub a: App,
   rx: Receiver<Msg>,
   dir: tempfile::TempDir,
 }
@@ -26,7 +26,7 @@ impl Drop for Try {
 }
 
 impl Try {
-  fn new(files: &[(&str, &str)]) -> Try {
+  pub fn new(files: &[(&str, &str)]) -> Try {
     crate::sys::com_worker();
     let dir = tempfile::Builder::new().prefix("luna-ops-try").tempdir().unwrap();
     for (n, text) in files {
@@ -46,7 +46,7 @@ impl Try {
     t
   }
 
-  fn at(&self, p: &str) -> PathBuf {
+  pub fn at(&self, p: &str) -> PathBuf {
     let f = self.dir.path().join("f");
     if p.is_empty() { f } else { f.join(p.replace('/', "\\")) }
   }
@@ -55,7 +55,7 @@ impl Try {
     fs::read_to_string(self.at(p)).unwrap_or_else(|_| "(gone)".into())
   }
 
-  fn until(&mut self, what: &str, done: impl Fn(&App) -> bool) {
+  pub fn until(&mut self, what: &str, done: impl Fn(&App) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !done(&self.a) {
       assert!(Instant::now() < end, "waited too long for {what}");
@@ -67,11 +67,11 @@ impl Try {
     }
   }
 
-  fn settle(&mut self) {
+  pub fn settle(&mut self) {
     self.until("the folder", |a| a.wins.iter().all(|w| w.book.panes().all(|p| matches!(p.got, Got::Ready) && p.stale.is_none())));
   }
 
-  fn quiet(&mut self) {
+  pub fn quiet(&mut self) {
     self.until("the job", |a| a.jobs.is_empty());
     self.settle();
   }
@@ -80,14 +80,14 @@ impl Try {
     self.until("the question", |a| matches!(a.wins[0].over, Some(Over::Clash { .. })));
   }
 
-  fn pick(&mut self, name: &str) {
+  pub fn pick(&mut self, name: &str) {
     self.until(name, |a| a.wins[0].book.pane().list.find(name).is_some());
     let p = self.a.wins[0].book.pane_mut();
     let i = p.list.find(name).unwrap();
     p.only(i as u32);
   }
 
-  fn act(&mut self, d: Do) {
+  pub fn act(&mut self, d: Do) {
     self.a.act(0, d, (0.0, 0.0));
   }
 }

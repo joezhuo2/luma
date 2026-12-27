@@ -36,6 +36,7 @@ pub enum Msg {
   Holders(u64, Vec<super::holders::Holder>),
   Closed(u64, bool),
   Windows(u64, super::shellmenu::Told),
+  Peek(u64, super::peek::load::Part),
 }
 
 #[derive(Clone)]
