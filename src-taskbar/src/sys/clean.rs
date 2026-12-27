@@ -92,7 +92,7 @@ fn empty(dir: &Path, t: &mut Tally) {
   }
 }
 
-fn remove(path: &Path, looks: u32, t: &mut Tally) {
+pub fn remove(path: &Path, looks: u32, t: &mut Tally) {
   let before = t.left;
   if is_folder(looks) && !is_link(looks) {
     empty(path, t);
