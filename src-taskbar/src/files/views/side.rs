@@ -42,7 +42,7 @@ fn row(u: &mut Ui, a: &App, w: usize, x: f32, y: &mut f32, wide: f32, i: Item) {
       let at = rect(left, r.y + S4, 20.0, 24.0);
       u.feel(&f, at, 6.0, true);
       u.icon(if open { '\u{E70D}' } else { '\u{E76C}' }, at, 8.0, t.quiet);
-      u.hit(&f, at, act(Do::Unfold(i.path.clone())), Role::Button, if open { "Hide the folders inside" } else { "Show the folders inside" });
+      u.hit(&f, at, act(Do::Unfold(i.path.clone())), Role::Button, if open { "Hide the folders inside" } else { "Show the folders inside" }).tip = true;
     }
     let inner = r.after(left - r.x + 22.0).before(S8);
     u.icon(i.icon, inner.left(16.0), 14.0, if here { t.text } else { t.soft });
@@ -100,7 +100,7 @@ fn drive(u: &mut Ui, a: &App, w: usize, x: f32, y: &mut f32, wide: f32, d: &Driv
   let at = rect(r.x + S4, r.y + S4, 20.0, 24.0);
   u.feel(&f, at, 6.0, true);
   u.icon(if open { '\u{E70D}' } else { '\u{E76C}' }, at, 8.0, t.quiet);
-  u.hit(&f, at, act(Do::Unfold(path.clone())), Role::Button, if open { "Hide the folders inside" } else { "Show the folders inside" });
+  u.hit(&f, at, act(Do::Unfold(path.clone())), Role::Button, if open { "Hide the folders inside" } else { "Show the folders inside" }).tip = true;
   let out = matches!(d.kind, Kind::Usb | Kind::Disc);
   let inner = rect(r.x + 26.0, r.y + S4, r.w - 26.0 - if out { 36.0 } else { S8 }, 24.0);
   let glyph = match d.kind {

@@ -312,7 +312,7 @@ pub fn wallpaper(u: &mut Ui, a: &App, r: Rect) -> f32 {
         if on {
           u.c.outline(cell.pad(1.0), ROUND, 2.0, u.t.accent);
         }
-        u.hit(&k, *cell, Act::Wallpaper(p.clone()), Role::Toggle(on), &file_name(p));
+        u.hit(&k, *cell, Act::Wallpaper(p.clone()), Role::Toggle(on), &file_name(p)).tip = true;
       }
     }
     c.used()

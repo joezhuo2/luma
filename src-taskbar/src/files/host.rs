@@ -463,8 +463,14 @@ impl Host {
     self.sheets[s].shown = true;
     let id = w.0 as isize;
     let max = self.a.win(id).is_some_and(|w| self.a.wins[w].max);
+    let fade = |off: bool| {
+      let off = windows::core::BOOL::from(off);
+      let _ = unsafe { DwmSetWindowAttribute(w, DWMWA_TRANSITIONS_FORCEDISABLED, &off as *const _ as _, size_of_val(&off) as u32) };
+    };
+    fade(true);
     unsafe {
       let _ = ShowWindow(w, if max { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
+      fade(false);
       if !SetForegroundWindow(w).as_bool() {
         crate::sys::windows::unlock_focus();
         let _ = SetForegroundWindow(w);
@@ -539,7 +545,7 @@ impl Host {
   fn do_act(&mut self, id: isize, act: Act, key: &str) {
     let Some((w, s)) = self.at(id) else { return };
     let sheet = &mut self.sheets[s];
-    sheet.tip = None;
+    sheet.drop_tip();
     sheet.dirty = true;
     let mouse = sheet.memory.mouse.unwrap_or((S24, S24));
     let at = match sheet.memory.hits.iter().find(|h| h.key == key) {
@@ -767,7 +773,8 @@ impl Host {
     let Some((w, s)) = self.at(id) else { return };
     let (ctrl, shift, _) = mods();
     let sheet = &mut self.sheets[s];
-    (sheet.tip, sheet.dirty, sheet.memory.show_focus) = (None, true, false);
+    sheet.drop_tip();
+    (sheet.dirty, sheet.memory.show_focus) = (true, false);
     let Some(at) = sheet.memory.mouse else { return };
     let hit = sheet.under(at).cloned();
     let key = hit.as_ref().map(|h| h.key.clone()).unwrap_or_default();
@@ -1335,10 +1342,8 @@ impl Host {
       self.all_dirty();
     }
     for s in &mut self.sheets {
-      match s.next_tip() {
-        Some(t) => next.push(t),
-        None if s.tip.is_some() && s.memory.anims.value("tip~o").unwrap_or(0.0) == 0.0 => s.dirty = true,
-        None => {}
+      if let Some(t) = s.next_tip() {
+        if t <= Duration::from_millis(1) { s.dirty = true } else { next.push(t) }
       }
       let Some(w) = self.a.wins.iter().find(|w| w.id == s.w.0 as isize) else { continue };
       if w.typing.is_some() && w.front {
