@@ -39,6 +39,7 @@ pub enum Page {
 pub enum Do {
   Sort(Sort),
   Pick(String),
+  PickAll,
   Clear,
   One(String),
   Ask,
@@ -48,6 +49,7 @@ pub enum Do {
   Stop,
   Orphans,
   Tick(usize),
+  TickAll,
   Remove,
   Yes,
   Spare,
@@ -356,6 +358,7 @@ impl App {
   }
 
   pub fn uninstall_act(&mut self, d: Do) {
+    let find = self.text(Field::Apps).to_string();
     let u = &mut self.uninstall;
     match d {
       Do::Sort(s) => u.sort = s,
@@ -365,6 +368,14 @@ impl App {
         }
         None => u.picked.push(id),
       },
+      Do::PickAll => {
+        let ids: Vec<String> = u.shown(&find).iter().map(|p| p.id.clone()).collect();
+        let all = ids.iter().all(|i| u.picked.contains(i));
+        u.picked.retain(|p| !ids.contains(p));
+        if !all {
+          u.picked.extend(ids);
+        }
+      }
       Do::Clear => u.picked.clear(),
       Do::One(id) if !u.running() => (u.picked, u.page) = (vec![id], Page::Ask),
       Do::Ask if !u.chosen().is_empty() && !u.running() => u.page = Page::Ask,
@@ -389,6 +400,11 @@ impl App {
         if !u.left.ticked.remove(&i) {
           u.left.ticked.insert(i);
         }
+      }
+      Do::TickAll if !u.busy => {
+        u.asking = None;
+        let n = u.left.items.as_ref().map_or(0, Vec::len);
+        u.left.ticked = if u.left.ticked.len() == n { Default::default() } else { (0..n).collect() };
       }
       Do::Remove if !u.busy => u.asking = if !u.ticked(false).is_empty() { Some(Group::Sure) } else { (!u.ticked(true).is_empty()).then_some(Group::Saved) },
       Do::Spare if u.asking == Some(Group::Saved) => {
@@ -634,6 +650,24 @@ mod tests {
     a.act(Act::Tab(Tab::Now));
     assert!(a.uninstall.page == Page::List && a.uninstall.stop.load(Ordering::Relaxed));
     assert!(!a.on_uninstall(Told::Sizes(5, vec![("a".into(), 9)])), "a scan that was cancelled says nothing");
+  }
+
+  #[test]
+  fn select_all_covers_what_is_shown_and_a_second_press_clears_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app(dir.path());
+    a.act(Act::Uninstall(Do::PickAll));
+    assert_eq!(a.uninstall.chosen().len(), 2);
+    a.act(Act::Uninstall(Do::PickAll));
+    assert!(a.uninstall.picked.is_empty());
+    left(&mut a, true);
+    a.act(Act::Uninstall(Do::TickAll));
+    assert_eq!(a.uninstall.left.ticked.len(), 3);
+    a.act(Act::Uninstall(Do::Remove));
+    a.act(Act::Uninstall(Do::Yes));
+    assert_eq!(a.uninstall.asking, Some(Group::Saved), "saved data is still asked about");
+    a.act(Act::Uninstall(Do::TickAll));
+    assert!(a.uninstall.left.ticked.is_empty() && a.uninstall.asking.is_none());
   }
 
   #[test]
