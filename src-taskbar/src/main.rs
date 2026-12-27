@@ -27,6 +27,7 @@ mod sys;
 mod theme;
 mod ui;
 mod uia;
+mod uninstall;
 mod views;
 mod when;
 
@@ -45,6 +46,7 @@ fn main() {
       }
     }
     "--quit" => quit(),
+    sys::elevated::REMOVE | sys::elevated::UNDO => std::process::exit(sys::elevated::main(first == sys::elevated::UNDO, &args[1..])),
     _ => bar(first == "--try"),
   }
 }

@@ -8,6 +8,7 @@ pub mod small;
 pub mod space;
 pub mod start;
 pub mod tabs;
+pub mod uninstall;
 
 use crate::act::{Act, Panel};
 use crate::anim::SOFT;

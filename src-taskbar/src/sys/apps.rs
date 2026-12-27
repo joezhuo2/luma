@@ -1,7 +1,7 @@
 use crate::canvas::{pcw, wide};
 use crate::sys::take;
 use windows::core::{Interface, HSTRING, PCWSTR};
-use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
+use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_Link_TargetParsingPath};
 use windows::Win32::System::Com::{CoCreateInstance, IPersistFile, CLSCTX_INPROC_SERVER, STGM_READ};
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::*;
@@ -97,16 +97,20 @@ pub fn reveal(path: &str) -> bool {
   open("explorer.exe", &format!("/select,\"{path}\""), None)
 }
 
-pub fn uninstall() -> bool {
-  open("ms-settings:appsfeatures", "", None)
+pub struct Shortcut {
+  pub target: String,
+  pub app: Option<String>,
 }
 
-struct Shortcut {
-  target: String,
-  app: Option<String>,
+pub fn target_of(id: &str) -> Option<String> {
+  if is_path(id) {
+    return Some(id.into());
+  }
+  let item: IShellItem2 = unsafe { SHCreateItemFromParsingName(&HSTRING::from(shell_name(id)), None) }.ok()?;
+  unsafe { item.GetString(&PKEY_Link_TargetParsingPath) }.ok().map(take).filter(|t| is_path(t))
 }
 
-fn read_shortcut(path: &str) -> Option<Shortcut> {
+pub fn read_shortcut(path: &str) -> Option<Shortcut> {
   unsafe {
     let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;
     link.cast::<IPersistFile>().ok()?.Load(&HSTRING::from(path), STGM_READ).ok()?;
