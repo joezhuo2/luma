@@ -11,7 +11,7 @@ use windows::Win32::System::RestartManager::*;
 
 const FILES: usize = 400;
 const LOOK_FOR: Duration = Duration::from_millis(1500);
-const OURS: [&str; 4] = ["luna.exe", "luna-bar.exe", "luna-files.exe", "luna-api.exe"];
+const OURS: [&str; 5] = ["luna.exe", "luna-bar.exe", "luna-files.exe", "luna-terminal.exe", "luna-api.exe"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Do {

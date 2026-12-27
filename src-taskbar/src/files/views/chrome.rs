@@ -10,86 +10,119 @@ use crate::geom::{rect, Rect};
 use crate::ui::*;
 
 const CAPTION: f32 = 44.0;
+pub const KEEP: f32 = 76.0;
 
-pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
+pub struct Strip<'s> {
+  pub ids: Vec<u64>,
+  pub names: Vec<String>,
+  pub glyphs: Vec<char>,
+  pub on: usize,
+  pub carried: Option<f32>,
+  pub dim: f32,
+  pub keep: f32,
+  pub shut: &'s str,
+}
+
+pub struct TabActs {
+  pub go: Act,
+  pub shut: Act,
+  pub menu: Act,
+}
+
+pub fn caption(u: &mut Ui, r: Rect, max: bool, dim: f32, acts: [Act; 3]) {
   let t = u.t;
-  let win = &a.wins[w];
-  let dim = if win.front { 1.0 } else { 0.6 };
   let caption = rect(r.r() - CAPTION * 3.0 - S4, r.y, CAPTION * 3.0 + S4, r.h);
-  let marks = [("cap-min", '\u{E921}', "Minimize", Do::Minimize), ("cap-max", if win.max { '\u{E923}' } else { '\u{E922}' }, if win.max { "Restore" } else { "Maximize" }, Do::Maximize), ("cap-close", '\u{E8BB}', "Close", Do::Close)];
+  let marks = [("cap-min", '\u{E921}', "Minimize"), ("cap-max", if max { '\u{E923}' } else { '\u{E922}' }, if max { "Restore" } else { "Maximize" }), ("cap-close", '\u{E8BB}', "Close")];
   let was = std::mem::replace(&mut u.alive, true);
-  for (i, (k, glyph, name, d)) in marks.into_iter().enumerate() {
+  for (i, ((k, glyph, name), d)) in marks.into_iter().zip(acts).enumerate() {
     let cell = rect(caption.x + i as f32 * CAPTION, r.y, if i == 2 { CAPTION + S4 } else { CAPTION }, r.h);
     let at = rect(cell.x + S4, r.y + S8, 36.0, BUTTON);
     let hot = u.hot(k);
     u.feel(k, at, ROUND, true);
     let ink = if hot && i == 2 { t.bad } else { t.text.fade(0.88 * dim) };
     u.icon(glyph, at, 10.0, ink);
-    u.hit(k, cell, act(d), Role::Button, name).tip = k != "cap-max";
+    u.hit(k, cell, d, Role::Button, name).tip = k != "cap-max";
   }
   u.alive = was;
-  let n = win.book.tabs.len();
-  let on = win.book.on;
-  let (each, all, first) = slots(r.w, n, on);
-  let names: Vec<String> = win.book.tabs.iter().map(|t| t.name()).collect();
-  let glyphs: Vec<char> = win.book.tabs.iter().enumerate().map(|(i, t)| if t.panes.len() > 1 { '\u{E90C}' } else { t.panes[0].place.glyph(i == on) }).collect();
-  let ids: Vec<u64> = win.book.tabs.iter().map(|t| t.id).collect();
-  let carried = if let Some(Shift::Tab(x)) = win.shift { Some(x) } else { None };
+}
+
+pub fn strip(u: &mut Ui, r: Rect, s: &Strip, acts: impl Fn(usize) -> TabActs) -> f32 {
+  let on = s.on;
+  let (each, all, first) = slots(r.w, s.names.len(), on, s.keep);
   let strip = rect(S8, r.y, all, r.h);
   let mut later = None;
-  for (i, name) in names.iter().enumerate() {
-    let k = format!("tab{}", ids[i]);
+  for (i, name) in s.names.iter().enumerate() {
+    let k = format!("tab{}", s.ids[i]);
     let place = u.spring(&format!("{k}~x"), i as f32 * each - first, SOFT);
     let open = u.spring_from(&format!("{k}~w"), 0.0, 1.0, SOFT).clamp(0.0, 1.0);
     let mut at = rect(S8 + place, r.y + S8, (each - S4) * open, BUTTON);
-    if let Some(x) = carried.filter(|_| i == on) {
+    if let Some(x) = s.carried.filter(|_| i == on) {
       at.x = x.clamp(S8, (strip.r() - at.w).max(S8));
       later = Some((k.clone(), at));
     }
     if at.r() < strip.x || at.x > strip.r() {
       continue;
     }
-    let paint = |u: &mut Ui| tab(u, &k, at, name, i, i == on, glyphs[i], dim);
-    if i != on || carried.is_none() {
+    let paint = |u: &mut Ui| tab(u, &k, at, name, i, s.glyphs[i], s, acts(i));
+    if i != on || s.carried.is_none() {
       paint(u);
     }
   }
   if let Some((k, at)) = later {
-    u.c.fill(at, ROUND, t.popup);
-    tab(u, &k, at, &names[on], on, true, glyphs[on], dim);
+    u.c.fill(at, ROUND, u.t.popup);
+    tab(u, &k, at, &s.names[on], on, s.glyphs[on], s, acts(on));
   }
-  let x = strip.r() + S4;
+  strip.r() + S4
+}
+
+pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
+  let win = &a.wins[w];
+  let dim = if win.front { 1.0 } else { 0.6 };
+  caption(u, r, win.max, dim, [act(Do::Minimize), act(Do::Maximize), act(Do::Close)]);
+  let on = win.book.on;
+  let s = Strip {
+    ids: win.book.tabs.iter().map(|t| t.id).collect(),
+    names: win.book.tabs.iter().map(|t| t.name()).collect(),
+    glyphs: win.book.tabs.iter().enumerate().map(|(i, t)| if t.panes.len() > 1 { '\u{E90C}' } else { t.panes[0].place.glyph(i == on) }).collect(),
+    on,
+    carried: if let Some(Shift::Tab(x)) = win.shift { Some(x) } else { None },
+    dim,
+    keep: KEEP,
+    shut: &tip(Cmd::CloseTab),
+  };
+  let x = strip(u, r, &s, |i| TabActs { go: act(Do::Tab(i)), shut: act(Do::CloseTab(i)), menu: act(Do::TabMenu(i)) });
   u.button("tab-new", rect(x, r.y + S8, BUTTON, BUTTON), b('\u{E710}', &tip(Cmd::NewTab)), act(Do::Run(Cmd::NewTab)));
   u.button("tab-sets", rect(x + BUTTON + S4, r.y + S8, BUTTON, BUTTON), b('\u{E70D}', "Saved tabs"), act(Do::Sets));
 }
 
-fn slots(wide: f32, n: usize, on: usize) -> (f32, f32, f32) {
-  let room = wide - CAPTION * 3.0 - S4 - S8 - 76.0 - S16;
-  let each = (room / n as f32).clamp(40.0, 220.0);
+fn slots(wide: f32, n: usize, on: usize, keep: f32) -> (f32, f32, f32) {
+  let room = wide - CAPTION * 3.0 - S4 - S8 - keep - S16;
+  let each = (room / n.max(1) as f32).clamp(40.0, 220.0);
   let all = (each * n as f32).min(room.max(0.0));
   (each, all, ((on + 1) as f32 * each - all).max(0.0))
 }
 
-pub fn slot_at(x: f32, wide: f32, n: usize, on: usize) -> usize {
-  let (each, _, first) = slots(wide, n, on);
+pub fn slot_at(x: f32, wide: f32, n: usize, on: usize, keep: f32) -> usize {
+  let (each, _, first) = slots(wide, n, on, keep);
   ((x - S8 + first) / each).round().clamp(0.0, n.saturating_sub(1) as f32) as usize
 }
 
 #[test]
 fn a_dragged_tab_takes_the_nearest_place() {
-  let at = |x: f32| slot_at(x, 1080.0, 3, 1);
+  let at = |x: f32| slot_at(x, 1080.0, 3, 1, KEEP);
   assert_eq!([at(-50.0), at(8.0), at(110.0), at(130.0), at(228.0), at(400.0), at(2000.0)], [0, 0, 0, 1, 1, 2, 2]);
 }
 
-fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, on: bool, glyph: char, dim: f32) {
+fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, glyph: char, s: &Strip, acts: TabActs) {
   let t = u.t;
+  let (on, dim) = (i == s.on, s.dim);
   let shut = format!("{k}-x");
   let lit = u.spring(&format!("{k}~on"), on as u8 as f32, QUICK).clamp(0.0, 1.0);
   u.c.fill(at, ROUND, t.press.fade(lit));
   let hot = u.hot(k) || u.hot(&shut);
   u.feel(k, at, ROUND, !on);
-  let h = u.hit(k, at, act(Do::Tab(i)), Role::Tab(on), name);
-  (h.middle, h.menu) = (Some(act(Do::CloseTab(i))), Some(act(Do::TabMenu(i))));
+  let h = u.hit(k, at, acts.go, Role::Tab(on), name);
+  (h.middle, h.menu) = (Some(acts.shut.clone()), Some(acts.menu));
   let ink = t.soft.toward(t.text, lit).fade(dim);
   let wide = at.w >= 72.0;
   let tail = if wide && (on || hot) { 28.0 } else { S8 };
@@ -103,7 +136,7 @@ fn tab(u: &mut Ui, k: &str, at: Rect, name: &str, i: usize, on: bool, glyph: cha
     let x = rect(at.r() - 28.0, at.y + S4, 24.0, 24.0);
     u.feel(&shut, x, S8, true);
     u.icon('\u{E711}', x, 9.0, ink);
-    u.hit(&shut, x, act(Do::CloseTab(i)), Role::Button, &tip(Cmd::CloseTab)).tip = true;
+    u.hit(&shut, x, acts.shut, Role::Button, s.shut).tip = true;
   }
 }
 

@@ -23,6 +23,7 @@ mod space;
 mod tidy;
 mod sums;
 mod sys;
+mod term;
 mod theme;
 mod ui;
 mod uia;
@@ -32,6 +33,10 @@ mod when;
 
 pub fn luna_files() {
   files::main();
+}
+
+pub fn luna_terminal() {
+  term::main();
 }
 
 pub fn luna_bar() {

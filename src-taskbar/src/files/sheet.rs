@@ -42,6 +42,10 @@ impl Sheet {
   }
 
   pub fn draw(&mut self, gpu: &Gpu, a: &mut App, w: usize, t: Theme, reduced: bool) -> bool {
+    self.render(gpu, reduced || a.set.calm, |s, c| s.paint(c, a, w, t))
+  }
+
+  pub fn render(&mut self, gpu: &Gpu, reduced: bool, paint: impl FnOnce(&mut Sheet, &mut Canvas)) -> bool {
     if self.size.0 == 0 || self.size.1 == 0 {
       self.dirty = false;
       return true;
@@ -51,19 +55,24 @@ impl Sheet {
       None => gpu.surface(self.w, self.size.0, self.size.1),
     };
     let Ok(mut s) = made else { return false };
-    self.step(a, reduced);
-    let done = gpu.paint(&mut s, self.scale, |c| self.paint(c, a, w, t));
+    self.begin(reduced);
+    let done = gpu.paint(&mut s, self.scale, |c| paint(self, c));
     self.surface = Some(s);
     self.end();
     done.is_ok()
   }
 
+  #[cfg(test)]
   pub fn step(&mut self, a: &App, reduced: bool) {
+    self.begin(reduced || a.set.calm);
+  }
+
+  pub fn begin(&mut self, reduced: bool) {
     let now = Instant::now();
     let dt = self.drawn.map_or(1.0 / 60.0, |d| (now - d).as_secs_f32().min(1.0 / 30.0));
     self.drawn = Some(now);
     let m = &mut self.memory;
-    m.anims.reduced = reduced || a.set.calm;
+    m.anims.reduced = reduced;
     m.anims.pace = 1.0;
     m.anims.begin(dt);
     m.hits.clear();
@@ -93,6 +102,11 @@ impl Sheet {
     views::draw(&mut Ui { c, t, m, fields: &fields, off: (0.0, 0.0), bounds: whole, alive: true }, a, w, size);
     let made = std::mem::replace(&mut a.wins[w].fields, fields);
     made.into_iter().for_each(|(k, v)| _ = a.wins[w].fields.insert(k, v));
+    self.tips(c, t);
+  }
+
+  pub fn tips(&mut self, c: &mut Canvas, t: Theme) {
+    let size = self.area();
     if self.tip.as_ref().is_some_and(|x| !self.memory.hits.iter().any(|h| h.key == x.key && h.tip)) {
       pane::leave_tip(&mut self.tip, self.tip_shown);
     }

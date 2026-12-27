@@ -15,6 +15,7 @@ pub enum Field {
   Apps,
   WifiKey,
   Files(crate::files::act::Field),
+  Term,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -155,6 +156,7 @@ pub enum Act {
   Tidy(crate::tidy::Do),
   Uninstall(crate::uninstall::Do),
   Files(crate::files::act::Do),
+  Term(crate::term::Do),
   Startup(String, bool),
   StartupLoad,
   AskEnd(String),
