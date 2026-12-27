@@ -46,6 +46,7 @@ pub enum Msg {
   Tidy(crate::tidy::Told),
   Uninstall(crate::uninstall::Told),
   Say(String, bool),
+  Bin((u64, u64)),
 }
 
 #[derive(Clone)]
@@ -225,6 +226,7 @@ pub struct App {
   pub space: crate::space::Space,
   pub tidy: crate::tidy::Tidy,
   pub uninstall: crate::uninstall::Uninstall,
+  pub bin: Option<(u64, u64)>,
   pub startup: Option<Result<Vec<startup::Entry>, String>>,
   pub startup_busy: HashSet<String>,
   pub health: Vec<warnings::Warning>,
@@ -316,7 +318,7 @@ impl App {
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
-      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), tidy: crate::tidy::Tidy::new(&cache), uninstall: Default::default(), startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
+      load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), tidy: crate::tidy::Tidy::new(&cache), uninstall: Default::default(), bin: None, startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
       clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
       luna_up: false, nova_up: false, luna: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
@@ -894,6 +896,18 @@ impl App {
         }
         self.save_state();
       }
+      (Some(Act::BinOpen), true) => {}
+      (Some(Act::BinOpen), false) => {
+        let post = self.work.post.clone();
+        crate::sys::worker("recycle", move || {
+          let all = files.len();
+          let missed = crate::files::recycle(files.into_iter().map(PathBuf::from).collect());
+          post.send(match missed.first() {
+            None => Msg::Say(format!("Moved {all} item{} to the Recycle Bin", if all == 1 { "" } else { "s" }), false),
+            Some(why) => Msg::Say(format!("{} of {all} not deleted. {why}", missed.len()), true),
+          });
+        });
+      }
       (Some(Act::App(id)), false) => {
         for f in files {
           let id = id.clone();
@@ -982,7 +996,7 @@ impl App {
     *self.saved.used.entry(id.into()).or_default() += 1;
     let (id, name, post) = (id.to_string(), self.name_of(id), self.work.post.clone());
     crate::sys::worker("launch", move || {
-      if !apps::launch(&id) {
+      if !(crate::files::is_us(&id) && crate::files::show("")) && !apps::launch(&id) {
         post.send(Msg::Say(format!("Could not open {name}"), true));
       }
     });
@@ -1458,6 +1472,24 @@ impl App {
       }
       Act::Toggle(what) => self.flip(what),
       Act::BarMenu => self.bar_menu(),
+      Act::BinMenu(sure) => self.bin_menu(sure),
+      Act::BinOpen => {
+        self.shut();
+        let post = self.work.post.clone();
+        crate::sys::worker("bin", move || {
+          if !crate::files::show_bin() {
+            post.send(Msg::Say("Could not open the Recycle Bin".into(), true));
+          }
+        });
+      }
+      Act::BinEmpty => {
+        self.shut();
+        let post = self.work.post.clone();
+        crate::sys::worker("empty", move || {
+          let done = crate::sys::trash::empty();
+          post.send(Msg::Say(if done { "The Recycle Bin is empty" } else { "The Recycle Bin could not be emptied. A program may be using a file in it" }.into(), !done));
+        });
+      }
       Act::TaskManager => {
         self.shut();
         later(|| {
@@ -1599,6 +1631,25 @@ impl App {
     if !windows.is_empty() {
       let label = if windows.len() > 1 { format!("Close {} windows", windows.len()) } else { "Close".into() };
       m.push(Item { danger: true, ..item('\u{E711}', &label, Act::AppClose(id)) });
+    }
+    self.open_menu(m);
+  }
+
+  pub fn bin_menu(&mut self, sure: bool) {
+    self.shut();
+    let n = self.bin.map_or(0, |b| b.0);
+    let mut m = if sure {
+      let label = if n == 1 { "Delete 1 item for good".into() } else { format!("Delete {n} items for good") };
+      vec![Item { danger: true, ..item('\u{E74D}', &label, Act::BinEmpty) }, item('\u{E7A7}', "Keep", Act::Close)]
+    } else {
+      let mut m = vec![item('\u{E838}', "Open", Act::BinOpen), item('\u{E713}', "Taskbar settings", Act::OpenLuna("settings:taskbar"))];
+      if n > 0 {
+        m.insert(0, Item { danger: true, ..item('\u{E74D}', "Empty the Recycle Bin…", Act::BinMenu(true)) });
+      }
+      m
+    };
+    if sure && self.cfg.edge == Edge::Top {
+      m.reverse();
     }
     self.open_menu(m);
   }
@@ -1882,6 +1933,11 @@ impl App {
       Msg::Space(t) => return self.on_space(t),
       Msg::Tidy(t) => return self.on_tidy(t),
       Msg::Uninstall(t) => return self.on_uninstall(t),
+      Msg::Bin(held) => {
+        let new = self.bin != Some(held);
+        self.bin = Some(held);
+        return new;
+      }
       Msg::Say(s, bad) => self.say(if bad { '\u{E783}' } else { '\u{E73E}' }, &s, "", if bad { Mood::Bad } else { Mood::Good }),
     }
     true

@@ -290,7 +290,7 @@ impl<'a, 'c> Ui<'a, 'c> {
     self.c.outline(at, 10.0, 1.5, self.t.soft.fade(1.0 - p));
     self.c.fill(at, 10.0, self.t.accent.fade(p));
     self.icon('\u{E73E}', at, 11.0, self.t.soft.fade(glow).toward(self.t.on_accent, p));
-    self.hit(k, r, act, Role::Toggle(on), name);
+    self.hit(k, r, act, Role::Toggle(on), name).tip = true;
   }
 
   pub fn slider(&mut self, k: &str, r: Rect, value: f32, name: &str, what: Slide) {

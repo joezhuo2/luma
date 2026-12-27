@@ -1,21 +1,15 @@
 use super::app::App;
 use super::views;
 use crate::act::Field;
-use crate::anim::{QUICK, SOFT};
 use crate::canvas::{Canvas, Gpu, Surface};
 use crate::geom::{rect, Rect};
+use crate::pane::{self, Tip};
 use crate::theme::Theme;
 use crate::ui::*;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HWND;
 
 pub const PLACE: &str = "w";
-const TIP_AFTER: Duration = Duration::from_millis(500);
-
-pub struct Tip {
-  pub key: String,
-  pub since: Instant,
-}
 
 pub struct Sheet {
   pub w: HWND,
@@ -25,6 +19,7 @@ pub struct Sheet {
   pub scale: f32,
   pub dirty: bool,
   pub tip: Option<Tip>,
+  pub tip_shown: bool,
   pub drawn: Option<Instant>,
   pub shown: bool,
 }
@@ -35,7 +30,7 @@ pub fn key_of(f: super::act::Field) -> String {
 
 impl Sheet {
   pub fn new(w: HWND, scale: f32) -> Sheet {
-    Sheet { w, surface: None, memory: Memory { place: PLACE.into(), caret_on: true, ..Memory::default() }, size: (0, 0), scale, dirty: true, tip: None, drawn: None, shown: false }
+    Sheet { w, surface: None, memory: Memory { place: PLACE.into(), caret_on: true, ..Memory::default() }, size: (0, 0), scale, dirty: true, tip: None, tip_shown: false, drawn: None, shown: false }
   }
 
   pub fn area(&self) -> (f32, f32) {
@@ -98,42 +93,30 @@ impl Sheet {
     views::draw(&mut Ui { c, t, m, fields: &fields, off: (0.0, 0.0), bounds: whole, alive: true }, a, w, size);
     let made = std::mem::replace(&mut a.wins[w].fields, fields);
     made.into_iter().for_each(|(k, v)| _ = a.wins[w].fields.insert(k, v));
-    self.draw_tip(c, t, whole);
-  }
-
-  fn draw_tip(&mut self, c: &mut Canvas, t: Theme, all: Rect) {
-    let ready = self.tip.as_ref().is_some_and(|x| x.since.elapsed() >= TIP_AFTER);
-    let v = self.memory.anims.go_from("tip~o", 0.0, ready as u8 as f32, if ready { SOFT } else { QUICK }).clamp(0.0, 1.0);
-    let Some(h) = self.tip.as_ref().filter(|_| ready).and_then(|x| self.memory.hits.iter().find(|h| h.key == x.key && h.tip)) else { return };
-    let wide = (c.gpu().width(&h.name, SMALL) + S24).min(all.w - S16);
-    let tall = 28.0;
-    let below = h.at.b() + S8 + tall < all.b();
-    let y = if below { h.at.b() + S8 } else { h.at.y - S8 - tall };
-    let r = rect((h.at.mid().0 - wide / 2.0).clamp(S8, (all.r() - S8 - wide).max(S8)), y, wide, tall);
-    c.clipped(r.pad(-S12), 0.0, v, |c| {
-      c.shadow(r, S8, 10.0, 0.3);
-      c.fill(r, S8, t.popup);
-      c.outline(r, S8, 1.0, t.line);
-      c.text(&h.name, r.pad2(S12, 0.0), SMALL.mid(), t.text);
-    });
+    if self.tip.as_ref().is_some_and(|x| !self.memory.hits.iter().any(|h| h.key == x.key && h.tip)) {
+      pane::leave_tip(&mut self.tip, self.tip_shown);
+    }
+    pane::draw_tip(&mut self.tip, &mut self.tip_shown, &mut self.memory, t, c, size, true);
   }
 
   pub fn hover(&mut self, key: Option<String>) {
     if self.memory.hot == key {
       return;
     }
-    let tip = key.as_ref().filter(|k| self.memory.hits.iter().any(|h| h.key == **k && h.tip));
-    self.tip = tip.map(|k| Tip { key: k.clone(), since: Instant::now() });
+    match self.memory.hits.iter().find(|h| h.tip && !h.name.is_empty() && Some(&h.key) == key.as_ref()) {
+      Some(h) => self.tip = Some(Tip { key: h.key.clone(), text: h.name.clone(), at: h.at, since: Instant::now(), left: None }),
+      None => pane::leave_tip(&mut self.tip, self.tip_shown),
+    }
     self.memory.hot = key;
     self.dirty = true;
   }
 
-  pub fn next_tip(&mut self) -> Option<Duration> {
-    let left = TIP_AFTER.saturating_sub(self.tip.as_ref()?.since.elapsed());
-    if left.is_zero() {
-      return None;
-    }
-    Some(left + Duration::from_millis(1))
+  pub fn next_tip(&self) -> Option<Duration> {
+    pane::next_tip(&self.tip, self.tip_shown)
+  }
+
+  pub fn drop_tip(&mut self) {
+    (self.tip, self.tip_shown) = (None, false);
   }
 
   pub fn scroll_by(&mut self, at: (f32, f32), by: f32) -> bool {

@@ -31,7 +31,7 @@ fn fake() -> Option<PathBuf> {
   std::env::var_os("LUNA_FAKE_BIN").filter(|_| ipc::testing()).map(PathBuf::from)
 }
 
-fn of_drive(root: &str) -> PathBuf {
+pub fn of_drive(root: &str) -> PathBuf {
   Path::new(root).join("$Recycle.Bin").join(crate::sys::elevated::user())
 }
 

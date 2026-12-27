@@ -10,6 +10,8 @@ use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS
 use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, ShowWindow, ShowWindowAsync, SW_HIDE, SW_SHOWNOACTIVATE};
 
 pub const LEFT_ON_PURPOSE: u32 = 0;
+const DESKTOP_ICONS: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel";
+const DESKTOP_BIN: &str = "{645FF040-5081-101B-9F08-00AA002F954E}";
 const CRASHED_TOO_SOON: Duration = Duration::from_secs(60);
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
@@ -85,7 +87,45 @@ pub fn hide_again() {
   }
 }
 
+fn desktop() -> Option<winreg::RegKey> {
+  winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey(DESKTOP_ICONS).ok().map(|k| k.0)
+}
+
+fn swap_bin(key: &winreg::RegKey, path: &Path, hide: bool) -> bool {
+  let now: Option<u32> = key.get_value(DESKTOP_BIN).ok();
+  if hide {
+    if now == Some(1) || !path.exists() && write_whole(path, now.unwrap_or(0).to_string().as_bytes()).is_err() {
+      return false;
+    }
+    return key.set_value(DESKTOP_BIN, &1u32).is_ok();
+  }
+  if !path.exists() {
+    return false;
+  }
+  let done = now != Some(1) || key.set_value(DESKTOP_BIN, &0u32).is_ok();
+  if done {
+    let _ = std::fs::remove_file(path);
+  }
+  done
+}
+
+fn desktop_bin(hide: bool) {
+  use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_FLUSHNOWAIT, SHCNF_IDLIST};
+  if desktop().is_some_and(|k| swap_bin(&k, &cache_dir().join("desktop-bin.txt"), hide)) {
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSHNOWAIT, None, None) };
+  }
+}
+
+pub fn hide_desktop_bin() {
+  desktop_bin(true);
+}
+
+pub fn show_desktop_bin() {
+  desktop_bin(false);
+}
+
 pub fn restore() -> bool {
+  show_desktop_bin();
   let path = note();
   let Some(before) = remembered(&path) else {
     if path.exists() {
@@ -168,6 +208,22 @@ mod tests {
     assert!(!should_restart(1, Duration::from_secs(5)));
     assert!(should_restart(1, Duration::from_secs(61)));
     assert!(should_restart(0xc0000005, Duration::from_secs(61)));
+  }
+
+  #[test]
+  fn the_desktop_bin_comes_back_only_if_luna_hid_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let (note, name) = (dir.path().join("n"), format!("Software\\LunaTry{}", std::process::id()));
+    let root = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+    let key = root.create_subkey(&name).unwrap().0;
+    let now = || key.get_value::<u32, _>(DESKTOP_BIN).ok();
+    assert!(!swap_bin(&key, &note, false) && now().is_none());
+    assert!(swap_bin(&key, &note, true) && now() == Some(1));
+    assert!(!swap_bin(&key, &note, true) && note.exists());
+    assert!(swap_bin(&key, &note, false) && now() == Some(0) && !note.exists());
+    key.set_value(DESKTOP_BIN, &1u32).unwrap();
+    assert!(!swap_bin(&key, &note, true) && !swap_bin(&key, &note, false) && now() == Some(1));
+    root.delete_subkey_all(&name).unwrap();
   }
 
   #[test]

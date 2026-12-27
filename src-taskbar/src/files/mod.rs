@@ -53,6 +53,35 @@ fn single() -> bool {
   crate::guard::single(if ipc::testing() { "LunaFilesTry" } else { "LunaFiles" })
 }
 
+pub fn show(path: &str) -> bool {
+  ipc::host().is_some_and(|w| ipc::send(w, ipc::OPEN, path))
+}
+
+pub fn is_us(id: &str) -> bool {
+  let id = id.to_lowercase();
+  id == "com.luna.files" || id.ends_with("\\luna-files.exe")
+}
+
+pub fn show_bin() -> bool {
+  let start = || {
+    let exe = std::env::current_exe().ok()?.with_file_name("luna-files.exe");
+    exe.is_file().then(|| crate::sys::apps::open(&exe.to_string_lossy(), &format!("--open {}", bin::MARKER), None))
+  };
+  show(bin::MARKER) || start() == Some(true) || crate::sys::apps::open(bin::MARKER, "", None)
+}
+
+pub fn fixed_bins() -> Vec<std::path::PathBuf> {
+  drives::list(false).iter().filter(|d| d.kind == drives::Kind::Fixed && d.all > 0).map(|d| bin::of_drive(&d.root)).collect()
+}
+
+pub fn recycle(list: Vec<std::path::PathBuf>) -> Vec<&'static str> {
+  crate::sys::com_ui();
+  let hooks = engine::Hooks { window: 0, admin: false, stop: Default::default(), tell: std::sync::Arc::new(|_| ()) };
+  let (list, roots): (Vec<_>, Vec<_>) = list.into_iter().partition(|p| p.parent().is_some());
+  let missed = ops::to_bin(&list, &hooks).into_iter().filter_map(|r| r.err()).map(|w| w.words());
+  missed.chain(roots.iter().map(|_| engine::Why::NoBin.words())).collect()
+}
+
 fn give_back() -> i32 {
   ipc::takeover().is_some_and(|t| t.give_back().is_err()) as i32
 }

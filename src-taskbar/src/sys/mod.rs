@@ -28,6 +28,7 @@ pub mod startup;
 pub mod stats;
 pub mod system;
 pub mod timing;
+pub mod trash;
 pub mod tray;
 pub mod uninstaller;
 pub mod wallpaper;

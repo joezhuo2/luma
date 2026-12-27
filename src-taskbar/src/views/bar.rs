@@ -243,6 +243,14 @@ pub fn entries(a: &App, g: &Gpu) -> Vec<Entry> {
   let mut badges = vec![];
   let d = &a.today_data;
   let system = pill::tab(crate::act::Tab::System);
+  if a.cfg.bin {
+    let name = match a.bin {
+      Some((n, size)) if n > 0 => format!("Recycle Bin\t{n} item{}\nSize\t{}", if n == 1 { "" } else { "s" }, bytes(size)),
+      Some(_) => "Recycle Bin, empty".into(),
+      None => "Recycle Bin".into(),
+    };
+    add("bin", Some('\u{E74D}'), vec![], String::new(), String::new(), name, Act::BinOpen);
+  }
   for i in &a.cfg.items {
     if let Some((icon, name, badge)) = about_luna(a, i) {
       add(i, Some(icon), vec![], String::new(), String::new(), name, Act::Open(card(i)));
@@ -680,5 +688,5 @@ fn entry(u: &mut Ui, a: &App, e: &Entry, r: Rect) {
   }
   let hit = u.hit(&e.key, r, e.act.clone(), Role::Button, &e.name);
   hit.tip = true;
-  hit.menu = Some(Act::BarMenu);
+  hit.menu = Some(if e.key == "bin" { Act::BinMenu(false) } else { Act::BarMenu });
 }

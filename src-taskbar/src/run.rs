@@ -345,6 +345,8 @@ impl Host {
     a.reload_apps();
     a.want_level();
     a.tidy_watch();
+    let p = post.clone();
+    sys::trash::watch(move |held| p.send(Msg::Bin(held)));
     let mut h = Host {
       a, rx, gpu: Gpu::new()?, panes: vec![], theme, reduced, trial, hold: false, before: 0, pressed: None, sliding: None, drawing: false, hover: None, leaving: None, blink: Instant::now(),
       look_at: None, screens_at: None, repaper: false, shown_hook: HWINEVENTHOOK::default(), tick_at: Instant::now(), drop_over: None, tray_on: false, took: false, dock: dock::start(), guard: None, quit: false, rested: false, gen: 0, frames: 0,
@@ -369,6 +371,11 @@ impl Host {
       } else {
         self.a.say('\u{E783}', "The Windows taskbar was kept", "Luna could not start its safety check", app::Mood::Bad);
       }
+    }
+    if self.took && self.a.cfg.bin {
+      guard::hide_desktop_bin();
+    } else if self.took {
+      guard::show_desktop_bin();
     }
     keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, talk: self.a.cfg.dictation.key() });
   }
@@ -495,7 +502,7 @@ impl Host {
     self.a.clicked_at = self.panes.iter().find_map(|p| p.on_screen(key)).unwrap_or_default();
     let at = self.panes.iter().find_map(|p| p.memory.mouse.map(|m| (p.screen.id, m)));
     match &act {
-      Act::AppMenu(_) | Act::BarMenu | Act::Tidy(crate::tidy::Do::Other(_)) => {
+      Act::AppMenu(_) | Act::BarMenu | Act::BinMenu(_) | Act::Tidy(crate::tidy::Do::Other(_)) => {
         self.a.act(act);
         if self.a.menu.is_empty() {
           return;
@@ -1068,6 +1075,7 @@ impl Host {
     let home = self.a.is_open(Panel::Home);
     let on = match hit {
       Some((k, a @ Act::App(_))) if k.starts_with("bar/app:") => Some(a),
+      Some((_, a @ Act::BinOpen)) => Some(a),
       Some((_, a @ Act::Tab(_))) if home => Some(a),
       Some((k, _)) if home && !k.starts_with("bar/") => match self.a.tab {
         Tab::Convert => Some(Act::Tab(Tab::Convert)),

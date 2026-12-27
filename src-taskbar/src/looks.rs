@@ -163,7 +163,7 @@ pub fn card_state(a: &mut App, state: &str) {
 
 const STATES: [&str; 8] = ["empty", "upcoming", "private", "closed", "never", "loading", "ticked", "answer"];
 
-const DISKS: [&str; 10] = ["open", "scanning", "first", "delete", "bin", "none", "private", "inside", "inside-scan", "inside-none"];
+const DISKS: [&str; 13] = ["picked", "sure", "cleaning", "open", "scanning", "first", "delete", "bin", "none", "private", "inside", "inside-scan", "inside-none"];
 
 pub fn disk_state(a: &mut App, state: &str, long: bool) {
   use sys::caches::Kind;
@@ -185,6 +185,16 @@ pub fn disk_state(a: &mut App, state: &str, long: bool) {
     "scanning" => a.space.scan = Some((190 << 30, 210_400)),
     "first" => (a.space.scan, a.space.found) = (Some((12 << 30, 4_100)), None),
     "delete" => (f.folders, a.space.asking) = (vec![], Some(f.caches[0].path.clone())),
+    "picked" | "sure" => {
+      let plan = |path: &str, size, kind| sys::clean::Plan { path: path.into(), size, kind, git: false };
+      a.space.picked = vec![plan(&f.folders[3].path, f.folders[3].size, None), plan(&f.caches[0].path, f.caches[0].size, Some(Kind::Rust))];
+      a.space.sure = state == "sure";
+    }
+    "cleaning" => {
+      a.space.busy = Some(f.folders[3].path.clone());
+      a.space.queue = [sys::clean::Plan { path: f.caches[0].path.clone(), size: 1, kind: Some(Kind::Rust), git: false }].into();
+      a.space.batch.all = 2;
+    }
     "bin" => a.space.asking = Some(f.folders[3].path.clone()),
     "none" => (f.folders, f.caches) = (vec![], vec![]),
     "inside" => {

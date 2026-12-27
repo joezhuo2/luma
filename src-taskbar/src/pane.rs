@@ -68,6 +68,78 @@ fn pixel(r: Rect, k: f32) -> Rect {
   rect(x, y, (r.r() * k).round() - x, (r.b() * k).round() - y)
 }
 
+pub fn draw_tip(tip: &mut Option<Tip>, shown: &mut bool, m: &mut Memory, t: Theme, c: &mut Canvas, (w, h): (f32, f32), top: bool) {
+  let ready = tip.as_ref().is_some_and(|x| x.left.is_none_or(|l| l.elapsed() < TIP_STAYS) && (*shown || x.since.elapsed() >= TIP_AFTER));
+  let v = m.anims.go_from("tip~o", 0.0, ready as u8 as f32, if ready { SOFT } else { QUICK }).clamp(0.0, 1.0);
+  if !ready && v < 0.02 {
+    m.anims.forget("tip~");
+    if tip.as_ref().is_some_and(|x| x.left.is_some()) {
+      *tip = None;
+    }
+    *shown = false;
+    return;
+  }
+  let Some(x) = tip.as_mut() else { return };
+  *shown = true;
+  if let Some(now) = m.hits.iter().find(|h| h.key == x.key && h.tip && !h.name.is_empty()) {
+    x.text.clone_from(&now.name);
+    x.at = now.at;
+  }
+  let g = c.gpu();
+  let rows: Vec<(&str, &str)> = if x.text.contains('\n') { x.text.split('\n').map(|l| l.split_once('\t').unwrap_or((l, ""))).collect() } else { vec![] };
+  let (wide, tall) = if rows.is_empty() {
+    let wide = (g.width(&x.text, SMALL).ceil() + S24).min(w - S16).min(360.0);
+    (wide, g.height(&x.text, SMALL.lines(3), wide - S24).ceil() + S12)
+  } else {
+    let need = rows.iter().map(|(l, r)| g.width(l, STRONG) + if r.is_empty() { 0.0 } else { S24 + g.width(r, STRONG) }).fold(0.0, f32::max);
+    ((need.ceil() + S24).clamp(180.0, 340.0).min(w - S16), rows.len() as f32 * 20.0 + S16)
+  };
+  let left = (x.at.mid().0 - wide / 2.0).clamp(S8, (w - wide - S8).max(S8));
+  let an = &mut m.anims;
+  let ink = an.go_from(&format!("tip~t:{}", x.key), 0.0, 1.0, SOFT).clamp(0.0, 1.0);
+  let [left, wide, tall] = [("tip~x", left), ("tip~w", wide), ("tip~h", tall)].map(|(k, v)| an.glide(k, v, TIP_MOVES));
+  let above = x.at.y - tall - S8;
+  let below = above < 0.0 || top && x.at.b() + S8 + tall <= h;
+  let y = if below { x.at.b() + S8 } else { above };
+  let r = rect(left, y.min(h - tall - S4).max(S4), wide, tall);
+  c.clipped(r.pad(-12.0), 0.0, v, |c| {
+    c.shadow(r, S8, 10.0, 0.3);
+    c.fill(r, S8, t.popup);
+    if t.high_contrast {
+      c.outline(r.pad(0.5), S8, 1.0, t.line);
+    }
+    if rows.is_empty() {
+      c.clipped(r, 0.0, 1.0, |c| c.text(&x.text, r.pad2(S12, 6.0), SMALL.lines(3).mid(), t.text.fade(ink)));
+    }
+    c.clipped(r, 0.0, 1.0, |c| {
+      for (i, (label, value)) in rows.iter().enumerate() {
+        let line = rect(r.x + S12, r.y + S8 + i as f32 * 20.0, r.w - S24, 20.0);
+        let f = if i == 0 { STRONG } else { SMALL };
+        let tail = if value.is_empty() { 0.0 } else { (c.gpu().width(value, f).ceil() + S12).min(line.w - c.gpu().width(label, f).min(line.w * 0.4)) };
+        c.text(label, line.before(tail), f, if i == 0 { t.text } else { t.soft }.fade(ink));
+        c.text(value, line.right(tail), f.end(), t.text.fade(ink));
+      }
+    });
+  });
+}
+
+pub fn leave_tip(tip: &mut Option<Tip>, shown: bool) {
+  match tip {
+    Some(t) if shown => t.left = t.left.or(Some(Instant::now())),
+    t => *t = None,
+  }
+}
+
+pub fn next_tip(tip: &Option<Tip>, shown: bool) -> Option<Duration> {
+  let t = tip.as_ref()?;
+  let wait = match t.left {
+    Some(l) => TIP_STAYS.saturating_sub(l.elapsed()),
+    None if shown => return None,
+    None => TIP_AFTER.saturating_sub(t.since.elapsed()),
+  };
+  Some(wait.max(Duration::from_millis(1)))
+}
+
 impl Pane {
   pub fn new(screen: Screen, show: HWND, input: HWND, place: RECT) -> Pane {
     Pane {
@@ -225,7 +297,7 @@ impl Pane {
       let u = Ui { c, t, m: &mut self.memory, fields: &a.fields, off: (0.0, 0.0), bounds: whole, alive: false };
       u.picture_or(a.picture(&format!("app:{}", d.id)), rect(d.at.0 - 18.0, d.at.1 - 18.0, 36.0, 36.0), 0.0, '\u{E71D}');
     }
-    self.tip(t, c, (w, h), top);
+    draw_tip(&mut self.tip, &mut self.tip_shown, &mut self.memory, t, c, (w, h), top);
   }
 
   fn anchor(&self, o: &Open, plan: &bar::Plan) -> Rect {
@@ -347,75 +419,12 @@ impl Pane {
     self.memory = m;
   }
 
-  fn tip(&mut self, t: Theme, c: &mut Canvas, (w, h): (f32, f32), top: bool) {
-    let ready = self.tip.as_ref().is_some_and(|x| x.left.is_none_or(|l| l.elapsed() < TIP_STAYS) && (self.tip_shown || x.since.elapsed() >= TIP_AFTER));
-    let v = self.memory.anims.go_from("tip~o", 0.0, ready as u8 as f32, if ready { SOFT } else { QUICK }).clamp(0.0, 1.0);
-    if !ready && v < 0.02 {
-      self.memory.anims.forget("tip~");
-      if self.tip.as_ref().is_some_and(|x| x.left.is_some()) {
-        self.tip = None;
-      }
-      self.tip_shown = false;
-      return;
-    }
-    let Some(x) = self.tip.as_mut() else { return };
-    self.tip_shown = true;
-    if let Some(now) = self.memory.hits.iter().find(|h| h.key == x.key && h.tip && !h.name.is_empty()) {
-      x.text.clone_from(&now.name);
-      x.at = now.at;
-    }
-    let g = c.gpu();
-    let rows: Vec<(&str, &str)> = if x.text.contains('\n') { x.text.split('\n').map(|l| l.split_once('\t').unwrap_or((l, ""))).collect() } else { vec![] };
-    let (wide, tall) = if rows.is_empty() {
-      let wide = (g.width(&x.text, SMALL).ceil() + S24).min(w - S16).min(360.0);
-      (wide, g.height(&x.text, SMALL.lines(3), wide - S24).ceil() + S12)
-    } else {
-      let need = rows.iter().map(|(l, r)| g.width(l, STRONG) + if r.is_empty() { 0.0 } else { S24 + g.width(r, STRONG) }).fold(0.0, f32::max);
-      ((need.ceil() + S24).clamp(180.0, 340.0).min(w - S16), rows.len() as f32 * 20.0 + S16)
-    };
-    let left = (x.at.mid().0 - wide / 2.0).clamp(S8, (w - wide - S8).max(S8));
-    let an = &mut self.memory.anims;
-    let ink = an.go_from(&format!("tip~t:{}", x.key), 0.0, 1.0, SOFT).clamp(0.0, 1.0);
-    let [left, wide, tall] = [("tip~x", left), ("tip~w", wide), ("tip~h", tall)].map(|(k, v)| an.glide(k, v, TIP_MOVES));
-    let below = top || x.at.y - tall - S8 < 0.0;
-    let y = if below { x.at.b() + S8 } else { x.at.y - tall - S8 };
-    let r = rect(left, y.min(h - tall - S4).max(S4), wide, tall);
-    c.clipped(r.pad(-12.0), 0.0, v, |c| {
-      c.shadow(r, S8, 10.0, 0.3);
-      c.fill(r, S8, t.popup);
-      if t.high_contrast {
-        c.outline(r.pad(0.5), S8, 1.0, t.line);
-      }
-      if rows.is_empty() {
-        c.clipped(r, 0.0, 1.0, |c| c.text(&x.text, r.pad2(S12, 6.0), SMALL.lines(3).mid(), t.text.fade(ink)));
-      }
-      c.clipped(r, 0.0, 1.0, |c| {
-        for (i, (label, value)) in rows.iter().enumerate() {
-          let line = rect(r.x + S12, r.y + S8 + i as f32 * 20.0, r.w - S24, 20.0);
-          let f = if i == 0 { STRONG } else { SMALL };
-          let tail = if value.is_empty() { 0.0 } else { (c.gpu().width(value, f).ceil() + S12).min(line.w - c.gpu().width(label, f).min(line.w * 0.4)) };
-          c.text(label, line.before(tail), f, if i == 0 { t.text } else { t.soft }.fade(ink));
-          c.text(value, line.right(tail), f.end(), t.text.fade(ink));
-        }
-      });
-    });
-  }
-
   pub fn leave_tip(&mut self) {
-    match &mut self.tip {
-      Some(t) if self.tip_shown => t.left = t.left.or(Some(Instant::now())),
-      t => *t = None,
-    }
+    leave_tip(&mut self.tip, self.tip_shown);
   }
 
   pub fn next_tip(&self) -> Option<Duration> {
-    let t = self.tip.as_ref()?;
-    let wait = match t.left {
-      Some(l) => TIP_STAYS.saturating_sub(l.elapsed()),
-      None if self.tip_shown => return None,
-      None => TIP_AFTER.saturating_sub(t.since.elapsed()),
-    };
-    Some(wait.max(Duration::from_millis(1)))
+    next_tip(&self.tip, self.tip_shown)
   }
 
   fn set_region(&mut self, k: f32) {

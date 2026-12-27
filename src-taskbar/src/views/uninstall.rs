@@ -54,10 +54,15 @@ fn foot_of(r: Rect) -> (Rect, Rect) {
   (rect(r.x, r.y, r.w, r.h - BUTTON - S16), rect(r.x, r.b() - BUTTON, r.w, BUTTON))
 }
 
+fn all(u: &mut Ui, row: Rect, on: bool, d: Do) {
+  let s = if on { b('\u{E8E6}', "Clear selection") } else { b('\u{E8B3}', "Select all") };
+  u.button("all", row.before(S4).right(BUTTON), s, go(d));
+}
+
 fn head(u: &mut Ui, r: Rect, title: &str, back: bool) -> f32 {
   let at = rect(r.x, r.y, r.w, BUTTON);
   u.button("back", rect(at.x, at.y, BUTTON, BUTTON), b('\u{E72B}', "Back to installed apps").when(back), go(Do::Back));
-  u.text(title, at.after(BUTTON + S8), TITLE, u.t.text);
+  u.text(title, at.after(BUTTON + S8).before(BUTTON + S12), TITLE, u.t.text);
   BUTTON + S12
 }
 
@@ -82,7 +87,7 @@ fn about(p: &Program, sort: Sort, now: i64) -> String {
 
 fn list(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let s = &a.uninstall;
-  let Some(all) = &s.list else {
+  let Some(apps) = &s.list else {
     u.loading(rect(r.x, r.y, r.w, 280.0), 6);
     return 280.0;
   };
@@ -113,13 +118,15 @@ fn list(u: &mut Ui, a: &App, r: Rect) -> f32 {
       row_to(u, a, "orphans", at, S24, Front::Icon('\u{EA99}', u.t.text), "Leftovers of removed apps", "Folders and entries whose app is gone", go(Do::Orphans));
       u.icon('\u{E76C}', at.before(S12).right(12.0), 10.0, u.t.soft);
     }
-    if all.iter().all(|p| !p.shown()) {
+    if apps.iter().all(|p| !p.shown()) {
       let at = c.take(160.0);
       u.empty(at, '\u{E71D}', "No apps to uninstall", "Apps you install show here.");
     } else if shown.is_empty() {
       paragraph(u, &mut c, "No app has that name.", 1, u.t.soft);
     } else {
-      section(u, &mut c, &count(shown.len(), "app"));
+      let at = c.take(BUTTON);
+      u.heading(&count(shown.len(), "app"), at.before(BUTTON + S12));
+      all(u, at, shown.iter().all(|p| s.picked.contains(&p.id)), Do::PickAll);
     }
     for p in shown {
       let at = c.take(ROW);
@@ -331,6 +338,9 @@ fn left(u: &mut Ui, a: &App, r: Rect) -> f32 {
     u.loading(rect(r.x, r.y + top + 28.0, r.w, 200.0), 4);
     return top + 228.0;
   };
+  if !items.is_empty() && !s.busy {
+    all(u, rect(r.x, r.y, r.w, BUTTON), s.left.ticked.len() == items.len(), Do::TickAll);
+  }
   let missed: Vec<_> = s.queue.iter().filter(|q| matches!(q.1, Fate::Failed(_) | Fate::Skipped)).collect();
   let asking = s.asking.map(|g| question(s.ticked(false), s.ticked(true), g));
   let note = asking.as_ref().map_or(0.0, |q| u.height(&q.1, SMALL.lines(8), r.w - S24));

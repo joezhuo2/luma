@@ -1,8 +1,9 @@
 use crate::app::{App, Mood, Msg};
 use crate::act::{Act, Panel, Tab};
-use crate::sys::caches::Places;
+use crate::sys::caches::{holds, Kind, Places};
 use crate::sys::clean::{clean, Plan, Tally};
 use crate::sys::space::{drives, inside, scan, Found};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -16,12 +17,23 @@ pub enum Do {
   More,
   Ask(String),
   Clean(Plan),
+  Pick(Plan),
+  Clear,
+  Sure(bool),
+  CleanAll,
 }
 
 pub enum Told {
   Seen(u64, u64, u64),
   Done(u64, Option<Found>),
   Cleaned(String, Result<(String, Tally), String>),
+}
+
+#[derive(Default)]
+pub struct Batch {
+  pub all: usize,
+  freed: u64,
+  failed: Vec<String>,
 }
 
 #[derive(Default)]
@@ -33,6 +45,10 @@ pub struct Space {
   pub scan: Option<(u64, u64)>,
   pub found: Option<Found>,
   pub of: Option<String>,
+  pub picked: Vec<Plan>,
+  pub sure: bool,
+  pub queue: VecDeque<Plan>,
+  pub batch: Batch,
   stop: Arc<AtomicBool>,
   run: u64,
 }
@@ -40,7 +56,8 @@ pub struct Space {
 impl Space {
   pub fn hide(&mut self) {
     self.stop.store(true, Ordering::Relaxed);
-    (self.open, self.more, self.asking, self.scan) = (false, false, None, None);
+    (self.open, self.more, self.asking, self.scan, self.sure) = (false, false, None, None, false);
+    self.picked.clear();
     if self.of.take().is_some() {
       self.found = None;
     }
@@ -48,12 +65,22 @@ impl Space {
 
   fn cleaned(&mut self, path: &str, freed: u64, gone: bool) {
     let Some(f) = &mut self.found else { return };
-    let under = |outer: &str, inner: &str| crate::sys::caches::holds(&outer.to_lowercase(), &inner.to_lowercase());
+    let under = |outer: &str, inner: &str| holds(&outer.to_lowercase(), &inner.to_lowercase());
     f.folders.retain(|x| !gone || !under(path, &x.path));
     f.caches.retain(|x| !(gone && under(path, &x.path)) && x.path != path);
+    self.picked.retain(|x| !(gone && under(path, &x.path)) && x.path != path);
     f.folders.iter_mut().filter(|x| under(&x.path, path)).for_each(|x| x.size = x.size.saturating_sub(freed));
     f.folders.sort_by_key(|x| std::cmp::Reverse(x.size));
   }
+}
+
+fn once(mut l: Vec<Plan>) -> Vec<Plan> {
+  let inside = |x: &Plan, of: &Plan| x.path.len() > of.path.len() && of.kind != Some(Kind::Temp) && holds(&of.path.to_lowercase(), &x.path.to_lowercase());
+  let keep: Vec<bool> = l.iter().map(|x| !l.iter().any(|of| inside(x, of))).collect();
+  let mut keep = keep.into_iter();
+  l.retain(|_| keep.next() == Some(true));
+  l.sort_by_key(|x| std::cmp::Reverse(x.path.len()));
+  l
 }
 
 impl App {
@@ -73,23 +100,55 @@ impl App {
         self.scan_space();
       }
       Do::More => self.space.more = !self.space.more,
+      Do::Pick(p) => {
+        let s = &mut self.space;
+        (s.asking, s.sure) = (None, false);
+        match s.picked.iter().position(|x| x.path == p.path) {
+          Some(i) => _ = s.picked.remove(i),
+          None => s.picked.push(p),
+        }
+      }
+      Do::Clear => {
+        self.space.picked.clear();
+        self.space.sure = false;
+      }
+      Do::Sure(on) => (self.space.sure, self.space.asking) = (on && !self.space.picked.is_empty(), None),
+      Do::CleanAll => {
+        if self.space.busy.is_none() && std::mem::take(&mut self.space.sure) {
+          let l = std::mem::take(&mut self.space.picked);
+          self.clean_all(once(l));
+        }
+      }
       Do::Ask(p) => self.space.asking = (self.space.asking.as_ref() != Some(&p)).then_some(p),
       Do::Clean(plan) => {
         if self.space.busy.is_some() || self.space.asking.as_ref() != Some(&plan.path) {
           return;
         }
-        (self.space.asking, self.space.busy) = (None, Some(plan.path.clone()));
-        let post = self.work.post.clone();
-        crate::sys::worker("clean", move || {
-          let done = std::thread::Builder::new().stack_size(16 << 20).spawn({
-            let plan = plan.clone();
-            move || clean(&plan, &Places::here())
-          });
-          let done = done.ok().and_then(|j| j.join().ok()).unwrap_or(Err("The cleanup stopped early".into()));
-          post.send(Msg::Space(Told::Cleaned(plan.path, done)));
-        });
+        self.space.asking = None;
+        self.clean_all(vec![plan]);
       }
     }
+  }
+
+  fn clean_all(&mut self, l: Vec<Plan>) {
+    self.space.batch = Batch { all: l.len(), ..Default::default() };
+    self.space.queue = l.into();
+    self.clean_next();
+  }
+
+  fn clean_next(&mut self) -> bool {
+    let Some(plan) = self.space.queue.pop_front() else { return false };
+    self.space.busy = Some(plan.path.clone());
+    let post = self.work.post.clone();
+    crate::sys::worker("clean", move || {
+      let done = std::thread::Builder::new().stack_size(16 << 20).spawn({
+        let plan = plan.clone();
+        move || clean(&plan, &Places::here())
+      });
+      let done = done.ok().and_then(|j| j.join().ok()).unwrap_or(Err("The cleanup stopped early".into()));
+      post.send(Msg::Space(Told::Cleaned(plan.path, done)));
+    });
+    true
   }
 
   pub fn space_of(&mut self, path: String) {
@@ -147,13 +206,32 @@ impl App {
       }
       Told::Cleaned(path, done) => {
         self.space.busy = None;
-        match done {
+        let (ok, said) = match done {
           Ok((said, t)) => {
             self.space.cleaned(&path, t.freed, t.left == 0);
+            self.space.batch.freed += t.freed;
+            (true, said)
+          }
+          Err(e) => {
+            self.space.batch.failed.push(e.clone());
+            (false, e)
+          }
+        };
+        if self.clean_next() {
+          return true;
+        }
+        let b = std::mem::take(&mut self.space.batch);
+        match b.failed.first() {
+          _ if b.all < 2 && ok => {
             let name = if self.cfg.private { String::new() } else { crate::store::file_name(&path) };
             self.say('\u{E73E}', &said, &name, Mood::Good);
           }
-          Err(e) => self.say('\u{E783}', &e, "", Mood::Bad),
+          _ if b.all < 2 => self.say('\u{E783}', &said, "", Mood::Bad),
+          None => self.say('\u{E73E}', &format!("Deleted {} items", b.all), &crate::ui::bytes(b.freed), Mood::Good),
+          Some(why) => self.say('\u{E783}', &format!("{} of {} not deleted", b.failed.len(), b.all), why, Mood::Bad),
+        }
+        if self.space_seen() && self.space.found.is_none() {
+          self.scan_space();
         }
       }
     }
@@ -169,9 +247,8 @@ impl App {
 mod tests {
   use super::*;
   use crate::app::{Open, Work};
-  use crate::sys::caches::Kind;
   use crate::sys::space::Folder;
-  use crate::views::space::question;
+  use crate::views::space::{question, question_all};
 
   fn app(dir: &std::path::Path) -> App {
     let mut a = App::new(Work::quiet(), dir.join("c"), dir.join("d"));
@@ -244,5 +321,31 @@ mod tests {
       let (title, more, yes) = question(&plan(Some(kind), false));
       assert!(title.contains("for good") && yes.contains("for good") && more.contains("cannot be undone") && more.contains("3.0 GB"));
     }
+  }
+
+  #[test]
+  fn several_picks_go_one_after_another_even_with_the_card_closed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app(dir.path());
+    let plan = |p: &str, kind| Plan { path: p.into(), size: 1 << 30, kind, git: false };
+    let gone = |freed| Ok(("Freed".to_string(), Tally { freed, left: 0 }));
+    a.space.open = true;
+    for p in ["Z:\\none\\a", "Z:\\none\\a\\target", "Z:\\none\\bb", "Z:\\none\\x", "Z:\\none\\x"] {
+      a.act(Act::Space(Do::Pick(plan(p, None))));
+    }
+    assert_eq!(a.space.picked.len(), 3);
+    a.act(Act::Space(Do::CleanAll));
+    assert!(a.space.busy.is_none() && a.space.picked.len() == 3, "nothing starts without the question");
+    a.act(Act::Space(Do::Sure(true)));
+    a.act(Act::Space(Do::CleanAll));
+    assert_eq!((a.space.busy.as_deref(), a.space.queue.len(), a.space.batch.all), (Some("Z:\\none\\bb"), 1, 2));
+    a.space.hide();
+    a.on_space(Told::Cleaned("Z:\\none\\bb".into(), gone(5)));
+    assert_eq!((a.space.busy.as_deref(), a.space.queue.len()), (Some("Z:\\none\\a"), 0));
+    assert!(a.moments.is_empty());
+    a.on_space(Told::Cleaned("Z:\\none\\a".into(), Err("In use".into())));
+    assert!(a.space.busy.is_none() && a.moments[0].text == "1 of 2 not deleted" && a.moments[0].detail == "In use");
+    let (_, more, yes) = question_all(&[plan("C:\\a", None), plan("C:\\b", Some(Kind::Rust))]);
+    assert!(more.contains("Recycle Bin") && more.contains("cannot be undone") && yes == "Delete");
   }
 }

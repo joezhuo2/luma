@@ -25,7 +25,7 @@ pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     u.feel(k, at, ROUND, true);
     let ink = if hot && i == 2 { t.bad } else { t.text.fade(0.88 * dim) };
     u.icon(glyph, at, 10.0, ink);
-    u.hit(k, cell, act(d), Role::Button, name);
+    u.hit(k, cell, act(d), Role::Button, name).tip = k != "cap-max";
   }
   u.alive = was;
   let n = win.book.tabs.len();
