@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -65,7 +65,8 @@ pub fn once(file: &Path, cmd: &str, args: Value, wait: Duration) -> Option<Resul
     match (&mut lines).take(LONGEST_LINE).read_until(b'\n', &mut buf) {
       Ok(n) if n > 0 => {}
       Ok(_) => return None,
-      Err(_) => continue,
+      Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => continue,
+      Err(_) => return None,
     }
     if let Some((1, r)) = serde_json::from_slice(&buf).ok().as_ref().and_then(reply) {
       return Some(r);

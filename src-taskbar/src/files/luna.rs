@@ -130,6 +130,17 @@ mod tests {
     let t = door(dir.path(), "");
     assert_eq!(ask(&f, json!({})), Err(AWAY.into()));
     t.join().unwrap();
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    std::fs::write(&f, json!({ "v": 1, "port": l.local_addr().unwrap().port(), "token": "t" }).to_string()).unwrap();
+    let t = std::thread::spawn(move || {
+      let (s, _) = l.accept().unwrap();
+      std::thread::sleep(Duration::from_millis(200));
+      drop(s);
+    });
+    let start = Instant::now();
+    assert_eq!(ask(&f, json!({})), Err(AWAY.into()));
+    assert!(start.elapsed() < Duration::from_secs(5));
+    t.join().unwrap();
     assert!(ask(&f, json!("x".repeat(MOST))).unwrap_err().contains("fewer"));
   }
 }
