@@ -196,6 +196,15 @@ impl Pane {
         let c = h.term.grid().cursor.point;
         (c.line.0 - s.line.0) * self.cells.0 as i32 + c.column.0 as i32 - s.column.0 as i32
       });
+      let past = h.term.history_size();
+      h.term.resize(Cells { cols: self.cells.0, rows: cells.1 });
+      let pulled = past.saturating_sub(h.term.history_size());
+      if pulled > 0 && !h.term.mode().contains(TermMode::ALT_SCREEN) {
+        let grid = h.term.grid_mut();
+        grid.scroll_up(&(Line(0)..Line(cells.1 as i32)), pulled);
+        grid.cursor.point.line -= pulled as i32;
+        grid.saved_cursor.point.line = (grid.saved_cursor.point.line - pulled as i32).max(Line(0));
+      }
       h.term.resize(Cells { cols: cells.0, rows: cells.1 });
       if cells.0 != self.cells.0 {
         h.marks.lose_places();
@@ -512,11 +521,15 @@ mod tests {
     assert_eq!(p.dir().to_string_lossy().to_lowercase(), here.to_lowercase());
     p.write("echo moon");
     wait(&mut p, "typed", |p| p.typed().is_some_and(|t| t == "echo moon"));
-    for wide in [60, 100] {
-      p.resize((wide, 30));
+    for (wide, tall) in [(60, 30), (130, 45), (130, 20), (100, 30)] {
+      p.resize((wide, tall));
       std::thread::sleep(Duration::from_millis(400));
       p.heard();
-      assert_eq!(p.typed().as_deref(), Some("echo moon"), "{wide}");
+      assert_eq!(p.typed().as_deref(), Some("echo moon"), "{wide}x{tall}");
+    }
+    if shell.unix() {
+      p.write("\x05");
+      std::thread::sleep(Duration::from_millis(200));
     }
     p.enter();
     wait(&mut p, "done", |p| p.hold().marks.list.iter().any(|r| r.line == "echo moon" && r.end.is_some()) && p.typed().is_some());
