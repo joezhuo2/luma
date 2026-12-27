@@ -8,9 +8,9 @@
 ![Version](https://img.shields.io/badge/version-0.23.1-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> A taskbar and a file explorer for Windows, with your tasks, calendar, mail, money and trades one click away, and one box to search everything. Your data stays on your device.
+> A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette, with a taskbar and a file explorer of its own. Your data stays on your device.
 
-<p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna on the desktop: the taskbar with its Home, System, Apps, Start, Financials and Tasks panels, then Luna Files" width="100%"></p>
+<p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna on the desktop: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Voyage, The Signal, The Atmosphere, The Observatory, The Archive, The Nebula, Terminal, The Portal, The Arcade and Settings, then the taskbar and Luna Files" width="100%"></p>
 
 Current release: **v0.23.1** — see [CHANGELOG.md](CHANGELOG.md) for release history.
 
@@ -20,16 +20,33 @@ Current release: **v0.23.1** — see [CHANGELOG.md](CHANGELOG.md) for release hi
 
 ## ✨ Features
 
-Every feature and setting is described in **[features.md](features.md)**. The desktop programs are pictured in **[screenshots.md](screenshots.md)**.
+Every page and setting is described in **[features.md](features.md)**, and pictured in **[screenshots.md](screenshots.md)**.
+
+| Page | What it does |
+|------|--------------|
+| **🏠 [The Pulse](features.md#the-pulse-home)** | Your day at a glance, on cards you can rearrange |
+| **🪐 [The Orbit](features.md#the-orbit-reviews-and-habits)** | Habits, mood, and weekly, monthly and yearly reviews |
+| **📋 [The Engine](features.md#the-engine-tasks)** | Tasks with subtasks, repeats, snoozing, a board, and a Pomodoro timer |
+| **📅 [The Horizon](features.md#the-horizon-google-calendar)** | Google Calendar with several accounts and drag-to-time-block |
+| **📬 [The Courier](features.md#the-courier-mail)** | Gmail and Outlook sorted into bills, job applications, orders and security |
+| **💰 [The Vault](features.md#the-vault-money)** | Spending, budgets, accounts and goals, filled in from your banks and mail |
+| **📈 [The Ledger](features.md#the-ledger-trades)** | A trade journal built from Wealthsimple order emails |
+| **🧭 [The Voyage](features.md#the-voyage-job-hunt)** | Job applications, follow-ups, call prep and call notes |
+| **📡 [The Signal](features.md#the-signal-post-studio)** | Chat about your X and LinkedIn posts, draft and queue new ones, answer replies |
+| **🌤️ [The Atmosphere](features.md#the-atmosphere-weather)** | Canadian weather, air quality and UV under a living sky |
+| **📖 [The Archive](features.md#the-archive-obsidian-vault)** | Read, search and edit your Obsidian vault |
+| **🔭 [The Observatory](features.md#the-observatory-study)** | Study topics and courses, spaced repetition, and an AI that answers from your PDFs |
+| **🌌 [The Nebula](features.md#the-nebula-coding-agent)** | A coding agent for your project folders |
+| **🌀 [The Portal](features.md#the-portal-web-apps)** | Discord, Instagram and other web apps, signed in and in one place |
+| **🎮 [The Arcade](features.md#the-arcade-daily-games)** | Daily games with streaks and scores |
+| **⌨️ [Terminal](features.md#terminal)** | PowerShell in tabs and split panes |
 
 Two native programs carry Luna into Windows itself. Both are optional, and switching one off brings the Windows version back:
 
 | Program | What it does |
 |---------|--------------|
-| **🧷 [Taskbar](features.md#taskbar)** | Replaces the Windows taskbar: Start and search, cards for your day, live system graphs, disk space cleanup, clipboard history, dictation, copying text from the screen, and an uninstaller that removes what apps leave behind |
+| **🧷 [Taskbar](features.md#taskbar)** | Replaces the Windows taskbar: Start and search, cards for your day, live system graphs, disk space cleanup, the Recycle Bin, clipboard history, dictation, copying text from the screen, and an uninstaller that removes what apps leave behind |
 | **📁 [Luna Files](features.md#files)** | Replaces File Explorer: tabs, split view and columns, previews with `Space`, instant search and filters, renaming many files at once, archives that open like folders, colour tags, Git marks, and undo |
-
-Luna's own window holds the settings, and the pages that fill the taskbar's cards: tasks, calendar, mail, money, trades, notes and study. [features.md](features.md) describes them. Native versions will replace them.
 
 Across the app: [one box to log or ask anything](features.md#log-or-ask), a [command palette](features.md#command-palette), [global hotkeys and a tray icon](features.md#desktop-app), [notifications](features.md#notifications), [privacy mode](features.md#privacy-mode), and a switch to [uninstall any page](features.md#packages) you do not use.
 

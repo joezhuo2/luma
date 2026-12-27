@@ -1,6 +1,6 @@
 # Features
 
-Everything Luna does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures of the taskbar and Luna Files, see [screenshots.md](screenshots.md).
+Everything Luna does, page by page. For a short overview and how to install it, see the [README](README.md). For pictures, see [screenshots.md](screenshots.md).
 
 **Pages:** [The Pulse](#the-pulse-home) · [The Orbit](#the-orbit-reviews-and-habits) · [The Engine](#the-engine-tasks) · [The Horizon](#the-horizon-google-calendar) · [The Courier](#the-courier-mail) · [The Vault](#the-vault-money) · [The Ledger](#the-ledger-trades) · [The Voyage](#the-voyage-job-hunt) · [The Signal](#the-signal-post-studio) · [The Atmosphere](#the-atmosphere-weather) · [The Archive](#the-archive-obsidian-vault) · [The Observatory](#the-observatory-study) · [The Nebula](#the-nebula-coding-agent) · [The Portal](#the-portal-web-apps) · [The Arcade](#the-arcade-daily-games) · [Terminal](#terminal) · [Settings](#settings)
 
