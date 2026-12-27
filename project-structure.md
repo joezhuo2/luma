@@ -251,6 +251,11 @@ src-tauri/
 | `list.rs`, `flow.rs`, `look.rs`, `icons.rs` | Reading and sorting a folder; where each row is; view per folder; icons and previews |
 | `ops.rs`, `engine.rs` | Copy, move, delete, rename, undo and the questions they ask, over `IFileOperation` |
 | `drag.rs`, `hand.rs`, `admin.rs`, `watch.rs`, `drives.rs`, `paths.rs` | Drag and drop, hand-over to Windows, administrator listing, folder changes, drives, path rules |
+| `search.rs`, `sieve.rs` | Search by name (Start's list, or a walk when there is none); the filter of a folder |
+| `names.rs`, `views/names.rs` | Rename many: rules, preview, safe order, undo; its window |
+| `bin.rs` | Reads the Recycle Bin; restore, delete for good, empty |
+| `sizes.rs` | Folder sizes: measuring and `files-sizes.json` |
+| `views/strips.rs` | The strips above the list |
 | `peek.rs`, `peek/` | The preview: what is shown and when it lets go; `hold` (opens without locking), `kind` (type by extension), `load` (worker, pictures, GIF), `pages` (PDF), `play` (Media Foundation), `text` (encodings, colours, wrapping) |
 | `menu.rs`, `fresh.rs` | The right-click menu and its settings; new and pasted files |
 | `shellmenu.rs` | The Windows menu, read in a helper process (`luna-files.exe --menu`) |
@@ -264,8 +269,7 @@ Where new parts go:
 | Part | Place |
 |---|---|
 | Any action (menu, key, one letter) | A `Cmd` and one line in `ACTIONS` in `act.rs`, its group in `MENU` and the same line in `src/modules/files/menu.json`, its work in `App::run`. A user's own menu order can use the `id` of each line |
-| Archives, Recycle Bin and search results as a folder | A variant of `Place` in `place.rs` (`name`, `up`, `read`, `item`); tabs, sorting, views and errors work from there |
-| Filter box | `list::order` decides which rows show and in what order |
+| Anything else that is listed as a folder, such as the Recycle Bin and search results | A variant of `Place` in `place.rs` (`name`, `up`, `read`, `item`); tabs, sorting, views and errors work from there |
 | Column view | A variant of `View` in `look.rs`, its places in `flow.rs`, its row in `views/list.rs` |
 | Colour tags, git status, folder sizes | A message from `work.rs`, drawn in `item` in `views/list.rs`; `By` in `list.rs` for a sortable column |
 | Dialogs (bulk rename, properties, what uses this file) | A variant of `Over` in `app.rs`, drawn in `views/over.rs` |

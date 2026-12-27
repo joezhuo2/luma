@@ -2,13 +2,14 @@ use super::paths;
 use crate::when::Day;
 use crate::canvas::{pcw, wide};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::OpenOptions;
 use std::os::windows::ffi::OsStringExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, HANDLE, LPARAM, SYSTEMTIME};
@@ -28,12 +29,22 @@ pub struct Entry {
   at: u32,
   len: u16,
   link: bool,
+  pub weighed: bool,
   pub looks: u32,
   pub size: u64,
   pub when: i64,
 }
 
 impl Entry {
+  pub fn of(m: &std::fs::Metadata) -> Entry {
+    use std::os::windows::fs::MetadataExt;
+    Entry { looks: m.file_attributes(), link: m.file_type().is_symlink(), size: m.len(), when: m.last_write_time() as i64, ..Default::default() }
+  }
+
+  pub fn known_size(&self) -> Option<u64> {
+    (!self.folder() || self.weighed).then_some(self.size)
+  }
+
   pub fn folder(&self) -> bool {
     self.looks & FILE_ATTRIBUTE_DIRECTORY.0 != 0
   }
@@ -55,6 +66,9 @@ impl Entry {
 pub struct Listing {
   names: Vec<u16>,
   pub all: Vec<Entry>,
+  from: Vec<Arc<Path>>,
+  real: Vec<PathBuf>,
+  pub more: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +77,7 @@ pub enum Fail {
   Gone,
   NotReady,
   Offline,
+  NoList,
   Other(u32),
 }
 
@@ -83,6 +98,7 @@ impl Fail {
       Fail::Gone => ("This folder is gone", "It was moved, renamed or deleted. Go up or pick another folder"),
       Fail::NotReady => ("There is nothing in this drive", "Put in a disk or card, then try again"),
       Fail::Offline => ("This network place did not answer", "Check your connection, then try again"),
+      Fail::NoList => ("The list of your files could not be made", "Is the disk full? Free some space, then try again"),
       Fail::Other(_) => ("This folder could not be opened", "Try again. If it keeps failing, check the drive for errors"),
     }
   }
@@ -115,6 +131,52 @@ impl Listing {
     self.names.extend_from_slice(name);
   }
 
+  pub fn push_from(&mut self, name: &[u16], e: Entry, folder: Arc<Path>) {
+    self.push(name, e);
+    self.from.push(folder);
+  }
+
+  pub fn push_held(&mut self, name: &[u16], e: Entry, folder: Arc<Path>, real: PathBuf) {
+    self.push_from(name, e, folder);
+    self.real.push(real);
+  }
+
+  pub fn is_held(&self) -> bool {
+    !self.real.is_empty()
+  }
+
+  pub fn from(&self, i: usize) -> Option<&Arc<Path>> {
+    self.from.get(i)
+  }
+
+  pub fn first_path(&self, i: usize) -> Option<PathBuf> {
+    Some(self.from.get(i)?.join(self.os(i)))
+  }
+
+  pub fn path(&self, i: usize) -> Option<PathBuf> {
+    self.real.get(i).cloned().or_else(|| self.first_path(i))
+  }
+
+  pub fn mark(&self, i: usize) -> Cow<'_, [u16]> {
+    use std::os::windows::ffi::OsStrExt;
+    match self.path(i) {
+      Some(p) => Cow::Owned(p.as_os_str().encode_wide().collect()),
+      None => Cow::Borrowed(self.raw(i)),
+    }
+  }
+
+  pub fn find_mark(&self, mark: &[u16]) -> Option<usize> {
+    (0..self.len()).find(|i| *self.mark(*i) == *mark)
+  }
+
+  pub fn find_all(&self, names: &[String]) -> Vec<u32> {
+    if names.len() < 8 {
+      return names.iter().filter_map(|n| self.find(n)).map(|i| i as u32).collect();
+    }
+    let low: std::collections::HashSet<String> = names.iter().map(|n| n.to_lowercase()).collect();
+    (0..self.len() as u32).filter(|i| low.contains(&self.name(*i as usize).to_lowercase())).collect()
+  }
+
   pub fn find(&self, name: &str) -> Option<usize> {
     let want: Vec<u16> = name.encode_utf16().collect();
     let low = name.to_lowercase();
@@ -135,7 +197,7 @@ impl Listing {
         self.names.truncate(start);
       } else {
         let link = looks & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 && tag & 0x2000_0000 != 0;
-        self.all.push(Entry { at: start as u32, len: (len / 2) as u16, link, looks, size: long(at + 40).max(0) as u64, when: long(at + 24) });
+        self.all.push(Entry { at: start as u32, len: (len / 2) as u16, link, weighed: false, looks, size: long(at + 40).max(0) as u64, when: long(at + 24) });
       }
       if next == 0 {
         break;
@@ -216,12 +278,11 @@ pub fn read(path: &Path, stop: &AtomicBool, mut part: impl FnMut(&Listing)) -> R
 
 fn slowly(path: &Path) -> Result<Listing, Fail> {
   use std::os::windows::ffi::OsStrExt;
-  use std::os::windows::fs::MetadataExt;
   let mut l = Listing::default();
   for e in std::fs::read_dir(path).map_err(|e| Fail::from(e.raw_os_error().unwrap_or(0) as u32))?.flatten() {
     let Ok(m) = e.metadata() else { continue };
     let name: Vec<u16> = e.file_name().encode_wide().collect();
-    l.push(&name, Entry { looks: m.file_attributes(), link: m.file_type().is_symlink(), size: m.len(), when: m.last_write_time() as i64, ..Default::default() });
+    l.push(&name, Entry::of(&m));
   }
   Ok(l)
 }
@@ -234,6 +295,8 @@ pub enum By {
   Date,
   Type,
   Size,
+  Where,
+  Best,
 }
 
 pub const COLUMNS: [By; 4] = [By::Name, By::Date, By::Type, By::Size];
@@ -245,6 +308,8 @@ impl By {
       By::Date => "Date changed",
       By::Type => "Type",
       By::Size => "Size",
+      By::Where => "Folder",
+      By::Best => "Best match",
     }
   }
 }
@@ -268,6 +333,14 @@ pub struct Group {
 pub struct Sorted {
   pub rows: Vec<u32>,
   pub groups: Vec<Group>,
+  pub all: Option<Arc<Sorted>>,
+  pub sieve: Option<Arc<super::sieve::Sieve>>,
+}
+
+impl Sorted {
+  pub fn whole(&self) -> &Sorted {
+    self.all.as_deref().unwrap_or(self)
+  }
 }
 
 pub fn type_name(ext: &str, folder: bool) -> String {
@@ -380,7 +453,7 @@ pub fn date(when: i64) -> String {
   format!("{} {}", crate::sys::text(&d), crate::sys::text(&c))
 }
 
-fn day_of(when: i64) -> Option<i64> {
+pub(super) fn day_of(when: i64) -> Option<i64> {
   let t = local(when)?;
   Some(Day { y: t.wYear as i32, m: t.wMonth as u32, d: t.wDay as u32 }.number())
 }
@@ -405,7 +478,9 @@ const SIZES: [(u64, &str); 6] = [(0, "Empty"), (16 << 10, "Tiny, up to 16 KB"), 
 
 pub fn order(l: &Listing, o: &Order, now: i64) -> Sorted {
   let mut rows: Vec<u32> = (0..l.len() as u32).filter(|i| o.hidden || !l.all[*i as usize].hidden()).collect();
-  rows = by_name(l, rows);
+  if o.by != By::Best {
+    rows = by_name(l, rows);
+  }
   let e = |i: &u32| &l.all[*i as usize];
   let mut kinds: HashMap<String, u32> = HashMap::new();
   let mut kind = vec![];
@@ -438,10 +513,27 @@ pub fn order(l: &Listing, o: &Order, now: i64) -> Sorted {
     By::Name if o.down => rows.reverse(),
     By::Name => {}
     By::Date => rows.sort_by_key(|i| if o.down { -e(i).when } else { e(i).when }),
-    By::Size => rows.sort_by_key(|i| if o.down { -(e(i).size as i64) } else { e(i).size as i64 }),
+    By::Size => {
+      let unknown = rows.iter().filter(|i| e(i).known_size().is_none()).count();
+      let size = |i: &u32| e(i).known_size().map(|s| s as i64);
+      rows.sort_by_key(|i| if o.down { -size(i).unwrap_or(-1) } else { size(i).unwrap_or(-1) });
+      if !o.down {
+        rows.rotate_left(unknown);
+      }
+    }
+    By::Where => {
+      let up: Vec<String> = (0..l.len()).map(|i| l.from(i).map(|p| p.to_string_lossy().to_lowercase()).unwrap_or_default()).collect();
+      rows.sort_by(|a, b| {
+        let by = up[*a as usize].cmp(&up[*b as usize]);
+        if o.down { by.reverse() } else { by }
+      });
+    }
+    By::Best => {}
     By::Type => rows.sort_by_key(|i| if o.down { -(kind[*i as usize] as i64) } else { kind[*i as usize] as i64 }),
   }
-  rows.sort_by_key(|i| !e(i).folder());
+  if o.by != By::Best {
+    rows.sort_by_key(|i| !e(i).folder());
+  }
   let mut groups = vec![];
   if let Some(g) = o.group {
     let today = day_of(now).unwrap_or(0);
@@ -450,9 +542,9 @@ pub fn order(l: &Listing, o: &Order, now: i64) -> Sorted {
       let x = e(i);
       match g {
         By::Date => date_group(x.when, today).0,
-        By::Size => if x.folder() { -1 } else { SIZES.iter().position(|s| x.size <= s.0).unwrap_or(5) as i64 },
+        By::Size => if x.known_size().is_none() { -1 } else { SIZES.iter().position(|s| x.size <= s.0).unwrap_or(5) as i64 },
         By::Type => kind[*i as usize] as i64,
-        By::Name => letter(l.raw(*i as usize)) as i64,
+        By::Name | By::Where | By::Best => letter(l.raw(*i as usize)) as i64,
       }
     };
     let keys: Vec<i64> = rows.iter().map(&key).collect();
@@ -467,14 +559,14 @@ pub fn order(l: &Listing, o: &Order, now: i64) -> Sorted {
         By::Date => date_group(e(&rows[at[start]]).when, today).1.to_string(),
         By::Size => if k < 0 { "Folders".into() } else { SIZES[k as usize].1.to_string() },
         By::Type => named.get(&(k as u32)).map(|n| n.to_string()).unwrap_or_default(),
-        By::Name => char::from_u32(k as u32).map(|c| if c == '#' { "Numbers and symbols".into() } else { c.to_string() }).unwrap_or_default(),
+        By::Name | By::Where | By::Best => char::from_u32(k as u32).map(|c| if c == '#' { "Numbers and symbols".into() } else { c.to_string() }).unwrap_or_default(),
       };
       groups.push(Group { name, from: start, len });
       start += len;
     }
     rows = at.into_iter().map(|n| rows[n]).collect();
   }
-  Sorted { rows, groups }
+  Sorted { rows, groups, ..Default::default() }
 }
 
 fn letter(name: &[u16]) -> u32 {

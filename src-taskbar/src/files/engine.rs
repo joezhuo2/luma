@@ -228,9 +228,12 @@ pub fn run(steps: &[Step], hooks: &Hooks) -> Ran {
   let sink = |at: Option<(usize, PathBuf)>, bin: bool| -> IFileOperationProgressSink { Sink { at, now: now.clone(), bin, stop: hooks.stop.clone(), board: board.clone() }.into() };
   let worked = (|| unsafe {
     let op: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
-    let mut how = FOF_NOCONFIRMATION | FOF_NOCONFIRMMKDIR | FOF_NOERRORUI | FOF_RENAMEONCOLLISION | FOFX_PRESERVEFILEEXTENSIONS | FOF_NO_CONNECTED_ELEMENTS | FOF_NORECURSEREPARSE;
+    let mut how = FOF_NOCONFIRMATION | FOF_NOCONFIRMMKDIR | FOF_NOERRORUI | FOF_RENAMEONCOLLISION | FOF_NO_CONNECTED_ELEMENTS | FOF_NORECURSEREPARSE;
     if steps.iter().any(|s| matches!(s, Step::Bin(_))) {
       how = how | FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE;
+    }
+    if !steps.iter().any(|s| matches!(s, Step::Rename(..))) {
+      how = how | FOFX_PRESERVEFILEEXTENSIONS;
     }
     if hooks.admin {
       how = how | FOFX_SHOWELEVATIONPROMPT | FOFX_REQUIREELEVATION;
@@ -289,6 +292,7 @@ pub enum Why {
   Network,
   TooBig,
   NoClip,
+  Swap,
   Other(u32),
 }
 
@@ -328,6 +332,7 @@ impl Why {
       Why::Network => "The network place did not answer",
       Why::TooBig => "The file is too large for this drive",
       Why::NoClip => "There is nothing to paste any more. Copy it again",
+      Why::Swap => "It swaps names with something that could not be renamed",
       Why::Other(_) => "Windows could not do it. Try again",
     }
   }

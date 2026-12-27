@@ -1,5 +1,7 @@
 use super::act::{Cmd, Do, Field, Seen};
 use super::app::{App, Over, Running, Win};
+use super::sieve::{Age, Ask as Sift, Kind as Type};
+use super::{names, sizes};
 use super::drives::{Drive, Kind as DriveKind, Known};
 use super::icons::Icons;
 use super::fresh::{self, What};
@@ -35,6 +37,26 @@ const LONG: &str = "A very long file name that does not fit in the column at all
 fn long() -> Listing {
   let names: Vec<String> = (0..14).map(|i| format!("{i} {LONG}")).collect();
   list::tests::made(&names.iter().enumerate().map(|(i, n)| (n.as_str(), i < 3, 1u64 << (i * 3), i as i64)).collect::<Vec<_>>())
+}
+
+fn found() -> Listing {
+  let mut l = Listing::default();
+  for (i, (n, folder, size, days)) in NAMES.iter().enumerate() {
+    let one = list::tests::made(&[(*n, *folder, *size, *days)]);
+    let up = ["C:\\Users\\joe\\Documents", "C:\\Users\\joe\\Documents\\School\\Waterloo\\Term 3\\Circuits\\Lab reports", "D:\\Backup"][i % 3];
+    l.push_from(one.raw(0), one.all[0], PathBuf::from(up).into());
+  }
+  l
+}
+
+fn deleted() -> Listing {
+  let mut l = Listing::default();
+  for (i, (n, folder, size, days)) in NAMES.iter().enumerate() {
+    let mut one = list::tests::made(&[(*n, *folder, *size + 5_000 * (i as u64 + 1), *days)]);
+    one.all[0].weighed = true;
+    l.push_held(one.raw(0), one.all[0], PathBuf::from(["C:\\Users\\joe\\Documents", "C:\\Work\\luna\\src"][i % 2]).into(), format!("C:\\bin\\$R{i}").into());
+  }
+  l
 }
 
 fn many(n: usize) -> Listing {
@@ -185,7 +207,7 @@ fn state(kind: &str, scale: f32) -> Shot {
   let mut s = Shot::new(size, scale, match kind {
     "long" | "small-long" => long(),
     "many" => many(100_000),
-    "empty" | "small-empty" => Listing::default(),
+    "empty" | "small-empty" | "bin-empty" | "search-none" => Listing::default(),
     _ => list::tests::made(NAMES),
   });
   let a = &mut s.a;
@@ -308,12 +330,114 @@ fn state(kind: &str, scale: f32) -> Shot {
     }
     "many" => a.wins[0].book.pane_mut().show = false,
     _ if kind.contains("peek-") => peeked(&mut s, kind),
+    "search" | "small-search" | "search-none" | "search-field" => {
+      a.run(0, Cmd::Find);
+      a.wins[0].edit(Field::Search).set("report");
+      a.typed(0, Field::Search);
+      s.fill(if kind == "search-none" { Listing::default() } else { found() });
+      if kind == "search" {
+        s.a.wins[0].stop_typing();
+        let i = s.row("main.rs");
+        s.a.wins[0].book.pane_mut().only(i);
+      }
+    }
+    "search-menu" => {
+      a.run(0, Cmd::Find);
+      a.wins[0].edit(Field::Search).set("main");
+      a.typed(0, Field::Search);
+      s.fill(found());
+      let i = s.row("main.rs");
+      s.a.wins[0].stop_typing();
+      s.a.wins[0].book.pane_mut().only(i);
+      s.a.menu(0, (420.0, 180.0));
+    }
+    "filter" | "small-filter" | "filter-none" | "filter-menu" | "filter-split" => {
+      if kind == "filter-split" {
+        a.run(0, Cmd::Split);
+      }
+      a.run(0, Cmd::Filter);
+      let id = a.wins[0].book.pane().id;
+      if kind == "filter-split" {
+        s.fill(list::tests::made(NAMES));
+      }
+      let a = &mut s.a;
+      a.wins[0].edit(Field::Filter).set(if kind == "filter-none" { "zebra" } else { "e" });
+      a.typed(0, Field::Filter);
+      a.act(0, Do::Sift(id, Sift::Kind(Some(Type::Documents))), (0.0, 0.0));
+      if kind == "filter" {
+        a.act(0, Do::Sift(id, Sift::Age(Some(Age::Month))), (0.0, 0.0));
+      }
+      if kind == "filter-menu" {
+        a.act(0, Do::Sift(id, Sift::Kinds), (620.0, 140.0));
+      }
+    }
+    "bin" | "small-bin" | "bin-empty" | "bin-clear" | "bin-delete" | "bin-menu" | "bin-idle" => {
+      a.act(0, Do::Go(super::bin::MARKER.into()), (0.0, 0.0));
+      if kind != "bin-empty" {
+        s.fill(deleted());
+      } else {
+        s.fill(Listing::default());
+      }
+      let a = &mut s.a;
+      if !matches!(kind, "bin-empty" | "bin-idle") {
+        for n in ["main.rs", "holiday.jpg", "todo.txt"] {
+          let i = a.wins[0].book.pane().list.find(n).unwrap() as u32;
+          a.wins[0].book.pane_mut().picked.set(i, true);
+        }
+      }
+      match kind {
+        "bin-clear" => a.run(0, Cmd::Empty),
+        "bin-delete" => a.run(0, Cmd::Erase),
+        "bin-menu" => a.menu(0, (420.0, 220.0)),
+        _ => {}
+      }
+    }
+    "names" | "small-names" | "names-bad" | "names-only" | "names-number" => {
+      a.wins[0].book.pane_mut().invert();
+      a.run(0, Cmd::Rename);
+      let (find, swap) = if kind == "names-bad" || kind == "names-only" { ("Invoices 2026", "Archive") } else { ("e", "E") };
+      a.wins[0].edit(Field::Find).set(find);
+      a.wins[0].edit(Field::Swap).set(swap);
+      a.typed(0, Field::Swap);
+      if kind == "names-number" {
+        a.act(0, Do::Names(names::Ask::Number(names::Number::Before)), (0.0, 0.0));
+        a.act(0, Do::Names(names::Ask::Case(names::Case::Title)), (0.0, 0.0));
+        a.wins[0].edit(Field::Start).set("007");
+        a.typed(0, Field::Start);
+      }
+      if kind == "names-only" {
+        a.act(0, Do::Names(names::Ask::OnlyBad), (0.0, 0.0));
+      }
+    }
+    "missed" | "small-missed" => {
+      let list = [("Budget.xlsx", "A program is using it. Close it and try again"), ("Cover letter.docx", "Windows needs administrator permission"), ("main.rs", "There is already something with this name")].map(|(n, w)| (n.to_string(), w)).to_vec();
+      a.wins[0].over = Some(Over::Missed { title: "3 items could not be renamed".into(), list, admin: true, undo: true });
+    }
+    "sizes" => {
+      let mut l = list::tests::made(NAMES);
+      let now = crate::when::now();
+      let here = PathBuf::from("C:\\Users\\joe\\Documents");
+      for (n, size, days) in [("Archive", 7u64 << 30, 3), ("Invoices 2026", 48 << 20, 0)] {
+        let i = l.find(n).unwrap();
+        (l.all[i].size, l.all[i].weighed) = (size, true);
+        a.sizes.lock().unwrap().put(&here.join(n), sizes::Kept { size, at: now - days * 86400, part: false });
+      }
+      s.fill(l);
+      let i = s.row("Archive");
+      let new = s.row("Course work");
+      s.a.wins[0].book.pane_mut().only(new);
+      s.a.run(0, Cmd::Weigh);
+      s.a.weighing[0].since = Instant::now() - Duration::from_secs(5);
+      s.a.weighing[0].bytes = 900 << 20;
+      s.a.wins[0].book.pane_mut().only(i);
+    }
     _ => {}
   }
   s
 }
 
-const STATES: [&str; 68] = [
+const STATES: [&str; 93] = [
+  "search", "search-field", "search-none", "search-menu", "small-search", "filter", "filter-none", "filter-menu", "filter-split", "small-filter", "bin", "bin-idle", "bin-empty", "bin-clear", "bin-delete", "bin-menu", "small-bin", "names", "names-bad", "names-only", "names-number", "small-names", "sizes", "missed", "small-missed",
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",
   "ground", "luna", "new-wait", "new", "small-new", "topics-wait", "topics", "windows-wait", "windows", "windows-in", "small-windows", "held-wait", "held", "held-many", "held-fixed", "held-none", "held-closing", "held-forcing", "held-refused", "held-sure", "small-held", "small-ground",
   "peek-picture", "peek-code", "peek-pages", "peek-video", "peek-song", "peek-wait", "peek-failed", "peek-online", "peek-plain", "peek-nothing", "peek-several", "peek-split-code", "over-peek-picture", "over-peek-code", "over-peek-video", "over-peek-pages", "over-peek-song", "over-peek-failed", "small-over-peek-video", "small-over-peek-code", "small-peek-code",
@@ -329,10 +453,42 @@ fn every_state_draws_inside_the_window() {
     s.s.step(&s.a, true);
     let (w, h) = s.s.size;
     gpu.picture(w, h, 1.0, |c| s.s.paint(c, &mut s.a, 0, t)).unwrap();
-    for x in s.s.memory.hits.iter().filter(|x| !x.key.contains("/r")) {
+    for x in s.s.memory.hits.iter().filter(|x| x.on && !x.key.contains("/r")) {
       assert!(x.at.x >= -1.0 && x.at.r() <= w as f32 + 1.0 && x.at.y >= -1.0 && x.at.b() <= h as f32 + 1.0, "{k}: {} at {:?}", x.key, x.at);
       assert!(!x.name.is_empty() || matches!(x.role, crate::ui::Role::Still), "{k}: {} has no name", x.key);
     }
+  }
+}
+
+#[test]
+fn tab_reaches_every_part_of_a_small_rename_window() {
+  crate::sys::com_worker();
+  let gpu = Gpu::new().unwrap();
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  let mut s = state("small-names", 1.0);
+  let draw = |s: &mut Shot| {
+    for _ in 0..3 {
+      s.s.step(&s.a, true);
+      let (w, h) = s.s.size;
+      gpu.picture(w, h, 1.0, |c| s.s.paint(c, &mut s.a, 0, t)).unwrap();
+      s.s.end();
+    }
+  };
+  for back in [false, true] {
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..40 {
+      draw(&mut s);
+      s.a.wins[0].typing = match super::host::step_focus(&mut s.s.memory, true, back) {
+        Some(crate::act::Act::Edit(crate::act::Field::Files(f))) => Some(f),
+        _ => None,
+      };
+      let k = s.s.memory.focus.clone().unwrap();
+      draw(&mut s);
+      let h = s.s.memory.hits.iter().find(|h| h.key == k).unwrap();
+      assert!(h.on && h.at.h > 23.0, "{back} {k} at {:?}", h.at);
+      seen.insert(k);
+    }
+    assert!(["w/names-number3", "w/names-exact", "w/names-case0"].iter().all(|k| seen.contains(*k)), "{seen:?}");
   }
 }
 

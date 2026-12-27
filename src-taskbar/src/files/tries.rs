@@ -293,3 +293,117 @@ fn going_back_returns_to_the_same_place() {
   t.settle();
   assert_eq!(t.a.wins[0].book.pane().place.folder(), to);
 }
+
+impl Try {
+  fn names(&self) -> Vec<String> {
+    let p = self.a.wins[0].book.pane();
+    p.sorted.rows.iter().map(|i| p.list.name(*i as usize).to_string()).collect()
+  }
+
+  fn write(&mut self, f: Field, text: &str) {
+    self.a.wins[0].edit(f).set(text);
+    self.a.typed(0, f);
+  }
+}
+
+#[test]
+fn a_filter_keeps_every_action_on_what_is_shown() {
+  let mut t = Try::new(&[("keep.doc", "k"), ("drop1.txt", "1"), ("drop2.txt", "2")]);
+  t.a.run(0, Cmd::Filter);
+  t.pick("keep.doc");
+  t.write(Field::Filter, "drop");
+  t.until("the filter", |a| a.wins[0].book.pane().sorted.rows.len() == 2);
+  assert_eq!(t.a.wins[0].book.pane().picked.len(), 0);
+  t.a.wins[0].stop_typing();
+  t.a.run(0, Cmd::SelectAll);
+  assert_eq!(t.a.wins[0].book.pane().paths().len(), 2);
+  t.a.run(0, Cmd::Bin);
+  t.quiet();
+  assert_eq!(["keep.doc", "drop1.txt", "drop2.txt"].map(|n| t.at(n).exists()), [true, false, false]);
+  fs::write(t.at("drop3.txt"), "3").unwrap();
+  fs::write(t.at("other.txt"), "o").unwrap();
+  t.until("the new file", |a| a.wins[0].book.pane().list.find("drop3.txt").is_some());
+  t.settle();
+  assert_eq!(t.names(), ["drop3.txt"]);
+  (0..3).for_each(|_| t.a.back(0));
+  t.until("all of it", |a| a.wins[0].book.pane().sorted.rows.len() == 4);
+  assert!(t.a.wins[0].book.pane().sift.is_none());
+}
+
+#[test]
+fn a_search_finds_below_acts_and_shows_the_file_in_its_folder() {
+  let mut t = Try::new(&[("deep/er/Report one.txt", "1"), ("report two.txt", "2"), ("other.txt", "3")]);
+  t.a.run(0, Cmd::Find);
+  t.write(Field::Search, "r");
+  assert!(t.a.wins[0].book.pane().place.is_folder());
+  t.write(Field::Search, "report");
+  t.settle();
+  let mut found = t.names();
+  found.sort();
+  assert_eq!(found, ["Report one.txt", "report two.txt"]);
+  t.pick("report two.txt");
+  t.a.run(0, Cmd::Bin);
+  t.quiet();
+  t.until("the row to go", |a| a.wins[0].book.pane().sorted.rows.len() == 1);
+  t.pick("Report one.txt");
+  t.a.run(0, Cmd::ShowIn);
+  t.settle();
+  let er = t.at("deep/er");
+  let p = t.a.wins[0].book.pane();
+  assert!(p.place.is(&er));
+  assert_eq!(p.paths(), [er.join("Report one.txt")]);
+  t.a.run(0, Cmd::Back);
+  t.settle();
+  assert_eq!(t.names(), ["Report one.txt"]);
+  (0..3).for_each(|_| t.a.back(0));
+  t.settle();
+  let here = t.at("");
+  assert!(t.a.wins[0].book.pane().place.is(&here));
+}
+
+#[test]
+fn many_names_change_at_once_and_one_undo_brings_them_back() {
+  let mut t = Try::new(&[("a.txt", "a"), ("b.txt", "b"), ("c.md", "c")]);
+  t.pick("a.txt");
+  for n in ["b.txt", "c.md"] {
+    let p = t.a.wins[0].book.pane_mut();
+    let i = p.list.find(n).unwrap() as u32;
+    p.picked.set(i, true);
+  }
+  t.a.run(0, Cmd::Rename);
+  let ready = |a: &App| matches!(&a.wins[0].over, Some(Over::Names(b)) if b.ready());
+  t.write(Field::Find, "b");
+  t.write(Field::Swap, "a");
+  t.until("the clash", |a| matches!(&a.wins[0].over, Some(Over::Names(b)) if b.say().1));
+  t.a.enter_key(0);
+  assert!(t.a.jobs.is_empty() && t.a.wins[0].over.is_some());
+  t.write(Field::Find, "");
+  t.write(Field::Before, "x ");
+  t.act(Do::Names(super::names::Ask::Number(super::names::Number::After)));
+  t.write(Field::Start, "08");
+  t.until("the new names", ready);
+  t.a.enter_key(0);
+  t.quiet();
+  assert_eq!(["x a 08.txt", "x b 09.txt", "x c 10.md"].map(|n| t.text(n)), ["a", "b", "c"]);
+  assert_eq!(t.a.wins[0].book.pane().picked.len(), 3);
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!(["a.txt", "b.txt", "c.md"].map(|n| t.text(n)), ["a", "b", "c"]);
+}
+
+#[test]
+fn folders_are_measured_when_asked_and_sort_by_that_size() {
+  let big = "x".repeat(200_000);
+  let mut t = Try::new(&[("large/in/x.bin", &big), ("small/x.bin", "12"), ("file.txt", "1")]);
+  let id = t.a.wins[0].book.pane().id;
+  t.act(Do::Sort(id, super::list::By::Size));
+  t.a.run(0, Cmd::Weigh);
+  t.until("the sizes", |a| a.weighing.is_empty());
+  t.until("the order", |a| { let p = a.wins[0].book.pane(); !p.resize && !p.reading && p.list.find("large").is_some_and(|i| p.list.all[i].weighed) });
+  t.settle();
+  let p = t.a.wins[0].book.pane();
+  let size = |n: &str| p.list.all[p.list.find(n).unwrap()].size;
+  assert_eq!((size("large"), size("small"), size("to")), (200_000, 2, 0));
+  let names = t.names();
+  assert!(names.iter().position(|n| n == "large") < names.iter().position(|n| n == "small"), "{names:?}");
+}

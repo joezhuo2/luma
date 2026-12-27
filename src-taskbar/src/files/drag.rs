@@ -35,6 +35,9 @@ pub enum How {
 
 pub fn how(files: &[PathBuf], to: &Path, k: Keys) -> How {
   let Some(first) = files.first() else { return How::No };
+  if super::bin::is(to) {
+    return if k == Keys::default() || k.shift && !k.ctrl { How::Put(Kind::Move) } else { How::No };
+  }
   let own = files.iter().any(|f| paths::same(f, to));
   if own || files.iter().any(|f| paths::holds(f, to)) {
     return How::No;
@@ -178,6 +181,8 @@ mod tests {
     assert_eq!(how(&a, Path::new("C:\\x"), none), How::No);
     assert_eq!(how(&a, Path::new("C:\\x"), ctrl), How::Put(Kind::Copy));
     assert_eq!((how(&a, Path::new("C:\\x"), alt), how(&a, Path::new("C:\\y"), Keys { ctrl: true, shift: true, alt: false })), (How::Link, How::Link));
+    let bin = Path::new(super::super::bin::MARKER);
+    assert_eq!((how(&a, bin, none), how(&a, bin, ctrl)), (How::Put(Kind::Move), How::No));
     let dir = f(&["C:\\x"]);
     assert_eq!((how(&dir, Path::new("c:\\X"), ctrl), how(&dir, Path::new("C:\\x\\in"), ctrl), how(&[], Path::new("C:\\"), none)), (How::No, How::No, How::No));
   }

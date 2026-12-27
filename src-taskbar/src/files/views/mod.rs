@@ -2,9 +2,11 @@ mod bottom;
 pub mod chrome;
 mod holders;
 pub mod list;
+mod names;
 pub mod over;
 pub mod peek;
 mod side;
+mod strips;
 
 use super::act::Do;
 use super::app::App;

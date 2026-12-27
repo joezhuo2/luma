@@ -1,6 +1,6 @@
 use super::engine::{self, Hooks, Step, Why};
 use super::fresh::{self, What};
-use super::paths;
+use super::{bin, names, paths};
 use crate::canvas::{pcw, wide};
 use std::collections::HashMap;
 use std::os::windows::fs::MetadataExt;
@@ -21,6 +21,9 @@ pub enum Job {
   Rename(PathBuf, String),
   NewFolder(PathBuf, String),
   NewFile(PathBuf, String, What),
+  Names(Vec<Pair>),
+  Restore(Vec<Pair>),
+  Clear(Vec<Pair>),
   Undo(Record),
   Redo(Record),
 }
@@ -34,6 +37,8 @@ pub enum Record {
   Rename(PathBuf, PathBuf),
   New(PathBuf),
   File(PathBuf, Option<PathBuf>),
+  Names(names::Groups),
+  Back(Vec<Pair>, Vec<Pair>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,6 +92,8 @@ impl Record {
       Record::Rename(..) => "rename".into(),
       Record::New(_) => "new folder".into(),
       Record::File(..) => "new file".into(),
+      Record::Names(g) => format!("rename {}", count(names::count(g))),
+      Record::Back(l, _) => format!("restore {}", count(l.len())),
     }
   }
 
@@ -96,6 +103,8 @@ impl Record {
       Record::Bin(l) => l.iter().map(|p| p.0.clone()).collect(),
       Record::Rename(a, b) => vec![a.clone(), b.clone()],
       Record::New(a) | Record::File(a, _) => vec![a.clone()],
+      Record::Names(g) => g.iter().flatten().flat_map(|(a, b)| [a.clone(), b.clone()]).collect(),
+      Record::Back(l, _) => l.iter().map(|p| p.0.clone()).collect(),
     }
   }
 
@@ -103,7 +112,12 @@ impl Record {
     let up = |p: &PathBuf| p.parent().map(Path::to_path_buf);
     match self {
       Record::Put { pairs, .. } => pairs.iter().flat_map(|(a, b)| [up(a), up(b)]).flatten().collect(),
-      Record::Bin(l) => l.iter().filter_map(|p| up(&p.0)).collect(),
+      Record::Bin(l) | Record::Back(l, _) => l.iter().filter_map(|p| up(&p.0)).collect(),
+      Record::Names(g) => {
+        let mut l: Vec<PathBuf> = g.iter().filter_map(|g| up(&g[0].0)).collect();
+        l.dedup();
+        l
+      }
       Record::Rename(a, _) | Record::New(a) | Record::File(a, _) => up(a).into_iter().collect(),
     }
   }
@@ -119,6 +133,9 @@ impl Job {
       Job::Rename(..) => "Renaming".into(),
       Job::NewFolder(..) => "Making a folder".into(),
       Job::NewFile(..) => "Making a file".into(),
+      Job::Names(l) => format!("Renaming {}", count(l.len())),
+      Job::Restore(l) => format!("Restoring {}", count(l.len())),
+      Job::Clear(l) => format!("Deleting {} for good", count(l.len())),
       Job::Undo(r) => format!("Undoing {}", r.words()),
       Job::Redo(r) => format!("Doing {} again", r.words()),
     }
@@ -128,8 +145,9 @@ impl Job {
     match self {
       Job::Put(Kind::Copy, ..) => "copied",
       Job::Put(Kind::Move, ..) => "moved",
-      Job::Bin(_) | Job::Erase(_) => "deleted",
-      Job::Rename(..) => "renamed",
+      Job::Bin(_) | Job::Erase(_) | Job::Clear(_) => "deleted",
+      Job::Rename(..) | Job::Names(_) => "renamed",
+      Job::Restore(_) => "restored",
       Job::NewFolder(..) | Job::NewFile(..) => "made",
       Job::Undo(_) => "undone",
       Job::Redo(_) => "done again",
@@ -137,15 +155,15 @@ impl Job {
   }
 }
 
-fn there(path: &Path) -> Option<std::fs::Metadata> {
+pub(super) fn there(path: &Path) -> Option<std::fs::Metadata> {
   paths::whole(path).symlink_metadata().ok()
 }
 
-fn plain_folder(m: &std::fs::Metadata) -> bool {
+pub(super) fn plain_folder(m: &std::fs::Metadata) -> bool {
   m.is_dir() && !m.file_type().is_symlink()
 }
 
-fn side(path: &Path, m: &std::fs::Metadata) -> Side {
+pub(super) fn side(path: &Path, m: &std::fs::Metadata) -> Side {
   Side { path: path.into(), size: m.len(), when: m.last_write_time() as i64 }
 }
 
@@ -305,7 +323,7 @@ fn put(kind: Kind, list: &[(PathBuf, PathBuf, String)], ask: Ask, hooks: &Hooks)
   r
 }
 
-fn to_bin(list: &[PathBuf], hooks: &Hooks) -> Vec<Result<PathBuf, Why>> {
+pub(super) fn to_bin(list: &[PathBuf], hooks: &Hooks) -> Vec<Result<PathBuf, Why>> {
   let mut each: HashMap<String, u64> = HashMap::new();
   let sizes: Vec<(String, u64)> = list.iter().map(|p| (super::drives::drive_of(p).unwrap_or_default(), there(p).map_or(0, |m| if plain_folder(&m) { crate::sys::clean::weigh(p, &hooks.stop) } else { m.len() }))).collect();
   sizes.iter().for_each(|(d, s)| *each.entry(d.clone()).or_default() += s);
@@ -329,12 +347,12 @@ fn to_bin(list: &[PathBuf], hooks: &Hooks) -> Vec<Result<PathBuf, Why>> {
   out
 }
 
-fn move_free(from: &Path, to: &Path) -> Result<(), Why> {
+pub(super) fn move_free(from: &Path, to: &Path) -> Result<(), Why> {
   let (a, b) = (wide(&paths::whole(from).to_string_lossy()), wide(&paths::whole(to).to_string_lossy()));
   unsafe { MoveFileExW(pcw(&a), pcw(&b), MOVE_FILE_FLAGS(0)) }.map_err(|e| Why::from(e.code().0 as u32))
 }
 
-fn from_bin(path: &Path, bin: &Path) -> Result<(), Why> {
+pub(super) fn from_bin(path: &Path, bin: &Path) -> Result<(), Why> {
   if there(path).is_some() {
     return Err(Why::Taken);
   }
@@ -348,7 +366,7 @@ fn from_bin(path: &Path, bin: &Path) -> Result<(), Why> {
   Ok(())
 }
 
-fn bin(list: &[PathBuf], hooks: &Hooks) -> Report {
+fn delete(list: &[PathBuf], hooks: &Hooks) -> Report {
   let mut r = Report::default();
   let mut pairs = vec![];
   for (p, done) in list.iter().zip(to_bin(list, hooks)) {
@@ -454,12 +472,22 @@ fn undo(r: &Record, hooks: &Hooks) -> Report {
       let done = rename(b, &a.file_name().unwrap_or_default().to_string_lossy(), hooks);
       (misses, out.made) = (done.misses, done.made);
     }
-    Record::New(p) if there(p).is_some() => misses = bin(std::slice::from_ref(p), hooks).misses,
+    Record::New(p) if there(p).is_some() => misses = delete(std::slice::from_ref(p), hooks).misses,
     Record::New(_) => {}
     Record::File(p, _) => {
-      let r = if there(p).is_some() { bin(std::slice::from_ref(p), hooks) } else { Report::default() };
+      let r = if there(p).is_some() { delete(std::slice::from_ref(p), hooks) } else { Report::default() };
       let kept = if let Some(Record::Bin(l)) = r.record { l.into_iter().next().map(|x| x.1) } else { None };
       (misses, out.record) = (r.misses, Some(Record::File(p.clone(), kept)));
+    }
+    Record::Names(g) => return names::play(&names::turned(g), hooks),
+    Record::Back(l, swapped) => {
+      let list: Vec<PathBuf> = l.iter().map(|p| p.0.clone()).collect();
+      misses = delete(&list, hooks).misses;
+      for (path, bin) in swapped {
+        if let Err(why) = from_bin(path, bin) {
+          misses.push(Miss { path: path.clone(), why });
+        }
+      }
     }
   }
   Report { misses, ..out }
@@ -471,9 +499,11 @@ fn redo(r: &Record, ask: Ask, hooks: &Hooks) -> Report {
       let list: Vec<_> = pairs.iter().filter_map(|(a, b)| Some((a.clone(), b.parent()?.to_path_buf(), b.file_name()?.to_string_lossy().into_owned()))).collect();
       put(*kind, &list, ask, hooks)
     }
-    Record::Bin(l) => bin(&l.iter().map(|p| p.0.clone()).collect::<Vec<_>>(), hooks),
+    Record::Bin(l) => delete(&l.iter().map(|p| p.0.clone()).collect::<Vec<_>>(), hooks),
     Record::Rename(a, b) => rename(a, &b.file_name().unwrap_or_default().to_string_lossy(), hooks),
     Record::New(p) => new_folder(p.parent().unwrap_or(p), &paths::name(p), hooks),
+    Record::Names(g) => names::play(g, hooks),
+    Record::Back(..) => Report::default(),
     Record::File(p, kept) => match kept.as_ref().map_or(Err(Why::Gone), |b| from_bin(p, b)) {
       Ok(()) => Report { record: Some(Record::File(p.clone(), None)), made: vec![p.clone()], ..Default::default() },
       Err(why) => Report { misses: vec![Miss { path: p.clone(), why }], ..Default::default() },
@@ -488,7 +518,7 @@ pub fn left(job: &Job, at: &[PathBuf]) -> Option<Job> {
     Job::Bin(l) => Some(Job::Bin(of(l))),
     Job::Erase(l) => Some(Job::Erase(of(l))),
     Job::Rename(..) | Job::NewFolder(..) | Job::NewFile(..) => Some(job.clone()),
-    Job::Undo(_) | Job::Redo(_) => None,
+    Job::Names(_) | Job::Restore(_) | Job::Clear(_) | Job::Undo(_) | Job::Redo(_) => None,
   }
 }
 
@@ -498,7 +528,7 @@ pub fn run(job: &Job, ask: Ask, hooks: &Hooks) -> Report {
       let list: Vec<_> = from.iter().map(|f| (f.clone(), to.clone(), paths::name(f))).collect();
       put(*kind, &list, ask, hooks)
     }
-    Job::Bin(l) => bin(l, hooks),
+    Job::Bin(l) => delete(l, hooks),
     Job::Erase(l) => {
       let ran = engine::run(&l.iter().map(|p| Step::Erase(p.clone())).collect::<Vec<_>>(), hooks);
       let misses = l.iter().zip(&ran.done).filter_map(|(p, d)| Some(Miss { path: p.clone(), why: Why::from(*d.as_ref().err()?) })).chain(ran.inner.iter().map(|i| Miss { path: i.1.clone(), why: Why::from(i.2) })).collect();
@@ -507,6 +537,9 @@ pub fn run(job: &Job, ask: Ask, hooks: &Hooks) -> Report {
     Job::Rename(p, name) => rename(p, name, hooks),
     Job::NewFolder(dir, name) => new_folder(dir, name, hooks),
     Job::NewFile(dir, name, what) => fresh::make(dir, name, what, hooks),
+    Job::Names(l) => names::rename(l, hooks),
+    Job::Restore(l) => bin::restore(l, ask, hooks),
+    Job::Clear(l) => bin::erase(l, hooks),
     Job::Undo(r) => undo(r, hooks),
     Job::Redo(r) => redo(r, ask, hooks),
   };
@@ -515,7 +548,14 @@ pub fn run(job: &Job, ask: Ask, hooks: &Hooks) -> Report {
   r.stopped |= hooks.stop.load(std::sync::atomic::Ordering::Relaxed);
   let denied: Vec<PathBuf> = r.misses.iter().filter(|m| m.why == Why::Denied).map(|m| m.path.clone()).collect();
   if !denied.is_empty() && !hooks.admin {
-    r.again = left(job, &denied);
+    r.again = match job {
+      Job::Names(l) => {
+        let left: std::collections::HashSet<&PathBuf> = r.misses.iter().filter(|m| matches!(m.why, Why::Denied | Why::Swap)).map(|m| &m.path).collect();
+        Some(Job::Names(l.iter().filter(|p| left.contains(&p.0)).cloned().collect()))
+      }
+      Job::Restore(l) => Some(Job::Restore(l.iter().filter(|p| denied.contains(&&p.0)).cloned().collect())),
+      _ => left(job, &denied),
+    };
   }
   r
 }
@@ -531,6 +571,14 @@ const REMEMBERED: usize = 100;
 impl History {
   pub fn done(&mut self, job: &Job, report: &Report) {
     match job {
+      Job::Undo(Record::Back(..)) => {}
+      Job::Undo(Record::Names(all)) => {
+        let undone = if let Some(Record::Names(g)) = &report.record { names::turned(g) } else { vec![] };
+        let done: std::collections::HashSet<&PathBuf> = undone.iter().map(|g| &g[0].0).collect();
+        let left: names::Groups = all.iter().filter(|g| !done.contains(&g[0].0)).cloned().collect();
+        self.undo.extend((!left.is_empty()).then_some(Record::Names(left)));
+        self.redo.extend((!undone.is_empty()).then_some(Record::Names(undone)));
+      }
       Job::Undo(r) => self.redo.push(report.record.as_ref().filter(|x| matches!(x, Record::File(..))).unwrap_or(r).clone()),
       Job::Redo(_) => self.undo.extend(report.record.clone()),
       _ => {
@@ -807,6 +855,8 @@ pub mod tests {
     assert_eq!((go(Job::Undo(r.record.unwrap())).misses, b.all()[2].as_str()), (vec![], "d/"));
     let r = go(Job::NewFolder(b.r.clone(), "d".into()));
     assert_eq!(r.made, [b.at("d (2)")]);
+    assert_eq!(go(Job::Rename(b.at("b.txt"), "b.md".into())).made, [b.at("b.md")]);
+    assert_eq!((go(Job::Rename(b.at("b.md"), "b".into())).made, b.at("b").exists()), (vec![b.at("b")], true));
   }
 
   #[test]

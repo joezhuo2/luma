@@ -1,8 +1,9 @@
-use super::act::{action, Cmd, Do as Act, Seen, ACTIONS, MENU, OFF_AT_FIRST};
+use super::act::{action, offered, Cmd, Do as Act, Seen, ACTIONS, BIN_MENU, MENU, OFF_AT_FIRST};
 use super::app::{line, App, Line, Over};
 use super::fresh::{Kind, What};
 use super::ops::Job;
 use super::paths;
+use super::place::Place;
 use super::shellmenu;
 use super::{luna, work};
 use crate::canvas::Image;
@@ -70,8 +71,8 @@ fn at_first() -> impl Iterator<Item = Cmd> {
   MENU.iter().flat_map(|g| g.iter().copied())
 }
 
-fn group(c: Cmd) -> usize {
-  MENU.iter().position(|g| g.contains(&c)).unwrap_or(0)
+fn group(groups: &[&[Cmd]], c: Cmd) -> usize {
+  groups.iter().position(|g| g.contains(&c)).unwrap_or(0)
 }
 
 fn letter(v: &Value) -> Option<char> {
@@ -120,9 +121,17 @@ impl Plan {
   }
 
   pub fn lines(&self, s: &Seen) -> Vec<Line> {
+    if s.place == Place::Bin {
+      let list: Vec<_> = BIN_MENU.iter().flat_map(|g| *g).map(|c| (*c, true, action(*c).letter)).collect();
+      return Plan::shown(&list, BIN_MENU, s);
+    }
+    Plan::shown(&self.list, MENU, s)
+  }
+
+  fn shown(list: &[(Cmd, bool, Option<char>)], groups: &[&[Cmd]], s: &Seen) -> Vec<Line> {
     let mut out: Vec<Line> = vec![];
     let mut last = None;
-    for (c, _, letter) in self.list.iter().filter(|l| l.1 && (action(l.0).fits)(s)) {
+    for (c, _, letter) in list.iter().filter(|l| l.1 && offered(l.0, s)) {
       let a = action(*c);
       let act = match c {
         Cmd::New => Act::Menu(Do::New),
@@ -132,8 +141,8 @@ impl Plan {
         c => Act::Run(*c),
       };
       let more = !matches!(act, Act::Run(_));
-      let gap = last.is_some_and(|g| g != group(*c));
-      last = Some(group(*c));
+      let gap = last.is_some_and(|g| g != group(groups, *c));
+      last = Some(group(groups, *c));
       out.push(Line { keys: letter.map(String::from).unwrap_or_default(), danger: a.danger, gap, more, ..line(a.icon, a.name, act) });
     }
     out
@@ -266,7 +275,6 @@ impl App {
 
 #[cfg(test)]
 mod tests {
-  use super::super::place::Place;
   use super::*;
   use serde_json::json;
 
@@ -306,7 +314,7 @@ mod tests {
       assert_eq!(Plan::read(&v), Plan::default(), "{v}");
     }
     let l = Plan::default().lines(&seen(2));
-    assert!(l.iter().all(|x| x.name != "Delete for good" && x.name != "Rename"));
+    assert!(l.iter().all(|x| x.name != "Delete for good" && x.name != "Show in its folder" && x.name != "Restore"));
     assert_eq!(l.last().map(|x| (x.name.as_str(), x.keys.as_str(), x.more)), Some(("More from Windows", "M", true)));
   }
 }

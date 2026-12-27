@@ -226,6 +226,7 @@ fn touches(job: &Job, path: &Path) -> bool {
   match job {
     Job::Put(k, l, to) => *k == Kind::Move && any(l) || path.parent().is_some_and(|u| paths::same(u, to)) && l.iter().any(|p| p.file_name() == path.file_name()),
     Job::Bin(l) | Job::Erase(l) => any(l),
+    Job::Names(l) | Job::Restore(l) | Job::Clear(l) => l.iter().any(|(a, b)| paths::holds(a, path) || paths::holds(b, path)),
     Job::Rename(p, _) => paths::holds(p, path),
     Job::Undo(r) | Job::Redo(r) => any(&r.touches()),
     Job::NewFolder(..) | Job::NewFile(..) => false,

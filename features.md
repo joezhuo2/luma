@@ -744,6 +744,11 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 - **Jump.** Press `/`, type part of a folder's name, and go there. It uses the list of files that Start keeps.
 - **Details and grid**, with pictures and previews in the grid. Sort, group, resize and reorder columns. Each folder keeps its own look. Downloads start with the newest first, and folders of pictures start as a grid.
 - **Files.** Copy, cut, paste, move, rename, new folder, delete to the Recycle Bin, undo and redo, also between Luna Files and File Explorer. Dragging works the same way: `Ctrl` copies, `Shift` moves, `Alt` makes a shortcut. A folder updates by itself when its files change.
+- **Search.** `Ctrl+F` searches names in this folder and below, or everywhere, with the list of files that Start keeps. Results open, copy, rename and delete like any other files. `F5` refreshes the list.
+- **Filter.** `Ctrl+Shift+F` narrows the open folder by name (`*.pdf` works), type, date and size. The count shows a filter is on, and actions only touch what is visible.
+- **Rename many.** With several items selected, `F2` opens find and replace, text before and after, letters and numbers, with a live preview. Names that clash or are not allowed block the button. One Undo covers all of it.
+- **Recycle Bin.** In the sidebar, with original place, deletion date and size. Restore never overwrites; delete for good and empty always ask first.
+- **Folder sizes.** `Ctrl+Shift+S` measures the selected folders, or all in view. Sizes are remembered with their age. Links are not followed.
 - **Preview.** `Space` opens the selected file large; the arrows go to the next file, and `Space` or `Esc` closes it. `Alt+P` or the toolbar button shows a pane on the right that you can resize; it comes back next time and steps aside in a small window. Pictures (also moving GIF, WebP, and HEIC where Windows has the codec), video and music with play, seek and volume, PDF page by page, and the first 256 KB of text and code with colours, to select and copy. Other files show their icon and details. Nothing plays by itself, a previewed file can still be renamed, moved or deleted, and a file that is only online has a button to download it.
 - **Nothing is lost by accident.** A name that is taken asks first: replace, skip or keep both. Replace sends the old file to the Recycle Bin, and Undo brings it back. Deleting for good (`Shift+Delete`) always asks.
 - **No permission?** The message has a button that asks Windows for administrator rights for that one action.
@@ -760,6 +765,11 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 | `Ctrl+N`, `Ctrl+Shift+W` | New window, close window |
 | `Ctrl+\`, `F6` | Two folders side by side, go to the other side |
 | `Alt+Left`, `Alt+Right`, `Alt+Up` | Back, forward, up |
+| `Ctrl+F`, `F3`, `Ctrl+E` | Search by name |
+| `Ctrl+Shift+F` | Filter this list |
+| `Ctrl+Shift+E` | Show in its folder |
+| `Ctrl+Shift+S` | Work out folder sizes |
+| `F2` with several selected | Rename many |
 | `Space`, `Alt+P` | Large preview, preview pane |
 | `Page Up`, `Page Down`, `Home`, `End` in the large preview | Turn PDF pages or scroll text |
 | `/` or `Ctrl+P`, `Ctrl+L` | Jump to a folder, edit the address |
@@ -768,7 +778,7 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 | `Ctrl+Shift+C`, `Alt+Enter` | Copy path, properties |
 | `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+H`, `Ctrl+B` | Details, grid, hidden files, sidebar |
 
-In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `O` open with, `N` new, `T` terminal here, `I` properties, `M` more from Windows. Change them in Settings → Files.
+In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `O` open with, `N` new, `T` terminal here, `I` properties, `F` show in its folder (search results), `S` folder sizes, `M` more from Windows. Change them in Settings → Files.
 
 **Limits**
 

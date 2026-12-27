@@ -4,7 +4,8 @@
     {"id": "open-tab", "name": "Open in a new tab", "letter": "", "off": false},
     {"id": "open-window", "name": "Open in a new window", "letter": "", "off": true},
     {"id": "open-beside", "name": "Open beside this folder", "letter": "", "off": false},
-    {"id": "open-with", "name": "Open with", "letter": "O", "off": false}
+    {"id": "open-with", "name": "Open with", "letter": "O", "off": false},
+    {"id": "show-in", "name": "Show in its folder", "letter": "F", "off": false}
   ],
   [
     {"id": "cut", "name": "Cut", "letter": "X", "off": false},
@@ -31,6 +32,7 @@
     {"id": "terminal", "name": "Open a terminal here", "letter": "T", "off": false},
     {"id": "luna-terminal", "name": "Open a Luna terminal here", "letter": "", "off": false},
     {"id": "space", "name": "Show what takes space", "letter": "", "off": false},
+    {"id": "folder-sizes", "name": "Work out folder sizes", "letter": "S", "off": false},
     {"id": "explorer", "name": "Open in File Explorer", "letter": "", "off": false}
   ],
   [

@@ -1,7 +1,7 @@
 use super::super::act::Do;
 use super::super::app::{App, Shift};
 use super::super::drives::{Drive, Kind};
-use super::super::paths;
+use super::super::{bin, paths};
 use super::super::store;
 use super::act;
 use crate::geom::{rect, Rect};
@@ -141,6 +141,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     for p in &a.state.pins {
       row(u, a, w, x, &mut y, wide, Item { key: format!("pin:{}", p.display()), name: &paths::name(p), icon: super::folder_glyph(false), path: p.clone(), deep: 0, pinned: true, tree: true });
     }
+    row(u, a, w, x, &mut y, wide, Item { key: "pin:bin".into(), name: "Recycle Bin", icon: '\u{E74D}', path: bin::MARKER.into(), deep: 0, pinned: false, tree: false });
     if !a.clouds.is_empty() {
       heading(u, x, &mut y, wide, "Cloud");
       for k in &a.clouds {

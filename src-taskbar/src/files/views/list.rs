@@ -6,6 +6,7 @@ use super::super::list::{self, By};
 use super::super::look::View;
 use super::super::model::{Got, Pane};
 use super::super::paths;
+use super::super::place::Place;
 use super::{act, pane_rects, HEADER, STRIP};
 use crate::anim::QUICK;
 use crate::geom::{rect, Rect};
@@ -37,7 +38,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, body: Rect) {
     if i >= tab.panes.len() {
       break;
     }
-    let blank = Pane::new(super::super::place::Place::Folder(Default::default()), Default::default(), true);
+    let blank = Pane::new(Place::Folder(Default::default()), Default::default(), true);
     let mut p = std::mem::replace(&mut tab.panes[i], blank);
     pane(u, a, w, &mut p, r, n > 1, i == on);
     a.wins[w].book.tab_mut().panes[i] = p;
@@ -56,11 +57,12 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
   let mut inner = r;
   if split {
     let s = rect(r.x + S16, r.y, r.w - S24, STRIP);
-    u.icon(folder_glyph(on), s.left(16.0), 13.0, if on { t.text } else { t.quiet });
+    u.icon(p.place.glyph(on), s.left(16.0), 13.0, if on { t.text } else { t.quiet });
     u.text(&p.place.name(), s.after(24.0), if on { STRONG } else { BODY }, if on { t.text } else { t.soft });
     u.hit(&format!("strip{}", p.id), rect(r.x, r.y, r.w, STRIP), act(Do::Pane(p.id)), Role::Button, &p.place.name());
     inner = rect(r.x, r.y + STRIP, r.w, (r.h - STRIP).max(0.0));
   }
+  inner = super::strips::draw(u, a, w, p, inner, on);
   let details = p.look.view == View::Details;
   if details && !matches!(p.got, Got::Failed(_)) {
     header(u, a, w, p, rect(inner.x + S8, inner.y, inner.w - S24, HEADER));
@@ -80,8 +82,25 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
     Got::Loading(_) if p.fresh && p.list.len() == 0 => return,
     _ => {}
   }
+  let coming = !p.place.is_folder() && (p.reading || !matches!(p.got, Got::Ready));
+  if p.sorted.rows.is_empty() && coming {
+    return if p.slow { u.loading(body.pad(S8), (body.h / (ROW + S8)) as usize) };
+  }
   if p.sorted.rows.is_empty() && !p.fresh {
     let hidden = p.list.len();
+    if p.sorted.sieve.is_some() && !p.sorted.whole().rows.is_empty() {
+      let all = p.sorted.whole().rows.len();
+      u.empty(rect(inner.x, inner.y, inner.w, (inner.h - 48.0).max(0.0)), '\u{E71C}', "Nothing fits the filter", &format!("{} here", super::super::app::items(all)));
+      let s = words("Clear the filter");
+      let wide = u.button_width(&s);
+      let y = (inner.y + inner.h / 2.0 + S24).min(inner.b() - 40.0);
+      return u.button(&format!("nofit{}", p.id), rect(inner.x + (inner.w - wide) / 2.0, y, wide, BUTTON), s, act(Do::Sift(p.id, super::super::sieve::Ask::Shut)));
+    }
+    match &p.place {
+      Place::Search(s) => return u.empty(inner, '\u{E721}', "Nothing found", if s.all { "Try fewer or other letters. Only names are searched, not what is inside files" } else { "Try fewer or other letters, or search everywhere" }),
+      Place::Bin => return u.empty(inner, '\u{E74D}', "The Recycle Bin is empty", "Deleted files wait here until you restore them or empty it"),
+      Place::Folder(_) => {}
+    }
     let more = if hidden > 0 { "Everything here is hidden. Press Ctrl+H to show it" } else { "Drop files here, or press Ctrl+Shift+N to make a folder" };
     return u.empty(inner, folder_glyph(true), if hidden > 0 { "Only hidden items" } else { "This folder is empty" }, more);
   }
@@ -161,7 +180,7 @@ fn header(u: &mut Ui, a: &App, w: usize, p: &Pane, r: Rect) {
     }
     u.feel(&k, at, S8, true);
     let on = p.look.by == by;
-    let label = by.title();
+    let label = p.place.title(by);
     let ink = if on { t.text } else { t.soft };
     let room = at.pad2(S8, 0.0);
     let tail = if on { 14.0 } else { 0.0 };
@@ -207,6 +226,7 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
   let e = p.list.all[i as usize];
   let k = format!("r{}:{i}", p.id);
   let picked = p.picked.has(i) && !p.fresh;
+  let from = p.list.from(i as usize);
   let full = p.list.name(i as usize);
   let path = p.path(i);
   let cell = if details { at } else { at.pad(S4) };
@@ -243,8 +263,18 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
         }
         By::Date => u.text(&list::date(e.when), c, SMALL, t.soft.fade(ink)),
         By::Type => u.text(&list::type_name(&ext, e.folder()), c, SMALL, t.soft.fade(ink)),
-        By::Size if !e.folder() => u.text(&bytes(e.size), c, SMALL.end(), t.soft.fade(ink)),
-        By::Size => {}
+        By::Size if e.folder() && a.is_weighing(&path) => u.shimmer(rect(c.r() - 48.0f32.min(c.w), c.y + (c.h - S12) / 2.0, 48.0f32.min(c.w), S12), S4, c),
+        By::Size => {
+          if let Some(s) = e.known_size() {
+            u.text(&bytes(s), c, SMALL.end(), t.soft.fade(ink));
+          }
+        }
+        By::Where => {
+          if let Some(f) = from {
+            u.text(&short(u, &f.to_string_lossy(), c.w), c, SMALL, t.soft.fade(ink));
+          }
+        }
+        By::Best => {}
       }
     }
   } else {
@@ -258,11 +288,34 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
     }
   }
   if !typing {
-    let about = if e.folder() { format!("{full}, folder") } else { full };
+    let size = if e.folder() && e.weighed && p.place.is_folder() { a.size_words(&path) } else { None };
+    let mut about = if e.folder() { format!("{full}, folder") } else { full };
+    if let Some(s) = &size {
+      about = format!("{about}, {s}");
+    }
+    if let Some(f) = from {
+      about = format!("{about}, in {}", f.display());
+    }
     let h = u.hit(&k, cell, act(Do::Row(p.id, i)), Role::Item(picked), &about);
+    h.tip = size.is_some() || from.is_some();
     h.menu = Some(act(Do::RowMenu(p.id, i)));
-    h.middle = e.folder().then(|| act(Do::GoNew(path)));
+    h.middle = (e.folder() && p.place != Place::Bin).then(|| act(Do::GoNew(path)));
   }
+}
+
+fn short(u: &Ui, path: &str, room: f32) -> String {
+  if u.width(path, SMALL) <= room {
+    return path.into();
+  }
+  let mut rest = path;
+  while let Some((_, tail)) = rest.split_once('\\') {
+    rest = tail;
+    let say = format!("\u{2026}\\{rest}");
+    if u.width(&say, SMALL) <= room {
+      return say;
+    }
+  }
+  rest.into()
 }
 
 #[allow(clippy::too_many_arguments)]
