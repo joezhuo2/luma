@@ -788,6 +788,8 @@ pub mod tests {
     assert_eq!((go(Job::Undo(r.record.unwrap())).misses, b.all()[2].as_str()), (vec![], "d/"));
     let r = go(Job::NewFolder(b.r.clone(), "d".into()));
     assert_eq!(r.made, [b.at("d (2)")]);
+    assert_eq!(go(Job::Rename(b.at("b.txt"), "b.md".into())).made, [b.at("b.md")]);
+    assert_eq!((go(Job::Rename(b.at("b.md"), "b".into())).made, b.at("b").exists()), (vec![b.at("b")], true));
   }
 
   #[test]
