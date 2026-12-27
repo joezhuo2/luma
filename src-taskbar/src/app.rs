@@ -1654,6 +1654,7 @@ impl App {
         self.switch_same(by);
       }
       Pressed::CopyText => self.read_screen(),
+      Pressed::Files => {}
       Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
       Pressed::SwitchKey(..) => {}
       Pressed::Talk => self.start_talking(crate::sys::windows::front()),

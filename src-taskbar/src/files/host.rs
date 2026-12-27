@@ -13,6 +13,7 @@ use super::work::{self, Msg, Post};
 use crate::act::Act;
 use crate::canvas::{pcw, Gpu};
 use crate::config;
+use crate::keys;
 use crate::run::{edit_key, look, point};
 use crate::theme::Theme;
 use crate::ui::*;
@@ -373,6 +374,7 @@ impl Host {
         eprintln!("the folder setting could not be changed: {e}");
       }
       self.took = want;
+      self.win_e(want);
     }
     let (theme, reduced) = look(self.a.set.tone, APPS_TONE);
     (self.theme, self.reduced) = (theme, reduced);
@@ -382,7 +384,17 @@ impl Host {
     });
   }
 
+  fn win_e(&self, on: bool) {
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    if on && !ipc::testing() {
+      let post = self.a.post.clone();
+      STARTED.call_once(|| keys::start(move |_| post.send(Msg::Open(None))));
+    }
+    keys::take(keys::Taken { files: on && !ipc::testing(), ..Default::default() });
+  }
+
   fn leave(&mut self) {
+    keys::take(Default::default());
     self.a.save();
     if self.took {
       if let Some(t) = ipc::takeover() {
@@ -446,7 +458,10 @@ impl Host {
     let max = self.a.win(id).is_some_and(|w| self.a.wins[w].max);
     unsafe {
       let _ = ShowWindow(w, if max { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
-      let _ = SetForegroundWindow(w);
+      if !SetForegroundWindow(w).as_bool() {
+        crate::sys::windows::unlock_focus();
+        let _ = SetForegroundWindow(w);
+      }
     }
   }
 

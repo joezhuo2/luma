@@ -8,6 +8,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const OURS: usize = 0x4c55_4e41;
 const LEFT_OF_ONE: u16 = 0x100;
+const MASK: u16 = 0xE8;
 const HOLD: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +26,7 @@ pub enum Pressed {
   TalkDone,
   TalkStop,
   CopyText,
+  Files,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -37,16 +39,17 @@ pub struct Taken {
   pub same_app: bool,
   pub talk: u16,
   pub copy_text: bool,
+  pub files: bool,
 }
 
 impl Taken {
   fn bits(self) -> u32 {
-    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
+    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text, self.files].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
   }
 
   fn from_bits(b: u32) -> Taken {
     let on = |i: u32| b >> i & 1 == 1;
-    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), talk: (b >> 16) as u16 }
+    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), files: on(7), talk: (b >> 16) as u16 }
   }
 }
 
@@ -208,6 +211,7 @@ impl Machine {
         0x41 if taken.quick && !self.shift => Pressed::Quick,
         0x42 if taken.quick && !self.shift => Pressed::Tray,
         0x54 if taken.copy_text && self.shift => Pressed::CopyText,
+        0x45 if taken.files && !self.shift => Pressed::Files,
         _ => return pass,
       };
       let again = self.held.contains(&vk);
@@ -215,6 +219,10 @@ impl Machine {
       return Verdict { swallow: true, mask: true, event: (!again).then_some(event), ..Default::default() };
     }
     pass
+  }
+
+  fn used_elsewhere(&mut self) {
+    self.win_used |= self.win != 0;
   }
 
   pub fn settle(&mut self, really_down: impl Fn(u16) -> bool) -> bool {
@@ -252,7 +260,7 @@ pub fn take(taken: Taken) {
 }
 
 fn send_mask() {
-  let key = |flags| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0xE8), dwFlags: flags, dwExtraInfo: OURS, ..Default::default() } } };
+  let key = |flags| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VIRTUAL_KEY(MASK), dwFlags: flags, dwExtraInfo: OURS, ..Default::default() } } };
   unsafe { SendInput(&[key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)], size_of::<INPUT>() as i32) };
 }
 
@@ -277,6 +285,11 @@ fn talk_due() {
 unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
   if code == HC_ACTION as i32 {
     let k = &*(lp.0 as *const KBDLLHOOKSTRUCT);
+    if k.dwExtraInfo == OURS && k.vkCode == MASK as u32 {
+      if let Some(h) = HOOK.try_lock().ok().as_mut().and_then(|h| h.as_mut()) {
+        h.machine.used_elsewhere();
+      }
+    }
     if k.dwExtraInfo != OURS {
       let down = wp.0 as u32 == WM_KEYDOWN || wp.0 as u32 == WM_SYSKEYDOWN;
       let vk = if k.scanCode == 0x29 && !k.flags.contains(LLKHF_EXTENDED) { LEFT_OF_ONE } else { k.vkCode as u16 };
@@ -349,7 +362,7 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
 mod tests {
   use super::*;
 
-  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, talk: RCTRL };
+  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, files: false, talk: RCTRL };
   const RCTRL: u16 = VK_RCONTROL.0;
   const ALT: u16 = VK_LMENU.0;
   const TAB: u16 = VK_TAB.0;
@@ -370,6 +383,22 @@ mod tests {
     assert!(v[2].mask && !v[2].swallow);
     let v = run(&mut m, ALL, &[(LWIN, true), (0x45, true), (0x45, false), (LWIN, false)]);
     assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
+  }
+
+  #[test]
+  fn win_e_opens_luna_files_and_never_start() {
+    let taken = Taken { files: true, ..Default::default() };
+    let mut m = Machine::default();
+    let v = run(&mut m, taken, &[(LWIN, true), (0x45, true), (0x45, true), (0x45, false), (LWIN, false)]);
+    assert_eq!(events(&v), [Pressed::Files]);
+    assert_eq!(v.iter().map(|v| v.swallow).collect::<Vec<_>>(), [false, true, true, true, false]);
+    let v = run(&mut m, taken, &[(LWIN, true), (VK_LSHIFT.0, true), (0x45, true), (0x45, false), (VK_LSHIFT.0, false), (LWIN, false)]);
+    assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
+    let mut bar = Machine::default();
+    let mut v = run(&mut bar, ALL, &[(LWIN, true)]);
+    bar.used_elsewhere();
+    v.extend(run(&mut bar, ALL, &[(LWIN, false)]));
+    assert!(events(&v).is_empty());
   }
 
   #[test]
