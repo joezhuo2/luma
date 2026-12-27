@@ -249,6 +249,7 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
           {toggle("Hide while apps are open", "Point at the screen edge to show it. It always shows on an empty desktop.", c.hide === "always", (on) => ({ hide: on ? "always" : "never" }))}
           <Heading>Rings and items</Heading>
           {TASKBAR_ITEMS.map((item) => toggle(ITEM_LABELS[item][0], ITEM_LABELS[item][1], c.items.includes(item), (on) => ({ items: withItem(c.items, item, on) })))}
+          {toggle("Recycle Bin", "Opens in Luna Files. Drop files on it to delete them, right-click to empty it. The one on the desktop hides while this is on.", c.bin, (bin) => ({ bin }))}
           <LimitsFileRow Row={Row} value={c.limitsFile} />
           <Heading>Look</Heading>
           <Row title="Place" description="">

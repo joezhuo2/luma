@@ -192,6 +192,9 @@ pub enum Act {
   Toggle(&'static str),
 
   BarMenu,
+  BinMenu(bool),
+  BinOpen,
+  BinEmpty,
   TaskManager,
   Quit,
 }

@@ -59,6 +59,9 @@ pub fn target(arg: &str) -> Target {
   if arg.is_empty() || arg == "%1" || NEW_WINDOW.iter().any(|c| low.trim_end_matches('\\').ends_with(c)) && low.starts_with("::") {
     return Target::Last;
   }
+  if super::bin::is(arg.as_ref()) {
+    return Target::Folder(arg.into());
+  }
   match paths::read(arg, &paths::home()) {
     paths::Typed::Folder(p) => Target::Folder(p),
     _ => Target::Windows(arg.into()),
