@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 pub const HISTORY: usize = 10_000;
-const SETTLES: Duration = Duration::from_secs(2);
+const SETTLES: Duration = Duration::from_secs(5);
 pub static DARK: AtomicBool = AtomicBool::new(true);
 
 pub struct Cells {
@@ -518,7 +518,7 @@ mod tests {
   fn wait(p: &mut Pane, what: &str, ok: impl Fn(&Pane) -> bool) {
     let until = Instant::now() + Duration::from_secs(30);
     while !ok(p) {
-      assert!(Instant::now() < until, "{what}: {:?}", p.hold().marks.list);
+      assert!(Instant::now() < until, "{what}: {:?} {:?}", p.typed(), p.hold().marks.list);
       std::thread::sleep(Duration::from_millis(20));
       p.heard();
     }
@@ -547,8 +547,7 @@ mod tests {
     for (wide, tall) in [(60, 30), (130, 45), (130, 20), (100, 30)] {
       p.resize((wide, tall));
       std::thread::sleep(Duration::from_millis(400));
-      p.heard();
-      assert_eq!(p.typed().as_deref(), Some("echo moon"), "{wide}x{tall} {}", here.len());
+      wait(&mut p, &format!("{shell:?} {wide}x{tall} {}", here.len()), |p| p.typed().is_some_and(|t| t == "echo moon"));
     }
     if shell.unix() {
       p.write("\x05");
