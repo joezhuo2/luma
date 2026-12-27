@@ -1,7 +1,8 @@
 mod bottom;
 pub mod chrome;
+mod holders;
 pub mod list;
-mod over;
+pub mod over;
 mod side;
 
 use super::act::Do;

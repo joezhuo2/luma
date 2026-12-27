@@ -58,6 +58,16 @@ pub enum Cmd {
   Extensions,
   SaveTabs,
   Side,
+  Views,
+  New,
+  More,
+  Convert,
+  Stash,
+  Vault,
+  Claude,
+  Observatory,
+  LunaTerminal,
+  Space,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -99,6 +109,8 @@ pub enum Do {
   ForGood,
   LookAsAdmin(u64),
   Quiet,
+  Menu(super::menu::Do),
+  Held(super::holders::Do),
   Minimize,
   Maximize,
   Close,
@@ -160,13 +172,14 @@ pub struct Seen {
   pub folders: usize,
   pub can_paste: bool,
   pub place: Place,
+  pub pdf: bool,
+  pub luna: super::luna::Luna,
 }
 
 type Fits = fn(&Seen) -> bool;
 
 pub struct Action {
   pub cmd: Cmd,
-  #[allow(dead_code)]
   pub id: &'static str,
   pub name: &'static str,
   pub icon: char,
@@ -208,6 +221,34 @@ fn folder(s: &Seen) -> bool {
   s.picked == 0 || one_folder(s)
 }
 
+fn files(s: &Seen) -> bool {
+  s.picked > 0 && s.folders == 0
+}
+
+fn bar_files(s: &Seen) -> bool {
+  s.luna.bar && files(s)
+}
+
+fn bar_some(s: &Seen) -> bool {
+  s.luna.bar && some(s)
+}
+
+fn luna_files(s: &Seen) -> bool {
+  s.luna.up && files(s)
+}
+
+fn luna_pdf(s: &Seen) -> bool {
+  s.luna.up && s.pdf
+}
+
+fn luna_folder(s: &Seen) -> bool {
+  s.luna.up && folder(s)
+}
+
+fn bar_folder(s: &Seen) -> bool {
+  s.luna.bar && folder(s)
+}
+
 const fn a(cmd: Cmd, id: &'static str, name: &'static str, icon: char, keys: &'static [Chord]) -> Action {
   Action { cmd, id, name, icon, keys, letter: None, fits: always, danger: false }
 }
@@ -239,7 +280,7 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Rename, "rename", "Rename", '\u{E8AC}', &[key(VK_F2)]).letter('R').when(one),
   a(Cmd::Bin, "delete", "Delete", '\u{E74D}', &[key(VK_DELETE), ctrl(VK_D)]).letter('D').when(some),
   a(Cmd::Erase, "erase", "Delete for good", '\u{E74D}', &[shift(key(VK_DELETE))]).when(some).danger(),
-  a(Cmd::NewFolder, "new-folder", "New folder", '\u{E8F4}', &[shift(ctrl(VK_N))]).letter('N').when(none),
+  a(Cmd::NewFolder, "new-folder", "New folder", '\u{E8F4}', &[shift(ctrl(VK_N))]).when(none),
   a(Cmd::Terminal, "terminal", "Open a terminal here", '\u{E756}', &[]).letter('T').when(folder),
   a(Cmd::Explorer, "explorer", "Open in File Explorer", '\u{EC50}', &[]).when(folder),
   a(Cmd::Pin, "pin", "Pin to the sidebar", '\u{E718}', &[]).when(folder),
@@ -269,15 +310,29 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Hidden, "hidden", "Show hidden files", '\u{E7B3}', &[ctrl(VK_H)]),
   a(Cmd::Extensions, "extensions", "Show file extensions", '\u{E8EC}', &[]),
   a(Cmd::SaveTabs, "save-tabs", "Save these tabs", '\u{E74E}', &[ctrl(VK_S)]),
+  a(Cmd::Views, "view", "View and sort", '\u{E8CB}', &[]).when(none),
+  a(Cmd::New, "new", "New", '\u{E710}', &[]).letter('N').when(none),
+  a(Cmd::More, "more", "More from Windows", '\u{E712}', &[]).letter('M'),
+  a(Cmd::Convert, "convert", "Convert", '\u{E8AB}', &[]).when(bar_files),
+  a(Cmd::Stash, "stash", "Add to Stash", '\u{E7B8}', &[]).when(bar_some),
+  a(Cmd::Vault, "vault", "Send to the vault", '\u{E70B}', &[]).when(luna_files),
+  a(Cmd::Claude, "claude", "Send to Claude", '\u{E99A}', &[]).when(bar_some),
+  a(Cmd::Observatory, "observatory", "Send to the Observatory", '\u{E7BE}', &[]).when(luna_pdf),
+  a(Cmd::LunaTerminal, "luna-terminal", "Open a Luna terminal here", '\u{E756}', &[]).when(luna_folder),
+  a(Cmd::Space, "space", "Show what takes space", '\u{EDA2}', &[]).when(bar_folder),
   a(Cmd::Side, "sidebar", "Show the sidebar", '\u{E700}', &[ctrl(VK_B)]),
 ];
 
 pub static MENU: &[&[Cmd]] = &[
   &[Cmd::Open, Cmd::NewTabHere, Cmd::NewWindowHere, Cmd::OtherSide, Cmd::OpenWith],
   &[Cmd::Cut, Cmd::Copy, Cmd::Paste, Cmd::CopyPath],
-  &[Cmd::Rename, Cmd::Bin, Cmd::NewFolder],
-  &[Cmd::Pin, Cmd::Terminal, Cmd::Explorer, Cmd::Properties],
+  &[Cmd::New, Cmd::NewFolder, Cmd::Rename, Cmd::Bin, Cmd::Erase],
+  &[Cmd::Convert, Cmd::Stash, Cmd::Vault, Cmd::Claude, Cmd::Observatory],
+  &[Cmd::Pin, Cmd::Terminal, Cmd::LunaTerminal, Cmd::Space, Cmd::Explorer],
+  &[Cmd::Views, Cmd::Properties, Cmd::More],
 ];
+
+pub static OFF_AT_FIRST: &[Cmd] = &[Cmd::NewWindowHere, Cmd::NewFolder, Cmd::Erase];
 
 pub fn action(cmd: Cmd) -> &'static Action {
   ACTIONS.iter().find(|a| a.cmd == cmd).unwrap_or(&ACTIONS[0])
@@ -298,6 +353,7 @@ pub fn tip(cmd: Cmd) -> String {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::files::luna::Luna;
   use std::collections::HashSet;
 
   #[test]
@@ -313,16 +369,26 @@ mod tests {
 
   #[test]
   fn only_what_fits_is_offered() {
-    let offered = |picked, folders, can_paste| {
-      let s = Seen { picked, folders, can_paste, place: Place::Folder("C:\\".into()) };
+    let given = |picked, folders, can_paste, pdf, luna: Luna| {
+      let s = Seen { picked, folders, can_paste, place: Place::Folder("C:\\".into()), pdf, luna };
       MENU.iter().flat_map(|g| *g).filter(|c| (action(**c).fits)(&s)).copied().collect::<Vec<_>>()
     };
+    let offered = |picked, folders, can_paste| given(picked, folders, can_paste, false, Luna::default());
     let ground = offered(0, 0, false);
-    assert!(ground.contains(&Cmd::NewFolder) && !ground.contains(&Cmd::Bin) && !ground.contains(&Cmd::Paste));
+    assert!(ground.contains(&Cmd::New) && !ground.contains(&Cmd::Bin) && !ground.contains(&Cmd::Paste));
     let file = offered(1, 0, true);
     assert!(file.contains(&Cmd::OpenWith) && file.contains(&Cmd::Rename) && !file.contains(&Cmd::Paste) && !file.contains(&Cmd::NewTabHere));
     let many = offered(3, 1, true);
     assert!(many.contains(&Cmd::Bin) && !many.contains(&Cmd::Rename) && !many.contains(&Cmd::Terminal));
+    let all = Luna { up: true, bar: true };
+    let mine = [Cmd::Convert, Cmd::Stash, Cmd::Vault, Cmd::Claude, Cmd::Observatory, Cmd::LunaTerminal, Cmd::Space];
+    let of = |list: Vec<Cmd>| mine.into_iter().filter(|c| list.contains(c)).collect::<Vec<_>>();
+    assert_eq!(of(given(1, 0, false, true, Luna::default())), []);
+    assert_eq!(of(given(1, 0, false, true, Luna { up: true, bar: false })), [Cmd::Vault, Cmd::Observatory]);
+    assert_eq!(of(given(1, 0, false, true, all)), mine[..5]);
+    assert_eq!(of(given(1, 1, false, false, all)), [Cmd::Stash, Cmd::Claude, Cmd::LunaTerminal, Cmd::Space]);
+    assert_eq!(of(given(3, 1, false, false, all)), [Cmd::Stash, Cmd::Claude]);
+    assert_eq!(of(given(0, 0, false, false, all)), [Cmd::LunaTerminal, Cmd::Space]);
   }
 
   #[test]

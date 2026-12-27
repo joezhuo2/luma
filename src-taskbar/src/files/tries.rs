@@ -1,6 +1,8 @@
 use super::act::{Cmd, Do, Field};
 use super::app::{one, App, Over, Want, Win};
+use super::holders::{Do as Step, Stage};
 use super::icons::Icons;
+use super::menu::Do as Pick;
 use super::model::Got;
 use super::ops::{Choice, Kind};
 use super::work::{Msg, Post};
@@ -153,6 +155,66 @@ fn delete_goes_to_the_bin_and_back_and_for_good_only_after_a_yes() {
   t.act(Do::EraseNow);
   t.quiet();
   assert_eq!(t.text("a.txt"), "(gone)");
+}
+
+#[test]
+fn a_new_file_is_named_at_once_and_comes_back_whole_after_undo() {
+  let mut t = Try::new(&[("New text file.txt", "mine")]);
+  t.act(Do::GroundMenu(t.a.wins[0].book.pane().id));
+  t.act(Do::Menu(Pick::New));
+  assert!(matches!(&t.a.wins[0].over, Some(Over::Menu { lines, .. }) if lines.len() > 2));
+  t.until("the kinds", |a| a.kinds.is_some());
+  t.act(Do::Menu(Pick::Text));
+  t.quiet();
+  t.until("the name", |a| a.wins[0].typing == Some(Field::Rename));
+  assert_eq!((t.text("New text file.txt").as_str(), t.text("New text file (2).txt").as_str()), ("mine", ""));
+  t.a.wins[0].stop_typing();
+  fs::write(t.at("New text file (2).txt"), "typed later").unwrap();
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!((t.text("New text file.txt").as_str(), t.text("New text file (2).txt").as_str()), ("mine", "(gone)"));
+  t.a.run(0, Cmd::Redo);
+  t.quiet();
+  assert_eq!(t.text("New text file (2).txt"), "typed later");
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  fs::write(t.at("New text file (2).txt"), "another").unwrap();
+  t.a.run(0, Cmd::Redo);
+  t.quiet();
+  assert_eq!(t.text("New text file (2).txt"), "another");
+}
+
+#[test]
+fn what_uses_a_file_is_shown_and_the_rest_is_done_after_it_lets_go() {
+  let mut t = Try::new(&[("a.txt", "a"), ("held.txt", "h")]);
+  let held = super::ops::tests::hold(&t.at("held.txt"));
+  for n in ["a.txt", "held.txt"] {
+    let p = t.a.wins[0].book.pane_mut();
+    let i = p.list.find(n).unwrap() as u32;
+    p.picked.set(i, true);
+  }
+  t.a.run(0, Cmd::Bin);
+  t.quiet();
+  t.until("the app", |a| matches!(&a.wins[0].over, Some(Over::Held(h)) if h.stage == Stage::Ready));
+  let Some(Over::Held(h)) = &t.a.wins[0].over else { unreachable!() };
+  assert!(h.list.iter().any(|x| x.pid == std::process::id()) && h.closable().is_empty(), "{:?}", h.list);
+  assert_eq!((t.text("a.txt").as_str(), h.path.clone()), ("(gone)", t.at("held.txt")));
+  t.act(Do::Held(Step::Close));
+  t.act(Do::Held(Step::Force));
+  t.act(Do::Held(Step::ForceNow));
+  assert!(matches!(&t.a.wins[0].over, Some(Over::Held(h)) if h.stage == Stage::Ready));
+  t.a.enter_key(0);
+  t.until("the same answer", |a| matches!(&a.wins[0].over, Some(Over::Held(h)) if h.stage == Stage::Ready) && a.jobs.is_empty());
+  drop(held);
+  t.act(Do::Held(Step::Again));
+  t.quiet();
+  assert!(t.a.wins[0].over.is_none());
+  assert_eq!(t.text("held.txt"), "(gone)");
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  t.a.run(0, Cmd::Undo);
+  t.quiet();
+  assert_eq!((t.text("a.txt"), t.text("held.txt")), ("a".into(), "h".into()));
 }
 
 #[test]

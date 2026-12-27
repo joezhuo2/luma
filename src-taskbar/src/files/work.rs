@@ -30,6 +30,12 @@ pub enum Msg {
   Settings,
   Open(Option<PathBuf>),
   LunaLeft,
+  Told(isize, String),
+  Kinds(Vec<super::fresh::Kind>),
+  Topics(isize, Result<Vec<(String, String)>, String>),
+  Holders(u64, Vec<super::holders::Holder>),
+  Closed(u64, bool),
+  Windows(u64, super::shellmenu::Told),
 }
 
 #[derive(Clone)]
@@ -159,6 +165,21 @@ pub fn ask_shell(post: &Post, window: isize, what: impl FnOnce() -> Result<(), S
       post.send(Msg::Say(window, say));
     }
   });
+}
+
+pub fn kinds(post: &Post) {
+  let post = post.clone();
+  crate::sys::worker("kinds", move || post.send(Msg::Kinds(super::fresh::kinds())));
+}
+
+pub fn holders(post: &Post, id: u64, paths: Vec<PathBuf>) {
+  let post = post.clone();
+  crate::sys::worker("holders", move || post.send(Msg::Holders(id, super::holders::who(&paths))));
+}
+
+pub fn close_holders(post: &Post, id: u64, list: Vec<super::holders::Holder>, force: bool) {
+  let post = post.clone();
+  crate::sys::worker("closing", move || post.send(Msg::Closed(id, super::holders::close(&list, force))));
 }
 
 pub fn properties(window: isize, path: PathBuf) {

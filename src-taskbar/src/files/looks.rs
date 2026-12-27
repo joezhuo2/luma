@@ -1,8 +1,12 @@
-use super::act::{Cmd, Do, Field};
+use super::act::{Cmd, Do, Field, Seen};
 use super::app::{App, Over, Running, Win};
 use super::drives::{Drive, Kind as DriveKind, Known};
 use super::icons::Icons;
+use super::fresh::{self, What};
+use super::holders::{Held, Holder, Stage};
 use super::list::{self, By, Fail, Listing};
+use super::luna::Luna;
+use super::menu::Do as Pick;
 use super::look::View;
 use super::engine::{Hooks, Progress};
 use super::ops::{Clash, Job, Kind, Side};
@@ -142,6 +146,59 @@ fn state(kind: &str, scale: f32) -> Shot {
       let m = Msg::Failed { pane: p.id, gen: p.gen, why: if kind == "failed" { Fail::Offline } else { Fail::NoAccess } };
       a.on(m);
     }
+    "ground" | "small-ground" => {
+      let id = a.wins[0].book.pane().id;
+      a.act(0, Do::GroundMenu(id), (420.0, 160.0));
+    }
+    "luna" => {
+      let i = a.wins[0].book.pane().list.find("Lecture 12 notes.pdf").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      let seen = Seen { luna: Luna { up: true, bar: true }, ..a.seen(0) };
+      a.wins[0].over = Some(Over::Menu { at: (420.0, 90.0), lines: a.plan.lines(&seen), pick: None });
+    }
+    "new-wait" | "new" | "small-new" => {
+      a.act(0, Do::Menu(Pick::New), (300.0, 160.0));
+      if kind != "new-wait" {
+        let k = |name: &str, ext: &str| fresh::Kind { name: name.into(), ext: ext.into(), what: What::Empty };
+        a.on(Msg::Kinds(vec![k("Bitmap image", "bmp"), k("Microsoft Excel Worksheet", "xlsx"), k("Microsoft Word Document", "docx"), k("Rich Text Document", "rtf"), k("WinRAR archive", "rar")]));
+      }
+    }
+    "topics-wait" | "topics" => {
+      let i = a.wins[0].book.pane().list.find("Lecture 12 notes.pdf").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      a.act(0, Do::Menu(Pick::Topics), (420.0, 160.0));
+      if kind == "topics" {
+        a.on(Msg::Topics(1, Ok(["ECE 105 Classical Mechanics", "ECE 150 Fundamentals of Programming", "MATH 117 Calculus 1", "A topic with a name that is far too long to fit in this menu"].iter().enumerate().map(|(i, n)| (i.to_string(), n.to_string())).collect())));
+      }
+    }
+    "windows-wait" | "windows" | "windows-in" | "small-windows" => {
+      a.act(0, Do::Menu(Pick::Windows), (420.0, 60.0));
+      if kind != "windows-wait" {
+        a.on(super::shellmenu::tests::sample(a.sub.as_ref().unwrap(), false));
+      }
+      if kind == "windows-in" {
+        a.act(0, Do::Menu(Pick::Into(4)), (0.0, 0.0));
+        a.on(super::shellmenu::tests::sample(a.sub.as_ref().unwrap(), true));
+      }
+    }
+    "held-wait" | "held" | "held-many" | "held-fixed" | "held-none" | "held-closing" | "held-refused" | "held-sure" | "small-held" => {
+      let mut h = Held::new(1, "C:\\Users\\joe\\Documents\\Budget.xlsx".into(), "deleted", Job::Bin(vec![]));
+      let app = |name: &str, stays| Holder::sample(name, stays);
+      h.list = match kind {
+        "held-wait" | "held-none" => vec![],
+        "held-fixed" => vec![app("Windows Search", true)],
+        "held-many" | "small-held" => ["Microsoft Excel", "Visual Studio Code", "Adobe Acrobat", "OneDrive", "Notion", "Slack"].map(|n| app(n, false)).to_vec(),
+        _ => vec![app("Microsoft Excel", false), app("Windows Search", true)],
+      };
+      h.stage = match kind {
+        "held-wait" => Stage::Looking,
+        "held-closing" => Stage::Closing,
+        "held-refused" => Stage::Refused,
+        "held-sure" => Stage::Sure,
+        _ => Stage::Ready,
+      };
+      a.wins[0].over = Some(Over::Held(h));
+    }
     "menu" | "small-menu" => {
       let i = a.wins[0].book.pane().list.find("Budget.xlsx").unwrap() as u32;
       a.wins[0].book.pane_mut().only(i);
@@ -187,8 +244,9 @@ fn state(kind: &str, scale: f32) -> Shot {
   s
 }
 
-const STATES: [&str; 25] = [
+const STATES: [&str; 46] = [
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",
+  "ground", "luna", "new-wait", "new", "small-new", "topics-wait", "topics", "windows-wait", "windows", "windows-in", "small-windows", "held-wait", "held", "held-many", "held-fixed", "held-none", "held-closing", "held-refused", "held-sure", "small-held", "small-ground",
 ];
 
 #[test]

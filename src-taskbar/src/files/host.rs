@@ -899,7 +899,15 @@ impl Host {
           return self.do_act(id, act, &key);
         }
       }
-      VK_UP | VK_DOWN if over || matches!(typing, Some(Field::Address | Field::Jump)) => return self.a.pick(w, if key == VK_UP { -1 } else { 1 }),
+      VK_UP | VK_DOWN if over || matches!(typing, Some(Field::Address | Field::Jump)) => {
+        self.a.pick(w, if key == VK_UP { -1 } else { 1 });
+        if let Some((list, y, tall)) = views::over::picked(&self.a.wins[w]) {
+          if let Some(x) = self.sheets[s].memory.scrolls.get_mut(list) {
+            x.to = x.to.min(y).max(y + tall - x.view);
+          }
+        }
+        return;
+      }
       _ => {}
     }
     if let Some(f) = typing {

@@ -1,6 +1,8 @@
 use super::super::act::{Do, Field};
 use super::super::app::{items, App, Line, Over};
+use super::super::icons;
 use super::super::list;
+use super::super::menu::Face;
 use super::super::ops::{Choice, Side};
 use super::super::paths;
 use super::act;
@@ -24,7 +26,7 @@ fn ground(u: &mut Ui, k: &str, r: Rect, q: f32) {
 pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
   let mut over = a.wins[w].over.take();
   match &mut over {
-    Some(Over::Menu { at, lines, pick }) => menu(u, all, *at, lines, *pick),
+    Some(Over::Menu { at, lines, pick }) => menu(u, a, all, *at, lines, *pick),
     Some(o) => {
       u.c.fill(all, 0.0, crate::theme::BLACK.fade(if u.t.dark { 0.45 } else { 0.25 }));
       u.hit("over-ground", all, act(Do::Shut), Role::Still, "");
@@ -55,6 +57,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
           let list = vec![(words("Cancel"), act(Do::Shut)), (words("Delete for good").kind(Kind::Danger), act(Do::EraseNow))];
           u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
         }
+        Over::Held(h) => super::holders::draw(u, all, h),
         Over::Name => {
           let r = dialog(u, all, 148.0);
           heading(u, r, "Save these tabs", "Open them again later from the arrow beside the tabs");
@@ -72,7 +75,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
   }
 }
 
-fn dialog(u: &mut Ui, all: Rect, tall: f32) -> Rect {
+pub fn dialog(u: &mut Ui, all: Rect, tall: f32) -> Rect {
   let r = all.boxed(440.0f32.min(all.w - S32), (tall + S24 * 2.0).min(all.h - S16));
   let up = u.spring_from("over~y", S16, 0.0, SOFT);
   let r = r.shift(0.0, up);
@@ -80,7 +83,7 @@ fn dialog(u: &mut Ui, all: Rect, tall: f32) -> Rect {
   r.pad(S24)
 }
 
-fn heading(u: &Ui, r: Rect, title: &str, more: &str) {
+pub fn heading(u: &Ui, r: Rect, title: &str, more: &str) {
   u.text(title, rect(r.x, r.y, r.w, 24.0), TITLE, u.t.text);
   u.text(more, rect(r.x, r.y + 28.0, r.w, 20.0), BODY, u.t.soft);
 }
@@ -95,7 +98,7 @@ fn about(u: &Ui, r: Rect, label: &str, s: &Side, folder: bool) {
   u.text(&more, rect(r.x, r.y + 38.0, r.w, 18.0), SMALL, u.t.soft);
 }
 
-fn menu(u: &mut Ui, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usize>) {
+fn menu(u: &mut Ui, a: &mut App, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usize>) {
   let t = u.t;
   let tall = lines.len() as f32 * BUTTON + lines.iter().filter(|l| l.gap).count() as f32 * GAP + S8;
   let (w, h) = (MENU.min(all.w - S16), tall.min(all.h - S16));
@@ -104,6 +107,7 @@ fn menu(u: &mut Ui, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usiz
   let v = u.spring_from("menu~o", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
   let r = rect(x, y - (1.0 - v) * S8, w, h);
   ground(u, "menu", r, ROUND);
+  let arrows = lines.iter().any(|l| l.more);
   u.scroll("menu-list", rect(r.x + S4, r.y + S4, r.w - S8, r.h - S8), |u, r| {
     let mut y = r.y;
     for (i, l) in lines.iter().enumerate() {
@@ -114,24 +118,55 @@ fn menu(u: &mut Ui, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usiz
       let row = rect(r.x, y, r.w, BUTTON);
       y += BUTTON;
       let k = format!("menu{i}");
+      if l.wait {
+        if u.visible(row.y, row.h) {
+          u.shimmer(rect(row.x + S4, row.y + S4, (row.w - S8) * [0.72, 0.9, 0.6, 0.8][i % 4], row.h - S8), S8, r);
+        }
+        u.hit(&k, row, Act::None, Role::Still, &l.name);
+        continue;
+      }
       if pick == Some(i) {
         u.c.fill(row, S8, t.hover);
       }
-      u.feel(&k, row, S8, true);
-      let ink = if l.danger { t.bad } else { t.text };
+      u.feel(&k, row, S8, !l.dim);
+      let ink = if l.dim { t.quiet } else if l.danger { t.bad } else { t.text };
       if l.on == Some(true) {
         u.icon('\u{E73E}', rect(row.x + S8, row.y, 16.0, row.h), 12.0, t.text);
       } else if l.on.is_none() {
-        u.icon(l.icon, rect(row.x + S8, row.y, 16.0, row.h), 14.0, if l.danger { t.bad } else { t.soft });
+        let at = rect(row.x + S8, row.y, 16.0, row.h);
+        let image = match &l.face {
+          Face::Glyph => None,
+          Face::Picture(p) => Some(p.0.clone()),
+          Face::Type(ext) => a.icons.get(icons::ask_for(std::path::Path::new(""), ext, 16, false, 0)),
+        };
+        match image {
+          Some(p) => u.c.image(&p, at.boxed(16.0, 16.0), 0.0, if l.dim { 0.4 } else { 1.0 }, false),
+          None => u.icon(l.icon, at, 14.0, if l.danger { t.bad } else if l.dim { t.quiet } else { t.soft }),
+        }
       }
-      let tail = if l.keys.is_empty() { S8 } else { u.width(&l.keys, SMALL) + S16 };
+      let more = if arrows { S16 } else { 0.0 };
+      let tail = more + if l.keys.is_empty() { S8 } else { u.width(&l.keys, SMALL) + S16 };
       u.text(&l.name, row.after(S32 + S4).before(tail), BODY, ink);
-      u.text(&l.keys, row.right(tail - S8 + 1.0).shift(-S8, 0.0), SMALL.end(), t.quiet);
+      u.text(&l.keys, row.right(tail - S8 + 1.0).shift(-S8 - more, 0.0), SMALL.end(), t.quiet);
+      if l.more {
+        u.icon('\u{E76C}', row.right(S24), 10.0, t.quiet);
+      }
       let role = l.on.map_or(Role::Button, Role::Toggle);
       u.hit(&k, row, act(l.act.clone()), role, &l.name);
     }
     y - r.y
   });
+}
+
+pub fn picked(win: &super::super::app::Win) -> Option<(&'static str, f32, f32)> {
+  match &win.over {
+    Some(Over::Menu { lines, pick, .. }) => {
+      let i = (*pick)?;
+      Some(("w/menu-list", i as f32 * BUTTON + lines.iter().take(i + 1).filter(|l| l.gap).count() as f32 * GAP, BUTTON))
+    }
+    Some(Over::Jump) => win.found.pick.map(|i| ("w/jump-list", i as f32 * ROW, ROW)),
+    _ => None,
+  }
 }
 
 fn jump(u: &mut Ui, a: &mut App, w: usize, all: Rect) {

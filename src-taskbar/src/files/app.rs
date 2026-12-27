@@ -1,9 +1,10 @@
-use super::act::{action, Cmd, Do, Field, Seen, MENU};
+use super::act::{action, Cmd, Do, Field, Seen};
 use super::drives::{Drive, Known, Marks};
 use super::engine::{Hooks, Progress, Why};
 use super::icons::Icons;
 use super::list::{self, Fail};
 use super::look::{Look, View};
+use super::menu::{self, Face, Plan};
 use super::model::{Book, Got, Pane, Tab, Visit};
 use super::ops::{Choice, Clash, History, Job, Kind, Record, Report};
 use super::paths::{self, Typed};
@@ -11,7 +12,7 @@ use super::place::Place;
 use super::store::{self, KeptTab, KeptWindow, Settings, State};
 use super::watch::Watch;
 use super::work::{self, Msg, Post};
-use super::hand;
+use super::{fresh, hand, holders, luna};
 use crate::edit::Edit;
 use crate::sys::clip;
 use std::collections::{HashMap, HashSet};
@@ -20,7 +21,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HWND;
-use windows::Win32::System::DataExchange::{GetClipboardSequenceNumber, IsClipboardFormatAvailable};
+use windows::Win32::System::DataExchange::{GetClipboardSequenceNumber};
 
 pub const SLOW: Duration = Duration::from_millis(150);
 pub const NOTE: Duration = Duration::from_secs(7);
@@ -39,16 +40,21 @@ pub struct Line {
   pub on: Option<bool>,
   pub danger: bool,
   pub gap: bool,
+  pub face: Face,
+  pub more: bool,
+  pub dim: bool,
+  pub wait: bool,
 }
 
 pub fn line(icon: char, name: &str, act: Do) -> Line {
-  Line { icon, name: name.into(), keys: String::new(), act, on: None, danger: false, gap: false }
+  Line { icon, name: name.into(), keys: String::new(), act, on: None, danger: false, gap: false, face: Face::Glyph, more: false, dim: false, wait: false }
 }
 
 pub enum Over {
   Menu { at: (f32, f32), lines: Vec<Line>, pick: Option<usize> },
   Clash { clash: Clash, every: bool, tell: Sender<Option<(Choice, bool)>> },
   Erase(Vec<PathBuf>),
+  Held(holders::Held),
   Jump,
   Name,
 }
@@ -181,6 +187,10 @@ pub struct App {
   pub cut: HashSet<String>,
   cut_at: u32,
   pub again: Option<Job>,
+  pub plan: Plan,
+  pub kinds: Option<Vec<fresh::Kind>>,
+  pub sub: Option<menu::Sub>,
+  pub held: Option<holders::Held>,
   asks: Vec<(u64, Clash, Sender<Option<(Choice, bool)>>)>,
   pub save_at: Option<Instant>,
   pub live: bool,
@@ -211,10 +221,11 @@ pub fn thousands(n: usize) -> String {
 impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
     let (set, state) = (Settings::load(&dir), State::load(&dir));
-    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
+    let plan = Plan::load(&dir);
+    App { post, dir, set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, plan, kinds: None, sub: None, held: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
   }
 
-  fn id(&mut self) -> u64 {
+  pub fn id(&mut self) -> u64 {
     self.next += 1;
     self.next
   }
@@ -370,25 +381,9 @@ impl App {
 
   pub fn seen(&self, w: usize) -> Seen {
     let p = self.wins[w].book.pane();
-    let can_paste = self.live && unsafe { IsClipboardFormatAvailable(15) }.is_ok();
-    Seen { picked: p.picked.len(), folders: p.sizes().0, can_paste, place: p.place.clone() }
-  }
-
-  pub fn menu(&mut self, w: usize, at: (f32, f32)) {
-    let s = self.seen(w);
-    let mut lines = vec![];
-    for g in MENU {
-      let mut first = !lines.is_empty();
-      for c in g.iter().filter(|c| (action(**c).fits)(&s)) {
-        let a = action(*c);
-        let keys = a.letter.map(String::from).unwrap_or_default();
-        lines.push(Line { keys, danger: a.danger, gap: std::mem::take(&mut first), ..line(a.icon, a.name, Do::Run(*c)) });
-      }
-    }
-    if s.picked == 0 {
-      lines.push(Line { gap: true, ..line('\u{E8CB}', "View and sort", Do::Views) });
-    }
-    self.wins[w].over = Some(Over::Menu { at, lines, pick: None });
+    let can_paste = self.live && (clip::has_files() || clip::has_text() || clip::has_picture());
+    let pdf = p.picked.len() == 1 && p.paths().first().and_then(|p| p.extension()).is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    Seen { picked: p.picked.len(), folders: p.sizes().0, can_paste, place: p.place.clone(), pdf, luna: luna::here(self.live) }
   }
 
   fn views(&self, w: usize) -> Vec<Line> {
@@ -433,7 +428,8 @@ impl App {
   }
 
   pub fn act(&mut self, w: usize, d: Do, at: (f32, f32)) {
-    if !matches!(d, Do::Every | Do::Answer(_)) && matches!(self.wins[w].over, Some(Over::Menu { .. })) {
+    let was = if let Some(Over::Menu { at, .. }) = &self.wins[w].over { Some(*at) } else { None };
+    if was.is_some() && !matches!(d, Do::Menu(menu::Do::Wait)) {
       self.wins[w].over = None;
     }
     let active = self.wins[w].book.pane().id;
@@ -491,7 +487,9 @@ impl App {
         self.wins[w].book.pane_mut().look.view = v;
         self.keep_look(w);
       }
-      Do::Views => self.wins[w].over = Some(Over::Menu { at, lines: self.views(w), pick: None }),
+      Do::Menu(m) => self.menu_act(w, m, was.unwrap_or(at)),
+      Do::Held(d) => self.held_act(w, d),
+      Do::Views => self.wins[w].over = Some(Over::Menu { at: was.unwrap_or(at), lines: self.views(w), pick: None }),
       Do::Sets => self.wins[w].over = Some(Over::Menu { at, lines: self.sets(), pick: None }),
       Do::OpenSet(i) => {
         if let Some(s) = self.state.sets.get(i) {
@@ -518,6 +516,9 @@ impl App {
       }
       Do::SideMenu(p, pinned) => {
         let mut lines = vec![line('\u{E8E5}', "Open", Do::Go(p.clone())), line('\u{E8A7}', "Open in a new tab", Do::GoNew(p.clone()))];
+        if luna::here(self.live).bar {
+          lines.push(line(action(Cmd::Space).icon, action(Cmd::Space).name, Do::Menu(menu::Do::Space(p.clone()))));
+        }
         lines.push(Line { gap: true, ..if pinned { line('\u{E77A}', "Unpin from the sidebar", Do::Unpin(p)) } else { line('\u{E718}', "Pin to the sidebar", Do::PinIt(p)) } });
         self.wins[w].over = Some(Over::Menu { at, lines, pick: None });
       }
@@ -646,7 +647,7 @@ impl App {
     let seen = self.seen(w);
     if !(action(c).fits)(&seen) && !matches!(c, Cmd::Terminal | Cmd::Pin | Cmd::Explorer | Cmd::NewFolder) {
       if c == Cmd::Paste && !seen.can_paste {
-        self.wins[w].say("Copy or cut some files first, then paste them here", false, None);
+        self.wins[w].say("There is nothing to paste. Copy files, text or a picture first", false, None);
       } else if c == Cmd::Paste {
         self.paste(w, here);
       }
@@ -691,6 +692,15 @@ impl App {
         self.wins[w].over = Some(Over::Erase(l));
       }
       Cmd::NewFolder => self.start(w, Job::NewFolder(here, "New folder".into()), false),
+      Cmd::New => self.act(w, Do::Menu(menu::Do::New), (0.0, 0.0)),
+      Cmd::More => self.act(w, Do::Menu(menu::Do::Windows), (0.0, 0.0)),
+      Cmd::Observatory => self.act(w, Do::Menu(menu::Do::Topics), (0.0, 0.0)),
+      Cmd::Views => self.act(w, Do::Views, (0.0, 0.0)),
+      Cmd::Convert | Cmd::Stash | Cmd::Vault | Cmd::Claude => luna::give(&self.post, window, c, self.wins[w].book.pane().paths()),
+      Cmd::LunaTerminal | Cmd::Space => {
+        let p = into.unwrap_or_else(|| self.target(w));
+        luna::give(&self.post, window, c, vec![p]);
+      }
       Cmd::Terminal => {
         let p = into.unwrap_or_else(|| self.target(w));
         work::ask_shell(&self.post, window, move || hand::terminal(window, &p));
@@ -877,6 +887,9 @@ impl App {
   }
 
   fn paste(&mut self, w: usize, to: PathBuf) {
+    if !clip::has_files() {
+      return self.paste_new(w, to);
+    }
     let Some((files, cut)) = clip::read_moving(HWND(self.wins[w].id as _)) else {
       return self.wins[w].say("The clipboard is busy. Try again", true, None);
     };
@@ -931,7 +944,7 @@ impl App {
         }
       }
     }
-    let new = matches!(job, Job::NewFolder(..));
+    let new = matches!(&job, Job::NewFolder(..)) || matches!(&job, Job::NewFile(.., what) if *what != fresh::What::Clip);
     let id = self.begin(w, Some(job.clone()), admin);
     if let Some(j) = self.jobs.last_mut() {
       j.rename = new;
@@ -978,7 +991,13 @@ impl App {
   }
 
   fn report(&mut self, w: usize, j: &Running, r: &Report) {
-    let bad: Vec<_> = r.misses.iter().filter(|m| seen_as_bad(m.why)).collect();
+    let mut bad: Vec<_> = r.misses.iter().filter(|m| seen_as_bad(m.why)).collect();
+    if self.in_use(w, j, r) {
+      bad.retain(|m| m.why != Why::InUse);
+      if bad.is_empty() {
+        return;
+      }
+    }
     if let Some(first) = bad.first() {
       let verb = j.job.as_ref().map_or("made", Job::failed);
       let words = if bad.len() == 1 { format!("{} could not be {verb}. {}", paths::name(&first.path), first.why.words()) } else { format!("{} could not be {verb}. {}: {}", items(bad.len()), paths::name(&first.path), first.why.words()) };
@@ -988,6 +1007,8 @@ impl App {
       } else if matches!(j.job, Some(Job::Bin(_))) && first.why == Why::NoBin {
         self.again = Some(Job::Bin(bad.iter().filter(|m| m.why == Why::NoBin).map(|m| m.path.clone()).collect()));
         Some(("Delete for good", Do::ForGood))
+      } else if first.why == Why::InUse && self.held.is_some() {
+        Some(("Show what uses it", Do::Held(holders::Do::Show)))
       } else {
         None
       };
@@ -999,6 +1020,7 @@ impl App {
       (Some(Job::Bin(l)), Some(_)) => self.wins[w].say(format!("{} moved to the Recycle Bin", if l.len() == 1 { paths::name(&l[0]) } else { items(l.len()) }), false, undo),
       (Some(Job::Undo(x)), _) => self.wins[w].say(format!("Undone: {}", x.words()), false, Some(("Do it again", Do::Run(Cmd::Redo)))),
       (Some(Job::Redo(x)), _) => self.wins[w].say(format!("Done again: {}", x.words()), false, undo),
+      (Some(Job::NewFile(.., fresh::What::Clip)), _) if !r.made.is_empty() => self.pasted(w, &r.made[0]),
       (Some(Job::Erase(l)), _) => self.wins[w].say(format!("{} deleted for good", items(l.len())), false, None),
       _ => {}
     }
@@ -1107,6 +1129,7 @@ impl App {
         }
       }
       (Some(Over::Erase(_)), _) => self.act(w, Do::EraseNow, (0.0, 0.0)),
+      (Some(Over::Held(_)), _) => self.act(w, Do::Held(holders::Do::Again), (0.0, 0.0)),
       (Some(Over::Clash { .. }), _) => {}
       (_, Some(Field::Rename)) => _ = self.finish_rename(w),
       (_, Some(Field::Name)) => self.act(w, Do::SaveSet, (0.0, 0.0)),
@@ -1239,7 +1262,18 @@ impl App {
           self.wins[w].say(words, true, None);
         }
       }
+      Msg::Told(window, words) => {
+        if let Some(w) = self.win(window) {
+          self.wins[w].say(words, false, None);
+        }
+      }
+      Msg::Kinds(l) => self.on_kinds(l),
+      Msg::Topics(window, got) => self.on_topics(window, got),
+      Msg::Holders(id, l) => self.on_holders(id, l),
+      Msg::Closed(id, done) => self.on_closed(id, done),
+      Msg::Windows(id, told) => self.on_windows(id, told),
       Msg::Settings => {
+        self.plan = Plan::load(&self.dir);
         let old = std::mem::replace(&mut self.set, Settings::load(&self.dir));
         if old == self.set {
           return false;
@@ -1323,6 +1357,7 @@ impl App {
   pub fn timers(&mut self, next: &mut Vec<Duration>) -> bool {
     let now = Instant::now();
     let mut dirty = self.ask_next();
+    self.drop_sub();
     let due = |at: Instant, next: &mut Vec<Duration>| {
       if at <= now {
         return true;

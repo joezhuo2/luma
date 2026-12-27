@@ -288,6 +288,7 @@ pub enum Why {
   Inside,
   Network,
   TooBig,
+  NoClip,
   Other(u32),
 }
 
@@ -326,6 +327,7 @@ impl Why {
       Why::Inside => "A folder can't go inside itself",
       Why::Network => "The network place did not answer",
       Why::TooBig => "The file is too large for this drive",
+      Why::NoClip => "There is nothing to paste any more. Copy it again",
       Why::Other(_) => "Windows could not do it. Try again",
     }
   }

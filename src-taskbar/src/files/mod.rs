@@ -5,7 +5,9 @@ mod drag;
 mod drives;
 mod engine;
 mod flow;
+mod fresh;
 mod hand;
+mod holders;
 mod host;
 mod icons;
 mod ipc;
@@ -13,11 +15,14 @@ mod list;
 mod look;
 #[cfg(test)]
 mod looks;
+mod luna;
+mod menu;
 mod model;
 mod ops;
 mod paths;
 mod place;
 mod sheet;
+mod shellmenu;
 mod store;
 mod takeover;
 #[cfg(test)]
@@ -68,6 +73,7 @@ pub fn main() {
       0
     }
     "--restore" => give_back(),
+    "--menu" => shellmenu::serve(),
     "--list" => {
       let name = args.get(1).cloned().unwrap_or_default();
       let path = ipc::rest_of(&ipc::line(), &format!("--list {name}"));
