@@ -47,6 +47,7 @@ fn main() {
     "portal_unload",
     "portal_prune",
     "posts_read",
+    "open_chrome",
     "claude_projects",
     "claude_talk",
     "harness_env_status",

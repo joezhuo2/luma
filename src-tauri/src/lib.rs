@@ -1,6 +1,7 @@
 use tauri::{Manager, RunEvent, WindowEvent};
 
 mod autostart;
+mod chrome;
 mod claude_talk;
 mod command_box;
 mod convert;
@@ -151,6 +152,7 @@ pub fn run() {
       portal::portal_unload,
       portal::portal_prune,
       portal::reader::posts_read,
+      chrome::open_chrome,
       claude_talk::claude_projects,
       claude_talk::claude_talk,
       harness::harness_env_status,

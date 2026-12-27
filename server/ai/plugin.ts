@@ -5,6 +5,7 @@ import { readJsonBody, sendJson } from "../calendar/plugin";
 import { chat, chatStream, parseChatInput } from "./chat";
 import { MAIN, PLANS, type Plan } from "./accounts";
 import { claudeLogin } from "./claudeCode";
+import { parseRunInput, runClaude } from "./claudeRun";
 import { AiError, type AiConfig } from "./config";
 import { planLogin } from "./planCli";
 
@@ -19,6 +20,27 @@ function sendError(res: ServerResponse, err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   console.error("[ai] request failed:", message);
   sendJson(res, 500, { error: message });
+}
+
+async function stream(res: ServerResponse, work: (write: (e: unknown) => void, signal: AbortSignal) => Promise<unknown>) {
+  const stop = new AbortController();
+  res.on("close", () => stop.abort());
+  const write = (e: unknown) => {
+    if (stop.signal.aborted) return;
+    if (!res.headersSent) {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+    }
+    res.write(`${JSON.stringify(e)}\n`);
+  };
+  try {
+    await work(write, stop.signal);
+  } catch (err) {
+    if (!res.headersSent) throw err;
+    if (!stop.signal.aborted) write({ type: "error", error: err instanceof Error ? err.message : String(err) });
+  }
+  res.end();
 }
 
 async function plans(ai: AiConfig) {
@@ -91,23 +113,14 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
         if (route === "/chat/stream") {
           if (method !== "POST") throw new AiError("Use POST", 405);
           const input = parseChatInput(await readJsonBody(req, MAX_CHAT_BYTES));
-          const stop = new AbortController();
-          res.on("close", () => stop.abort());
-          const write = (e: unknown) => {
-            if (!res.headersSent) {
-              res.statusCode = 200;
-              res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-              res.setHeader("Cache-Control", "no-store");
-            }
-            res.write(`${JSON.stringify(e)}\n`);
-          };
-          try {
-            await chatStream(ai, input, write, stop.signal);
-          } catch (err) {
-            if (!res.headersSent) throw err;
-            if (!stop.signal.aborted) write({ type: "error", error: err instanceof Error ? err.message : String(err) });
-          }
-          res.end();
+          await stream(res, (write, signal) => chatStream(ai, input, write, signal));
+          return;
+        }
+
+        if (route === "/run") {
+          if (method !== "POST") throw new AiError("Use POST", 405);
+          const input = parseRunInput(await readJsonBody(req, MAX_CHAT_BYTES));
+          await stream(res, (write, signal) => runClaude(input, write, signal));
           return;
         }
 

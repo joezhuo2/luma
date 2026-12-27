@@ -141,9 +141,23 @@ export async function askAi(input: AskAiInput): Promise<string> {
 
 export type AiStreamEvent = { type: "thinking" | "text"; text: string } | ({ type: "usage" } & AiUsage) | { type: "done"; truncated: boolean };
 
-export async function streamAi(input: AskAiInput, onEvent: (e: AiStreamEvent) => void, signal?: AbortSignal): Promise<void> {
+export const streamAi = (input: AskAiInput, onEvent: (e: AiStreamEvent) => void, signal?: AbortSignal) => streamEvents("/api/ai/chat/stream", input, onEvent, signal);
+
+export interface ClaudeRunInput {
+  dir: string;
+  folder: string;
+  text: string;
+  session: string;
+  resume: boolean;
+}
+
+export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };
+
+export const streamRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal) => streamEvents("/api/ai/run", input, onEvent, signal);
+
+async function streamEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, signal?: AbortSignal): Promise<void> {
   const res = await apiResponse(
-    "/api/ai/chat/stream",
+    url,
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal },
     "AI API error",
   );
@@ -158,13 +172,13 @@ export async function streamAi(input: AskAiInput, onEvent: (e: AiStreamEvent) =>
     buffer = done ? "" : lines.pop()!;
     for (const line of lines) {
       if (!line.trim()) continue;
-      const e = JSON.parse(line) as AiStreamEvent | { type: "error"; error: string } | ({ type: "account" } & OtherAccount);
-      if (e.type === "error") throw new Error(e.error);
+      const e = JSON.parse(line) as E | { type: "error"; error: string } | ({ type: "account" } & OtherAccount);
+      if (e.type === "error") throw new Error((e as { error: string }).error);
       if (e.type === "account") {
-        tellAccount(e);
+        tellAccount(e as unknown as OtherAccount);
         continue;
       }
-      onEvent(e);
+      onEvent(e as E);
     }
     if (done) return;
   }
