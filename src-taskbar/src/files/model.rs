@@ -75,6 +75,7 @@ pub struct Pane {
   pub flow: Flow,
   pub scroll: f64,
   pub shown: f64,
+  pub last: f64,
   pub picked: Picks,
   pub focus: Option<u32>,
   pub anchor: Option<u32>,
@@ -83,6 +84,12 @@ pub struct Pane {
   pub stop: Arc<AtomicBool>,
   pub watch: Option<Watch>,
   pub stale: Option<Instant>,
+  pub fresh: bool,
+  pub slow: bool,
+  pub naming: bool,
+  pub back_scroll: Option<f64>,
+  pub show: bool,
+  pub began: Instant,
   pub took: std::time::Duration,
   pub at: Rect,
   pub body: Rect,
@@ -96,8 +103,22 @@ fn next_id() -> u64 {
 impl Pane {
   pub fn new(place: Place, look: Look, guessed: bool) -> Pane {
     Pane {
-      id: next_id(), place, back: vec![], next: vec![], look, guessed, got: Got::Loading(Instant::now()), gen: 0, list: Default::default(), sorted: Default::default(), flow: Flow::default(), scroll: 0.0, shown: 0.0,
-      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, took: Default::default(), at: Rect::default(), body: Rect::default(),
+      id: next_id(), place, back: vec![], next: vec![], look, guessed, got: Got::Loading(Instant::now()), gen: 0, list: Default::default(), sorted: Default::default(), flow: Flow::default(), scroll: 0.0, shown: 0.0, last: 0.0,
+      picked: Picks::default(), focus: None, anchor: None, reveal: vec![], back_to: None, stop: Default::default(), watch: None, stale: None, fresh: true, slow: false, naming: false, back_scroll: None, show: false, began: Instant::now(), took: Default::default(), at: Rect::default(), body: Rect::default(),
+    }
+  }
+
+  pub fn scroll_to(&mut self, y: f64) {
+    self.scroll = y.clamp(0.0, (self.flow.full - self.body.h as f64).max(0.0));
+  }
+
+  pub fn show_focus(&mut self) {
+    self.show = true;
+  }
+
+  pub fn guessed_grid(&mut self, l: &Listing) {
+    if self.guessed && self.look == Look::default() && super::list::mostly_pictures(l) {
+      self.look.view = super::look::View::Grid;
     }
   }
 
@@ -331,6 +352,7 @@ mod tests {
     let l = Arc::new(made(&names.iter().map(|n| (*n, false, 0, 0)).collect::<Vec<_>>()));
     let s = order(&l, &Order { hidden: true, ..Order::default() }, 0);
     p.take(l, Arc::new(s));
+    p.fresh = false;
   }
 
   fn names(p: &Pane) -> Vec<String> {

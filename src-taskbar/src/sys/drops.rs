@@ -23,7 +23,7 @@ fn format(kind: u16) -> FORMATETC {
   FORMATETC { cfFormat: kind, ptd: std::ptr::null_mut(), dwAspect: DVASPECT_CONTENT.0, lindex: -1, tymed: TYMED_HGLOBAL.0 as u32 }
 }
 
-fn files_in(d: &IDataObject) -> Option<Vec<String>> {
+pub fn files_in(d: &IDataObject) -> Option<Vec<String>> {
   unsafe {
     let mut m = d.GetData(&format(FILES)).ok()?;
     let out = dropped(HDROP(m.u.hGlobal.0));

@@ -29,6 +29,7 @@ pub enum Msg {
   Say(isize, String),
   Settings,
   Open(Option<PathBuf>),
+  LunaLeft,
 }
 
 #[derive(Clone)]

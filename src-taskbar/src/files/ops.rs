@@ -86,6 +86,15 @@ impl Record {
     }
   }
 
+  pub fn touches(&self) -> Vec<PathBuf> {
+    match self {
+      Record::Put { pairs, .. } => pairs.iter().flat_map(|(a, b)| [a.clone(), b.clone()]).collect(),
+      Record::Bin(l) => l.iter().map(|p| p.0.clone()).collect(),
+      Record::Rename(a, b) => vec![a.clone(), b.clone()],
+      Record::New(a) => vec![a.clone()],
+    }
+  }
+
   pub fn folders(&self) -> Vec<PathBuf> {
     let up = |p: &PathBuf| p.parent().map(Path::to_path_buf);
     match self {

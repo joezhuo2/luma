@@ -2,7 +2,7 @@ use crate::act::{Act, Field, Panel, Tab, TABS};
 use crate::app::{self, App, Carried, Msg, Post, Want, Work};
 use crate::canvas::{Gpu, Image};
 use crate::config::{self, Edge, Hide, Tone};
-use crate::edit::Move;
+use crate::edit::{Edit, Move};
 use crate::keys::{self, Taken};
 use crate::link::Link;
 use crate::pane::{no_region, Pane, TALL};
@@ -79,7 +79,7 @@ pub fn push(e: Ev) {
   });
 }
 
-fn point(l: LPARAM) -> (f32, f32) {
+pub fn point(l: LPARAM) -> (f32, f32) {
   ((l.0 & 0xffff) as i16 as f32, (l.0 >> 16 & 0xffff) as i16 as f32)
 }
 
@@ -993,39 +993,14 @@ impl Host {
       }
       return;
     }
-    let Some(e) = self.a.fields.get_mut(&f) else { return };
-    let mut changed = false;
-    match key {
-      VK_LEFT => e.go(if ctrl { Move::WordLeft } else { Move::Left }, shift()),
-      VK_RIGHT => e.go(if ctrl { Move::WordRight } else { Move::Right }, shift()),
-      VK_HOME => e.go(Move::Home, shift()),
-      VK_END => e.go(Move::End, shift()),
-      VK_BACK => {
-        e.delete(if ctrl { Move::WordLeft } else { Move::Left });
-        changed = true;
+    let window = win::handle(self.a.work.post.wake);
+    if key == VK_V && ctrl && f == Field::NoteText {
+      if let Some((clip::Got::Files(l), _)) = clip::read(window) {
+        return self.a.saved.drafts.files.extend(l);
       }
-      VK_DELETE => {
-        e.delete(if ctrl { Move::WordRight } else { Move::Right });
-        changed = true;
-      }
-      VK_A if ctrl => e.all(),
-      VK_C | VK_X if ctrl && !e.picked().is_empty() => {
-        let done = clip::write_text(win::handle(self.a.work.post.wake), e.picked_text());
-        if done && key == VK_X {
-          e.insert("");
-          changed = true;
-        }
-      }
-      VK_V if ctrl => match clip::read(win::handle(self.a.work.post.wake)) {
-        Some((clip::Got::Text(t), _)) => {
-          e.insert(&t);
-          changed = true;
-        }
-        Some((clip::Got::Files(l), _)) if f == Field::NoteText => self.a.saved.drafts.files.extend(l),
-        _ => {}
-      },
-      _ => {}
     }
+    let Some(e) = self.a.fields.get_mut(&f) else { return };
+    let changed = edit_key(window, e, key, ctrl, shift());
     if changed {
       self.a.typed(f);
     }
@@ -1532,6 +1507,38 @@ impl Host {
 }
 
 const INFINITE_WAIT: u32 = 60_000;
+
+pub fn edit_key(window: HWND, e: &mut Edit, key: VIRTUAL_KEY, ctrl: bool, shift: bool) -> bool {
+  match key {
+    VK_LEFT => e.go(if ctrl { Move::WordLeft } else { Move::Left }, shift),
+    VK_RIGHT => e.go(if ctrl { Move::WordRight } else { Move::Right }, shift),
+    VK_HOME => e.go(Move::Home, shift),
+    VK_END => e.go(Move::End, shift),
+    VK_A if ctrl => e.all(),
+    VK_BACK => {
+      e.delete(if ctrl { Move::WordLeft } else { Move::Left });
+      return true;
+    }
+    VK_DELETE => {
+      e.delete(if ctrl { Move::WordRight } else { Move::Right });
+      return true;
+    }
+    VK_C | VK_X if ctrl && !e.picked().is_empty() => {
+      if clip::write_text(window, e.picked_text()) && key == VK_X {
+        e.insert("");
+        return true;
+      }
+    }
+    VK_V if ctrl => {
+      if let Some((clip::Got::Text(t), _)) = clip::read(window) {
+        e.insert(&t);
+        return true;
+      }
+    }
+    _ => {}
+  }
+  false
+}
 
 fn to_key(k: &Option<String>) -> String {
   k.clone().unwrap_or_default()

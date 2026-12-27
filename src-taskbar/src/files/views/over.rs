@@ -1,0 +1,176 @@
+use super::super::act::{Do, Field};
+use super::super::app::{items, App, Line, Over};
+use super::super::list;
+use super::super::ops::{Choice, Side};
+use super::super::paths;
+use super::act;
+use crate::act::Act;
+use crate::anim::SOFT;
+use crate::geom::{rect, Rect};
+use crate::ui::*;
+
+const MENU: f32 = 288.0;
+const GAP: f32 = 9.0;
+
+fn ground(u: &mut Ui, k: &str, r: Rect, q: f32) {
+  let t = u.t;
+  u.c.shadow(r, q, 24.0, 0.4);
+  u.c.fill(r, q, t.popup);
+  u.c.fill(r, q, t.tile);
+  u.c.outline(r, q, 1.0, t.line);
+  u.hit(k, r, Act::None, Role::Still, "");
+}
+
+pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
+  let mut over = a.wins[w].over.take();
+  match &mut over {
+    Some(Over::Menu { at, lines, pick }) => menu(u, all, *at, lines, *pick),
+    Some(o) => {
+      u.c.fill(all, 0.0, crate::theme::BLACK.fade(if u.t.dark { 0.45 } else { 0.25 }));
+      u.hit("over-ground", all, act(Do::Shut), Role::Still, "");
+      match o {
+        Over::Clash { clash, every, .. } => {
+          let names = [("Coming in", &clash.new), ("Already here", &clash.old)];
+          let title = if clash.merge { "There is a folder with this name" } else { "There is a file with this name" };
+          let more = if clash.merge { "Put them together? You are asked about each file that is in both." } else { "Replace sends the one already here to the Recycle Bin." };
+          let r = dialog(u, all, 292.0);
+          heading(u, r, title, &paths::name(&clash.old.path));
+          let cards = rect(r.x, r.y + 56.0, r.w, 72.0).columns(2, S8);
+          for ((label, s), c) in names.into_iter().zip(cards) {
+            about(u, c, label, s, clash.merge);
+          }
+          u.text(more, rect(r.x, r.y + 140.0, r.w, 34.0), SMALL.lines(2), u.t.soft);
+          let line = rect(r.x, r.y + 180.0, r.w, BUTTON);
+          u.text("Do the same for the rest", line.before(48.0), BODY, u.t.text);
+          u.switch("over-every", line, *every, "Do the same for the rest", act(Do::Every));
+          let list = vec![(words("Skip"), act(Do::Answer(Choice::Skip))), (words("Keep both"), act(Do::Answer(Choice::Both))), (words(if clash.merge { "Put together" } else { "Replace" }).kind(Kind::Main), act(Do::Answer(Choice::Replace)))];
+          u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
+          u.button("over-x", rect(r.x, r.b() - BUTTON, 72.0, BUTTON), words("Cancel").kind(Kind::Plain), act(Do::Shut));
+        }
+        Over::Erase(l) => {
+          let r = dialog(u, all, 148.0);
+          let what = if let [one] = l.as_slice() { paths::name(one) } else { items(l.len()) };
+          heading(u, r, "Delete for good?", &what);
+          u.text("This does not go to the Recycle Bin and can't be undone.", rect(r.x, r.y + 56.0, r.w, 34.0), BODY.lines(2), u.t.soft);
+          let list = vec![(words("Cancel"), act(Do::Shut)), (words("Delete for good").kind(Kind::Danger), act(Do::EraseNow))];
+          u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
+        }
+        Over::Name => {
+          let r = dialog(u, all, 148.0);
+          heading(u, r, "Save these tabs", "Open them again later from the arrow beside the tabs");
+          u.field(crate::act::Field::Files(Field::Name), rect(r.x, r.y + 60.0, r.w, 36.0), "Name, for example Taxes", None);
+          let list = vec![(words("Cancel"), act(Do::Shut)), (words("Save").kind(Kind::Main), act(Do::SaveSet))];
+          u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
+        }
+        _ => jump(u, a, w, all),
+      }
+    }
+    None => {}
+  }
+  if a.wins[w].over.is_none() {
+    a.wins[w].over = over;
+  }
+}
+
+fn dialog(u: &mut Ui, all: Rect, tall: f32) -> Rect {
+  let r = all.boxed(440.0f32.min(all.w - S32), (tall + S24 * 2.0).min(all.h - S16));
+  let up = u.spring_from("over~y", S16, 0.0, SOFT);
+  let r = r.shift(0.0, up);
+  ground(u, "over", r, PANEL_ROUND);
+  r.pad(S24)
+}
+
+fn heading(u: &Ui, r: Rect, title: &str, more: &str) {
+  u.text(title, rect(r.x, r.y, r.w, 24.0), TITLE, u.t.text);
+  u.text(more, rect(r.x, r.y + 28.0, r.w, 20.0), BODY, u.t.soft);
+}
+
+fn about(u: &Ui, r: Rect, label: &str, s: &Side, folder: bool) {
+  u.card(r);
+  let r = r.pad2(S12, S8);
+  u.text(label, rect(r.x, r.y, r.w, 18.0), SMALL, u.t.soft);
+  u.text(&list::date(s.when), rect(r.x, r.y + 18.0, r.w, 20.0), STRONG, u.t.text);
+  let from = s.path.parent().map(paths::name).unwrap_or_default();
+  let more = if folder { format!("in {from}") } else { format!("{}, in {from}", bytes(s.size)) };
+  u.text(&more, rect(r.x, r.y + 38.0, r.w, 18.0), SMALL, u.t.soft);
+}
+
+fn menu(u: &mut Ui, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usize>) {
+  let t = u.t;
+  let tall = lines.len() as f32 * BUTTON + lines.iter().filter(|l| l.gap).count() as f32 * GAP + S8;
+  let (w, h) = (MENU.min(all.w - S16), tall.min(all.h - S16));
+  let x = if at.0 + w > all.r() - S8 { (at.0 - w).max(S8) } else { at.0 };
+  let y = at.1.min(all.b() - S8 - h).max(S8);
+  let v = u.spring_from("menu~o", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
+  let r = rect(x, y - (1.0 - v) * S8, w, h);
+  ground(u, "menu", r, ROUND);
+  u.scroll("menu-list", rect(r.x + S4, r.y + S4, r.w - S8, r.h - S8), |u, r| {
+    let mut y = r.y;
+    for (i, l) in lines.iter().enumerate() {
+      if l.gap {
+        u.c.fill(rect(r.x + S8, y + 4.0, r.w - S16, 1.0), 0.0, t.line);
+        y += GAP;
+      }
+      let row = rect(r.x, y, r.w, BUTTON);
+      y += BUTTON;
+      let k = format!("menu{i}");
+      if pick == Some(i) {
+        u.c.fill(row, S8, t.hover);
+      }
+      u.feel(&k, row, S8, true);
+      let ink = if l.danger { t.bad } else { t.text };
+      if l.on == Some(true) {
+        u.icon('\u{E73E}', rect(row.x + S8, row.y, 16.0, row.h), 12.0, t.text);
+      } else if l.on.is_none() {
+        u.icon(l.icon, rect(row.x + S8, row.y, 16.0, row.h), 14.0, if l.danger { t.bad } else { t.soft });
+      }
+      let tail = if l.keys.is_empty() { S8 } else { u.width(&l.keys, SMALL) + S16 };
+      u.text(&l.name, row.after(S32 + S4).before(tail), BODY, ink);
+      u.text(&l.keys, row.right(tail - S8 + 1.0).shift(-S8, 0.0), SMALL.end(), t.quiet);
+      let role = l.on.map_or(Role::Button, Role::Toggle);
+      u.hit(&k, row, act(l.act.clone()), role, &l.name);
+    }
+    y - r.y
+  });
+}
+
+fn jump(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
+  let t = u.t;
+  let found = &a.wins[w].found;
+  let wide = 560.0f32.min(all.w - S32);
+  let shown = found.list.len().max(1) as f32 * ROW;
+  let tall = (shown + 36.0 + S16 * 2.0 + S8).min(480.0).min(all.h - 96.0);
+  let up = u.spring_from("jump~y", -S16, 0.0, SOFT);
+  let r = rect(all.x + (all.w - wide) / 2.0, all.y + 64.0f32.min(all.h * 0.1) + up, wide, tall);
+  ground(u, "over", r, PANEL_ROUND);
+  let inner = r.pad(S16);
+  u.field(crate::act::Field::Files(Field::Jump), rect(inner.x, inner.y, inner.w, 36.0), "Jump to a folder by name", Some('\u{E721}'));
+  let body = rect(inner.x, inner.y + 36.0 + S8, inner.w, (inner.h - 36.0 - S8).max(0.0));
+  if found.list.is_empty() {
+    let text = a.wins[w].text(Field::Jump);
+    let say = if text.trim().chars().count() < 2 { "Type a folder name" } else if found.text != text { "Looking" } else { "No folder with this name" };
+    return u.text(say, rect(body.x + S8, body.y, body.w, ROW), BODY, t.soft);
+  }
+  let (list, pick) = (&found.list, found.pick);
+  u.scroll("jump-list", body, |u, r| {
+    for (i, p) in list.iter().enumerate() {
+      let row = rect(r.x, r.y + i as f32 * ROW, r.w, ROW);
+      if !u.visible(row.y, row.h) {
+        continue;
+      }
+      let k = format!("jump{i}");
+      if pick == Some(i) {
+        u.c.fill(row, S8, t.press);
+      }
+      u.feel(&k, row, S8, true);
+      u.icon(super::folder_glyph(false), rect(row.x + S8, row.y, 16.0, row.h), 14.0, t.soft);
+      let name = paths::name(p);
+      let wide = super::fit(u, &name, STRONG, row.w * 0.5);
+      u.text(&name, rect(row.x + 36.0, row.y, wide, row.h), STRONG, t.text);
+      let up = p.parent().map(|u| u.to_string_lossy().into_owned()).unwrap_or_default();
+      u.text(&up, row.after(36.0 + wide + S12).before(S8), SMALL, t.quiet);
+      u.hit(&k, row, act(Do::Found(i)), Role::Item(pick == Some(i)), &p.to_string_lossy());
+    }
+    list.len() as f32 * ROW
+  });
+}

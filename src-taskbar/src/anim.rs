@@ -140,6 +140,11 @@ impl Anims {
     self.map.insert(key.to_string(), Spring { seen: frame, ..Spring::rest(at) });
   }
 
+  pub fn nudge(&mut self, key: &str, by: f32) {
+    let s = self.map.entry(key.to_string()).or_insert(Spring::rest(0.0));
+    s.at += by;
+  }
+
   pub fn value(&self, key: &str) -> Option<f32> {
     self.map.get(key).map(|s| s.at).or_else(|| self.glides.get(key).map(|g| g.at))
   }

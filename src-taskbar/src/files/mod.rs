@@ -1,19 +1,69 @@
 pub mod act;
 mod admin;
+mod app;
+mod drag;
 mod drives;
 mod engine;
 mod flow;
 mod hand;
+mod host;
 mod icons;
+mod ipc;
 mod list;
 mod look;
 mod model;
 mod ops;
 mod paths;
 mod place;
+mod sheet;
 mod store;
 mod takeover;
+mod views;
 mod watch;
 mod work;
 
-pub fn main() {}
+const APP: windows::core::PCWSTR = windows::core::w!("com.luna.files");
+
+fn single() -> bool {
+  crate::guard::single(if ipc::testing() { "LunaFilesTry" } else { "LunaFiles" })
+}
+
+fn give_back() -> i32 {
+  ipc::takeover().is_some_and(|t| t.give_back().is_err()) as i32
+}
+
+fn ready(luna: Option<u32>) -> i32 {
+  let Some(luna) = luna else { return 2 };
+  let enabled = store::Settings::load(&crate::config::dir()).enabled;
+  if !enabled {
+    return give_back();
+  }
+  if single() {
+    let _ = give_back();
+    return host::run(Some(luna));
+  }
+  ipc::adopt(luna).map_or(3, |c| c as i32)
+}
+
+pub fn main() {
+  let _ = unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(APP) };
+  let args: Vec<String> = std::env::args().skip(1).collect();
+  let first = args.first().map(String::as_str).unwrap_or("");
+  let code = match first {
+    "--ready" => ready(args.get(1).and_then(|p| p.parse().ok())),
+    "--host" if single() => host::run(None),
+    "--host" => 0,
+    "--quit" => {
+      ipc::quit();
+      0
+    }
+    "--restore" => give_back(),
+    "--list" => {
+      let name = args.get(1).cloned().unwrap_or_default();
+      let path = ipc::rest_of(&ipc::line(), &format!("--list {name}"));
+      admin::answer(&name, path.as_ref()).is_err() as i32
+    }
+    _ => ipc::open(&ipc::rest_of(&ipc::line(), "--open")) as i32,
+  };
+  std::process::exit(code);
+}
