@@ -1,7 +1,7 @@
 /**
  * Every main view, each in its own chunk.
  *
- * The Nebula, Terminal and Portal used to be bundled with the app because they
+ * The Nebula and Portal used to be bundled with the app because they
  * keep work running in the background. That work lives in their stores and in
  * Rust (useHarness, terminalNative, portalStore), which Index still imports
  * eagerly; only the pages are split out here.

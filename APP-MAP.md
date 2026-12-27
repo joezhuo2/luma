@@ -45,7 +45,6 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Backdrop wrapper | Keeps backdrops mounted/hidden | `src/components/layout/BackdropSlot.tsx` | `BackdropSlot` |
 | Backdrop: flux lines | Monochrome animated lines | `src/components/layout/FluxLines.tsx` | `FluxLines` |
 | Backdrop: stars | Star field | `src/components/layout/StarCanvas.tsx` | `StarCanvas` |
-| Terminal backdrop | Static noise | `src/components/layout/TerminalStatic.tsx` | `TerminalStatic` |
 | Update toast/changelog | "What's new" notice and dialog | `src/components/ChangelogNotice.tsx`, `src/components/ChangelogDialog.tsx` | `ChangelogNotice`, `ChangelogDialog` |
 | Onboarding | First-run card | `src/components/OnboardingCard.tsx` | `OnboardingCard` |
 
@@ -343,7 +342,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Top toolbar | Model, context meter | `src/components/nebula/NebulaToolbar.tsx` | `NebulaToolbar`, `ContextMeter` |
 | Messages | Chat transcript, tool blocks | `src/components/nebula/ChatView.tsx` | `ChatView`, `MessageView`, `BlockView` |
 | Diff | Review changes | `src/components/nebula/DiffReview.tsx` | `DiffReview` |
-| Embedded CLI | Terminal pane | `src/components/nebula/NebulaCli.tsx` | `NebulaCli` |
+| Embedded CLI | Terminal pane | `src/components/nebula/NebulaCli.tsx`, `src/components/nebula/TerminalPane.tsx` | `NebulaCli`, `TerminalPane` |
 | Token panel, tips, setup | Extras | `src/components/nebula/TokenPanel.tsx`, `NebulaTip.tsx`, `NebulaSetupCard.tsx` | file names |
 | Dialogs | New project, instructions, saved prompts | `src/components/nebula/NewProjectDialog.tsx`, `ProjectInstructionsDialog.tsx`, `SavedPromptsMenu.tsx` | file names |
 | Theme colours | Nebula accent picker (themed popover swatches) | `src/components/nebula/NebulaThemeControls.tsx`, `src/components/ui/color-picker.tsx` | `ColorSwatchButton` |
@@ -362,9 +361,12 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, splits, tabs | Pane layout | `src/modules/terminal/TerminalPage.tsx` | `TerminalPage`, `TerminalPane` |
-| Layout maths | Split model | `src/lib/terminalLayout.ts` | file |
-| Native bridge | PTY calls | `src/lib/terminalNative.ts` | file |
+| Sidebar icon, Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
+| Title bar and tabs | Tabs, new tab, other shells, settings, window buttons | `src-taskbar/src/term/view.rs` (tab strip shared with Luna Files: `src-taskbar/src/files/views/chrome.rs`) | file |
+| Panes | Shell output, colours, cursor, links, failed-command marks | `src-taskbar/src/term/paint.rs` | file |
+| Find bar, suggestions, stopped shell, questions | Drawn over the panes | `src-taskbar/src/term/view.rs` | file |
+| Menus | Shells, settings, tab and pane right-click | `src-taskbar/src/term/app.rs` | file |
+| Windows, mouse and keys | One process for all windows | `src-taskbar/src/term/host.rs` | `shortcut` |
 
 ## 15. The Arcade (fun)
 
@@ -410,7 +412,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 Bottom or top of every screen. It draws itself; no web page is involved.
 
 ```
- [pill (chats, music ...) | mail tasks ledger vault cards habits | weather]  [apps]  [rings | AI plan]  [tray]  [Wi-Fi volume battery | clock | calendar]
+ [pill (chats, music ...) | mail tasks ledger vault cards habits | weather]  [apps]  [rings | AI plan]  [tray]  [bin, time, GitHub, converter, task manager, terminal]  [Wi-Fi volume battery | clock | calendar]
                       | click
                       v
  +----------------------------------------------------------------------+
@@ -425,6 +427,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | What the pill shows | One thing at a time, the most urgent first (dictation: `start_talking`, `written` in `src-taskbar/src/app.rs`, `src/lib/dictation.ts`) | `src-taskbar/src/pill.rs` | `pick`, `mode` |
 | Downloads tidy-up in the pill | A new file's name and folder, with Move, another folder, not now, then Undo | `src-taskbar/src/tidy.rs` (drawn by `views/bar.rs`; watching and moving: `sys/downloads.rs`; AI: `src/modules/taskbar/tidy.ts`) | `offer`, `dress_tidy`, `folder_menu` |
 | Luna's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luna`, `badge` |
+| Utilities section | Recycle Bin, screen time, GitHub, converter, task manager and Luna Terminal icons, each with its own switch | `src-taskbar/src/views/bar.rs`, `src-taskbar/src/app.rs` (drops: `run.rs`) | `Place::Tools`, `group` |
 | Recycle Bin icon | Opens Luna Files' bin, takes dropped files, right-click empties it | `src-taskbar/src/views/bar.rs`, `src-taskbar/src/app.rs` (count and emptying: `sys/trash.rs`; hiding the desktop icon: `guard.rs`) | `entries`, `bin_menu` |
 | Main panel, Now tab | Music, next events, timer | `src-taskbar/src/views/home.rs` | `draw`, `media` |
 | Luna cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luna.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |
@@ -508,7 +511,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Settings stores | `src/lib/navSettings.ts`, `installedModules.ts`, `perfSettings.ts`, `privacySettings.ts`, `notifySettings.ts`, `backdropSettings.ts` (all in `src/lib/`) |
 | Page-specific stores | `src/lib/orbitStore.ts`, `src/lib/portalStore.ts`, `src/lib/atmosphereStore.ts`, `src/lib/harness/store.ts` |
 | Keybinds: matching and parsing | `src/lib/keymap.ts`, `src/lib/hotkey.ts`, `src/lib/keymapConflicts.ts` |
-| Keybinds: per-page default maps | `src/lib/keymaps/` (`general.ts`, `engine.ts`, `horizon.ts`, `archive.ts`, `orbit.ts`, `observatory.ts`, `nebula.ts`, `terminal.ts`) |
+| Keybinds: per-page default maps | `src/lib/keymaps/` (`general.ts`, `engine.ts`, `horizon.ts`, `archive.ts`, `orbit.ts`, `observatory.ts`, `nebula.ts`) |
 | Keybinds: hooks | `src/hooks/useGlobalHotkey.ts`, `src/hooks/useShortcut.ts`, `src/hooks/usePrivacyHotkey.ts` |
 | Global hotkey registration (OS level) | `src-tauri/src/hotkey.rs` |
 | Toasts | `src/components/ui/toaster.tsx`, `src/components/ui/sonner.tsx` |
@@ -526,7 +529,8 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Log or ask box window | `src-tauri/src/command_box.rs` |
 | Tray icon and menu | `src-tauri/src/tray.rs` |
 | Portal embedded webviews | `src-tauri/src/portal.rs` |
-| Terminal PTY | `src-tauri/src/terminal.rs` |
+| Nebula shell PTY, and starting Luna Terminal | `src-tauri/src/terminal.rs` |
+| Luna Terminal PTY and shells | `src-taskbar/src/term/pty.rs`, `src-taskbar/src/term/shells.rs` |
 | Main window chrome | `src-tauri/src/window.rs` |
 | Mail, calendar, bank, trades, AI, Obsidian data endpoints | `server/mail/`, `server/calendar/`, `server/plaid/`, `server/trades/`, `server/ai/`, `server/obsidian/` |
 | Background work without a page (reminders, auto-ticks, exports, the box's work) | `src/components/BackgroundJobs.tsx` |

@@ -908,6 +908,16 @@ impl App {
           });
         });
       }
+      (Some(Act::TerminalOpen), true) => {}
+      (Some(Act::TerminalOpen), false) => {
+        let mut dirs: Vec<PathBuf> = files.iter().map(PathBuf::from).filter_map(|p| if p.is_dir() { Some(p) } else { p.parent().map(|d| d.to_path_buf()) }).collect();
+        dirs.sort();
+        dirs.dedup();
+        dirs.truncate(8);
+        for dir in dirs {
+          self.terminal(crate::term::Ask { dir: Some(dir), ..Default::default() });
+        }
+      }
       (Some(Act::App(id)), false) => {
         for f in files {
           let id = id.clone();
@@ -992,8 +1002,33 @@ impl App {
     win::focus(last);
   }
 
+  fn terminal(&mut self, ask: crate::term::Ask) {
+    let post = self.work.post.clone();
+    crate::sys::worker("terminal", move || {
+      if !crate::term::open(&ask) {
+        post.send(Msg::Say("Luna Terminal could not be opened. Install Luna again".into(), true));
+      }
+    });
+  }
+
+  fn terminal_menu(&self) -> Vec<Item> {
+    let n = self.slots.iter().filter(|s| crate::term::is_us(&s.id)).map(|s| s.windows.len()).sum::<usize>();
+    let mut m = vec![item('\u{E756}', "Open", Act::TerminalOpen), item('\u{E8A7}', "Open a new window", Act::TerminalNew(None)), item('\u{E7EF}', "New window as administrator", Act::TerminalAdmin)];
+    m.extend(crate::term::found(false).into_iter().map(|s| item(s.glyph(), &format!("New {} window", s.name()), Act::TerminalNew(Some(s)))));
+    if n > 0 {
+      m.push(Item { danger: true, ..item('\u{E711}', "Close", Act::TerminalClose(false)) });
+    }
+    if n > 1 {
+      m.push(Item { danger: true, ..item('\u{E711}', "Close all windows", Act::TerminalClose(true)) });
+    }
+    m
+  }
+
   fn launch(&mut self, id: &str) {
     *self.saved.used.entry(id.into()).or_default() += 1;
+    if crate::term::is_us(id) {
+      return self.terminal(crate::term::Ask { window: true, ..Default::default() });
+    }
     let (id, name, post) = (id.to_string(), self.name_of(id), self.work.post.clone());
     crate::sys::worker("launch", move || {
       if !(crate::files::is_us(&id) && crate::files::show("")) && !apps::launch(&id) {
@@ -1291,7 +1326,7 @@ impl App {
       Act::Space(d) => self.space_act(d),
       Act::Tidy(d) => self.tidy_act(d),
       Act::Uninstall(d) => self.uninstall_act(d),
-      Act::Files(_) => {}
+      Act::Files(_) | Act::Term(_) => {}
       Act::StartupLoad => {
         self.startup = None;
         self.load_startup(None);
@@ -1473,6 +1508,34 @@ impl App {
       Act::Toggle(what) => self.flip(what),
       Act::BarMenu => self.bar_menu(),
       Act::BinMenu(sure) => self.bin_menu(sure),
+      Act::TerminalMenu => {
+        self.shut();
+        let m = self.terminal_menu();
+        self.open_menu(m);
+      }
+      Act::TerminalOpen => match self.slots.iter().find(|s| crate::term::is_us(&s.id) && !s.windows.is_empty()).map(|s| s.id.clone()) {
+        Some(id) => self.act(Act::App(id)),
+        None => self.act(Act::TerminalNew(None)),
+      },
+      Act::TerminalNew(shell) => {
+        self.shut();
+        self.terminal(crate::term::Ask { shell, window: true, ..Default::default() });
+      }
+      Act::TerminalAdmin => {
+        self.shut();
+        let post = self.work.post.clone();
+        crate::sys::worker("terminal", move || {
+          if !crate::term::open_admin(&crate::files::paths::home()) {
+            post.send(Msg::Say("The administrator terminal was not opened".into(), true));
+          }
+        });
+      }
+      Act::TerminalClose(all) => {
+        self.shut();
+        let mine: Vec<isize> = self.slots.iter().filter(|s| crate::term::is_us(&s.id)).flat_map(|s| s.windows.clone()).collect();
+        let last = self.recent.iter().find(|r| mine.contains(r)).or(mine.first()).copied();
+        mine.iter().filter(|w| all || Some(**w) == last).for_each(|w| win::close(*w));
+      }
       Act::BinOpen => {
         self.shut();
         let post = self.work.post.clone();
@@ -1623,6 +1686,11 @@ impl App {
     let s = self.slots.iter().find(|s| s.id == id).cloned();
     let (pinned, windows) = s.map(|s| (s.pinned, s.windows)).unwrap_or((self.pins().iter().any(|p| p == id), vec![]));
     let id = id.to_string();
+    if crate::term::is_us(&id) {
+      let mut m = self.terminal_menu();
+      m.insert(1, if pinned { item('\u{E77A}', "Unpin from the bar", Act::Unpin(id)) } else { item('\u{E718}', "Pin to the bar", Act::Pin(id)) });
+      return self.open_menu(m);
+    }
     let mut m = vec![item('\u{E8A7}', if windows.is_empty() { "Open" } else { "Open a new window" }, Act::AppNew(id.clone()))];
     m.push(if pinned { item('\u{E77A}', "Unpin from the bar", Act::Unpin(id.clone())) } else { item('\u{E718}', "Pin to the bar", Act::Pin(id.clone())) });
     m.push(item('\u{E7EF}', "Run as administrator", Act::AppAdmin(id.clone())));
@@ -1712,6 +1780,7 @@ impl App {
       }
       Pressed::CopyText => self.read_screen(),
       Pressed::Files => {}
+      Pressed::Terminal => self.act(Act::TerminalOpen),
       Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
       Pressed::SwitchKey(..) => {}
       Pressed::Talk => self.start_talking(crate::sys::windows::front()),

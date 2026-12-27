@@ -100,6 +100,9 @@ pub fn run(window: isize, text: &str, here: &Path) -> Result<(), String> {
 }
 
 pub fn terminal(window: isize, here: &Path) -> Result<(), String> {
+  if crate::term::open(&crate::term::Ask { dir: Some(here.into()), ..Default::default() }) {
+    return Ok(());
+  }
   if program("wt").is_some_and(|wt| start(window, None, &wt.to_string_lossy(), "-d .", here, 0).is_ok()) {
     return Ok(());
   }

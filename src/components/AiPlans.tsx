@@ -38,7 +38,6 @@ function PlanRow({ Row, plan, children }: { Row: RowType; plan: AiPlan; children
     setOpening(true);
     try {
       await openPlanLogin(plan, env);
-      navigate?.("terminal");
     } catch (err) {
       failed(err);
     } finally {

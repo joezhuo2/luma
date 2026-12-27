@@ -337,7 +337,7 @@ A trade journal built from your Wealthsimple order emails.
 - **Draft a bunch** writes 5 drafts, or the number set in Settings → The Signal (1 to 10), from your last 7 days on GitHub, your idea, your lessons and your best and worst posts. Numbers that are not in the facts are flagged.
 - Edit with a character count (280 on X, 3,000 on LinkedIn), queue for a time, or drop.
 - **Send** copies the text and opens the X or LinkedIn composer, then asks whether you posted it. Luna never posts for you.
-- **Run today** (desktop app) opens Chrome when it is closed and starts Claude Code with Claude in Chrome in a Terminal tab in your vault. It uses your Claude plan: API keys and gateways set in Windows are left out of that tab. It follows `_routine.md` in your posts folder, made on the first press: read your activity, look back at the last days, decide on posts and comments or skip, save drafts as post notes, each with an image or demo video to make (`media`, shown on the draft), and write the day into `_log.md`. Ask it anything in the same tab. It never posts, likes or follows. A second press on the same day goes back to the open run.
+- **Run today** (desktop app) opens Chrome when it is closed and starts Claude Code with Claude in Chrome in Luna Terminal, in your vault. It uses your Claude plan: API keys and gateways set in Windows are left out of that tab. It follows `_routine.md` in your posts folder, made on the first press: read your activity, look back at the last days, decide on posts and comments or skip, save drafts as post notes, each with an image or demo video to make (`media`, shown on the draft), and write the day into `_log.md`. Ask it anything in the same tab. It never posts, likes or follows. Each press starts a new tab.
 - It needs Claude Code signed in with a Claude plan, the Claude in Chrome extension, and both sites signed in there. Both sites forbid automated reading in their terms.
 - **Last run** shows the newest day of the log, and **Priorities** shows `_priorities.md`: your goal, pace, people and what is next.
 - **Sync** (desktop app) opens your own X and LinkedIn pages out of sight, signed in through The Portal, and reads your posts with their numbers. Known posts are updated, a draft you posted becomes posted, and the rest are added, with one Undo. Reposts are left out. While it runs, the button widens and counts what it found. Both sites forbid automated reading in their terms, and a change to their pages can break it.
@@ -438,7 +438,7 @@ The desktop app reads your Obsidian vault natively; it does not use `OBSIDIAN_VA
 
 - **Live updates.** A file watcher (`notify`, debounced 250 ms) emits `vault://changed` whenever a note is added, edited, renamed, or deleted. The one vault listing refetches, plus the open note if it was among the changed files. Edits made in Obsidian show up without a refresh. Only changed notes are re-read.
 - **One listing, searched in memory.** Every vault view (The Archive, Home, the command palette, Quick Add, The Orbit) reads the same cached listing. Search and tag filters run over an index built once per listing (plain-text bodies, lowercased fields, counted tags), so typing never walks the vault.
-- **Scoped access.** The webview has no fs, shell, or dialog plugin permissions (the Terminal tab runs its shell through its own commands, not the shell plugin). It reaches the vault only through six commands (`get_vault_status`, `pick_vault`, `list_vault`, `read_vault_file`, `write_vault_file`, `watch_vault`), and `src-tauri/capabilities/default.json` allowlists every app command by name. Each path must be a `.md` file inside the picked folder, outside `.obsidian`, `.trash`, `.git`, and `node_modules`.
+- **Scoped access.** The webview has no fs, shell, or dialog plugin permissions (the Nebula's shell runs through its own commands, not the shell plugin; Luna Terminal is a separate program). It reaches the vault only through six commands (`get_vault_status`, `pick_vault`, `list_vault`, `read_vault_file`, `write_vault_file`, `watch_vault`), and `src-tauri/capabilities/default.json` allowlists every app command by name. Each path must be a `.md` file inside the picked folder, outside `.obsidian`, `.trash`, `.git`, and `node_modules`.
 - **Safe writes.** Quick Add and the note editor write to a temp file and swap it in. Both send the `mtime` they read: if Obsidian saves the note in between, Quick Add redoes the append on top of that edit, and the editor asks whether to keep your version or theirs, instead of overwriting it.
 - **When things go wrong.** A saved folder that is gone at startup (renamed, or on an unplugged drive) or unreadable shows a card with **Choose vault folder** and **Retry**; the watcher restarts once the folder is back. A note deleted while open shows **This note is gone** with **Close note**.
 
@@ -559,16 +559,34 @@ Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as p
 
 ## Terminal
 
-The terminal icon above Settings opens a PowerShell terminal (PowerShell 7 if installed, otherwise Windows PowerShell) running on a real pseudoconsole, so colours, tab completion, and interactive prompts work. Shells keep running while you switch tabs and are killed when Luna quits.
+**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The terminal icon in Luna's sidebar, the taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
 
-- **Up to 5 terminals at once.** The strip above the frame has one tab per shell, **+** to open another (disabled at the limit, shown as `n/5`), and **×** to close one. Middle-click also closes a tab. The last terminal cannot be closed. Every shell keeps running in the background; switching tabs never interrupts a command. Coming back to the Terminal page reopens the tab you last used.
-- **Split view, up to 4 shells on screen.** Drag a tab over the terminal: the pane under the pointer shows an outline of where it would land. Near an edge it splits that pane in half (left, right, top or bottom); in the middle it takes that pane's place, or swaps with it if the dragged shell is already on screen. Once 4 panes are showing, a fifth tab can only replace one. Each pane has a title bar you can drag to rearrange, and a button that takes it off screen without closing the shell. Drag a divider to resize (double-click resets it to half). Clicking a pane focuses it (Refresh and the header follow the focused pane); clicking a tab that is not on screen puts it in the focused pane. The split comes back when you return to the Terminal page. Layout logic lives in `src/lib/terminalLayout.ts`.
-- Shortcuts while a terminal has focus: **Ctrl+Shift+T** new tab, **Ctrl+Shift+W** close tab, **Ctrl+Tab** / **Ctrl+Shift+Tab** next / previous tab. With focus on the tab bar or an empty Terminal page (outside the terminal itself), **T** opens a new tab.
-- **Refresh** restarts the selected shell with PATH and the other environment variables read again from the registry. Use it after installing something (`winget`, `npm -g`, an installer) that the terminal does not find yet: a running app keeps the environment it started with, so a plain restart of the shell would not see the change.
-- Ctrl+C copies when text is selected and interrupts otherwise; Ctrl+V pastes.
-- The shells run in Rust (`src-tauri/src/terminal.rs`) and the view talks to them through `terminal_list`, `terminal_open`, `terminal_attach`, `terminal_restart`, `terminal_close`, `terminal_write`, and `terminal_resize` (`src/lib/terminalNative.ts`). Every command after `terminal_open` takes the shell's `id`; the Rust side enforces the limit of 5.
-- **Cascadia Mono is bundled with the app** (`@fontsource/cascadia-mono`), not read from the machine, so the terminal looks the same whether or not Windows Terminal is installed. Only the subsets a shell draws ship: latin, latin-ext, and the box-drawing block TUIs use for borders, in regular and bold. The view waits for the face to load before opening xterm, because xterm measures the character cell once and keeps those metrics for the life of the terminal.
-- While the tab is open the window switches to a black, glitching monochrome look. The page title and the sidebar's Luna mark glitch with white and grey ghost copies that are clipped away at rest, so the title stays white when animations are stopped (performance mode, reduced motion, hidden window).
+- **Shells.** PowerShell (7 if installed), Command Prompt, Git Bash and WSL. The arrow beside the tabs lists the ones on this PC, opens a new window, or a window as administrator. Settings picks the shell it starts with.
+- **Suggestions while typing.** Commands, subcommands, flags, folders and files, and lines from your own history. `Ctrl+Space` asks for them. History is read from the shell's own file on this PC and goes nowhere.
+- **Highlighting.** The line you type is coloured as you write it, and links in the output open with `Ctrl`+click.
+- **Commands are marked.** Jump between them with `Ctrl+Up` and `Ctrl+Down`, see which one failed, and copy the last output from the right-click menu.
+- **Tabs and splits.** Drag tabs to reorder them. Split right or down, drag the divider, and move between panes with `Alt`+arrows.
+- **Find**, larger and smaller text, copy when selecting, and dark, light or the Windows colours.
+- **Safe paste.** Command Prompt runs each line as soon as it is pasted, so Luna asks before pasting several. Closing a tab or window that is still running something asks too.
+- **Updates keep it open.** Installing a new Luna leaves open terminals running; new windows use the new version.
+
+| Key | Does |
+|---|---|
+| `Ctrl+Shift+T`, `Ctrl+Shift+N` | New tab, new window |
+| `Ctrl+Shift+W` | Close the pane, or the tab when it is the only one |
+| `Ctrl+Tab`, `Ctrl+1` to `Ctrl+9` | Switch tabs |
+| `Alt+Shift++`, `Alt+Shift+-` | Split right, split down |
+| `Ctrl+Shift+F` | Find |
+| `Ctrl+C`, `Ctrl+V` | Copy when text is selected (otherwise stop the command), paste |
+| `Ctrl++`, `Ctrl+-`, `Ctrl+0` | Text size |
+| `Shift+PageUp`, `Shift+Home` | Scroll the output |
+
+**Limits**
+
+- Tabs do not come back after you close the window.
+- Windows blocks dropping files on an administrator window.
+- WSL with zsh shows no command marks.
+- Screen readers cannot read the output yet.
 
 ---
 
@@ -580,7 +598,7 @@ Dedicated sidebar page for every preference: hotkeys, launch at login, notificat
 - **In-app shortcuts** lists every single-key shortcut by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it, a Reset per row and a **Reset all**.
 - Shortcuts are single keys and are ignored while you type or a dialog is open; rebinds are saved in localStorage (`luna-keymap`).
 - Click a section's header to fold it away (remembered on this device); switches and sliders glide instead of snapping.
-- **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in a Terminal tab. At most two requests run at once, with no tools, settings, history or file mentions. An area's own API key still wins.
+- **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in Luna Terminal. At most two requests run at once, with no tools, settings, history or file mentions. An area's own API key still wins.
 - **Codex and Gemini plans** (Settings → AI) work the same way. Codex runs through your own Codex on your ChatGPT plan, and Gemini through Google's Antigravity CLI on your Google plan, since the older Gemini CLI no longer takes personal plans (`server/ai/planCli.ts`). Both run without tools. Gemini reads text only.
 - **Several accounts.** Claude and Codex can each hold up to 8 accounts, each with its own sign-in folder in `~/.luna/accounts`. The first in the list is used. **Try the next account at a limit** (on by default) moves to the next one of the same plan when it reaches its limit, and says which one answered. Luna never moves to another provider by itself. Antigravity keeps one account per computer (`server/ai/accounts.ts`).
 - **An AI per feature.** Settings → The assistant sets one AI for everything, and Log anything, the evening draft, The Voyage, The Signal and Downloads can each use another. The Courier, The Vault, The Ledger and The Observatory pick theirs in their own sections.
@@ -626,7 +644,7 @@ One box for both. On desktop `Alt+Shift+C` opens it over any app; the search bar
 
 ## Desktop app
 
-Native Tauri window with PowerShell terminal, tray, always-on global hotkeys, and launch-at-login — the web build is unaffected.
+Native Tauri window with its own terminal, tray, always-on global hotkeys, and launch-at-login — the web build is unaffected.
 
 ### Global hotkeys
 
@@ -679,6 +697,7 @@ A taskbar of Luna's own that replaces the Windows one (Windows 11, off by defaul
 - **AI plan.** Your limits from Nova: 5 hours inside, 7 days outside. Click for the next login, right-click for all. A JSON file can add limits of your own.
 - **Tray.** The icons of the notification area, with a panel for hidden ones. Windows' own volume, network and battery icons are left out, since **Status** has them.
 - **Status.** Wi-Fi, volume, battery, the clock, and a calendar icon that counts the events left today. Click the first three for quick settings: Wi-Fi (its arrow opens the list of networks), Bluetooth, sound output, volume per app, brightness, power mode, night light and a colour picker.
+- **Utilities.** Small icons of one size in their own section, each with a switch in **Settings → Taskbar**: Recycle Bin, screen time, GitHub, **Converter** (drop files on it to convert them), **Task manager** (opens the System tab) and **Luna Terminal** (drop a folder to open it there; right-click for administrator, Command Prompt, Git Bash and WSL, and to close windows). `Win+`` opens the terminal while its icon is on.
 - **Recycle Bin.** Opens the bin in Luna Files. Hover for how many items it holds and their size, drop files on it to delete them, right-click to empty it (it asks first). While it is on the bar, the Recycle Bin on the Windows desktop is hidden; it comes back when you switch this off or Luna quits.
 
 **Hiding.** The bar moves away for fullscreen apps. With **Hide while apps are open** it also hides while any window is open on that screen; point at the edge to show it. An empty desktop always shows it.
@@ -761,7 +780,7 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 - **More from Windows.** `M` opens the Windows menu with other apps' entries. If it does not answer in 10 seconds, Luna Files says so and offers **Try again**.
 - **New and paste.** `N` offers a folder, a text file and your apps' document types, ready to rename. Pasted text becomes `.txt` or `.md`, a picture `.png`. Nothing is overwritten, and undo works.
 - **What uses this file.** If a delete, rename or move fails because a file is in use, Luna Files names the apps. It asks them to close, and forces them only after a second yes. Parts of Windows are never closed.
-- **Luna actions**, while Luna runs: Convert, Add to Stash, Send to Claude, Send to the vault (text becomes a note in `Inbox/`; PDFs and pictures attach to today's note), Send to the Observatory (a PDF, under a topic), Open a Luna terminal here, and Show what takes space. Convert, Stash, Claude and disk space need the taskbar.
+- **Luna actions**, while Luna runs: Convert, Add to Stash, Send to Claude, Send to the vault (text becomes a note in `Inbox/`; PDFs and pictures attach to today's note), Send to the Observatory (a PDF, under a topic), and Show what takes space. Convert, Stash, Claude and disk space need the taskbar.
 
 | Keys | Action |
 |---|---|
@@ -784,7 +803,7 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 | `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+Shift+3`, `Ctrl+H`, `Ctrl+B` | Details, grid, columns, hidden files, sidebar |
 | `Ctrl+G` | Tags |
 
-In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `Z` compress or extract, `G` tags, `O` open with, `N` new, `T` terminal here, `I` properties, `F` show in its folder (search results), `S` folder sizes, `M` more from Windows. Change them in Settings → Files.
+In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `Z` compress or extract, `G` tags, `O` open with, `N` new, `T` Luna Terminal here, `I` properties, `F` show in its folder (search results), `S` folder sizes, `M` more from Windows. Change them in Settings → Files.
 
 **Limits**
 
@@ -844,7 +863,7 @@ Global search over tasks, transactions, Courier mail (by subject, sender, compan
 
 - With nothing typed it shows a line saying what you can search for, then your 8 most recently opened tasks, notes and events to reopen in one step, then Vault (Quick Add).
 
-The palette is an overlay over whichever page is open. On desktop one shortcut does both jobs (`Alt+Shift+Space` by default, changed under **Settings → Keyboard shortcuts**): from any app it shows Luna and opens the palette, and while Luna is focused it opens or closes it. On the web, `Cmd/Ctrl + K` opens and closes it (not while typing in the Terminal). The page behind it is lightly blurred and dimmed; `Escape` or a click outside the panel closes it, and focus goes back where it was. It renders inside the page root, so its panel, borders, selection, keys and result icons take the open page's palette (the Portal's and the Nebula's hex palettes are mapped in `.search-overlay` in `index.css`); over The Portal the native webview is swapped for a snapshot while it is open. It filters tasks and transactions locally and searches vault notes server-side (2+ characters, debounced 250 ms), and understands three natural-language prefixes:
+The palette is an overlay over whichever page is open. On desktop one shortcut does both jobs (`Alt+Shift+Space` by default, changed under **Settings → Keyboard shortcuts**): from any app it shows Luna and opens the palette, and while Luna is focused it opens or closes it. On the web, `Cmd/Ctrl + K` opens and closes it (not while typing in the Nebula's shell). The page behind it is lightly blurred and dimmed; `Escape` or a click outside the panel closes it, and focus goes back where it was. It renders inside the page root, so its panel, borders, selection, keys and result icons take the open page's palette (the Portal's and the Nebula's hex palettes are mapped in `.search-overlay` in `index.css`); over The Portal the native webview is swapped for a snapshot while it is open. It filters tasks and transactions locally and searches vault notes server-side (2+ characters, debounced 250 ms), and understands three natural-language prefixes:
 
 | Input | Result |
 |-------|--------|
@@ -906,17 +925,17 @@ What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/co
 **Settings → Performance** has a master switch, four switches and a Blur choice that can each be set alone, six more options, and a Portal setting. All apply at once and are saved in `localStorage`.
 
 - **Performance mode** (off by default) turns the four switches below, from Load views on demand to Still backdrops, on or off together and sets Blur to Off (or back to Full). It reads as on only while all four are on and Blur is Off, so changing one on its own turns it off. A browser that saved the old single flag keeps its four switches on; Blur starts at Full, so the master reads off until you turn it on.
-- **Load views on demand**. No view is fetched ahead: each loads the first time you open it. Off, the three views you open most (counted in `localStorage`, `luna:tab-visits`; Engine and Horizon on a fresh install) are fetched one at a time at the first idle moment after Home has settled. The Nebula, Terminal and Portal pages are lazy chunks like the rest; the work they keep running in the background lives in their stores and in Rust, which load with the app.
+- **Load views on demand**. No view is fetched ahead: each loads the first time you open it. Off, the three views you open most (counted in `localStorage`, `luna:tab-visits`; Engine and Horizon on a fresh install) are fetched one at a time at the first idle moment after Home has settled. The Nebula and Portal pages are lazy chunks like the rest; the work they keep running in the background lives in their stores and in Rust, which load with the app.
 - **Free cached data sooner**. Data no view is using is dropped after the time chosen in **Free cached data after** (1 to 60 minutes, 1 by default) instead of five. Each query keeps its own `staleTime`, so a view reopened in time shows its data without refetching.
 - **Reduce transitions**. Page transitions and CSS animations jump to their end state, and Motion animations drop their movement (loading spinners and the small `data-smooth` controls keep moving). The page backdrops are not touched by this switch.
-- **Still backdrops**. The backdrops behind every page (stars, aurora, rain, nebula, terminal static, sparkles, and the image backdrops' animation) hold one frame. Work the Nebula, Terminal and Portal do in the background is never paused by it.
+- **Still backdrops**. The backdrops behind every page (stars, aurora, rain, nebula, sparkles, and the image backdrops' animation) hold one frame. Work the Nebula and Portal do in the background is never paused by it.
 - **Blur** (Full, Reduced or Off). Reduced scales every blur radius down to about a third through the `--blur-scale` CSS variable; Off replaces the frosted glass behind cards, panels and toasts with solid panels. The old Reduce blur switch carries over as Off.
 - **Backdrop frame rate** (Full or Half, not part of Performance mode; shown while Still backdrops is off). Half draws the animated backdrops at half their frame rate, at the same motion speed.
 - **Background refresh** (on by default, not part of Performance mode). Off, weather, calendar events and travel times stop refreshing while the window is hidden; reminders still fire.
 - **Cache calendar events** (on by default, not part of Performance mode). The last Google Calendar events fetched are kept in `localStorage` (`luna:calendar-events-cache`, the 12 most recent ranges), so The Horizon, Home and reminders show them at once on launch while fresh ones load. Off, or disconnecting, deletes the saved copy. The Horizon's **Reconnect** button (next to Disconnect) checks the connection and reloads every event from Google.
 - **Still button borders** (not part of Performance mode). The light circling the border of default-theme buttons holds still. Still backdrops stops it too.
 - **No card glow** (not part of Performance mode). Default-theme cards stop lighting up around the cursor, and the pointer listener stops writing the glow position.
-- **Smooth scrolling** (off by default, not part of Performance mode). The mouse wheel eases each scroll to its stop, in the main window, at the same speed on any refresh rate (`src/lib/smoothScrollAll.ts`). It stays off while the system asks for reduced motion; the Terminal and Portal apps always scroll natively.
+- **Smooth scrolling** (off by default, not part of Performance mode). The mouse wheel eases each scroll to its stop, in the main window, at the same speed on any refresh rate (`src/lib/smoothScrollAll.ts`). It stays off while the system asks for reduced motion; the Nebula's shell and Portal apps always scroll natively.
 - **Unload the log box when closed** (desktop, not part of Performance mode). The box window is closed each time it is dismissed instead of staying loaded, which frees its memory; it then opens a moment slower.
 - **Portal unload delay** (desktop), in seconds: see **Keep loaded in background** above. Arcade games always use it.
 

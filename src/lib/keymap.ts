@@ -8,10 +8,9 @@ import { HORIZON_KEYS } from "@/lib/keymaps/horizon";
 import { NEBULA_KEYS } from "@/lib/keymaps/nebula";
 import { ORBIT_KEYS } from "@/lib/keymaps/orbit";
 import { SIGNAL_KEYS } from "@/lib/keymaps/signal";
-import { TERMINAL_KEYS } from "@/lib/keymaps/terminal";
 import { VOYAGE_KEYS } from "@/lib/keymaps/voyage";
 
-export type KeymapCategory = "general" | "engine" | "horizon" | "archive" | "nebula" | "terminal" | "orbit" | "observatory" | "voyage" | "signal";
+export type KeymapCategory = "general" | "engine" | "horizon" | "archive" | "nebula" | "orbit" | "observatory" | "voyage" | "signal";
 
 export interface KeymapAction {
   id: string;
@@ -27,7 +26,6 @@ export const KEYMAP_CATEGORY_LABELS: Record<KeymapCategory, string> = {
   archive: "The Archive",
   observatory: "The Observatory",
   nebula: "The Nebula",
-  terminal: "Terminal",
   orbit: "The Orbit",
   voyage: "The Voyage",
   signal: "The Signal",
@@ -40,7 +38,6 @@ export const KEYMAP: KeymapAction[] = [
   ...ARCHIVE_KEYS,
   ...OBSERVATORY_KEYS,
   ...NEBULA_KEYS,
-  ...TERMINAL_KEYS,
   ...ORBIT_KEYS,
   ...VOYAGE_KEYS,
   ...SIGNAL_KEYS,

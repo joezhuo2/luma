@@ -377,7 +377,7 @@ impl Host {
     } else if self.took {
       guard::show_desktop_bin();
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, talk: self.a.cfg.dictation.key() });
+    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, terminal: self.a.cfg.terminal, talk: self.a.cfg.dictation.key() });
   }
 
   fn watch_explorer(&mut self) {
@@ -502,7 +502,7 @@ impl Host {
     self.a.clicked_at = self.panes.iter().find_map(|p| p.on_screen(key)).unwrap_or_default();
     let at = self.panes.iter().find_map(|p| p.memory.mouse.map(|m| (p.screen.id, m)));
     match &act {
-      Act::AppMenu(_) | Act::BarMenu | Act::BinMenu(_) | Act::Tidy(crate::tidy::Do::Other(_)) => {
+      Act::AppMenu(_) | Act::BarMenu | Act::BinMenu(_) | Act::TerminalMenu | Act::Tidy(crate::tidy::Do::Other(_)) => {
         self.a.act(act);
         if self.a.menu.is_empty() {
           return;
@@ -1048,6 +1048,7 @@ impl Host {
         p.memory.hot = hit.as_ref().map(|h| h.0.clone());
         let over = match hit {
           Some((k, _)) if k == "bar/pill" && self.a.open.is_none() => Some(Act::Many(vec![Act::Tab(Tab::Stash), Act::Open(Panel::Home)])),
+          Some((k, a)) if k == "bar/convert" && (self.a.tab != Tab::Convert || !self.a.is_open(Panel::Home)) => Some(if self.a.is_open(Panel::Home) { Act::Tab(Tab::Convert) } else { a }),
           Some((_, Act::Tab(t))) if t != self.a.tab => Some(Act::Tab(t)),
           _ => None,
         };
@@ -1075,7 +1076,13 @@ impl Host {
     let home = self.a.is_open(Panel::Home);
     let on = match hit {
       Some((k, a @ Act::App(_))) if k.starts_with("bar/app:") => Some(a),
-      Some((_, a @ Act::BinOpen)) => Some(a),
+      Some((_, a @ (Act::BinOpen | Act::TerminalOpen))) => Some(a),
+      Some((k, a)) if k == "bar/convert" => {
+        if !home && !files.is_empty() {
+          self.do_act(a, &k);
+        }
+        Some(Act::Tab(Tab::Convert))
+      }
       Some((_, a @ Act::Tab(_))) if home => Some(a),
       Some((k, _)) if home && !k.starts_with("bar/") => match self.a.tab {
         Tab::Convert => Some(Act::Tab(Tab::Convert)),

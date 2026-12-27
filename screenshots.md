@@ -44,7 +44,6 @@ Back to the [README](README.md). What each page does is in [features.md](feature
   </tr>
   <tr>
     <td align="center" width="50%"><img src="docs/images/screenshots/nebula.webp" alt="The Nebula"><br><sub><b>The Nebula</b></sub></td>
-    <td align="center" width="50%"><img src="docs/images/screenshots/terminal.webp" alt="Terminal"><br><sub><b>Terminal</b></sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><img src="docs/images/screenshots/settings.webp" alt="Settings → Packages"><br><sub><b>Settings → Packages</b></sub></td>

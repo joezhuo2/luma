@@ -5,9 +5,9 @@ import { recordRecent } from "@/lib/recents";
 import { useAuth } from "@/contexts/AuthContext";
 import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
-import { SidebarNav, BottomNav, visibleTabIds, type TabId } from "@/components/layout/Navigation";
+import { toast } from "sonner";
+import { SidebarNav, BottomNav, pageIds, type TabId } from "@/components/layout/Navigation";
 import { AnimatePresence } from "framer-motion";
-import TerminalStatic from "@/components/layout/TerminalStatic";
 import NebulaBackdrop from "@/components/layout/NebulaBackdrop";
 import ObsidianBackdrop from "@/components/layout/ObsidianBackdrop";
 import AtmosphereBackdrop from "@/components/layout/AtmosphereBackdrop";
@@ -34,6 +34,7 @@ import { useShortcut } from "@/hooks/useShortcut";
 import { stepTab } from "@/lib/stepTab";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
 import { isModuleId } from "@/modules/registry";
+import { openTerminalWindow } from "@/lib/terminalNative";
 import { LazyTaskForm, LazyTransactionDrawer, lazyViews as views, preloadViews, recordVisit } from "@/lib/viewLoader";
 import { markFadeUnits } from "@/lib/viewFade";
 
@@ -42,7 +43,7 @@ const CommandPalette = lazy(() => import("@/components/CommandPalette"));
 const OneBoxDialog = lazy(() => import("@/components/OneBoxDialog"));
 
 /** Tabs with a page backdrop of their own. */
-const BACKDROP_TABS: ReadonlySet<TabId> = new Set(["home", "settings", "terminal", "portal", "fun", "nebula", "weather", "archive", "calendar", "tasks", "orbit", "observatory", "jobs", "posts"]);
+const BACKDROP_TABS: ReadonlySet<TabId> = new Set(["home", "settings", "portal", "fun", "nebula", "weather", "archive", "calendar", "tasks", "orbit", "observatory", "jobs", "posts"]);
 
 /**
  * How many page backdrops stay mounted. Only the current one, so a hidden
@@ -88,8 +89,6 @@ function ViewEnter({ fade, children }: { fade: boolean; children: React.ReactNod
 
 function backdrop(tab: TabId, nebulaTheme: ReturnType<typeof useHarness>["theme"]) {
   switch (tab) {
-    case "terminal":
-      return <TerminalStatic />;
     case "portal":
     case "fun":
       return <ImageBackdrop image="portal" />;
@@ -198,6 +197,10 @@ const Index = () => {
   const { uninstalled } = useInstalledModules();
   // Pages of uninstalled modules can't be opened; one uninstalled while open falls back to Home.
   const setActiveTab = useCallback((next: TabId | ((t: TabId) => TabId)) => {
+    if (next === "terminal") {
+      openTerminalWindow().catch((err: unknown) => toast.error("Could not open Luna Terminal", { description: err instanceof Error ? err.message : String(err) }));
+      return;
+    }
     setActiveTabRaw((t) => {
       const tab = typeof next === "function" ? next(t) : next;
       return installedModules.isInstalled(tab) ? tab : t;
@@ -219,8 +222,8 @@ const Index = () => {
   });
   useDndHotkey();
   usePrivacyHotkey();
-  useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, 1)));
-  useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, -1)));
+  useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(pageIds(), t, 1)));
+  useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(pageIds(), t, -1)));
 
   // Most recent backdrop tabs first. Updated during render, so the new tab's
   // backdrop mounts in the same commit as its page.
@@ -317,9 +320,7 @@ const Index = () => {
 
   const rootClass = monochrome
     ? "default-root"
-    : viewTab === "terminal"
-      ? "terminal-root bg-black"
-      : viewTab === "portal" || viewTab === "fun"
+    : viewTab === "portal" || viewTab === "fun"
         ? "portal-root"
         : viewTab === "nebula"
           ? "nebula-root"

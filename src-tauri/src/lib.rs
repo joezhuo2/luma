@@ -136,6 +136,7 @@ pub fn run() {
       terminal::terminal_close,
       terminal::terminal_write,
       terminal::terminal_resize,
+      terminal::terminal_window,
       portal::portal_show,
       portal::portal_hide,
       portal::portal_snapshot,

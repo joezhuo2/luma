@@ -5,7 +5,7 @@ mod bin;
 mod archive;
 mod child;
 mod cols;
-mod drag;
+pub mod drag;
 mod drives;
 mod engine;
 #[cfg(test)]
@@ -13,12 +13,12 @@ mod film;
 mod flow;
 mod fresh;
 mod git;
-mod hand;
+pub mod hand;
 mod holders;
-mod host;
+pub mod host;
 mod icons;
 mod inside;
-mod ipc;
+pub mod ipc;
 mod list;
 mod look;
 #[cfg(test)]
@@ -29,12 +29,12 @@ mod model;
 mod names;
 mod ops;
 mod pack;
-mod paths;
+pub mod paths;
 mod peek;
 mod place;
 mod safe;
 mod search;
-mod sheet;
+pub mod sheet;
 mod shellmenu;
 mod sieve;
 mod sizes;
@@ -43,7 +43,7 @@ mod tags;
 mod takeover;
 #[cfg(test)]
 mod tries;
-mod views;
+pub mod views;
 mod watch;
 mod work;
 

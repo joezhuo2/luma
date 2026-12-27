@@ -21,7 +21,6 @@ import { isDesktop } from "@/lib/platform";
 import { badgeLabel } from "@/lib/portalApps";
 import { useImageBackdrop } from "@/lib/imageBackdrop";
 import { portal, selectBadgeTotal } from "@/lib/portalStore";
-import { listTerminals, shellName } from "@/lib/terminalNative";
 import { streak } from "@/lib/funGames";
 import { fun } from "@/lib/funStore";
 import { toLocalDateStr } from "@/lib/utils";
@@ -227,18 +226,11 @@ export function ArcadeSpace({ onClick }: { onClick?: () => void }) {
 
 export function TerminalSpace({ onClick }: { onClick?: () => void }) {
   const desktop = isDesktop();
-  const shells = useQuery({
-    queryKey: ["terminal", "list"],
-    queryFn: listTerminals,
-    enabled: desktop,
-    staleTime: 10_000,
-  });
-  const live = (shells.data ?? []).filter((s) => !s.exited);
 
   return (
     <div className="home-space home-space-terminal">
       <div className="home-card-terminal terminal-glitch-frame relative h-full p-6 group terminal-font">
-        <CardLink label="Open Terminal" onClick={onClick} />
+        <CardLink label="Open Luna Terminal" onClick={onClick} />
         <div className="flex items-center justify-between mb-3">
           <p className="text-xs uppercase tracking-[0.2em] font-semibold">
             <span className="terminal-glitch-text" data-text="Terminal">Terminal</span>
@@ -251,26 +243,10 @@ export function TerminalSpace({ onClick }: { onClick?: () => void }) {
             <p className="text-neutral-400">
               <span className="text-neutral-600">$</span> shell runs in the desktop app
             </p>
-          ) : shells.isLoading ? (
-            <p className="text-neutral-500">
-              <span className="text-neutral-600">$</span> listing shells…
-            </p>
-          ) : shells.error ? (
-            <p className="text-neutral-400">
-              <span className="text-neutral-600">$</span> could not list shells
-            </p>
           ) : (
-            <>
-              <p className="text-neutral-300">
-                <span className="text-neutral-600">$</span>{" "}
-                {live.length === 0 ? "no shells running" : `${plural(live.length, "shell")} running`}
-              </p>
-              {live.slice(0, 3).map((s) => (
-                <p key={s.id} className="text-xs text-neutral-500 truncate">
-                  [{s.id}] {shellName(s.shell)}
-                </p>
-              ))}
-            </>
+            <p className="text-neutral-300">
+              <span className="text-neutral-600">$</span> tabs, splits, suggestions
+            </p>
           )}
           <p className="text-neutral-400 group-hover:text-neutral-50 transition-colors pt-1">
             <span className="text-neutral-600">$</span> open

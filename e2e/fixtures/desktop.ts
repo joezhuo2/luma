@@ -63,7 +63,7 @@ export const desktopSeed = {
     github_repos: [],
     terminal_list: [],
   } as Record<string, unknown>,
-  quiet: ["terminal_close", "terminal_resize", "harness_state_save", "harness_chat_save", "harness_install_runtime", "portal_hide", "portal_prune", "portal_fade_out", "portal_show", "portal_unload", "update_tray_pomodoro", "diagnostics_append", "sidecar_ensure"],
+  quiet: ["terminal_window", "terminal_close", "terminal_resize", "harness_state_save", "harness_chat_save", "harness_install_runtime", "portal_hide", "portal_prune", "portal_fade_out", "portal_show", "portal_unload", "update_tray_pomodoro", "diagnostics_append", "sidecar_ensure"],
 };
 
 export function installDesktop(seed: typeof desktopSeed) {

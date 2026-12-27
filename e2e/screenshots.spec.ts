@@ -22,14 +22,6 @@ type Shot = { file: string; page: string; then?: (page: Page) => Promise<unknown
 const settingsNav = (page: Page, name: string) => page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name, exact: true });
 const settingsSection = (name: string) => (page: Page) => settingsNav(page, name).click();
 
-const typeInTerminal = async (page: Page) => {
-  await page.locator(".xterm").first().click();
-  for (const line of ["git log --oneline -4", "npm test"]) {
-    await page.keyboard.type(line);
-    await page.keyboard.press("Enter");
-  }
-};
-
 // Observatory shots run in this order, each one starting from the view the previous one left.
 const SHOTS: Shot[] = [
   { file: "home", page: "The Pulse" },
@@ -79,7 +71,6 @@ const SHOTS: Shot[] = [
   },
   { file: "archive", page: "The Archive", then: (p) => p.locator("button.obsidian-note", { hasText: "Website Redesign" }).click() },
   { file: "nebula", page: "The Nebula", then: (p) => p.getByText("Fix the discount total").first().click() },
-  { file: "terminal", page: "Terminal", then: typeInTerminal },
   { file: "portal", page: "The Portal" },
   { file: "arcade", page: "The Arcade" },
   { file: "settings", page: "Settings", then: settingsSection("Packages") },
@@ -461,16 +452,11 @@ const PARTS: { pages: string[]; play: (crew: Crew) => Promise<unknown> }[] = [
     },
   },
   {
-    pages: ["The Nebula", "Terminal", "The Portal", "The Arcade", "Settings", "The Pulse"],
+    pages: ["The Nebula", "The Portal", "The Arcade", "Settings", "The Pulse"],
     async play({ page, frames, click, open, type }) {
       await frames(20);
       await click(page.getByText("Fix the discount total").first());
       await frames(110);
-      await open("Terminal", 20);
-      await click(page.locator(".xterm").first());
-      await type("npm test");
-      await page.keyboard.press("Enter");
-      await frames(70);
       await open("The Portal", 60);
       await open("The Arcade", 50);
       await open("Settings", 24);

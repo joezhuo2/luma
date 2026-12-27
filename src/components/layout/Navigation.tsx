@@ -31,11 +31,13 @@ export const visibleTabIds = (): TabId[] => {
   return [...top, ...bottom];
 };
 
+export const pageIds = (): TabId[] => visibleTabIds().filter((id) => id !== "terminal");
+
 /** The phone bar has room for the views, not the tools. */
 const PHONE_TABS = new Set<TabId>(MODULE_IDS.filter((id) => moduleById[id].phone));
 
-/** The Terminal, Portal, Nebula, Atmosphere, Archive, Horizon, Engine, and Orbit tabs restyle the sidebar to match their pages. */
-type SidebarMode = "default" | "terminal" | "portal" | "nebula" | "atmosphere" | "obsidian" | "horizon" | "engine" | "orbit" | "observatory" | "settings" | "home" | "voyage" | "signal";
+/** The Portal, Nebula, Atmosphere, Archive, Horizon, Engine, and Orbit tabs restyle the sidebar to match their pages. */
+type SidebarMode = "default" | "portal" | "nebula" | "atmosphere" | "obsidian" | "horizon" | "engine" | "orbit" | "observatory" | "settings" | "home" | "voyage" | "signal";
 
 interface SidebarNavProps {
   activeTab: TabId;
@@ -44,7 +46,6 @@ interface SidebarNavProps {
 
 const activePillStyle: Record<SidebarMode, React.CSSProperties> = {
   default: { background: "var(--nav-active-bg, hsl(239 84% 67% / 0.15))", border: "1px solid var(--nav-active-border, hsl(239 84% 67% / 0.25))" },
-  terminal: { background: "#000", border: "1px solid rgb(255 255 255 / 0.25)" },
   // Colours come from the Portal palette on the page root (index.css).
   portal: {
     background: "color-mix(in srgb, var(--portal-a) 18%, transparent)",
@@ -131,23 +132,18 @@ const SidebarButton = memo(function SidebarButton({
   onSelect: (tab: TabId) => void;
 }) {
   const textClass =
-    mode === "terminal"
-      ? active
-        ? "text-neutral-50"
-        : "text-neutral-500 hover:text-neutral-100 hover:bg-white/5"
-      : mode === "portal" || mode === "nebula" || mode === "atmosphere" || mode === "obsidian" || mode === "horizon" || mode === "engine" || mode === "orbit" || mode === "observatory" || mode === "voyage" || mode === "signal"
+    mode === "portal" || mode === "nebula" || mode === "atmosphere" || mode === "obsidian" || mode === "horizon" || mode === "engine" || mode === "orbit" || mode === "observatory" || mode === "voyage" || mode === "signal"
         ? active
           ? "text-white"
           : "text-white/60 hover:text-white hover:bg-white/5"
         : active
           ? "text-[color:var(--nav-active-fg,hsl(var(--primary-foreground)))]"
           : "text-muted-foreground hover:text-foreground";
-  const radius = mode === "terminal" ? "rounded-sm" : "rounded-lg";
   return (
     <button
       onClick={() => onSelect(tab.id)}
       data-active={active || undefined}
-      className={`relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap overflow-hidden ${radius} ${textClass}`}
+      className={`relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap overflow-hidden rounded-lg ${textClass}`}
     >
       <span className="relative z-10 shrink-0">
         <tab.icon className="w-4 h-4" />
@@ -213,9 +209,7 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
   const layout = navLayout(useNavSettings(), tabAvailable);
   const monochrome = useThemeSettings().theme === "default";
   const pageMode: SidebarMode =
-    activeTab === "terminal"
-      ? "terminal"
-      : activeTab === "portal" || activeTab === "fun"
+    activeTab === "portal" || activeTab === "fun"
         ? "portal"
         : activeTab === "nebula"
           ? "nebula"
@@ -241,10 +235,8 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
                               ? "signal"
                               : "default";
   const mode: SidebarMode = monochrome ? "default" : pageMode;
-  const terminal = mode === "terminal";
-  const sidebarClass = terminal
-    ? "sidebar-terminal"
-    : mode === "portal"
+  const sidebarClass =
+    mode === "portal"
       ? "sidebar-portal"
       : mode === "nebula"
         ? "sidebar-nebula"
@@ -319,11 +311,11 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
         onMouseLeave={() => setExpanded(false)}
         className={`sidebar-panel flex flex-col glass-card border-r border-t-0 border-b-0 border-l-0 rounded-none pl-3 pr-[11px] pb-4 pt-8 gap-2 overflow-hidden ${sidebarClass}`}
       >
-        <div ref={pillRef} aria-hidden className={`sidebar-pill ${terminal ? "rounded-sm" : "rounded-lg"}`} style={activePillStyle[mode]} />
+        <div ref={pillRef} aria-hidden className="sidebar-pill rounded-lg" style={activePillStyle[mode]} />
         <button
           type="button"
           onClick={() => onTabChange("home")}
-          className={`block w-full text-left mb-8 px-3 whitespace-nowrap overflow-hidden cursor-pointer transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${terminal ? "rounded-sm" : "rounded-lg"}`}
+          className="block w-full text-left mb-8 px-3 whitespace-nowrap overflow-hidden cursor-pointer transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
           aria-label="Go to home"
         >
           {/* Both headers stay mounted in one grid cell and cross-fade, so the
@@ -331,26 +323,16 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
               the header's height and nudged every icon below it. */}
           <div className="grid">
             <div className="sidebar-reveal [grid-area:1/1]">
-              {terminal ? (
-                <h1 className="text-xl font-bold tracking-tight terminal-font">
-                  <span className="terminal-glitch-text" data-text="Luna">Luna</span>
-                </h1>
-              ) : (
-                <h1 className="text-xl font-bold tracking-tight">
-                  <span className="text-gradient-indigo">Luna</span>
-                </h1>
-              )}
-              <p className={`text-xs mt-1 ${terminal ? "terminal-font text-neutral-500" : "text-muted-foreground"}`}>
+              <h1 className="text-xl font-bold tracking-tight">
+                <span className="text-gradient-indigo">Luna</span>
+              </h1>
+              <p className="text-xs mt-1 text-muted-foreground">
                 Productivity Ecosystem
               </p>
             </div>
             <div className="sidebar-conceal [grid-area:1/1]" aria-hidden>
-              <h1 className={`text-xl font-bold tracking-tight ${terminal ? "terminal-font" : ""}`}>
-                {terminal ? (
-                  <span className="terminal-glitch-text" data-text="L">L</span>
-                ) : (
-                  <span className="text-gradient-indigo">L</span>
-                )}
+              <h1 className="text-xl font-bold tracking-tight">
+                <span className="text-gradient-indigo">L</span>
               </h1>
             </div>
           </div>

@@ -46,6 +46,7 @@ jobs:
           path: |
             src-tauri/binaries/luna-bar-*.exe
             src-tauri/binaries/luna-files-*.exe
+            src-tauri/binaries/luna-terminal-*.exe
           if-no-files-found: error
           retention-days: 1
 

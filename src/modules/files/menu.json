@@ -32,7 +32,6 @@
   [
     {"id": "pin", "name": "Pin to the sidebar", "letter": "", "off": false},
     {"id": "terminal", "name": "Open a terminal here", "letter": "T", "off": false},
-    {"id": "luna-terminal", "name": "Open a Luna terminal here", "letter": "", "off": false},
     {"id": "space", "name": "Show what takes space", "letter": "", "off": false},
     {"id": "folder-sizes", "name": "Work out folder sizes", "letter": "S", "off": false},
     {"id": "explorer", "name": "Open in File Explorer", "letter": "", "off": false}

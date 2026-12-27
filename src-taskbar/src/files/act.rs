@@ -77,7 +77,6 @@ pub enum Cmd {
   Vault,
   Claude,
   Observatory,
-  LunaTerminal,
   Space,
   Peek,
   PeekPane,
@@ -295,10 +294,6 @@ fn luna_pdf(s: &Seen) -> bool {
   s.luna.up && s.pdf
 }
 
-fn luna_folder(s: &Seen) -> bool {
-  s.luna.up && folder(s)
-}
-
 fn bar_folder(s: &Seen) -> bool {
   s.luna.bar && folder(s)
 }
@@ -375,7 +370,6 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Vault, "vault", "Send to the vault", '\u{E70B}', &[]).when(luna_files),
   a(Cmd::Claude, "claude", "Send to Claude", '\u{E99A}', &[]).when(bar_some),
   a(Cmd::Observatory, "observatory", "Send to the Observatory", '\u{E7BE}', &[]).when(luna_pdf),
-  a(Cmd::LunaTerminal, "luna-terminal", "Open a Luna terminal here", '\u{E756}', &[]).when(luna_folder),
   a(Cmd::Space, "space", "Show what takes space", '\u{EDA2}', &[]).when(bar_folder),
   a(Cmd::Side, "sidebar", "Show the sidebar", '\u{E700}', &[ctrl(VK_B)]),
   a(Cmd::Peek, "preview", "Preview", '\u{E8FF}', &[key(VK_SPACE)]),
@@ -393,7 +387,7 @@ pub static MENU: &[&[Cmd]] = &[
   &[Cmd::Cut, Cmd::Copy, Cmd::Paste, Cmd::CopyPath],
   &[Cmd::New, Cmd::NewFolder, Cmd::Rename, Cmd::Bin, Cmd::Erase, Cmd::Zip, Cmd::Tags],
   &[Cmd::Convert, Cmd::Stash, Cmd::Vault, Cmd::Claude, Cmd::Observatory],
-  &[Cmd::Pin, Cmd::Terminal, Cmd::LunaTerminal, Cmd::Space, Cmd::Weigh, Cmd::Explorer],
+  &[Cmd::Pin, Cmd::Terminal, Cmd::Space, Cmd::Weigh, Cmd::Explorer],
   &[Cmd::Views, Cmd::Properties, Cmd::More],
 ];
 
@@ -452,14 +446,14 @@ mod tests {
     let many = offered(3, 1, true);
     assert!(many.contains(&Cmd::Bin) && many.contains(&Cmd::Rename) && !many.contains(&Cmd::ShowIn) && !many.contains(&Cmd::Terminal));
     let all = Luna { up: true, bar: true };
-    let mine = [Cmd::Convert, Cmd::Stash, Cmd::Vault, Cmd::Claude, Cmd::Observatory, Cmd::LunaTerminal, Cmd::Space];
+    let mine = [Cmd::Convert, Cmd::Stash, Cmd::Vault, Cmd::Claude, Cmd::Observatory, Cmd::Space];
     let of = |list: Vec<Cmd>| mine.into_iter().filter(|c| list.contains(c)).collect::<Vec<_>>();
     assert_eq!(of(given(1, 0, false, true, Luna::default())), []);
     assert_eq!(of(given(1, 0, false, true, Luna { up: true, bar: false })), [Cmd::Vault, Cmd::Observatory]);
     assert_eq!(of(given(1, 0, false, true, all)), mine[..5]);
-    assert_eq!(of(given(1, 1, false, false, all)), [Cmd::Stash, Cmd::Claude, Cmd::LunaTerminal, Cmd::Space]);
+    assert_eq!(of(given(1, 1, false, false, all)), [Cmd::Stash, Cmd::Claude, Cmd::Space]);
     assert_eq!(of(given(3, 1, false, false, all)), [Cmd::Stash, Cmd::Claude]);
-    assert_eq!(of(given(0, 0, false, false, all)), [Cmd::LunaTerminal, Cmd::Space]);
+    assert_eq!(of(given(0, 0, false, false, all)), [Cmd::Space]);
   }
 
   #[test]

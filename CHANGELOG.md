@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.2] - 2026-12-27 - Luna Terminal, and a utilities section on the taskbar.
+
+### Added
+
+- **Luna Terminal**, a native terminal in its own window: tabs, split panes, suggestions while you type, highlighting, find, and marks that jump between commands. It runs PowerShell, Command Prompt, Git Bash and WSL, also as administrator. Open it from the taskbar, the sidebar, Start, Luna Files or with `Win+``. (#286)
+- **Utilities on the taskbar**: the Recycle Bin, screen time and GitHub now share a section with three new icons, each with its own switch: the converter, the task manager (opens the System tab) and Luna Terminal. (#285)
+- **Drop on the taskbar's utilities**: files on the converter open it with them, and a folder on the terminal opens there. (#285)
+
+### Changed
+
+- **The Terminal page is gone.** Its sidebar icon, Home tile and palette entry open Luna Terminal instead, and so do **Run today** and Claude's sign-in. The Nebula keeps its built-in shell.
+- **Open a terminal here** in Luna Files opens Luna Terminal, so the separate **Open a Luna terminal here** is gone.
+- The calendar icon on the taskbar is the same size as the others. (#285)
+- Open terminals keep running while Luna updates.
+
 ## [v0.23.1] - 2026-12-27 - A Recycle Bin on the taskbar, and deleting several things at once.
 
 ### Added

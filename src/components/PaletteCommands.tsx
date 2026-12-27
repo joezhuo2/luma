@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CandlestickChart, SquareTerminal } from "lucide-react";
+import { CandlestickChart } from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { useTrades } from "@/hooks/useTrades";
 import { appUi } from "@/lib/appUi";
 import { fuzzyRank } from "@/lib/fuzzy";
 import { mailWasConnected } from "@/lib/mail";
 import { usesSidecar } from "@/lib/platform";
-import { listTerminals, shellName } from "@/lib/terminalNative";
 import { buildLedger } from "@/lib/tradeLedger";
 import { instrumentLabel } from "@/lib/trades";
 import { toLocalDateStr } from "@/lib/utils";
@@ -43,38 +42,6 @@ export function TradeCommands({ text, itemClass, onNavigate }: Props) {
               {p.direction} · {p.status} · opened {p.openedAt.slice(0, 10)}
             </p>
           </div>
-        </CommandItem>
-      ))}
-    </CommandGroup>
-  );
-}
-
-export function TerminalCommands({ text, itemClass, onNavigate }: Props) {
-  const shells = useQuery({ queryKey: ["terminal", "list"], queryFn: listTerminals, staleTime: 10_000 });
-  const live = (shells.data ?? []).filter((s) => !s.exited);
-  const label = (s: (typeof live)[number]) => `terminal shell ${s.id} ${shellName(s.shell)}`;
-  const matched = fuzzyRank(text, live, label);
-  if (matched.length === 0) return null;
-
-  return (
-    <CommandGroup heading="Terminal">
-      {matched.map((s) => (
-        <CommandItem
-          key={s.id}
-          value={label(s)}
-          onSelect={() => {
-            appUi.setTerminalTarget(s.id);
-            onNavigate();
-          }}
-          className={itemClass}
-        >
-          <div className="search-overlay-icon flex items-center justify-center w-8 h-8 rounded-lg shrink-0">
-            <SquareTerminal className="w-4 h-4" />
-          </div>
-          <p className="flex-1 min-w-0 text-sm font-medium truncate">
-            [{s.id}] {shellName(s.shell)}
-          </p>
-          <span className="text-xs text-muted-foreground">running shell</span>
         </CommandItem>
       ))}
     </CommandGroup>

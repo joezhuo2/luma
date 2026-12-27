@@ -4,7 +4,7 @@
 name = "luna-bar"
 version = "0.0.0"
 publish = false
-description = "Luna taskbar and Luna Files"
+description = "Luna taskbar, Luna Files and Luna Terminal"
 authors = ["Joe Zhuo"]
 license = "MIT"
 edition = "2021"
@@ -19,6 +19,9 @@ name = "luna-bar"
 [[bin]]
 name = "luna-files"
 
+[[bin]]
+name = "luna-terminal"
+
 [dependencies]
 memchr = "2"
 serde = { version = "1", features = ["derive"] }
@@ -29,6 +32,7 @@ windows-sys = { version = "0.59", features = ["Win32_Devices_DeviceAndDriverInst
 winreg = "0.56"
 sysinfo = { version = "0.39", default-features = false, features = ["system", "network", "disk"] }
 ureq = "3"
+alacritty_terminal = { version = "0.26", default-features = false }
 
 [dependencies.windows]
 version = "0.62"

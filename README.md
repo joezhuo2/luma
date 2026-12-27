@@ -5,14 +5,14 @@
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-2577%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-0.23.1-6366F1)
+![Version](https://img.shields.io/badge/version-0.23.2-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 > A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette, with a taskbar and a file explorer of its own. Your data stays on your device.
 
 <p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna on the desktop: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Voyage, The Signal, The Atmosphere, The Observatory, The Archive, The Nebula, Terminal, The Portal, The Arcade and Settings, then the taskbar and Luna Files" width="100%"></p>
 
-Current release: **v0.23.1** — see [CHANGELOG.md](CHANGELOG.md) for release history.
+Current release: **v0.23.2** — see [CHANGELOG.md](CHANGELOG.md) for release history.
 
 [Features](#-features) • [Install](#-install-windows) • [Quick start](#-quick-start) • [Screenshots](screenshots.md) • [Project structure](project-structure.md) • [Contributing](CONTRIBUTING.md) • [License](#-license)
 
@@ -39,7 +39,7 @@ Every page and setting is described in **[features.md](features.md)**, and pictu
 | **🌌 [The Nebula](features.md#the-nebula-coding-agent)** | A coding agent for your project folders |
 | **🌀 [The Portal](features.md#the-portal-web-apps)** | Discord, Instagram and other web apps, signed in and in one place |
 | **🎮 [The Arcade](features.md#the-arcade-daily-games)** | Daily games with streaks and scores |
-| **⌨️ [Terminal](features.md#terminal)** | PowerShell in tabs and split panes |
+| **⌨️ [Terminal](features.md#terminal)** | Luna Terminal, a native terminal with tabs, split panes, suggestions, and PowerShell, Command Prompt, Git Bash and WSL |
 
 Two native programs carry Luna into Windows itself. Both are optional, and switching one off brings the Windows version back:
 

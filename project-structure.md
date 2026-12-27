@@ -37,9 +37,8 @@ src/
 ├── components/
 │   ├── layout/
 │   │   ├── AppSplash.tsx       # "Luna / Loading…" splash while the session restores (Orbit black hole under glass), plus the shared CrystalGem
-│   │   ├── Navigation.tsx      # Sidebar + BottomNav (Terminal/Portal/Nebula/Atmosphere/Archive/Horizon/Engine restyle the sidebar); the sidebar expands over the page
+│   │   ├── Navigation.tsx      # Sidebar + BottomNav (Portal/Nebula/Atmosphere/Archive/Horizon/Engine restyle the sidebar); the sidebar expands over the page
 │   │   ├── BackdropSlot.tsx    # Keeps a left tab's backdrop mounted, hidden and paused, so switching back is instant
-│   │   ├── TerminalStatic.tsx  # Static-noise backdrop for the Terminal tab
 │   │   ├── AtmosphereBackdrop.tsx # Living Sky for The Atmosphere: sky, sun/moon, aurora, clouds, rain/snow/lightning
 │   │   ├── ImageBackdrop.tsx   # Blurred black hole behind Home, Settings, The Horizon, The Engine, The Orbit or The Portal
 │   │   ├── StarCanvas.tsx      # Twinkling star canvas (Atmosphere night sky)
@@ -117,8 +116,7 @@ src/
 │   ├── files/                  # The settings of Luna Files, and what it asks of the page (FilesBridge.tsx, actions.ts)
 │   ├── taskbar/                # What Luna sends the taskbar, the actions it runs for it, and its settings block
 │   ├── converter/              # Converter settings block and preset editor
-│   └── terminal/               # manifest.ts + the page and its components
-│       └── TerminalPage.tsx    # Up to 5 PowerShell terminals in tabs, up to 4 split on screen (xterm.js, desktop only)
+│   └── terminal/               # manifest.ts only: the sidebar entry opens Luna Terminal
 ├── contexts/
 │   └── AppContext.tsx          # Tasks, transactions, categories: loaded into the React Query cache, read with useTasks/useTransactions(select), written via useAppActions
 ├── hooks/
@@ -155,7 +153,7 @@ src/
 │   ├── wikilinks.ts            # Archive reader: wikilink targets mapped once per listing, note connections (links to / linked from)
 │   ├── vaultNative.ts          # Desktop vault client for src-tauri/src/vault.rs
 │   ├── obsidianScene.ts        # Archive backdrop: crystal shapes, edge layout, cursor light maths
-│   ├── terminalNative.ts       # Desktop terminal bridge (terminal_* commands, event routing per shell)
+│   ├── terminalNative.ts       # Opens Luna Terminal; bridge for the Nebula's shell (terminal_* commands)
 │   ├── portalApps.ts           # Portal presets, URL/id validation, badge parsing
 │   ├── portalStore.ts          # Module-level Portal store: apps, active app, badges
 │   ├── portalNative.ts         # Desktop Portal bridge (portal_* commands)
@@ -199,10 +197,10 @@ src/
 ├── App.tsx                     # Providers + Router setup
 └── main.tsx                    # Entry point
 
-src-taskbar/                    # Two native programs from one crate, Windows only: the taskbar (luna-bar.exe) and Luna Files (luna-files.exe)
+src-taskbar/                    # Three native programs from one crate, Windows only: the taskbar (luna-bar.exe), Luna Files (luna-files.exe) and Luna Terminal (luna-terminal.exe)
 ├── src/
 │   ├── lib.rs                  # What both start with; for the bar also --quit, --restore and the guard that brings the Windows taskbar back
-│   ├── bin/                    # luna-bar.rs and luna-files.rs, one line each
+│   ├── bin/                    # luna-bar.rs, luna-files.rs and luna-terminal.rs, one line each
 │   ├── run.rs                  # Taskbar: windows, events and timers
 │   ├── app.rs                  # Taskbar: all state and what each action does
 │   ├── uninstall.rs            # Taskbar: the uninstall flow: list, question, run, leftovers, Undo (Windows side in sys/)
@@ -210,8 +208,9 @@ src-taskbar/                    # Two native programs from one crate, Windows on
 │   ├── sys/                    # Windows itself: apps, tray, sound, network, clipboard, stats, notifications
 │   ├── lens.rs                 # The liquid glass
 │   ├── looks.rs                # Test pictures of every look
-│   ├── ui.rs, canvas.rs, theme.rs, anim.rs, edit.rs, uia.rs  # Drawing, controls, text fields and screen reader names, shared by both programs
-│   └── files/                  # Luna Files, see below
+│   ├── ui.rs, canvas.rs, theme.rs, anim.rs, edit.rs, uia.rs  # Drawing, controls, text fields and screen reader names, shared by all three
+│   ├── files/                  # Luna Files, see below
+│   └── term/                   # Luna Terminal, see below
 └── res/                        # Manifest and icon
 
 src-tauri/
@@ -224,7 +223,7 @@ src-tauri/
 │   ├── autostart.rs            # Launch-at-login (--hidden) registration
 │   ├── settings.rs             # settings.json read/write (hotkeys, vaultPath, launchAtLogin, installerSourceDir)
 │   ├── vault.rs                # Native vault I/O: list/read/write/status/watch
-│   ├── terminal.rs             # ConPTY PowerShell shells (up to 5)
+│   ├── terminal.rs             # Starts Luna Terminal; ConPTY shells for the Nebula (up to 5)
 │   ├── claude_talk.rs          # Reads the messages about posts in Claude sessions for The Signal's rules import
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
 │   ├── portal/reader.rs        # Reads the user's own X and LinkedIn posts and comments for The Signal (read_x.js, read_linkedin.js)
@@ -239,6 +238,18 @@ src-tauri/
 │   └── default.json            # App command allowlist by name
 └── tauri.conf.json             # Window, tray, bundle config
 ```
+
+### Luna Terminal (`src-taskbar/src/term/`)
+
+| Module | What it holds |
+|---|---|
+| `mod.rs`, `host.rs` | Start and command line; the one process, its windows, mouse and keys |
+| `app.rs`, `tree.rs` | State, menus, settings (`terminal.json`) and what each action does; how a tab is split |
+| `view.rs`, `paint.rs` | Title bar, tabs, find, suggestions; the shell's text |
+| `pty.rs`, `screen.rs`, `keys.rs` | The pseudoconsole; the grid, selection and scrolling; keys as programs expect them |
+| `shells.rs`, `shell/`, `marks.rs` | Which shells exist and how they start; their start scripts; prompt and command marks |
+| `suggest.rs` | Suggestions from commands, paths and history |
+| `work.rs` | Messages from slow jobs |
 
 ### Luna Files (`src-taskbar/src/files/`)
 

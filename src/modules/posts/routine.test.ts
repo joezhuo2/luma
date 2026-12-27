@@ -1,29 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const shell = vi.hoisted(() => ({ open: [] as { id: number; exited: boolean }[], typed: [] as string[], vault: "C:\\vault" as string | null }));
+const shell = vi.hoisted(() => ({ asked: [] as { shell?: string; dir?: string; run?: string }[], vault: "C:\\vault" as string | null }));
 const notes = vi.hoisted(() => new Map<string, string>());
-vi.mock("@/lib/terminalNative", () => ({
-  listTerminals: async () => shell.open,
-  openTerminal: async () => {
-    const info = { id: shell.open.length + 1, exited: false };
-    shell.open.push(info);
-    return info;
-  },
-  writeTerminal: async (_: number, text: string) => void shell.typed.push(text),
-}));
+vi.mock("@/lib/terminalNative", () => ({ openTerminalWindow: async (ask: (typeof shell.asked)[number]) => void shell.asked.push(ask) }));
 vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), getVaultStatus: async () => ({ path: shell.vault }) }));
 vi.mock("@/lib/noteFiles", () => ({
   readNoteOrNull: async (path: string) => (notes.has(path) ? { content: notes.get(path) } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => void notes.set(path, change(notes.get(path) ?? null)),
 }));
 
-import { appUi } from "@/lib/appUi";
 import { postFrom } from "./model";
 import { latestRun, routineCommand, routineNote, runRoutine } from "./routine";
 
 beforeEach(() => {
-  shell.open = [];
-  shell.typed = [];
+  shell.asked = [];
   shell.vault = "C:\\vault";
   notes.clear();
 });
@@ -42,15 +32,11 @@ describe("routine", () => {
     expect(postFrom("Posts/2026-12-26-a.md", example)).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences" });
   });
 
-  it("makes the note once, keeps the user's own steps, and goes back to an open run", async () => {
+  it("makes the note once, keeps the user's own steps, and runs in the vault", async () => {
     expect(await runRoutine("Posts")).toEqual({ created: "Posts/_routine.md" });
     notes.set("Posts/_routine.md", "mine");
     expect(await runRoutine("Posts")).toEqual({ created: null });
-    expect(shell.typed).toHaveLength(1);
-    expect(appUi.getState().terminalTarget).toBe(1);
-    shell.open[0].exited = true;
-    await runRoutine("Posts");
-    expect(shell.typed).toHaveLength(2);
+    expect(shell.asked[1]).toEqual({ shell: "powershell", dir: "C:\\vault", run: routineCommand("Posts") });
     expect(notes.get("Posts/_routine.md")).toBe("mine");
   });
 

@@ -27,6 +27,7 @@ pub enum Pressed {
   TalkStop,
   CopyText,
   Files,
+  Terminal,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -40,16 +41,17 @@ pub struct Taken {
   pub talk: u16,
   pub copy_text: bool,
   pub files: bool,
+  pub terminal: bool,
 }
 
 impl Taken {
   fn bits(self) -> u32 {
-    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text, self.files].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
+    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text, self.files, self.terminal].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
   }
 
   fn from_bits(b: u32) -> Taken {
     let on = |i: u32| b >> i & 1 == 1;
-    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), files: on(7), talk: (b >> 16) as u16 }
+    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), files: on(7), terminal: on(8), talk: (b >> 16) as u16 }
   }
 }
 
@@ -212,6 +214,7 @@ impl Machine {
         0x42 if taken.quick && !self.shift => Pressed::Tray,
         0x54 if taken.copy_text && self.shift => Pressed::CopyText,
         0x45 if taken.files && !self.shift => Pressed::Files,
+        0xC0 if taken.terminal && !self.shift => Pressed::Terminal,
         _ => return pass,
       };
       let again = self.held.contains(&vk);
@@ -362,7 +365,7 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
 mod tests {
   use super::*;
 
-  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, files: false, talk: RCTRL };
+  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, files: false, terminal: true, talk: RCTRL };
   const RCTRL: u16 = VK_RCONTROL.0;
   const ALT: u16 = VK_LMENU.0;
   const TAB: u16 = VK_TAB.0;
@@ -383,6 +386,16 @@ mod tests {
     assert!(v[2].mask && !v[2].swallow);
     let v = run(&mut m, ALL, &[(LWIN, true), (0x45, true), (0x45, false), (LWIN, false)]);
     assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
+  }
+
+  #[test]
+  fn win_backtick_opens_luna_terminal_only_while_its_icon_is_on() {
+    let keys = [(LWIN, true), (0xC0, true), (0xC0, false), (LWIN, false)];
+    assert_eq!(events(&run(&mut Machine::default(), ALL, &keys)), [Pressed::Terminal]);
+    let v = run(&mut Machine::default(), Taken { terminal: false, ..ALL }, &keys);
+    assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
+    let all = Taken { files: true, terminal: true, talk: RCTRL, ..Default::default() };
+    assert_eq!(Taken::from_bits(all.bits()), all);
   }
 
   #[test]

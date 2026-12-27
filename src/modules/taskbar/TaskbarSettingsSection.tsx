@@ -32,6 +32,8 @@ const ITEM_LABELS: Record<TaskbarItem, [string, string]> = {
   calendar: ["Calendar", "Counts the events left today."],
 };
 
+const UTILITY_ITEMS: TaskbarItem[] = ["time", "github"];
+
 const PILL_LABELS: Record<keyof TaskbarConfig["pill"], string> = {
   media: "Music",
   focus: "Focus timer",
@@ -229,6 +231,8 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
     </Row>
   );
 
+  const itemToggle = (item: TaskbarItem) => toggle(ITEM_LABELS[item][0], ITEM_LABELS[item][1], c.items.includes(item), (on) => ({ items: withItem(c.items, item, on) }));
+
   return (
     <>
       <Row
@@ -248,9 +252,14 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
         <>
           {toggle("Hide while apps are open", "Point at the screen edge to show it. It always shows on an empty desktop.", c.hide === "always", (on) => ({ hide: on ? "always" : "never" }))}
           <Heading>Rings and items</Heading>
-          {TASKBAR_ITEMS.map((item) => toggle(ITEM_LABELS[item][0], ITEM_LABELS[item][1], c.items.includes(item), (on) => ({ items: withItem(c.items, item, on) })))}
-          {toggle("Recycle Bin", "Opens in Luna Files. Drop files on it to delete them, right-click to empty it. The one on the desktop hides while this is on.", c.bin, (bin) => ({ bin }))}
+          {TASKBAR_ITEMS.filter((item) => !UTILITY_ITEMS.includes(item)).map(itemToggle)}
           <LimitsFileRow Row={Row} value={c.limitsFile} />
+          <Heading>Utilities</Heading>
+          {toggle("Recycle Bin", "Opens in Luna Files. Drop files on it to delete them, right-click to empty it. The one on the desktop hides while this is on.", c.bin, (bin) => ({ bin }))}
+          {UTILITY_ITEMS.map(itemToggle)}
+          {toggle("Converter", "Opens the converter. Drop files on it to convert them.", c.convert, (convert) => ({ convert }))}
+          {toggle("Task manager", "Opens the System tab.", c.system, (system) => ({ system }))}
+          {toggle("Luna Terminal", "Right-click for other shells. Drop a folder on it to open it there. Win+` opens it too.", c.terminal, (terminal) => ({ terminal }))}
           <Heading>Look</Heading>
           <Row title="Place" description="">
             <Choice label="Place" value={c.edge} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }]} onChange={(edge) => void changeTaskbar({ edge })} />

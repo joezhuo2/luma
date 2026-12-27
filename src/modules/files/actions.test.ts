@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createNoteNative, writeNote, openTerminal, setTerminalTarget, NativeVaultError } = vi.hoisted(() => ({
+const { createNoteNative, writeNote, NativeVaultError } = vi.hoisted(() => ({
   createNoteNative: vi.fn(),
   writeNote: vi.fn(),
-  openTerminal: vi.fn(async () => ({ id: 7 })),
-  setTerminalTarget: vi.fn(),
   NativeVaultError: class extends Error {
     constructor(message: string, readonly code: string) {
       super(message);
@@ -13,8 +11,6 @@ const { createNoteNative, writeNote, openTerminal, setTerminalTarget, NativeVaul
 }));
 vi.mock("@/lib/vaultNative", () => ({ createNoteNative, NativeVaultError }));
 vi.mock("@/modules/taskbar/note", () => ({ writeNote }));
-vi.mock("@/lib/terminalNative", () => ({ openTerminal }));
-vi.mock("@/lib/appUi", () => ({ appUi: { setTerminalTarget } }));
 
 const { runFilesAction } = await import("./actions");
 
@@ -34,11 +30,5 @@ describe("what Luna Files asks of Luna", () => {
     await runFilesAction(one);
     expect(writeNote).not.toHaveBeenCalled();
     await expect(runFilesAction(one)).rejects.toThrow("no vault");
-  });
-
-  it("opens a terminal in the folder and shows it", async () => {
-    await runFilesAction({ type: "terminal", paths: ["C:\\Work"] });
-    expect(openTerminal).toHaveBeenCalledWith(80, 24, "C:\\Work");
-    expect(setTerminalTarget).toHaveBeenCalledWith(7);
   });
 });

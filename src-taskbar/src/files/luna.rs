@@ -72,7 +72,6 @@ pub fn give(post: &Post, window: isize, c: Cmd, l: Vec<PathBuf>) {
     Cmd::Stash => ("stash", None),
     Cmd::Claude => ("claude", None),
     Cmd::Vault => ("vault", Some(format!("{} sent to the vault", one_or(&l)))),
-    Cmd::LunaTerminal => ("terminal", None),
     _ => ("space", None),
   };
   send(post, window, json!({ "type": kind, "paths": l }), told);

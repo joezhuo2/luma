@@ -103,7 +103,7 @@ fn held(k: VIRTUAL_KEY) -> bool {
   unsafe { GetKeyState(k.0 as i32) < 0 }
 }
 
-fn mods() -> (bool, bool, bool) {
+pub fn mods() -> (bool, bool, bool) {
   (held(VK_CONTROL), held(VK_SHIFT), held(VK_MENU))
 }
 
@@ -138,11 +138,11 @@ unsafe extern "system" fn main_proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> LR
   LRESULT(0)
 }
 
-fn caption(hit: u32) -> bool {
+pub fn caption(hit: u32) -> bool {
   matches!(hit, HTMINBUTTON | HTMAXBUTTON | HTCLOSE)
 }
 
-fn frame_of(w: HWND) -> i32 {
+pub fn frame_of(w: HWND) -> i32 {
   unsafe {
     let dpi = GetDpiForWindow(w).max(96);
     GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi)
@@ -681,7 +681,7 @@ impl Host {
         let x = at.0 - from.0;
         win.shift = Some(Shift::Tab(x));
         let on = win.book.on;
-        let to = views::chrome::slot_at(x, area.title.w, win.book.tabs.len(), on);
+        let to = views::chrome::slot_at(x, area.title.w, win.book.tabs.len(), on, views::chrome::KEEP);
         if to == on {
           return;
         }
@@ -1474,12 +1474,12 @@ fn alive(pid: u32) -> bool {
   }
 }
 
-fn dress(w: HWND, dark: bool) {
+pub fn dress(w: HWND, dark: bool) {
   let on = windows::core::BOOL::from(dark);
   let _ = unsafe { DwmSetWindowAttribute(w, DWMWA_USE_IMMERSIVE_DARK_MODE, &on as *const _ as _, size_of_val(&on) as u32) };
 }
 
-fn place(kept: Option<[i32; 4]>, last: Option<[i32; 4]>, beside: bool) -> RECT {
+pub fn place(kept: Option<[i32; 4]>, last: Option<[i32; 4]>, beside: bool) -> RECT {
   let of = |r: [i32; 4]| RECT { left: r[0], top: r[1], right: r[2], bottom: r[3] };
   let k = unsafe { GetDpiForSystem() }.max(96) as f32 / 96.0;
   let mut r = kept.or(last).map(of).filter(|r| r.right - r.left > 100 && r.bottom - r.top > 100 && !unsafe { MonitorFromRect(r, MONITOR_DEFAULTTONULL) }.is_invalid());
@@ -1522,7 +1522,7 @@ fn hovered(id: isize, h: Hover) -> How {
   how
 }
 
-fn pump(ms: u32) {
+pub fn pump(ms: u32) {
   unsafe {
     MsgWaitForMultipleObjectsEx(None, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
     let mut m = MSG::default();
@@ -1578,9 +1578,9 @@ pub fn run(luna: Option<u32>) -> i32 {
   0
 }
 
-const INFINITE_WAIT: u32 = u32::MAX;
+pub const INFINITE_WAIT: u32 = u32::MAX;
 
-pub(super) fn step_focus(m: &mut Memory, over: bool, back: bool) -> Option<Act> {
+pub fn step_focus(m: &mut Memory, over: bool, back: bool) -> Option<Act> {
   let hidden = |h: &Hit| over && h.at.h <= 0.0 && matches!(h.act, Act::Files(Do::Names(_)) | Act::Edit(crate::act::Field::Files(_)));
   let list: Vec<&Hit> = m.hits.iter().filter(|h| (h.on || hidden(h)) && h.role != Role::Still && !h.key.starts_with("w/r") && !(over && h.key.starts_with("w/cap-"))).collect();
   if list.is_empty() {

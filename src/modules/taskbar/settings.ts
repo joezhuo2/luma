@@ -16,6 +16,9 @@ export const DEFAULT_CONFIG = {
   middleCloses: false,
   items: ["mail", "tasks", "trades", "financials", "observatory", "orbit", "weather", "cpu", "ram", "igpu", "gpu", "disk", "network", "limits", "clock", "calendar"] as TaskbarItem[],
   bin: true,
+  convert: true,
+  system: true,
+  terminal: true,
   pill: {
     media: true,
     focus: true,

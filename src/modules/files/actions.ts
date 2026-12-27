@@ -1,13 +1,10 @@
-import { appUi } from "@/lib/appUi";
-import { openTerminal } from "@/lib/terminalNative";
 import { NativeVaultError, createNoteNative } from "@/lib/vaultNative";
 import { writeNote } from "@/modules/taskbar/note";
 
 export type FilesAction =
   | { type: "vault"; files: string[]; notes: { name: string; text: string }[] }
   | { type: "topics" }
-  | { type: "file"; paths: string[]; topic: string }
-  | { type: "terminal"; paths: string[] };
+  | { type: "file"; paths: string[]; topic: string };
 
 const INBOX = "Inbox/";
 const MOST_NAMES = 100;
@@ -34,10 +31,5 @@ export async function runFilesAction(action: FilesAction): Promise<unknown> {
       return (await import("@/modules/observatory/fromDisk")).listTopics();
     case "file":
       return (await import("@/modules/observatory/fromDisk")).fileFromDisk(action.paths[0], action.topic);
-    case "terminal": {
-      const { id } = await openTerminal(80, 24, action.paths[0]);
-      appUi.setTerminalTarget(id);
-      return null;
-    }
   }
 }
