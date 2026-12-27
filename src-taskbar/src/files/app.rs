@@ -13,7 +13,8 @@ use super::place::Place;
 use super::store::{self, KeptTab, KeptWindow, Settings, State};
 use super::watch::Watch;
 use super::work::{self, Msg, Post};
-use super::{bin, fresh, hand, holders, luna, names, search, sizes};
+use super::inside::Then;
+use super::{archive, bin, fresh, hand, holders, luna, names, search, sizes};
 use crate::edit::Edit;
 use crate::sys::clip;
 use std::collections::{HashMap, HashSet};
@@ -28,6 +29,7 @@ pub const SLOW: Duration = Duration::from_millis(150);
 pub const NOTE: Duration = Duration::from_secs(7);
 pub const JOB_SHOWN: Duration = Duration::from_millis(400);
 const SETTLE: Duration = Duration::from_millis(200);
+const SIDE: Duration = Duration::from_secs(2);
 const SAVE: Duration = Duration::from_millis(1500);
 const MANY: usize = 15;
 const BACK: usize = 100;
@@ -46,10 +48,11 @@ pub struct Line {
   pub more: bool,
   pub dim: bool,
   pub wait: bool,
+  pub tag: Option<u32>,
 }
 
 pub fn line(icon: char, name: &str, act: Do) -> Line {
-  Line { icon, name: name.into(), keys: String::new(), act, on: None, danger: false, gap: false, face: Face::Glyph, more: false, dim: false, wait: false }
+  Line { icon, name: name.into(), keys: String::new(), act, on: None, danger: false, gap: false, face: Face::Glyph, more: false, dim: false, wait: false, tag: None }
 }
 
 pub enum Over {
@@ -63,6 +66,7 @@ pub enum Over {
   Jump,
   Name,
   Peek,
+  Tag(u32),
 }
 
 pub struct Note {
@@ -91,6 +95,7 @@ pub enum Want {
   Maximize(isize),
   Front(isize),
   Settings,
+  Drag(isize, Vec<PathBuf>),
 }
 
 #[derive(Default)]
@@ -178,7 +183,7 @@ impl Win {
     self.typing = None;
     self.rename = None;
     self.found = Found::default();
-    if matches!(self.over, Some(Over::Jump | Over::Name)) {
+    if matches!(self.over, Some(Over::Jump | Over::Name | Over::Tag(_))) {
       self.over = None;
     }
   }
@@ -212,6 +217,9 @@ pub struct App {
   pub save_at: Option<Instant>,
   pub live: bool,
   pub keep: bool,
+  pub lent: super::inside::Lent,
+  pub tags: super::tags::Tags,
+  pub ready: Option<super::cols::Ready>,
   next: u64,
 }
 
@@ -239,8 +247,9 @@ impl App {
   pub fn new(post: Post, dir: PathBuf, icons: Icons, live: bool) -> App {
     let (set, state) = (Settings::load(&dir), State::load(&dir));
     let sizes = sizes::Sizes::new(&dir);
+    let tags = super::tags::Tags::load(&dir);
     let plan = Plan::load(&dir);
-    App { post, dir, sizes, weighing: vec![], set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, plan, kinds: None, sub: None, held: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
+    App { post, dir, lent: Default::default(), tags, ready: None, sizes, weighing: vec![], set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, plan, kinds: None, sub: None, held: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
   }
 
   pub fn id(&mut self) -> u64 {
@@ -269,12 +278,17 @@ impl App {
     if self.live {
       let _ = self.state.save(&self.dir);
     }
+    self.save_tags();
   }
 
   pub fn look_for(&self, place: &Place) -> (Look, bool) {
     match self.state.look(place.key()) {
       Some(l) => (l.clone(), false),
-      None => (Look::first(place, &self.marks), true),
+      None => {
+        let mut l = Look::first(place, &self.marks);
+        self.cols_look(place, &mut l);
+        (l, true)
+      }
     }
   }
 
@@ -289,9 +303,10 @@ impl App {
     p.fresh = true;
     p.picked.clear();
     (p.focus, p.anchor, p.watch) = (None, None, None);
+    p.git.entered(&p.place);
     p.got = Got::Loading(Instant::now());
     let known = self.known.iter().any(|k| p.place.is(&k.path)) || p.place.up().is_none();
-    if !known && self.keep && p.place.is_folder() {
+    if !known && self.keep && p.place.real() {
       self.state.visited(p.place.folder());
     }
     self.changed();
@@ -307,31 +322,32 @@ impl App {
       return;
     }
     p.reading = true;
-    if p.watch.is_none() {
-      let (post, id) = (self.post.clone(), p.id);
-      p.watch = p.place.watched().and_then(|at| Watch::new(&at, self.post.wake, move || post.send(Msg::Changed(id))));
-    }
     p.began = Instant::now();
+    if p.watch.is_none() {
+      self.watch(p);
+    }
+    if let Place::Tag { id, .. } = p.place {
+      return self.load_tag(id, p.id, p.gen, self.how(p), p.stop.clone());
+    }
     work::read(&self.post, p.id, p.gen, self.how(p), p.stop.clone(), as_admin);
   }
 
-  fn how(&self, p: &Pane) -> work::How {
+  fn watch(&self, p: &mut Pane) {
+    let (post, id, ago) = (self.post.clone(), p.id, p.began.elapsed());
+    p.watch = p.place.watched().and_then(|at| Watch::new(&at, ago, self.post.wake, move || post.send(Msg::Changed(id))));
+  }
+
+  pub fn how(&self, p: &Pane) -> work::How {
     work::How { place: p.place.clone(), order: p.look.order(self.set.hidden), sieve: p.sift.clone(), sizes: self.sizes.clone() }
   }
 
   pub fn with(&mut self, w: usize, id: u64, f: impl FnOnce(&mut App, &mut Pane)) {
-    let mut found = None;
-    for t in &mut self.wins[w].book.tabs {
-      if let Some(i) = t.panes.iter().position(|p| p.id == id) {
-        found = Some((std::mem::replace(&mut t.panes[i], Pane::new(Place::Folder(PathBuf::new()), Look::default(), true)), t.id, i));
-        break;
-      }
-    }
-    if let Some((mut p, tab, i)) = found {
-      f(self, &mut p);
-      if let Some(t) = self.wins[w].book.tabs.iter_mut().find(|t| t.id == tab) {
-        t.panes[i] = p;
-      }
+    let blank = Pane::new(Place::Folder(PathBuf::new()), Look::default(), true);
+    let hole = blank.id;
+    let Some(mut p) = self.wins[w].book.by_id(id).map(|p| std::mem::replace(p, blank)) else { return };
+    f(self, &mut p);
+    if let Some(at) = self.wins[w].book.by_id(hole) {
+      *at = p;
     }
   }
 
@@ -347,7 +363,7 @@ impl App {
 
   pub fn open_kept(&mut self, w: usize, tabs: &[KeptTab], on: usize) {
     for t in tabs {
-      let panes: Vec<Pane> = t.panes.iter().map(|p| self.pane(Place::of(p.clone()))).collect();
+      let panes: Vec<Pane> = t.panes.iter().map(|p| self.pane(self.place(p.clone()))).collect();
       if panes.is_empty() {
         continue;
       }
@@ -370,6 +386,7 @@ impl App {
       a.turn(p, to, None);
       p.reveal = reveal.into_iter().collect();
     });
+    self.cols_fill();
   }
 
   pub fn push_back(&self, p: &mut Pane) {
@@ -380,11 +397,18 @@ impl App {
   }
 
   pub fn turn(&mut self, p: &mut Pane, to: Place, back: Option<Visit>) {
+    let stay = self.cols_stay(p, &to);
+    p.back_to = back;
+    if stay {
+      self.cols_leave(p, &to);
+    }
     (p.look, p.guessed) = self.look_for(&to);
+    if stay {
+      p.look.view = View::Columns;
+    }
     p.place = to;
     p.sift = None;
     p.reveal.clear();
-    p.back_to = back;
     self.enter(p, None);
   }
 
@@ -396,6 +420,7 @@ impl App {
       if forward { p.back.push(now) } else { p.next.push(now) }
       a.turn(p, v.place.clone(), Some(v));
     });
+    self.cols_fill();
   }
 
   pub fn keep_look(&mut self, w: usize) {
@@ -420,11 +445,11 @@ impl App {
     let id = self.wins[w].book.pane().id;
     let on = |line: Line, on: bool| Line { on: Some(on), ..line };
     let keyed = |c: Cmd, is: bool| on(Line { keys: action(c).keys.first().map(|k| k.words()).unwrap_or_default(), ..line(action(c).icon, action(c).name, Do::Run(c)) }, is);
-    let mut out = vec![keyed(Cmd::Details, l.view == View::Details), keyed(Cmd::Grid, l.view == View::Grid)];
+    let mut out = vec![keyed(Cmd::Details, l.view == View::Details), keyed(Cmd::Grid, l.view == View::Grid), keyed(Cmd::Columns, l.view == View::Columns)];
     let more: &[By] = match place {
-      Place::Folder(_) => &[],
+      Place::Folder(_) | Place::Archive { .. } => &[],
       Place::Search(_) => &[By::Where, By::Best],
-      Place::Bin => &[By::Where],
+      Place::Bin | Place::Tag { .. } => &[By::Where],
     };
     for (i, by) in COLUMNS.iter().chain(more).copied().enumerate() {
       let way = match (l.by == by, by, l.down) {
@@ -470,6 +495,8 @@ impl App {
     }
     let active = self.wins[w].book.pane().id;
     match d {
+      Do::Run(Cmd::Tags) => self.tag_menu(w, at),
+      d @ (Do::TagIt(_) | Do::TagMenu(_) | Do::TagName(_) | Do::TagSave(_) | Do::TagClean(_)) => self.tag_act(w, d, at),
       Do::Run(c) => return self.run(w, c),
       Do::Peek(t) => self.wins[w].peek.tap(t),
       Do::Tab(i) => {
@@ -489,11 +516,22 @@ impl App {
         }
         self.changed();
       }
-      Do::Go(p) => self.go(w, active, Place::of(p), None),
+      Do::Go(p) => self.go(w, active, self.place(p), None),
       Do::GoNew(p) => self.new_tab(w, p),
+      Do::Reveal(p) => {
+        if let Some(up) = p.parent() {
+          self.go(w, active, self.place(up.into()), Some(paths::name(&p)));
+        }
+      }
+      Do::Other(p) => {
+        let window = self.wins[w].id;
+        work::ask_shell(&self.post, window, move || hand::open_with(window, &p));
+      }
+      Do::ExtractAll => self.zip(w, true),
       Do::Pane(id) => self.wins[w].book.focus(id),
       Do::Row(id, _) | Do::Ground(id) => self.wins[w].book.focus(id),
       Do::RowMenu(id, item) => {
+        let id = self.cols_step(w, id, Some(item));
         let b = &mut self.wins[w].book;
         b.focus(id);
         let p = b.pane_mut();
@@ -504,6 +542,7 @@ impl App {
         self.menu(w, at);
       }
       Do::GroundMenu(id) => {
+        let id = self.cols_step(w, id, None);
         let b = &mut self.wins[w].book;
         b.focus(id);
         b.pane_mut().picked.clear();
@@ -592,12 +631,12 @@ impl App {
       }
       Do::Suggest(i) => {
         if let Some(p) = self.wins[w].found.list.get(i).cloned() {
-          self.go(w, active, Place::Folder(p), None);
+          self.go(w, active, self.place(p), None);
         }
       }
       Do::Found(i) => {
         if let Some(p) = self.wins[w].found.list.get(i).cloned() {
-          self.go(w, active, Place::Folder(p), None);
+          self.go(w, active, self.place(p), None);
         }
       }
       Do::Every => {
@@ -662,7 +701,7 @@ impl App {
 
   pub fn new_tab(&mut self, w: usize, p: PathBuf) {
     self.leave_field(w);
-    let pane = self.pane(Place::of(p));
+    let pane = self.pane(self.place(p));
     self.wins[w].book.add(Tab::new(vec![pane]));
     self.changed();
   }
@@ -692,7 +731,11 @@ impl App {
     let here = self.wins[w].book.pane().place.folder().to_path_buf();
     let window = self.wins[w].id;
     let seen = self.seen(w);
-    if !seen.place.allows(c, seen.picked) {
+    if self.closed(w, c, &seen) || self.no_folder(w, c, seen.picked == 1 && seen.folders == 1, into.is_some()) {
+      return;
+    }
+    let onto = c == Cmd::Paste && into.is_some() && matches!(seen.place, Place::Tag { .. });
+    if !onto && !seen.place.allows(c, seen.picked) {
       return self.refused(w, c);
     }
     if !(action(c).fits)(&seen) && !matches!(c, Cmd::Terminal | Cmd::Pin | Cmd::Explorer | Cmd::NewFolder) {
@@ -717,6 +760,13 @@ impl App {
       Cmd::OtherSide => {
         let p = self.target(w);
         self.beside(w, p);
+      }
+      Cmd::OpenWith if seen.place.archive().is_some() => self.lend(w, Then::OpenWith),
+      Cmd::Zip => self.zip(w, false),
+      Cmd::Tags => {
+        let b = self.wins[w].book.pane().body;
+        self.tag_menu(w, (b.x + 24.0, b.y + 24.0));
+        self.pick(w, 1);
       }
       Cmd::OpenWith => {
         if let Some(p) = self.wins[w].book.pane().paths().pop() {
@@ -799,7 +849,8 @@ impl App {
           if matches!(p.got, Got::Failed(_)) {
             p.got = Got::Loading(Instant::now());
           }
-          a.load(p, None)
+          a.load(p, None);
+          p.cols.all_mut().for_each(|c| a.load(c, None));
         });
         self.search_again(w);
         if self.live {
@@ -854,7 +905,8 @@ impl App {
       }
       Cmd::Address => {
         self.leave_field(w);
-        self.wins[w].start_typing(Field::Address, &here.to_string_lossy(), true);
+        let text = if matches!(seen.place, Place::Tag { .. }) { String::new() } else { here.to_string_lossy().into_owned() };
+        self.wins[w].start_typing(Field::Address, &text, true);
       }
       Cmd::Jump => {
         self.leave_field(w);
@@ -867,6 +919,7 @@ impl App {
       }
       Cmd::Details => self.act(w, Do::View(View::Details), (0.0, 0.0)),
       Cmd::Grid => self.act(w, Do::View(View::Grid), (0.0, 0.0)),
+      Cmd::Columns => self.act(w, Do::View(View::Columns), (0.0, 0.0)),
       Cmd::Hidden | Cmd::Extensions => {
         let (key, to) = if c == Cmd::Hidden { ("hidden", !self.set.hidden) } else { ("extensions", !self.set.extensions) };
         if c == Cmd::Hidden { self.set.hidden = to } else { self.set.extensions = to }
@@ -893,7 +946,7 @@ impl App {
 
   fn resort_all(&mut self) {
     for w in 0..self.wins.len() {
-      let ids: Vec<u64> = self.wins[w].book.panes().map(|p| p.id).collect();
+      let ids: Vec<u64> = self.wins[w].book.every().map(|p| p.id).collect();
       ids.into_iter().for_each(|id| self.resort(w, id));
     }
   }
@@ -902,9 +955,9 @@ impl App {
     if self.wins[w].book.tab().panes.len() > 1 {
       let t = self.wins[w].book.tab();
       let other = t.panes[1 - t.on.min(1)].id;
-      return self.go(w, other, Place::of(p), None);
+      return self.go(w, other, self.place(p), None);
     }
-    let pane = self.pane(Place::of(p));
+    let pane = self.pane(self.place(p));
     let t = self.wins[w].book.tab_mut();
     t.panes.push(pane);
     t.on = 1;
@@ -916,22 +969,31 @@ impl App {
     if p.place == Place::Bin {
       return self.refused(w, Cmd::Open);
     }
-    let (id, picked, here) = (p.id, p.picked_items(), p.place.folder().to_path_buf());
+    let (id, picked, inside) = (p.id, p.picked_items(), p.place.archive().is_some());
     if picked.len() > MANY {
       return self.wins[w].say(format!("Open {MANY} items or fewer at a time"), false, None);
     }
-    let (dirs, files): (Vec<u32>, Vec<u32>) = picked.into_iter().partition(|i| p.list.all[*i as usize].folder());
+    let (dirs, files): (Vec<u32>, Vec<u32>) = picked.into_iter().partition(|i| p.list.all[*i as usize].folder() || !inside && archive::kind(&p.list.name(*i as usize)).is_some());
     let (dirs, files): (Vec<PathBuf>, Vec<PathBuf>) = (dirs.into_iter().map(|i| p.path(i)).collect(), files.into_iter().map(|i| p.path(i)).collect());
-    if !files.is_empty() {
+    if inside && !files.is_empty() {
+      if !dirs.is_empty() {
+        return self.wins[w].say("Open files and folders one kind at a time inside an archive", false, None);
+      }
+      return self.lend(w, Then::Open);
+    }
+    if let Some(here) = files.first().and_then(|f| f.parent()).map(Path::to_path_buf) {
       work::open(&self.post, self.wins[w].id, id, files, here);
     }
     if let [one] = dirs.as_slice() {
-      return self.go(w, id, Place::Folder(one.clone()), None);
+      return self.go(w, id, self.place(one.clone()), None);
     }
     dirs.into_iter().for_each(|d| self.new_tab(w, d));
   }
 
   fn copy(&mut self, w: usize, cut: bool) {
+    if self.wins[w].book.pane().place.archive().is_some() {
+      return self.lend(w, Then::Copy);
+    }
     let list: Vec<String> = self.wins[w].book.pane().paths().iter().map(|p| p.to_string_lossy().into_owned()).collect();
     let done = clip::write_moving(HWND(self.wins[w].id as _), &list, cut);
     self.cut.clear();
@@ -1006,15 +1068,16 @@ impl App {
       _ => vec![],
     };
     if !moving.is_empty() {
-      let moving: HashSet<String> = moving.iter().map(|m| store::key(m)).collect();
-      for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
-        if p.place.is_folder() && p.place.folder().ancestors().any(|a| moving.contains(&store::key(a))) {
+      let gone: HashSet<String> = moving.iter().map(|m| store::key(m)).collect();
+      self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| {
+        p.git.let_go(&moving);
+        if !matches!(p.place, Place::Search(_) | Place::Bin) && p.place.folder().ancestors().any(|a| gone.contains(&store::key(a))) {
           if let Some(x) = p.watch.take() {
             x.close();
           }
           p.stale = Some(Instant::now() + Duration::from_secs(3600));
         }
-      }
+      }));
     }
     self.peek_let_go_for(&job);
     let new = matches!(&job, Job::NewFolder(..)) || matches!(&job, Job::NewFile(.., what) if *what != fresh::What::Clip);
@@ -1034,6 +1097,8 @@ impl App {
     if let Some(job) = &j.job {
       self.history.done(job, &r);
     }
+    self.lent_done(w, &j, &r);
+    self.tags_follow(&j, &r);
     if j.cut && r.misses.is_empty() && !r.stopped {
       clip::empty(HWND(j.window as _));
       self.cut.clear();
@@ -1048,9 +1113,9 @@ impl App {
     }
     folders.push(bin::MARKER.into());
     for x in 0..self.wins.len() {
-      let ids: Vec<u64> = self.wins[x].book.panes().filter(|p| p.watch.is_none() || p.stale.is_some() || folders.iter().any(|f| p.place.is(f))).map(|p| p.id).collect();
+      let ids: Vec<u64> = self.wins[x].book.every().filter(|p| p.watch.is_none() || p.stale.is_some() || folders.iter().any(|f| p.place.is(f))).map(|p| p.id).collect();
       for p in ids {
-        let names: Vec<String> = r.made.iter().take(LISTED).filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && q.place.is(u)))).map(|m| paths::name(m)).collect();
+        let names: Vec<String> = r.made.iter().take(LISTED).filter(|m| p == j.pane && m.parent().is_some_and(|u| self.wins[x].book.panes().any(|q| q.id == p && (q.place.is(u) || matches!(q.place, Place::Tag { .. }))))).map(|m| paths::name(m)).collect();
         self.with(x, p, |a, p| {
           if !names.is_empty() {
             p.naming = j.rename;
@@ -1093,6 +1158,9 @@ impl App {
         return;
       }
       return self.wins[w].say(words, true, act);
+    }
+    if !r.stopped && self.archive_said(w, j, r) {
+      return;
     }
     let undo = Some(("Undo", Do::Run(Cmd::Undo)));
     match (&j.job, &r.record) {
@@ -1228,6 +1296,7 @@ impl App {
       (_, Some(Field::Search | Field::Filter)) => self.into_list(w),
       (_, Some(Field::Rename)) => _ = self.finish_rename(w),
       (_, Some(Field::Name)) => self.act(w, Do::SaveSet, (0.0, 0.0)),
+      (Some(Over::Tag(id)), _) => self.act(w, Do::TagSave(*id), (0.0, 0.0)),
       (_, Some(Field::Jump | Field::Address)) if win.found.pick.is_some() => {
         let p = win.found.pick.unwrap_or(0);
         self.act(w, Do::Found(p), (0.0, 0.0));
@@ -1248,7 +1317,8 @@ impl App {
     let window = self.wins[w].id;
     match paths::read(text, &here) {
       Typed::Nothing => self.wins[w].stop_typing(),
-      Typed::Folder(p) => self.go(w, id, Place::Folder(p), None),
+      Typed::Folder(p) => self.go(w, id, self.place(p), None),
+      Typed::File(p) if archive::kind(&paths::name(&p)).is_some() => self.go(w, id, self.place(p), None),
       Typed::File(p) => {
         self.wins[w].stop_typing();
         work::open(&self.post, window, id, vec![p], here);
@@ -1322,9 +1392,18 @@ impl App {
         p.take(super::model::empty_list(), Default::default());
         (p.got, p.fresh, p.reading, p.watch) = (Got::Failed(why), false, false, None);
       }
+      Msg::Placed(pane, gen, place) => {
+        let Some(at) = self.wins.iter().position(|w| w.book.every().any(|p| p.id == pane && p.gen == gen)) else { return false };
+        self.with(at, pane, |a, p| {
+          p.place = place;
+          p.git.entered(&p.place);
+          a.watch(p);
+        });
+      }
       Msg::Changed(pane) => {
+        let least = if (0..self.wins.len()).any(|w| self.is_side(w, pane)) { SIDE } else { SETTLE };
         let Some(p) = self.find(pane) else { return false };
-        let wait = SETTLE.max(p.took * 8);
+        let wait = least.max(p.took * 8);
         p.stale.get_or_insert_with(|| Instant::now() + wait);
         return false;
       }
@@ -1336,6 +1415,12 @@ impl App {
         return !same;
       }
       Msg::Known(k, c) => self.know(k, c),
+      Msg::Git(pane, turn, took, state) => return self.git_came(pane, turn, took, state),
+      Msg::GitMoved(pane) => {
+        self.git_soon(pane);
+        return false;
+      }
+      Msg::Untag(window, id, gone) => self.untag(window, id, gone),
       Msg::Kids(p, l) => _ = self.kids.insert(store::key(&p), l),
       Msg::Progress(id, p) => {
         let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) else { return false };
@@ -1410,8 +1495,8 @@ impl App {
     self.wins.iter_mut().find_map(|w| w.book.by_id(pane))
   }
 
-  fn listed(&mut self, pane: u64, gen: u64, list: super::list::Shared, sorted: std::sync::Arc<super::list::Sorted>, whole: bool) {
-    let Some(w) = self.wins.iter().position(|w| w.book.panes().any(|p| p.id == pane && p.gen == gen)) else { return };
+  pub fn listed(&mut self, pane: u64, gen: u64, list: super::list::Shared, sorted: std::sync::Arc<super::list::Sorted>, whole: bool) {
+    let Some(w) = self.wins.iter().position(|w| w.book.every().any(|p| p.id == pane && p.gen == gen)) else { return };
     let Some(p) = self.wins[w].book.by_id(pane) else { return };
     let first = std::mem::take(&mut p.fresh);
     if first {
@@ -1428,6 +1513,9 @@ impl App {
       if std::mem::take(&mut p.reading) {
         p.took = p.began.elapsed();
       }
+      if p.place.real() {
+        p.git.soon();
+      }
     }
     if first {
       if let Some(v) = p.back_to.take() {
@@ -1435,6 +1523,10 @@ impl App {
         if let Some(i) = v.name.and_then(|n| p.list.find(&n)) {
           p.only(i as u32);
         }
+      }
+      if let Some(i) = p.sorted.rows.first().copied().filter(|_| std::mem::take(&mut p.cols.first)) {
+        p.only(i);
+        p.show_focus();
       }
     }
     let there = p.list.find_all(&p.reveal);
@@ -1495,7 +1587,7 @@ impl App {
       }
       let on = win.book.on;
       for (t, tab) in win.book.tabs.iter_mut().enumerate() {
-        for p in &mut tab.panes {
+        let mut check = |p: &mut Pane| {
           match p.got {
             Got::Loading(since) if t == on && !p.slow => {
               if due(since + SLOW, next) {
@@ -1509,9 +1601,16 @@ impl App {
           if (t == on || p.stale.is_some_and(|s| s <= now)) && !matches!(p.got, Got::Loading(_)) && p.stale.is_some_and(|s| due(s, next)) {
             stale.push((w, p.id));
           }
+        };
+        for p in &mut tab.panes {
+          p.cols.all_mut().for_each(&mut check);
+          check(p);
         }
       }
     }
+    self.tidy_archives();
+    dirty |= self.cols_due(next);
+    self.git_due(next);
     for (w, id) in stale {
       self.with(w, id, |a, p| a.load(p, None));
     }
@@ -1562,7 +1661,11 @@ impl App {
   pub fn removed(&mut self, handle: isize) -> bool {
     let mut any = false;
     let mut left = vec![];
-    for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
+    self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| {
+      if p.git.holds(handle) {
+        p.git.close();
+        any = true;
+      }
       if p.watch.as_ref().is_some_and(|w| w.holds(handle)) {
         if let Some(w) = p.watch.take() {
           w.close();
@@ -1570,7 +1673,7 @@ impl App {
         left.push(p.place.folder().to_path_buf());
         any = true;
       }
-    }
+    }));
     left.iter().for_each(|f| self.peek_unplug(f));
     any
   }

@@ -109,7 +109,7 @@ pub enum Of {
   #[default]
   Nothing,
   Many(usize, usize, u64),
-  File { path: PathBuf, name: String, ext: String, size: u64, when: i64, folder: bool, online: bool },
+  File { path: PathBuf, name: String, ext: String, size: u64, when: i64, folder: bool, online: bool, packed: bool },
 }
 
 impl Of {
@@ -229,7 +229,7 @@ fn touches(job: &Job, path: &Path) -> bool {
     Job::Names(l) | Job::Restore(l) | Job::Clear(l) => l.iter().any(|(a, b)| paths::holds(a, path) || paths::holds(b, path)),
     Job::Rename(p, _) => paths::holds(p, path),
     Job::Undo(r) | Job::Redo(r) => any(&r.touches()),
-    Job::NewFolder(..) | Job::NewFile(..) => false,
+    Job::NewFolder(..) | Job::NewFile(..) | Job::Pack(..) | Job::Unpack(..) | Job::Lend(..) => false,
   }
 }
 
@@ -269,7 +269,7 @@ impl Peek {
     }
     self.due = None;
     match &of {
-      Of::File { folder: true, .. } => self.body = Body::Plain,
+      Of::File { folder: true, .. } | Of::File { packed: true, .. } => self.body = Body::Plain,
       Of::File { online: true, .. } if !self.fetch => self.body = Body::Failed(Bad::Online),
       Of::File { .. } => self.due = Some(if hurry { now + REST } else { now }),
       _ => {}
@@ -561,7 +561,7 @@ impl App {
     }
     let Some(i) = p.focus.filter(|f| p.picked.has(*f)).or_else(|| p.picked.all().next()).filter(|i| (*i as usize) < p.list.len()) else { return Of::Nothing };
     let e: Entry = p.list.all[i as usize];
-    Of::File { path: p.path(i), name: p.list.name(i as usize), ext: p.list.ext(i as usize), size: e.size, when: e.when, folder: e.folder(), online: e.online_only() }
+    Of::File { path: p.path(i), name: p.list.name(i as usize), ext: p.list.ext(i as usize), size: e.size, when: e.when, folder: e.folder(), online: e.online_only(), packed: p.place.archive().is_some() }
   }
 
   pub fn peek_shown(&self, w: usize) -> bool {

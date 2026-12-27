@@ -106,6 +106,13 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
           u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
         }
         Over::Peek => super::peek::over(u, a, w, all),
+        Over::Tag(id) => {
+          let r = dialog(u, all, 148.0);
+          heading(u, r, "Rename this tag", &format!("Every item tagged {} keeps the tag", a.tags.name(*id)));
+          u.field(crate::act::Field::Files(Field::Tag), rect(r.x, r.y + 60.0, r.w, 36.0), "Name, for example Work", None);
+          let list = vec![(words("Cancel"), act(Do::Shut)), (words("Save").kind(Kind::Main), act(Do::TagSave(*id)))];
+          u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);
+        }
         _ => jump(u, a, w, all),
       }
     }
@@ -191,7 +198,14 @@ fn menu(u: &mut Ui, a: &mut App, all: Rect, at: (f32, f32), lines: &[Line], pick
       }
       let more = if arrows { S16 } else { 0.0 };
       let tail = more + if l.keys.is_empty() { S8 } else { u.width(&l.keys, SMALL) + S16 };
-      u.text(&l.name, row.after(S32 + S4).before(tail), BODY, ink);
+      let left = match l.tag {
+        Some(id) => {
+          super::marks::dot(u, id, &l.name, rect(row.x + S32 + S4, row.y, super::marks::DOT, row.h));
+          S32 + S4 + super::marks::DOT + S8
+        }
+        None => S32 + S4,
+      };
+      u.text(&l.name, row.after(left).before(tail), BODY, ink);
       u.text(&l.keys, row.right(tail - S8 + 1.0).shift(-S8 - more, 0.0), SMALL.end(), t.quiet);
       if l.more {
         u.icon('\u{E76C}', row.right(S24), 10.0, t.quiet);

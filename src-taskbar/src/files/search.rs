@@ -188,7 +188,7 @@ impl App {
   pub fn find_files(&mut self, w: usize) {
     self.leave_field(w);
     let text = match &self.wins[w].book.pane().place {
-      Place::Bin => return self.filter(w),
+      Place::Bin | Place::Archive { .. } | Place::Tag { .. } => return self.filter(w),
       Place::Search(s) => s.text.clone(),
       Place::Folder(_) => String::new(),
     };

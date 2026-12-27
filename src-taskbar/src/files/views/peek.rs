@@ -1,6 +1,6 @@
 use super::super::act::{Cmd, Do};
 use super::super::app::{items, App, Over, Shift};
-use super::super::icons::ask_for;
+use super::super::icons::{ask_for, type_only};
 use super::super::list;
 use super::super::peek::text::{self, Tone};
 use super::super::peek::{Bad, Body, Of, Peek, Pull, Rows, Tap, CODE, LINE, TEXT};
@@ -142,7 +142,7 @@ fn show(u: &mut Ui, a: &mut App, w: usize, p: &mut Peek, at: Rect) {
   if at.h < S24 {
     return;
   }
-  let Of::File { path, name, ext, when, folder, .. } = p.of.clone() else { return };
+  let Of::File { path, name, ext, when, folder, packed, .. } = p.of.clone() else { return };
   let body = std::mem::take(&mut p.body);
   match &body {
     Body::Wait => {
@@ -157,7 +157,8 @@ fn show(u: &mut Ui, a: &mut App, w: usize, p: &mut Peek, at: Rect) {
         u.icon(folder_glyph(false), spot, spot.h * 0.7, t.text.fade(0.88));
       } else {
         let size = (PLAIN * u.c.scale).ceil() as i32;
-        match a.icons.get(ask_for(&path, &ext, size, false, when)) {
+        let ask = if packed { type_only(&ext, size) } else { ask_for(&path, &ext, size, false, when) };
+        match a.icons.get(ask) {
           Some(i) => u.c.image(&i, spot, 0.0, 1.0, false),
           None => u.icon('\u{E7C3}', spot, spot.h * 0.6, t.quiet),
         }

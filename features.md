@@ -747,6 +747,10 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 - **Search.** `Ctrl+F` searches names in this folder and below, or everywhere, with the list of files that Start keeps. Results open, copy, rename and delete like any other files. `F5` refreshes the list.
 - **Filter.** `Ctrl+Shift+F` narrows the open folder by name (`*.pdf` works), type, date and size. The count shows a filter is on, and actions only touch what is visible.
 - **Rename many.** With several items selected, `F2` opens find and replace, text before and after, letters and numbers, with a live preview. Names that clash or are not allowed block the button. One Undo covers all of it.
+- **Archives.** ZIP, 7z and RAR open like folders. Files inside open as read-only copies. Extract all goes to a new folder beside the archive and never overwrites. `Z` in the right-click menu compresses or extracts the selection. Archives with a password can be browsed but not opened.
+- **Colour tags.** `Ctrl+G`, then `1` to `6`. Click a tag in the sidebar to list its items, or drop files on it. Tags do not follow items moved by other apps.
+- **Git.** In a repository on this PC, `M` is modified, `U` new, `A` added, `I` ignored and `!` a conflict. A folder shows the most important state inside it. If a repository's settings could start programs, changes are not shown.
+- **Columns.** Right goes into a folder and Left goes back. A selected file shows its type, size and date.
 - **Recycle Bin.** In the sidebar, with original place, deletion date and size. Restore never overwrites; delete for good and empty always ask first.
 - **Folder sizes.** `Ctrl+Shift+S` measures the selected folders, or all in view. Sizes are remembered with their age. Links are not followed.
 - **Preview.** `Space` opens the selected file large; the arrows go to the next file, and `Space` or `Esc` closes it. `Alt+P` or the toolbar button shows a pane on the right that you can resize; it comes back next time and steps aside in a small window. Pictures (also moving GIF, WebP, and HEIC where Windows has the codec), video and music with play, seek and volume, PDF page by page, and the first 256 KB of text and code with colours, to select and copy. Other files show their icon and details. Nothing plays by itself, a previewed file can still be renamed, moved or deleted, and a file that is only online has a button to download it.
@@ -776,9 +780,10 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 | `F2`, `Delete`, `Shift+Delete`, `Ctrl+Shift+N` | Rename, delete, delete for good, new folder |
 | `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
 | `Ctrl+Shift+C`, `Alt+Enter` | Copy path, properties |
-| `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+H`, `Ctrl+B` | Details, grid, hidden files, sidebar |
+| `Ctrl+Shift+6`, `Ctrl+Shift+2`, `Ctrl+Shift+3`, `Ctrl+H`, `Ctrl+B` | Details, grid, columns, hidden files, sidebar |
+| `Ctrl+G` | Tags |
 
-In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `O` open with, `N` new, `T` terminal here, `I` properties, `F` show in its folder (search results), `S` folder sizes, `M` more from Windows. Change them in Settings → Files.
+In the right-click menu one letter picks an action: `C` copy, `X` cut, `V` paste, `R` rename, `D` delete, `P` copy path, `Z` compress or extract, `G` tags, `O` open with, `N` new, `T` terminal here, `I` properties, `F` show in its folder (search results), `S` folder sizes, `M` more from Windows. Change them in Settings → Files.
 
 **Limits**
 

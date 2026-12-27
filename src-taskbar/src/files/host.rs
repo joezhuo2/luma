@@ -1,3 +1,4 @@
+use super::archive;
 use super::act::{self, Chord, Cmd, Do, Field};
 use super::app::{App, Band, Over, Shift, Want, Win};
 use super::drag::{self, Hover, How};
@@ -345,6 +346,7 @@ impl Host {
     let mut a = App::new(post.clone(), dir, Icons::start(&post), true);
     a.know(super::drives::known(), super::drives::clouds());
     work::places(&post);
+    crate::sys::worker("sweep", || archive::sweep(archive::OLD, true));
     let (theme, reduced) = look(a.set.tone, APPS_TONE);
     let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false, waiting: Some(Instant::now() + FIRST_WINDOW) };
     if luna.is_some() {
@@ -546,6 +548,10 @@ impl Host {
     };
     if let Act::Files(d) = act {
       if let Do::Row(p, i) = d {
+        if self.a.is_side(w, p) {
+          self.a.cols_step(w, p, Some(i));
+          return;
+        }
         self.a.wins[w].book.focus(p);
         self.a.wins[w].book.pane_mut().only(i);
         return self.a.open(w);
@@ -587,9 +593,17 @@ impl Host {
     let Some(p) = &self.pressed else { return false };
     let (id, from) = (p.id, p.from);
     match &p.act {
-      Act::Files(Do::Row(pane, _)) => {
-        let pane = *pane;
-        let files = self.a.wins[w].book.by_id(pane).filter(|p| p.place != Place::Bin).map(|p| p.paths()).unwrap_or_default();
+      Act::Files(Do::Row(pane, item)) => {
+        let (pane, item) = (*pane, *item);
+        if self.a.wins[w].book.by_id(pane).is_some_and(|p| p.place.archive().is_some()) {
+          self.pressed = None;
+          self.sheets[s].memory.down = None;
+          self.a.cols_step(w, pane, Some(item));
+          self.a.lend(w, super::inside::Then::Drag);
+          return true;
+        }
+        let side = self.a.is_side(w, pane);
+        let files = self.a.wins[w].book.by_id(pane).filter(|p| p.place != Place::Bin).map(|p| if side { vec![p.path(item)] } else { p.paths() }).unwrap_or_default();
         self.pressed = None;
         self.sheets[s].memory.down = None;
         if !files.is_empty() {
@@ -776,7 +790,13 @@ impl Host {
     if b == Button::Middle {
       return;
     }
+    let again = std::mem::take(&mut self.a.wins[w].book.pane_mut().cols.stepped);
+    if again && clicks == 2 && b == Button::Left && matches!(h.act, Act::Files(Do::Row(..) | Do::Ground(_))) {
+      self.pressed = None;
+      return self.a.open(w);
+    }
     match h.act {
+      Act::Files(Do::Row(pane, _) | Do::Ground(pane)) if self.a.is_side(w, pane) => self.a.wins[w].book.focus(pane),
       Act::Files(Do::Row(pane, item)) => {
         let win = &mut self.a.wins[w];
         win.book.focus(pane);
@@ -862,6 +882,8 @@ impl Host {
     match b {
       Button::Left => match h.act {
         Act::Edit(_) | Act::None => {}
+        Act::Files(Do::Row(pane, item)) if self.a.is_side(w, pane) => _ = self.a.cols_step(w, pane, Some(item)),
+        Act::Files(Do::Ground(pane)) if self.a.is_side(w, pane) => _ = self.a.cols_step(w, pane, None),
         Act::Files(Do::Row(..)) => {
           if let Some(x) = p.only.and_then(|(pane, i)| Some((self.a.wins[w].book.by_id(pane)?, i))) {
             x.0.only(x.1);
@@ -895,7 +917,7 @@ impl Host {
     let by = by * lines.clamp(1, 20) as f32 * BUTTON;
     if self.a.wins[w].over.is_none() {
       let tab = self.a.wins[w].book.tab_mut();
-      if let Some(p) = tab.panes.iter_mut().find(|p| p.at.has(at)) {
+      if let Some(p) = tab.panes.iter_mut().find_map(|p| p.under(at)) {
         p.scroll_to(p.scroll - by as f64);
         self.sheets[s].dirty = true;
         return;
@@ -1040,7 +1062,17 @@ impl Host {
     }
     let p = self.a.wins[w].book.pane_mut();
     let grid = p.look.view == super::look::View::Grid;
+    let cols = p.look.view == super::look::View::Columns && !c.ctrl && !c.shift;
     let step = match VIRTUAL_KEY(c.key) {
+      VK_LEFT if cols => {
+        self.a.run(w, Cmd::Up);
+        return true;
+      }
+      VK_RIGHT if cols && p.picked.len() > 0 => {
+        self.a.cols_in(w);
+        return true;
+      }
+      VK_RIGHT if cols => Step::Down,
       VK_UP => Step::Up,
       VK_DOWN => Step::Down,
       VK_LEFT if grid => Step::Left,
@@ -1121,10 +1153,22 @@ impl Host {
     self.sheets[s].memory.mouse = Some(at);
     let hit = self.sheets[s].under(at).cloned();
     let b = &mut self.a.wins[w].book;
+    if let Some((id, h)) = hit.as_ref().and_then(|h| if let Act::Files(Do::Go(p)) = &h.act { Some((super::place::tag_in(p)?, h)) } else { None }) {
+      self.a.wins[w].drop = None;
+      self.sheets[s].hover(Some(h.key.clone()));
+      if files.is_empty() || files.iter().any(|f| archive::is_lent(f)) {
+        return How::No;
+      }
+      if drop {
+        self.a.tag(files, id, Some(true));
+        self.sheets[s].dirty = true;
+      }
+      return How::Link;
+    }
     let to = match hit.as_ref().map(|h| &h.act) {
-      Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).and_then(|p| if p.place != Place::Bin && p.list.all[*i as usize].folder() { Some((p.path(*i), true)) } else { Some((p.place.takes_files()?, false)) }),
+      Some(Act::Files(Do::Row(p, i))) => b.by_id(*p).filter(|p| p.place.archive().is_none()).and_then(|p| if p.place != Place::Bin && p.list.all[*i as usize].folder() { Some((p.path(*i), true)) } else { Some((p.place.takes_files()?, false)) }),
       Some(Act::Files(Do::Ground(p) | Do::Pane(p))) => b.by_id(*p).and_then(|p| Some((p.place.takes_files()?, false))),
-      Some(Act::Files(Do::Go(p))) => Some((p.clone(), true)),
+      Some(Act::Files(Do::Go(p))) => Some((p.clone(), true)).filter(|_| archive::first_in(p).is_none() && super::place::tag_in(p).is_none()),
       Some(Act::Files(Do::Tab(i))) => b.tabs.get(*i).and_then(|t| Some((t.panes[t.on].place.takes_files()?, true))),
       _ => None,
     };
@@ -1138,7 +1182,7 @@ impl Host {
     } else {
       self.hover_tab = None;
     }
-    if let Some(p) = self.a.wins[w].book.tab_mut().panes.iter_mut().find(|p| p.body.has(at)) {
+    if let Some(p) = self.a.wins[w].book.tab_mut().panes.iter_mut().find_map(|p| p.under(at)).filter(|p| p.body.has(at)) {
       let by = if at.1 < p.body.y + S24 { -10.0 } else if at.1 > p.body.b() - S24 { 10.0 } else { 0.0 };
       if by != 0.0 {
         p.scroll_to(p.scroll + by);
@@ -1206,6 +1250,10 @@ impl Host {
       Ev::Front(id, on) => {
         if let Some((w, _)) = self.at(id) {
           self.a.wins[w].front = on;
+          if on {
+            self.a.fronted(w);
+            self.a.git_front(w);
+          }
           self.dirty(id);
         }
       }
@@ -1222,7 +1270,10 @@ impl Host {
         let hit = self.at(id).and_then(|(_, s)| self.sheets[s].memory.hits.iter().find(|h| h.key == key).cloned());
         match hit.map(|h| h.act) {
           Some(Act::Files(Do::Row(p, i))) => {
-            if let Some((w, _)) = self.at(id) {
+            if let Some((w, _)) = self.at(id).filter(|x| self.a.is_side(x.0, p)) {
+              self.a.cols_step(w, p, Some(i));
+              self.dirty(id);
+            } else if let Some((w, _)) = self.at(id) {
               self.a.wins[w].book.focus(p);
               let pane = self.a.wins[w].book.pane_mut();
               if pane.picked.len() == 1 && pane.picked.has(i) { self.a.open(w) } else { pane.only(i) }
@@ -1246,6 +1297,9 @@ impl Host {
           if let Some((w, s)) = self.at(id) {
             self.a.close(w);
             let sheet = self.sheets.remove(s);
+            if self.sheets.is_empty() && archive::anything_lent() {
+              crate::sys::worker("sweep", || archive::sweep(archive::OLD, false));
+            }
             self.rested = false;
             unsafe {
               let _ = windows::Win32::System::Ole::RevokeDragDrop(sheet.w);
@@ -1263,6 +1317,14 @@ impl Host {
           }
         },
         Want::Settings => self.settle(),
+        Want::Drag(id, files) => {
+          if unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0 {
+            self.drag_out = Some((id, files));
+          } else if let Some((w, _)) = self.at(id) {
+            self.a.wins[w].say("The files are out of the archive now. Drag them again", false, None);
+            self.dirty(id);
+          }
+        }
       }
     }
   }

@@ -1,7 +1,9 @@
 mod bottom;
 pub mod chrome;
+mod columns;
 mod holders;
 pub mod list;
+mod marks;
 mod names;
 pub mod over;
 pub mod peek;

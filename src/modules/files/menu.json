@@ -18,7 +18,9 @@
     {"id": "new-folder", "name": "New folder", "letter": "", "off": true},
     {"id": "rename", "name": "Rename", "letter": "R", "off": false},
     {"id": "delete", "name": "Delete", "letter": "D", "off": false},
-    {"id": "erase", "name": "Delete for good", "letter": "", "off": true}
+    {"id": "erase", "name": "Delete for good", "letter": "", "off": true},
+    {"id": "zip", "name": "Compress or extract", "letter": "Z", "off": false},
+    {"id": "tags", "name": "Tags", "letter": "G", "off": false}
   ],
   [
     {"id": "convert", "name": "Convert", "letter": "", "off": false},

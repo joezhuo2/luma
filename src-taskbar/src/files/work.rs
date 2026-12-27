@@ -18,6 +18,10 @@ pub enum Msg {
   Listed { pane: u64, gen: u64, list: Shared, sorted: Arc<Sorted>, whole: bool },
   Failed { pane: u64, gen: u64, why: Fail },
   Changed(u64),
+  Placed(u64, u64, Place),
+  Git(u64, u64, std::time::Duration, Option<super::git::State>),
+  GitMoved(u64),
+  Untag(isize, u32, Vec<PathBuf>),
   Icon(String, Option<Image>),
   Drives(Vec<Drive>),
   Known(Vec<Known>, Vec<Known>),
@@ -86,6 +90,13 @@ pub fn read(post: &Post, pane: u64, gen: u64, how: How, stop: Arc<AtomicBool>, a
       sizes::fill(&how.sizes, place.folder(), &mut l);
       let sorted = sieve::through(&how.sieve, &l, list::order(&l, &how.order, now), now);
       post.send(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole });
+    };
+    let place = match place.settled() {
+      Some(p) => {
+        post.send(Msg::Placed(pane, gen, p.clone()));
+        p
+      }
+      None => place.clone(),
     };
     let got = match as_admin {
       Some(w) => admin::list(w, place.folder()),

@@ -18,6 +18,7 @@ pub enum Field {
   Before,
   After,
   Start,
+  Tag,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -30,6 +31,8 @@ pub enum Cmd {
   Cut,
   Copy,
   Paste,
+  Zip,
+  Tags,
   CopyPath,
   Rename,
   Bin,
@@ -61,6 +64,7 @@ pub enum Cmd {
   Jump,
   Details,
   Grid,
+  Columns,
   Hidden,
   Extensions,
   SaveTabs,
@@ -95,6 +99,14 @@ pub enum Do {
   TabMenu(usize),
   Go(PathBuf),
   GoNew(PathBuf),
+  Reveal(PathBuf),
+  Other(PathBuf),
+  ExtractAll,
+  TagIt(u32),
+  TagMenu(u32),
+  TagName(u32),
+  TagSave(u32),
+  TagClean(u32),
   Row(u64, u32),
   RowMenu(u64, u32),
   Ground(u64),
@@ -219,8 +231,24 @@ fn some(s: &Seen) -> bool {
   s.picked > 0
 }
 
+fn loose(s: &Seen) -> bool {
+  s.picked > 0 && s.place.archive().is_none()
+}
+
+fn about(s: &Seen) -> bool {
+  loose(s) || s.picked == 0 && s.place.real()
+}
+
+fn named(s: &Seen) -> bool {
+  s.picked > 0 || !matches!(s.place, Place::Tag { .. })
+}
+
+fn zip(s: &Seen) -> bool {
+  s.picked > 0 || s.place.archive().is_some()
+}
+
 fn one(s: &Seen) -> bool {
-  s.picked == 1
+  s.picked == 1 && loose(s)
 }
 
 fn one_file(s: &Seen) -> bool {
@@ -232,11 +260,11 @@ fn one_folder(s: &Seen) -> bool {
 }
 
 fn none(s: &Seen) -> bool {
-  s.picked == 0
+  s.picked == 0 && s.place.real()
 }
 
 fn paste(s: &Seen) -> bool {
-  s.can_paste && (s.picked == 0 || one_folder(s))
+  s.can_paste && folder(s)
 }
 
 fn any_folder(s: &Seen) -> bool {
@@ -244,7 +272,7 @@ fn any_folder(s: &Seen) -> bool {
 }
 
 fn folder(s: &Seen) -> bool {
-  s.picked == 0 || one_folder(s)
+  none(s) || one_folder(s) && loose(s)
 }
 
 fn files(s: &Seen) -> bool {
@@ -299,18 +327,20 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::NewWindowHere, "open-window", "Open in a new window", '\u{E78B}', &[]).when(one_folder),
   a(Cmd::OtherSide, "open-beside", "Open beside this folder", '\u{E90C}', &[]).when(one_folder),
   a(Cmd::OpenWith, "open-with", "Open with", '\u{E7AC}', &[]).letter('O').when(one_file),
-  a(Cmd::Cut, "cut", "Cut", '\u{E8C6}', &[ctrl(VK_X)]).letter('X').when(some),
+  a(Cmd::Cut, "cut", "Cut", '\u{E8C6}', &[ctrl(VK_X)]).letter('X').when(loose),
   a(Cmd::Copy, "copy", "Copy", '\u{E8C8}', &[ctrl(VK_C), ctrl(VK_INSERT)]).letter('C').when(some),
   a(Cmd::Paste, "paste", "Paste", '\u{E77F}', &[ctrl(VK_V), shift(key(VK_INSERT))]).letter('V').when(paste),
-  a(Cmd::CopyPath, "copy-path", "Copy path", '\u{E71B}', &[shift(ctrl(VK_C))]).letter('P'),
+  a(Cmd::Zip, "zip", "Compress or extract", '\u{F012}', &[]).letter('Z').when(zip),
+  a(Cmd::Tags, "tags", "Tags", '\u{E8EC}', &[ctrl(VK_G)]).letter('G').when(loose),
+  a(Cmd::CopyPath, "copy-path", "Copy path", '\u{E71B}', &[shift(ctrl(VK_C))]).letter('P').when(named),
   a(Cmd::Rename, "rename", "Rename", '\u{E8AC}', &[key(VK_F2)]).letter('R').when(some),
-  a(Cmd::Bin, "delete", "Delete", '\u{E74D}', &[key(VK_DELETE), ctrl(VK_D)]).letter('D').when(some),
-  a(Cmd::Erase, "erase", "Delete for good", '\u{E74D}', &[shift(key(VK_DELETE))]).when(some).danger(),
+  a(Cmd::Bin, "delete", "Delete", '\u{E74D}', &[key(VK_DELETE), ctrl(VK_D)]).letter('D').when(loose),
+  a(Cmd::Erase, "erase", "Delete for good", '\u{E74D}', &[shift(key(VK_DELETE))]).when(loose).danger(),
   a(Cmd::NewFolder, "new-folder", "New folder", '\u{E8F4}', &[shift(ctrl(VK_N))]).when(none),
   a(Cmd::Terminal, "terminal", "Open a terminal here", '\u{E756}', &[]).letter('T').when(folder),
   a(Cmd::Explorer, "explorer", "Open in File Explorer", '\u{EC50}', &[]).when(folder),
   a(Cmd::Pin, "pin", "Pin to the sidebar", '\u{E718}', &[]).when(folder),
-  a(Cmd::Properties, "properties", "Properties", '\u{E946}', &[alt(VK_RETURN)]).letter('I'),
+  a(Cmd::Properties, "properties", "Properties", '\u{E946}', &[alt(VK_RETURN)]).letter('I').when(about),
   a(Cmd::Undo, "undo", "Undo", '\u{E7A7}', &[ctrl(VK_Z)]),
   a(Cmd::Redo, "redo", "Redo", '\u{E7A6}', &[ctrl(VK_Y), shift(ctrl(VK_Z))]),
   a(Cmd::SelectAll, "select-all", "Select all", '\u{E8B3}', &[ctrl(VK_A)]),
@@ -333,6 +363,7 @@ pub static ACTIONS: &[Action] = &[
   a(Cmd::Jump, "jump", "Jump to a folder", '\u{E721}', &[key(VK_OEM_2), ctrl(VK_P)]),
   a(Cmd::Details, "details", "Details", '\u{EA37}', &[shift(ctrl(VK_6))]),
   a(Cmd::Grid, "grid", "Grid", '\u{F0E2}', &[shift(ctrl(VK_2))]),
+  a(Cmd::Columns, "columns", "Columns", '\u{E8C0}', &[shift(ctrl(VK_3))]),
   a(Cmd::Hidden, "hidden", "Show hidden files", '\u{E7B3}', &[ctrl(VK_H)]),
   a(Cmd::Extensions, "extensions", "Show file extensions", '\u{E8EC}', &[]),
   a(Cmd::SaveTabs, "save-tabs", "Save these tabs", '\u{E74E}', &[ctrl(VK_S)]),
@@ -360,7 +391,7 @@ pub static ACTIONS: &[Action] = &[
 pub static MENU: &[&[Cmd]] = &[
   &[Cmd::Open, Cmd::NewTabHere, Cmd::NewWindowHere, Cmd::OtherSide, Cmd::OpenWith, Cmd::ShowIn],
   &[Cmd::Cut, Cmd::Copy, Cmd::Paste, Cmd::CopyPath],
-  &[Cmd::New, Cmd::NewFolder, Cmd::Rename, Cmd::Bin, Cmd::Erase],
+  &[Cmd::New, Cmd::NewFolder, Cmd::Rename, Cmd::Bin, Cmd::Erase, Cmd::Zip, Cmd::Tags],
   &[Cmd::Convert, Cmd::Stash, Cmd::Vault, Cmd::Claude, Cmd::Observatory],
   &[Cmd::Pin, Cmd::Terminal, Cmd::LunaTerminal, Cmd::Space, Cmd::Weigh, Cmd::Explorer],
   &[Cmd::Views, Cmd::Properties, Cmd::More],

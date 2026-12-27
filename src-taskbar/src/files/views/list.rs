@@ -1,13 +1,14 @@
 use super::super::act::{Do, Field};
 use super::super::app::{no_access, App, Shift};
+use super::super::archive;
 use super::super::flow::{self, Flow};
-use super::super::icons::ask_for;
+use super::super::icons::{ask_for, type_only};
 use super::super::list::{self, By};
 use super::super::look::View;
 use super::super::model::{Got, Pane};
 use super::super::paths;
 use super::super::place::Place;
-use super::{act, pane_rects, HEADER, STRIP};
+use super::{act, columns, marks, pane_rects, HEADER, STRIP};
 use crate::anim::QUICK;
 use crate::geom::{rect, Rect};
 use crate::ui::*;
@@ -63,31 +64,40 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
     inner = rect(r.x, r.y + STRIP, r.w, (r.h - STRIP).max(0.0));
   }
   inner = super::strips::draw(u, a, w, p, inner, on);
+  if let Some(file) = p.place.archive().filter(|_| !matches!(p.got, Got::Failed(_))) {
+    marks::inside(u, p, file, inner);
+    inner = rect(inner.x, inner.y + marks::INSIDE, inner.w, (inner.h - marks::INSIDE).max(0.0));
+  }
   let details = p.look.view == View::Details;
   if details && !matches!(p.got, Got::Failed(_)) {
     header(u, a, w, p, rect(inner.x + S8, inner.y, inner.w - S24, HEADER));
     inner = rect(inner.x, inner.y + HEADER, inner.w, (inner.h - HEADER).max(0.0));
   }
-  let body = rect(inner.x + S8, inner.y + if details { 0.0 } else { S8 }, (inner.w - S24).max(1.0), (inner.h - S8 - if details { 0.0 } else { S8 }).max(1.0));
-  p.body = body;
-  p.flow = Flow::new(p.look.view, body.w as f64, p.sorted.rows.len(), &p.sorted.groups);
+  let cols = p.look.view == View::Columns && !matches!(p.got, Got::Failed(_));
   let h = u.hit(&ground, inner, act(Do::Ground(p.id)), Role::Still, "");
   h.menu = Some(act(Do::GroundMenu(p.id)));
-  if a.wins[w].drop.as_ref().is_some_and(|d| d.1 == format!("w/{ground}")) {
+  if !cols && a.wins[w].drop.as_ref().is_some_and(|d| d.1 == format!("w/{ground}")) {
     u.c.outline(r, ROUND, 2.0, t.accent);
   }
+  if cols { columns::draw(u, a, w, p, inner) } else { rows(u, a, w, p, inner, true) }
+}
+
+pub fn rows(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, inner: Rect, main: bool) {
+  let top = if p.look.view == View::Details { 0.0 } else { S8 };
+  let body = rect(inner.x + S8, inner.y + top, (inner.w - S24).max(1.0), (inner.h - S8 - top).max(1.0));
+  p.body = body;
+  p.flow = Flow::new(p.look.view, body.w as f64, p.sorted.rows.len(), &p.sorted.groups);
   match p.got {
     Got::Failed(why) => return failed(u, p, inner, why),
     Got::Loading(_) if p.fresh && p.slow => return u.loading(body.pad(S8), (body.h / (ROW + S8)) as usize),
     Got::Loading(_) if p.fresh && p.list.len() == 0 => return,
     _ => {}
   }
-  let coming = !p.place.is_folder() && (p.reading || !matches!(p.got, Got::Ready));
+  let coming = !p.place.real() && (p.reading || !matches!(p.got, Got::Ready));
   if p.sorted.rows.is_empty() && coming {
     return if p.slow { u.loading(body.pad(S8), (body.h / (ROW + S8)) as usize) };
   }
   if p.sorted.rows.is_empty() && !p.fresh {
-    let hidden = p.list.len();
     if p.sorted.sieve.is_some() && !p.sorted.whole().rows.is_empty() {
       let all = p.sorted.whole().rows.len();
       u.empty(rect(inner.x, inner.y, inner.w, (inner.h - 48.0).max(0.0)), '\u{E71C}', "Nothing fits the filter", &format!("{} here", super::super::app::items(all)));
@@ -96,13 +106,8 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
       let y = (inner.y + inner.h / 2.0 + S24).min(inner.b() - 40.0);
       return u.button(&format!("nofit{}", p.id), rect(inner.x + (inner.w - wide) / 2.0, y, wide, BUTTON), s, act(Do::Sift(p.id, super::super::sieve::Ask::Shut)));
     }
-    match &p.place {
-      Place::Search(s) => return u.empty(inner, '\u{E721}', "Nothing found", if s.all { "Try fewer or other letters. Only names are searched, not what is inside files" } else { "Try fewer or other letters, or search everywhere" }),
-      Place::Bin => return u.empty(inner, '\u{E74D}', "The Recycle Bin is empty", "Deleted files wait here until you restore them or empty it"),
-      Place::Folder(_) => {}
-    }
-    let more = if hidden > 0 { "Everything here is hidden. Press Ctrl+H to show it" } else { "Drop files here, or press Ctrl+Shift+N to make a folder" };
-    return u.empty(inner, folder_glyph(true), if hidden > 0 { "Only hidden items" } else { "This folder is empty" }, more);
+    let (icon, title, more) = marks::nothing(p);
+    return u.empty(inner, icon, title, &more);
   }
   if let Some(y) = p.back_scroll.take() {
     p.scroll_to(y);
@@ -130,21 +135,21 @@ fn pane(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect, split: bool, o
   u.bounds = wide.within(bounds);
   let seen = p.flow.seen(p.shown, p.shown + body.h as f64);
   heads(u, p, body);
-  let cells = p.look.cells(body.w - S8);
+  let cells = if p.look.view == View::Columns { vec![(By::Name, 0.0, body.w)] } else { p.look.cells(body.w - S8) };
   for row in seen {
     let s = p.flow.spot(row);
     let at = rect(body.x + s.x as f32, body.y + (s.y - p.shown) as f32, s.w as f32, s.h as f32);
     if at.b() < body.y || at.y > body.b() {
       continue;
     }
-    clip(u, wide, |u| item(u, a, w, p, p.sorted.rows[row], at, details, &cells));
+    clip(u, wide, |u| item(u, a, w, p, p.sorted.rows[row], at, main, &cells));
   }
   band(u, a, w, p, body);
   (u.bounds, u.alive) = (bounds, was);
-  bar(u, a, w, p, body, r);
+  bar(u, a, w, p, body, inner);
 }
 
-fn clip(u: &mut Ui, r: Rect, draw: impl FnOnce(&mut Ui)) {
+pub fn clip(u: &mut Ui, r: Rect, draw: impl FnOnce(&mut Ui)) {
   let (t, fields, off, bounds, alive) = (u.t, u.fields, u.off, u.bounds, u.alive);
   let m = &mut *u.m;
   u.c.clipped(r, 0.0, 1.0, |c| draw(&mut Ui { c, t, m, fields, off, bounds, alive }));
@@ -154,10 +159,7 @@ fn failed(u: &mut Ui, p: &Pane, r: Rect, why: list::Fail) {
   let (title, more) = why.words();
   let mid = rect(r.x, r.y, r.w, (r.h - 48.0).max(0.0));
   u.empty(mid, if no_access(p) { '\u{E72E}' } else { '\u{E783}' }, title, more);
-  let mut list = vec![(words("Try again"), act(Do::Run(super::super::act::Cmd::Refresh)))];
-  if no_access(p) {
-    list.insert(0, (words("Open as administrator").kind(Kind::Main), act(Do::LookAsAdmin(p.id))));
-  }
+  let list = marks::failed(p);
   let wide = list.iter().map(|b| u.button_width(&b.0)).sum::<f32>() + S8 * (list.len() - 1) as f32;
   let y = (r.y + r.h / 2.0 + 48.0).min(r.b() - 40.0);
   u.line_of_buttons(&format!("fail{}", p.id), rect(r.x + (r.w - wide) / 2.0, y, wide, BUTTON), false, list);
@@ -221,7 +223,8 @@ fn heads(u: &mut Ui, p: &Pane, body: Rect) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: bool, cells: &[(By, f32, f32)]) {
+fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, main: bool, cells: &[(By, f32, f32)]) {
+  let (details, cols) = (p.look.view != View::Grid, p.look.view == View::Columns);
   let t = u.t;
   let e = p.list.all[i as usize];
   let k = format!("r{}:{i}", p.id);
@@ -229,10 +232,11 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
   let from = p.list.from(i as usize);
   let full = p.list.name(i as usize);
   let path = p.path(i);
+  let inside = p.place.archive().is_some();
   let cell = if details { at } else { at.pad(S4) };
   let q = if details { S8 } else { ROUND };
   if picked {
-    u.c.fill(cell, q, t.press);
+    u.c.fill(cell, q, if main { t.press } else { t.press.fade(0.6) });
   }
   u.feel(&k, cell, q, true);
   let typing = a.wins[w].typing == Some(Field::Rename) && a.wins[w].rename.as_ref().is_some_and(|r| r.0 == p.id && r.1 == i);
@@ -248,13 +252,20 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
   let ext = p.list.ext(i as usize);
   let k_size = u.c.scale;
   let field = crate::act::Field::Files(Field::Rename);
+  let own = if inside { vec![] } else { a.tags.of(&path) };
+  let git = p.git.state.as_ref().and_then(|s| s.of(&full));
   if details {
     for (by, x, wide) in cells.iter().copied() {
       let c = rect(at.x + x, at.y, wide, at.h).pad2(S8, 0.0);
       match by {
         By::Name => {
-          picture(u, a, &path, &ext, &e, rect(c.x, at.y + 8.0, ICON, ICON), (ICON * k_size).ceil() as i32, false, ink);
-          let text = c.after(ICON + S8);
+          picture(u, a, (!inside).then_some(&path), &ext, &e, rect(c.x, at.y + 8.0, ICON, ICON), (ICON * k_size).ceil() as i32, false, ink);
+          let tail = if cols && e.folder() { S16 } else { 0.0 };
+          if tail > 0.0 {
+            u.icon('\u{E76C}', c.right(8.0), 8.0, t.quiet);
+          }
+          let c = c.before(tail);
+          let text = c.after(ICON + S8).before(marks::beside(u, a, &own, git, c));
           if typing {
             u.field(field, rect(text.x - S4, at.y + 2.0, text.w + S8, at.h - S4), "Name", None);
           } else {
@@ -279,8 +290,9 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
     }
   } else {
     let pic = grid_box(at);
-    picture(u, a, &path, &ext, &e, pic, (PICTURE.0 * k_size).ceil() as i32, true, ink);
+    picture(u, a, (!inside).then_some(&path), &ext, &e, pic, (PICTURE.0 * k_size).ceil() as i32, true, ink);
     let label = rect(cell.x + S4, pic.b() + S4, cell.w - S8, 34.0);
+    marks::beside(u, a, &own, git, rect(cell.x, cell.y + S4, cell.w - S4, 20.0));
     if typing {
       u.field(field, rect(cell.x, pic.b() + S4, cell.w, BUTTON), "Name", None);
     } else {
@@ -288,18 +300,16 @@ fn item(u: &mut Ui, a: &mut App, w: usize, p: &Pane, i: u32, at: Rect, details: 
     }
   }
   if !typing {
-    let size = if e.folder() && e.weighed && p.place.is_folder() { a.size_words(&path) } else { None };
+    let size = if e.folder() && e.weighed && p.place.real() { a.size_words(&path) } else { None };
     let mut about = if e.folder() { format!("{full}, folder") } else { full };
     if let Some(s) = &size {
       about = format!("{about}, {s}");
     }
-    if let Some(f) = from {
-      about = format!("{about}, in {}", f.display());
-    }
+    about = marks::about(a, p, i, &own, git, about);
     let h = u.hit(&k, cell, act(Do::Row(p.id, i)), Role::Item(picked), &about);
     h.tip = size.is_some() || from.is_some();
     h.menu = Some(act(Do::RowMenu(p.id, i)));
-    h.middle = (e.folder() && p.place != Place::Bin).then(|| act(Do::GoNew(path)));
+    h.middle = (p.place != Place::Bin && (e.folder() || !inside && archive::opens(&ext))).then(|| act(Do::GoNew(path)));
   }
 }
 
@@ -319,7 +329,7 @@ fn short(u: &Ui, path: &str, room: f32) -> String {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn picture(u: &mut Ui, a: &mut App, path: &std::path::Path, ext: &str, e: &list::Entry, r: Rect, size: i32, large: bool, ink: f32) {
+pub fn picture(u: &mut Ui, a: &mut App, path: Option<&std::path::PathBuf>, ext: &str, e: &list::Entry, r: Rect, size: i32, large: bool, ink: f32) {
   let t = u.t;
   let glyph = if large { 48.0 } else { 15.0 };
   if e.folder() {
@@ -329,7 +339,7 @@ fn picture(u: &mut Ui, a: &mut App, path: &std::path::Path, ext: &str, e: &list:
     }
     return;
   }
-  if large && !e.online_only() {
+  if let Some(path) = path.filter(|_| large && !e.online_only()) {
     let ask = ask_for(path, ext, size, true, e.when);
     let key = ask.key.clone();
     match a.icons.get(ask) {
@@ -340,7 +350,7 @@ fn picture(u: &mut Ui, a: &mut App, path: &std::path::Path, ext: &str, e: &list:
   }
   let size = if large { (48.0 * u.c.scale).ceil() as i32 } else { size };
   let when = if ext == "exe" || ext == "ico" { e.when } else { 0 };
-  match a.icons.get(ask_for(path, ext, size, false, when)) {
+  match a.icons.get(path.map_or_else(|| type_only(ext, size), |p| ask_for(p, ext, size, false, when))) {
     Some(i) => u.c.image(&i, if large { r.boxed(48.0, 48.0) } else { r }, 0.0, ink, false),
     None => u.icon('\u{E7C3}', r, if large { 40.0 } else { 14.0 }, t.quiet.fade(ink)),
   }

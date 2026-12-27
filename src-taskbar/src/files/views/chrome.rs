@@ -120,7 +120,7 @@ pub fn tools(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let split = win.book.tab().panes.len() > 1;
   let peek = a.peek_shown(w);
   let searching = win.typing == Some(Field::Search) || matches!(p.place, Place::Search(_));
-  let find = if p.place == Place::Bin { Cmd::Filter } else { Cmd::Find };
+  let find = if matches!(p.place, Place::Bin | Place::Archive { .. } | Place::Tag { .. }) { Cmd::Filter } else { Cmd::Find };
   let right = [("search", '\u{E721}', tip(find), Do::Run(find)), ("filter", '\u{E71C}', tip(Cmd::Filter), Do::Run(Cmd::Filter)), ("peek", '\u{E8FF}', if peek { "Hide the preview pane (Alt+P)".into() } else { tip(Cmd::PeekPane) }, Do::Run(Cmd::PeekPane)), ("jump", '\u{E945}', tip(Cmd::Jump), Do::Run(Cmd::Jump)), ("split", '\u{E90C}', if split { "Close the other side (Ctrl+\\)".into() } else { tip(Cmd::Split) }, Do::Run(Cmd::Split)), ("views", '\u{E8CB}', "View and sort".into(), Do::Views)];
   let mut end = r.r() - S8;
   let filtered = p.sift.is_some();

@@ -36,6 +36,10 @@ pub struct Entry {
 }
 
 impl Entry {
+  pub fn plain(looks: u32, size: u64, when: i64) -> Entry {
+    Entry { looks, size, when, ..Default::default() }
+  }
+
   pub fn of(m: &std::fs::Metadata) -> Entry {
     use std::os::windows::fs::MetadataExt;
     Entry { looks: m.file_attributes(), link: m.file_type().is_symlink(), size: m.len(), when: m.last_write_time() as i64, ..Default::default() }
@@ -69,6 +73,7 @@ pub struct Listing {
   from: Vec<Arc<Path>>,
   real: Vec<PathBuf>,
   pub more: bool,
+  pub gone: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,6 +83,10 @@ pub enum Fail {
   NotReady,
   Offline,
   NoList,
+  Locked,
+  Damaged,
+  Foreign,
+  TooMany,
   Other(u32),
 }
 
@@ -99,6 +108,10 @@ impl Fail {
       Fail::NotReady => ("There is nothing in this drive", "Put in a disk or card, then try again"),
       Fail::Offline => ("This network place did not answer", "Check your connection, then try again"),
       Fail::NoList => ("The list of your files could not be made", "Is the disk full? Free some space, then try again"),
+      Fail::Locked => ("This archive has a password", "Open it with an app that can ask for the password"),
+      Fail::Damaged => ("This archive is damaged", "Get it again from where it came from, then try again"),
+      Fail::Foreign => ("This archive can't be read here", "It uses a format Windows can't read. Try another app"),
+      Fail::TooMany => ("This archive holds too many files", "Luna Files opens up to 500,000. Try another app"),
       Fail::Other(_) => ("This folder could not be opened", "Try again. If it keeps failing, check the drive for errors"),
     }
   }

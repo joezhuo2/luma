@@ -295,3 +295,16 @@ fn space_opens_the_file_in_focus_and_the_pane_needs_room() {
   t.a.run(0, Cmd::PeekPane);
   assert!(t.a.state.peek_shown && t.a.save_at.is_some());
 }
+
+#[test]
+fn inside_an_archive_only_the_details_are_shown() {
+  use super::super::archive::tests::{plain, zip};
+  let mut t = open(&["a.txt"]);
+  fs::write(t.at("z.zip"), zip(&[plain("in.txt", "deep")])).unwrap();
+  t.settle();
+  t.pick("z.zip");
+  t.a.run(0, Cmd::Open);
+  t.settle();
+  t.pick("in.txt");
+  t.until("the details", |a| matches!(&a.wins[0].peek.of, Of::File { packed: true, .. }) && matches!(body(a), Body::Plain));
+}

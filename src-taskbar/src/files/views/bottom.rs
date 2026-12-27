@@ -9,6 +9,7 @@ use crate::ui::*;
 
 pub fn status(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let p = a.wins[w].book.pane();
+  let r = r.before(super::marks::branch(u, p, r.pad2(S8, 0.0)));
   let all = p.sorted.rows.len();
   let left = match p.got {
     Got::Loading(_) if p.fresh => "Opening".into(),
@@ -17,9 +18,10 @@ pub fn status(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     Got::Ready => {
       let shown = p.sorted.whole().rows.len();
       let hidden = p.list.len() - shown;
+      let gone = if p.list.gone > 0 { format!(", {} not found", p.list.gone) } else { String::new() };
       if p.sorted.sieve.is_some() {
         format!("{} of {} shown", thousands(all), items(shown))
-      } else if hidden > 0 { format!("{}, {hidden} hidden", items(all)) } else { items(all) }
+      } else if hidden > 0 { format!("{}, {hidden} hidden{gone}", items(all)) } else { items(all) + &gone }
     }
   };
   let r = r.pad2(S16, 0.0);
@@ -29,7 +31,7 @@ pub fn status(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
     let (folders, size) = p.sizes();
     let files = p.picked.len() - folders;
     let n = items(p.picked.len());
-    let one = p.picked.all().next().filter(|_| p.picked.len() == 1 && folders == 1 && p.place.is_folder()).and_then(|i| a.size_words(&p.path(i)));
+    let one = p.picked.all().next().filter(|_| p.picked.len() == 1 && folders == 1 && p.place.real()).and_then(|i| a.size_words(&p.path(i)));
     let known = p.picked.all().filter_map(|i| p.list.all.get(i as usize)).all(|e| e.known_size().is_some());
     let more = match one {
       Some(s) => format!("{n} selected, {s}"),

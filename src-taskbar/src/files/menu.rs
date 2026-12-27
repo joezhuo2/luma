@@ -166,6 +166,9 @@ impl App {
   pub fn menu(&mut self, w: usize, at: (f32, f32)) {
     let s = self.seen(w);
     let mut lines = self.plan.lines(&s);
+    if let Some(l) = lines.iter_mut().find(|l| l.act == Act::Run(Cmd::Zip)) {
+      l.name = self.zip_name(w).into();
+    }
     if let (Some(l), false) = (lines.iter_mut().find(|l| l.act == Act::Run(Cmd::Paste)), clip::has_files()) {
       l.name = format!("Paste as a {} file", if clip::has_text() { "text" } else { "picture" });
     }

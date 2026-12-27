@@ -255,6 +255,10 @@ src-tauri/
 | `names.rs`, `views/names.rs` | Rename many: rules, preview, safe order, undo; its window |
 | `bin.rs` | Reads the Recycle Bin; restore, delete for good, empty |
 | `sizes.rs` | Folder sizes: measuring and `files-sizes.json` |
+| `archive.rs`, `pack.rs`, `safe.rs`, `inside.rs` | Archives: reading and jobs; the helper process that opens them; making paths inside them safe; what the window does with them |
+| `child.rs` | Runs a helper process with memory and time limits |
+| `git.rs`, `tags.rs` | Branch and changes of a repository; colour tags |
+| `cols.rs` | The columns beside the open folder |
 | `views/strips.rs` | The strips above the list |
 | `peek.rs`, `peek/` | The preview: what is shown and when it lets go; `hold` (opens without locking), `kind` (type by extension), `load` (worker, pictures, GIF), `pages` (PDF), `play` (Media Foundation), `text` (encodings, colours, wrapping) |
 | `menu.rs`, `fresh.rs` | The right-click menu and its settings; new and pasted files |
@@ -270,8 +274,6 @@ Where new parts go:
 |---|---|
 | Any action (menu, key, one letter) | A `Cmd` and one line in `ACTIONS` in `act.rs`, its group in `MENU` and the same line in `src/modules/files/menu.json`, its work in `App::run`. A user's own menu order can use the `id` of each line |
 | Anything else that is listed as a folder, such as the Recycle Bin and search results | A variant of `Place` in `place.rs` (`name`, `up`, `read`, `item`); tabs, sorting, views and errors work from there |
-| Column view | A variant of `View` in `look.rs`, its places in `flow.rs`, its row in `views/list.rs` |
-| Colour tags, git status, folder sizes | A message from `work.rs`, drawn in `item` in `views/list.rs`; `By` in `list.rs` for a sortable column |
 | Dialogs (bulk rename, properties, what uses this file) | A variant of `Over` in `app.rs`, drawn in `views/over.rs` |
 
 `LUNA_BAR_DIR` set to a folder keeps a test copy away from your settings and from the registry. `cargo test save_every_files_look -- --ignored` with `LUNA_LOOKS` set to a folder draws every state into pictures.

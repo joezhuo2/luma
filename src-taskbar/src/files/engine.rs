@@ -293,6 +293,13 @@ pub enum Why {
   TooBig,
   NoClip,
   Swap,
+  Locked,
+  Damaged,
+  Foreign,
+  TooMany,
+  Trap,
+  Unsafe,
+  TooMuch,
   Other(u32),
 }
 
@@ -333,6 +340,13 @@ impl Why {
       Why::TooBig => "The file is too large for this drive",
       Why::NoClip => "There is nothing to paste any more. Copy it again",
       Why::Swap => "It swaps names with something that could not be renamed",
+      Why::Locked => "It has a password. Open it with an app that can ask for it",
+      Why::Damaged => "The archive could not be read and may be damaged. Get it again and retry",
+      Why::Foreign => "This kind of archive can't be read here. Try another app",
+      Why::TooMany => "It holds too many files. Try another app",
+      Why::Trap => "It would grow to far more than its size, which looks like a trap, so nothing was kept",
+      Why::Unsafe => "It is a link, or its name leads outside the folder, so it was left out",
+      Why::TooMuch => "It is too large for a temporary copy. Extract the archive first",
       Why::Other(_) => "Windows could not do it. Try again",
     }
   }

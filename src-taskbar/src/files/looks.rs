@@ -107,6 +107,23 @@ impl Shot {
     self.a.on(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole: true });
   }
 
+  fn columns(&mut self, after: Option<usize>) {
+    let hidden = self.a.set.hidden;
+    for _ in 0..2 {
+      self.a.timers(&mut vec![]);
+      let wait: Vec<(u64, u64, Place, super::list::Order)> = self.a.wins[0].book.pane().cols.all().filter(|c| c.fresh).map(|c| (c.id, c.gen, c.place.clone(), c.look.order(hidden))).collect();
+      let here = self.a.wins[0].book.pane().place.clone();
+      for (pane, gen, place, order) in wait {
+        let above = here.folder().starts_with(place.folder());
+        let names: &[(&str, bool, u64, i64)] = if above { &[("AppData", true, 0, 3), ("Documents", true, 0, 1), ("Downloads", true, 0, 0), ("joe", true, 0, 0), ("Pictures", true, 0, 40), ("Public", true, 0, 400), ("ntuser.ini", false, 20, 400)] } else { &NAMES[..after.unwrap_or(9)] };
+        let l = list::tests::made(names);
+        let sorted = Arc::new(list::order(&l, &order, list::now()));
+        self.a.on(Msg::Listed { pane, gen, list: Arc::new(l), sorted, whole: true });
+      }
+      std::thread::sleep(Duration::from_millis(100));
+    }
+  }
+
   fn frame(&mut self, gpu: &Gpu, t: Theme) -> Image {
     let (w, h) = self.s.size;
     let mut out = vec![];
@@ -175,7 +192,7 @@ fn peeked(s: &mut Shot, kind: &str) {
   p.of = match what {
     "nothing" => Of::Nothing,
     "several" => Of::Many(5, 2, 48_000_000),
-    _ => Of::File { path: format!("C:\\Users\\joe\\Documents\\{name}").into(), name: name.into(), ext, size: e.size, when: e.when, folder: false, online: false },
+    _ => Of::File { path: format!("C:\\Users\\joe\\Documents\\{name}").into(), name: name.into(), ext, size: e.size, when: e.when, folder: false, online: false, packed: false },
   };
   p.slow = true;
   p.facts = match what {
@@ -431,13 +448,99 @@ fn state(kind: &str, scale: f32) -> Shot {
       s.a.weighing[0].bytes = 900 << 20;
       s.a.wins[0].book.pane_mut().only(i);
     }
+    "tags" | "small-tags" | "tags-grid" | "tags-menu" | "tag-name" | "tag-place" => {
+      for (n, l) in [("Budget.xlsx", &[0u32, 3][..]), ("main.rs", &[2]), ("Invoices 2026", &[4]), ("holiday.jpg", &[0, 1, 2, 5])] {
+        let at = PathBuf::from("C:\\Users\\joe\\Documents").join(n);
+        l.iter().for_each(|t| a.tag(&[at.clone()], *t, Some(true)));
+      }
+      let i = a.wins[0].book.pane().list.find("Budget.xlsx").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      match kind {
+        "tags-grid" => a.act(0, Do::View(View::Grid), (0.0, 0.0)),
+        "tags-menu" => a.tag_menu(0, (420.0, 220.0)),
+        "tag-name" => a.act(0, Do::TagName(3), (0.0, 0.0)),
+        "tag-place" => {
+          a.wins[0].book.pane_mut().place = Place::tag(0, "Red");
+          let mut l = list::tests::made(&NAMES[4..9]);
+          l.gone = 2;
+          s.fill(l);
+        }
+        _ => {}
+      }
+    }
+    "git" | "small-git" | "git-grid" | "git-off" => {
+      let mut s = super::git::State::sample(&[("main.rs", super::git::Mark::Modified), ("todo.txt", super::git::Mark::New), ("Course work", super::git::Mark::Modified), ("setup.exe", super::git::Mark::Ignored), ("README.md", super::git::Mark::Conflict), ("package.json", super::git::Mark::Added)]);
+      if kind == "git-off" {
+        s = super::git::State::sample(&[]);
+        s.why = Some("Its settings could start other programs, so changes are not shown");
+      }
+      let i = a.wins[0].book.pane().list.find("main.rs").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      a.wins[0].book.pane_mut().git.state = Some(s);
+      a.tag(&["C:\\Users\\joe\\Documents\\main.rs".into()], 4, Some(true));
+      if kind == "git-grid" {
+        a.act(0, Do::View(View::Grid), (0.0, 0.0));
+      }
+    }
+    "columns" | "small-columns" | "columns-file" | "columns-empty" | "columns-loading" | "columns-failed" | "columns-many" => {
+      a.act(0, Do::View(View::Columns), (0.0, 0.0));
+      a.wins[0].book.pane_mut().cols.room = if kind == "small-columns" { 2 } else { 4 };
+      let pick = if kind == "columns-file" { "holiday.jpg" } else { "Course work" };
+      a.tag(&["C:\\Users\\joe\\Documents\\holiday.jpg".into(), "C:\\Users\\joe\\Documents\\Course work".into()], 3, Some(true));
+      let i = a.wins[0].book.pane().list.find(pick).unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      s.columns(match kind {
+        "columns-empty" => Some(0),
+        _ => None,
+      });
+      let after = s.a.wins[0].book.pane().cols.after.as_ref().map(|c| (c.id, c.gen));
+      let id = after.map_or(0, |a| a.0);
+      match kind {
+        "columns-loading" => {
+          let c = s.a.wins[0].book.by_id(id).unwrap();
+          (c.fresh, c.slow, c.got) = (true, true, super::model::Got::Loading(Instant::now()));
+        }
+        "columns-failed" => _ = s.a.on(Msg::Failed { pane: id, gen: after.unwrap().1, why: Fail::NoAccess }),
+        "columns-many" => {
+          let l = many(100_000);
+          let sorted = Arc::new(list::order(&l, &super::look::Look::default().order(false), list::now()));
+          s.a.on(Msg::Listed { pane: id, gen: after.unwrap().1, list: Arc::new(l), sorted, whole: true });
+        }
+        _ => {}
+      }
+    }
+    "tag-empty" => {
+      a.wins[0].book.pane_mut().place = Place::tag(3, "Green");
+      s.fill(Listing::default());
+    }
+    "archive" | "small-archive" => {
+      a.wins[0].book.pane_mut().place = Place::of("C:\\Users\\joe\\Downloads\\photos.zip\\2026".into());
+      let i = a.wins[0].book.pane().list.find("holiday.jpg").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+    }
+    "archive-menu" => {
+      a.wins[0].book.pane_mut().place = Place::of("C:\\Users\\joe\\Downloads\\photos.zip".into());
+      let i = a.wins[0].book.pane().list.find("holiday.jpg").unwrap() as u32;
+      a.wins[0].book.pane_mut().only(i);
+      a.menu(0, (420.0, 220.0));
+    }
+    "archive-locked" => {
+      a.wins[0].book.pane_mut().place = Place::of("C:\\Users\\joe\\Downloads\\photos.7z".into());
+      let p = a.wins[0].book.pane();
+      let m = Msg::Failed { pane: p.id, gen: p.gen, why: Fail::Locked };
+      a.on(m);
+    }
     _ => {}
   }
   s
 }
 
-const STATES: [&str; 93] = [
+const STATES: [&str; 115] = [
   "search", "search-field", "search-none", "search-menu", "small-search", "filter", "filter-none", "filter-menu", "filter-split", "small-filter", "bin", "bin-idle", "bin-empty", "bin-clear", "bin-delete", "bin-menu", "small-bin", "names", "names-bad", "names-only", "names-number", "small-names", "sizes", "missed", "small-missed",
+  "columns", "columns-file", "columns-empty", "columns-loading", "columns-failed", "columns-many", "small-columns",
+  "git", "git-grid", "git-off", "small-git",
+  "tags", "tags-grid", "tags-menu", "tag-name", "tag-place", "tag-empty", "small-tags",
+  "archive", "archive-menu", "archive-locked", "small-archive",
   "details", "grid", "groups", "split", "long", "many", "empty", "noaccess", "failed", "menu", "views", "sets", "clash", "erase", "jump", "address", "rename", "jobs", "picked", "small", "small-long", "small-grid", "small-empty", "small-clash", "small-menu",
   "ground", "luna", "new-wait", "new", "small-new", "topics-wait", "topics", "windows-wait", "windows", "windows-in", "small-windows", "held-wait", "held", "held-many", "held-fixed", "held-none", "held-closing", "held-forcing", "held-refused", "held-sure", "small-held", "small-ground",
   "peek-picture", "peek-code", "peek-pages", "peek-video", "peek-song", "peek-wait", "peek-failed", "peek-online", "peek-plain", "peek-nothing", "peek-several", "peek-split-code", "over-peek-picture", "over-peek-code", "over-peek-video", "over-peek-pages", "over-peek-song", "over-peek-failed", "small-over-peek-video", "small-over-peek-code", "small-peek-code",

@@ -469,6 +469,8 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | More from Windows | Other apps' entries, submenus, Back | `shellmenu.rs`, drawn in `views/over.rs` | `lines` |
 | Something is using this | Apps, Close, Force, Try again | `views/holders.rs` | `draw` |
 | Search field and its scope, filter strip, Recycle Bin buttons | Under the address bar, above the list | `views/strips.rs`, `views/chrome.rs` | `file`, `tools` |
+| Column view | Parent folders, open folder, contents or file card | `views/columns.rs` | `draw`, `side`, `card` |
+| Archive bar, tag dots, git letters, branch, Tags in the sidebar | Above the list, beside names, in the bottom bar and in the sidebar | `views/marks.rs` | `inside`, `dots`, `beside`, `branch`, `tags` |
 | Rename many | Rules on the left, old and new names on the right | `views/names.rs` | `draw`, `form`, `preview` |
 | Empty or delete for good, list of what failed | Over the window | `views/over.rs` | `draw` |
 | Recycle Bin row | Last in Pinned | `views/side.rs` | `draw` |

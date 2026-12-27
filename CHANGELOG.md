@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Rename many files at once** in Luna Files: select them and press `F2`. Replace text, add text, number them or change the letters, see every new name first, and undo it all in one step.
 - **The Recycle Bin opens in Luna Files**: see where files came from, restore them, delete them for good or empty it.
 - **Folder sizes** in Luna Files: `Ctrl+Shift+S` works them out, and sorting by size uses them.
+- **Archives in Luna Files**: open ZIP, 7z and RAR like folders, copy or drag files out, and extract everything with progress, Stop and Undo. Press `Z` in the menu to compress or extract.
+- **Colour tags** in Luna Files: press `Ctrl+G` to tag files and folders, rename the tags, and list what has one from the sidebar. Tags follow items you move or rename in Luna Files.
+- **Git in Luna Files**: the current branch, and a letter beside files that are modified, new, added, ignored or in conflict.
+- **Column view** in Luna Files (`Ctrl+Shift+3`): walk through folders side by side with the arrow keys.
 - Luna Files never overwrites a file without asking, and Replace keeps the old one in the Recycle Bin.
 - **Your own right-click menu** in Luna Files: Settings → Files picks which actions show, their order and their one-letter keys.
 - **More from Windows** (`M`) in Luna Files shows the full Windows menu with other apps' entries. A slow app cannot freeze the window.

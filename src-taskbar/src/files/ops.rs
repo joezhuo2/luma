@@ -24,6 +24,9 @@ pub enum Job {
   Names(Vec<Pair>),
   Restore(Vec<Pair>),
   Clear(Vec<Pair>),
+  Pack(Vec<PathBuf>, PathBuf),
+  Unpack(PathBuf, Vec<String>, PathBuf),
+  Lend(PathBuf, Vec<String>, bool),
   Undo(Record),
   Redo(Record),
 }
@@ -39,6 +42,7 @@ pub enum Record {
   File(PathBuf, Option<PathBuf>),
   Names(names::Groups),
   Back(Vec<Pair>, Vec<Pair>),
+  Made(std::boxed::Box<Job>, PathBuf),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +98,7 @@ impl Record {
       Record::File(..) => "new file".into(),
       Record::Names(g) => format!("rename {}", count(names::count(g))),
       Record::Back(l, _) => format!("restore {}", count(l.len())),
+      Record::Made(j, _) => if matches!(**j, Job::Pack(..)) { "compress" } else { "extract" }.into(),
     }
   }
 
@@ -102,7 +107,7 @@ impl Record {
       Record::Put { pairs, .. } => pairs.iter().flat_map(|(a, b)| [a.clone(), b.clone()]).collect(),
       Record::Bin(l) => l.iter().map(|p| p.0.clone()).collect(),
       Record::Rename(a, b) => vec![a.clone(), b.clone()],
-      Record::New(a) | Record::File(a, _) => vec![a.clone()],
+      Record::New(a) | Record::File(a, _) | Record::Made(_, a) => vec![a.clone()],
       Record::Names(g) => g.iter().flatten().flat_map(|(a, b)| [a.clone(), b.clone()]).collect(),
       Record::Back(l, _) => l.iter().map(|p| p.0.clone()).collect(),
     }
@@ -118,7 +123,7 @@ impl Record {
         l.dedup();
         l
       }
-      Record::Rename(a, _) | Record::New(a) | Record::File(a, _) => up(a).into_iter().collect(),
+      Record::Rename(a, _) | Record::New(a) | Record::File(a, _) | Record::Made(_, a) => up(a).into_iter().collect(),
     }
   }
 }
@@ -136,6 +141,9 @@ impl Job {
       Job::Names(l) => format!("Renaming {}", count(l.len())),
       Job::Restore(l) => format!("Restoring {}", count(l.len())),
       Job::Clear(l) => format!("Deleting {} for good", count(l.len())),
+      Job::Pack(l, _) => format!("Compressing {}", count(l.len())),
+      Job::Unpack(f, ..) => format!("Extracting {}", paths::name(f)),
+      Job::Lend(f, l, _) => format!("Getting {} out of {}", count(l.len()), paths::name(f)),
       Job::Undo(r) => format!("Undoing {}", r.words()),
       Job::Redo(r) => format!("Doing {} again", r.words()),
     }
@@ -149,6 +157,10 @@ impl Job {
       Job::Rename(..) | Job::Names(_) => "renamed",
       Job::Restore(_) => "restored",
       Job::NewFolder(..) | Job::NewFile(..) => "made",
+      Job::Pack(..) => "compressed",
+      Job::Unpack(..) => "extracted",
+      Job::Lend(_, _, true) => "opened",
+      Job::Lend(..) => "copied",
       Job::Undo(_) => "undone",
       Job::Redo(_) => "done again",
     }
@@ -472,8 +484,8 @@ fn undo(r: &Record, hooks: &Hooks) -> Report {
       let done = rename(b, &a.file_name().unwrap_or_default().to_string_lossy(), hooks);
       (misses, out.made) = (done.misses, done.made);
     }
-    Record::New(p) if there(p).is_some() => misses = delete(std::slice::from_ref(p), hooks).misses,
-    Record::New(_) => {}
+    Record::New(p) | Record::Made(_, p) if there(p).is_some() => misses = delete(std::slice::from_ref(p), hooks).misses,
+    Record::New(_) | Record::Made(..) => {}
     Record::File(p, _) => {
       let r = if there(p).is_some() { delete(std::slice::from_ref(p), hooks) } else { Report::default() };
       let kept = if let Some(Record::Bin(l)) = r.record { l.into_iter().next().map(|x| x.1) } else { None };
@@ -501,6 +513,7 @@ fn redo(r: &Record, ask: Ask, hooks: &Hooks) -> Report {
     }
     Record::Bin(l) => delete(&l.iter().map(|p| p.0.clone()).collect::<Vec<_>>(), hooks),
     Record::Rename(a, b) => rename(a, &b.file_name().unwrap_or_default().to_string_lossy(), hooks),
+    Record::Made(j, _) => run(j, ask, hooks),
     Record::New(p) => new_folder(p.parent().unwrap_or(p), &paths::name(p), hooks),
     Record::Names(g) => names::play(g, hooks),
     Record::Back(..) => Report::default(),
@@ -518,7 +531,7 @@ pub fn left(job: &Job, at: &[PathBuf]) -> Option<Job> {
     Job::Bin(l) => Some(Job::Bin(of(l))),
     Job::Erase(l) => Some(Job::Erase(of(l))),
     Job::Rename(..) | Job::NewFolder(..) | Job::NewFile(..) => Some(job.clone()),
-    Job::Names(_) | Job::Restore(_) | Job::Clear(_) | Job::Undo(_) | Job::Redo(_) => None,
+    Job::Names(_) | Job::Restore(_) | Job::Clear(_) | Job::Pack(..) | Job::Unpack(..) | Job::Lend(..) | Job::Undo(_) | Job::Redo(_) => None,
   }
 }
 
@@ -540,6 +553,9 @@ pub fn run(job: &Job, ask: Ask, hooks: &Hooks) -> Report {
     Job::Names(l) => names::rename(l, hooks),
     Job::Restore(l) => bin::restore(l, ask, hooks),
     Job::Clear(l) => bin::erase(l, hooks),
+    Job::Pack(l, to) => super::archive::pack(job, l, to, hooks),
+    Job::Unpack(file, picks, to) => super::archive::unpack(job, file, picks, to, hooks),
+    Job::Lend(file, picks, open) => super::archive::lend(file, picks, *open, hooks),
     Job::Undo(r) => undo(r, hooks),
     Job::Redo(r) => redo(r, ask, hooks),
   };
@@ -554,6 +570,7 @@ pub fn run(job: &Job, ask: Ask, hooks: &Hooks) -> Report {
         Some(Job::Names(l.iter().filter(|p| left.contains(&p.0)).cloned().collect()))
       }
       Job::Restore(l) => Some(Job::Restore(l.iter().filter(|p| denied.contains(&&p.0)).cloned().collect())),
+      Job::Pack(_, to) | Job::Unpack(_, _, to) if r.record.is_none() && denied.iter().any(|d| paths::same(d, to)) => Some(job.clone()),
       _ => left(job, &denied),
     };
   }

@@ -8,6 +8,7 @@ pub enum View {
   #[default]
   Details,
   Grid,
+  Columns,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -35,7 +36,8 @@ impl Look {
     match place {
       Place::Search(_) => return Look { by: By::Best, columns: vec![(By::Name, 0.0), (By::Where, 240.0), (By::Date, 152.0), (By::Type, 144.0), (By::Size, 88.0)], ..Look::default() },
       Place::Bin => return Look { by: By::Date, down: true, columns: vec![(By::Name, 0.0), (By::Where, 240.0), (By::Date, 152.0), (By::Size, 88.0), (By::Type, 144.0)], ..Look::default() },
-      Place::Folder(_) => {}
+      Place::Tag { .. } => return Look { columns: vec![(By::Name, 0.0), (By::Where, 240.0), (By::Date, 152.0), (By::Type, 144.0), (By::Size, 88.0)], ..Look::default() },
+      Place::Folder(_) | Place::Archive { .. } => {}
     }
     if known.downloads.as_ref().is_some_and(|d| place.is(d)) {
       return Look { by: By::Date, down: true, group: Some(By::Date), ..Look::default() };

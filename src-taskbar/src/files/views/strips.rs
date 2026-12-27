@@ -23,7 +23,7 @@ pub fn draw(u: &mut Ui, a: &App, w: usize, p: &Pane, mut r: Rect, on: bool) -> R
     Place::Search(s) => row(u, &mut |u, r| found(u, p, r, s.all)),
     Place::Bin => row(u, &mut |u, r| bin(u, p, r)),
     Place::Folder(_) if searching => row(u, &mut |u, r| found(u, p, r, a.wins[w].everywhere)),
-    Place::Folder(_) => {}
+    _ => {}
   }
   if let Some(s) = p.sift.clone() {
     row(u, &mut |u, r| filter(u, a, w, p, r, on, &s));
@@ -46,7 +46,7 @@ fn found(u: &mut Ui, p: &Pane, r: Rect, all: bool) {
   u.tabs("scope", r.left(wide), &[(' ', "This folder", act(Do::Search(Find::Scope(false))), !all), (' ', "Everywhere", act(Do::Search(Find::Scope(true))), all)], true);
   let say = if files::FIRST.load(Ordering::Relaxed) && files::listing() {
     "Listing every file for the first time. This takes a minute".into()
-  } else if p.list.more && !p.place.is_folder() {
+  } else if p.list.more && !p.place.real() {
     format!("The first {} are shown. Type more to narrow it down", thousands(search::MOST))
   } else if files::listing() {
     "Refreshing the list of files".into()

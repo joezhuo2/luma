@@ -304,7 +304,7 @@ impl App {
   fn sizes_changed(&mut self, done: &[PathBuf]) {
     let ups: HashSet<&Path> = done.iter().filter_map(|p| p.parent()).collect();
     for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()) {
-      p.resize |= !done.is_empty() && (!p.place.is_folder() || ups.iter().any(|u| p.place.is(u)));
+      p.resize |= !done.is_empty() && (!p.place.real() || ups.iter().any(|u| p.place.is(u)));
     }
   }
 
