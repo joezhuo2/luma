@@ -65,6 +65,10 @@ fn give_back(dir: &Path) {
   let _ = dir;
 }
 
+pub(crate) fn taken(program: &Path) -> bool {
+  std::fs::File::open(program).is_err_and(|e| e.raw_os_error() == Some(VIRUS) || !program.is_file())
+}
+
 fn trouble(program: &Path) -> Option<&'static str> {
   let err = std::fs::File::open(program).err()?;
   match err.raw_os_error() {
@@ -216,9 +220,6 @@ pub async fn files_set(app: AppHandle, changes: Map<String, Value>) -> Result<In
     return Err("Luna Files needs Windows.".into());
   }
   let on = changes.get("enabled") == Some(&Value::Bool(true));
-  if on {
-    program()?;
-  }
   change_in(&file(&app)?, "file explorer", changes)?;
   if on {
     keep_ready(&app)?;
@@ -282,8 +283,10 @@ mod tests {
     let dir = tempfile::tempdir().unwrap();
     let exe = dir.path().join(PROGRAM);
     assert_eq!(trouble(&exe), Some(MISSING));
+    assert!(taken(&exe));
     std::fs::write(&exe, "x").unwrap();
     assert_eq!(trouble(&exe), None);
+    assert!(!taken(&exe));
   }
 
   #[test]

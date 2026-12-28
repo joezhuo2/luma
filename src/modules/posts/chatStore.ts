@@ -7,9 +7,11 @@ import type { AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { splitQuote, withQuote } from "@/modules/observatory/quote";
+import { readyAnalysis } from "./analysis";
 import { applyActions, chatInput, draftRefs, parseActions, readStudio, recentWork, splitReply, type Applied } from "./chatAi";
 import type { Platform } from "./model";
 import { openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
+import type { SyncResult } from "./syncPosts";
 
 const DRAFT_KEY = "luna-posts-chat-draft";
 const QUOTE_KEY = "luna-posts-chat-quote";
@@ -37,6 +39,10 @@ export interface RunJob {
   folder: string;
   onSaved: () => void;
   onRan: () => Promise<void>;
+}
+
+export interface TodayJob extends RunJob {
+  sync: () => Promise<SyncResult | null>;
 }
 
 export interface ChatJob extends RunJob {
@@ -75,7 +81,10 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
   const files = new Set<string>();
   let [text, answer, step, began, timer] = ["", "", "Thinking…", false, 0];
   const live = () => set({ live: { chat: chat.id, text, thinking: "", saving: false, step } });
+  const stopped = new Promise<never>((_, reject) => ctl.signal.addEventListener("abort", () => reject(new DOMException("Stopped", "AbortError")), { once: true }));
+  stopped.catch(() => undefined);
   const say = (now: string) => {
+    if (ctl.signal.aborted) return;
     step = now;
     live();
   };
@@ -92,8 +101,7 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
   live();
   try {
     const dir = await vaultFolder();
-    const ask = await prompt(say);
-    if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError");
+    const ask = await Promise.race([prompt(say), stopped]);
     say("Thinking…");
     await streamRun(
       { dir, folder: job.folder, text: ask, session: chat.session!, resume: before.turns.length > 0 },
@@ -130,7 +138,7 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
   }
 }
 
-async function run(job: RunJob) {
+async function run(job: TodayJob) {
   if (state.live) return;
   const now = new Date();
   const chat: AskChat = { ...fresh(), session: crypto.randomUUID(), title: `Run today, ${now.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` };
@@ -138,13 +146,14 @@ async function run(job: RunJob) {
   const prompt = async (step: (text: string) => void) => {
     const made = await readyRoutine(job.folder);
     if (made) toast("The steps are in a note you can change", { description: made });
-    step("Opening Chrome…");
+    step("Syncing your posts and comments…");
     const chrome = openChrome().then(
       (ready) => void (ready || toast.warning("Claude in Chrome did not answer", { description: "Check that the Claude extension is on and signed in. The run goes on with your notes." })),
       (err: unknown) => void toast.error("Could not open Chrome", { description: errorText(err) }),
     );
-    const [work] = await Promise.all([recentWork(), chrome]);
-    return runPrompt(job.folder, work, now);
+    const [work, result] = await Promise.all([recentWork(), job.sync().catch(() => null), chrome]);
+    step("Looking for what is new…");
+    return runPrompt(job.folder, work, now, { result, items: await readyAnalysis(job.folder) });
   };
   const done = await askClaude(job, chat, "Run today", prompt, () => state.chat.id === chat.id && signalChat.start());
   if (done) toast.success("Today's run is ready in The Signal");

@@ -8,8 +8,11 @@ vi.mock("@/lib/noteFiles", () => ({
   changeNote: async (path: string, change: (raw: string | null) => string) => void notes.set(path, change(notes.get(path) ?? null)),
 }));
 
+import { MAX_TO_ANALYSE } from "./analysis";
 import { postFrom } from "./model";
 import { latestRun, readyRoutine, routineNote, runPrompt, vaultFolder } from "./routine";
+
+const synced = { changes: [], added: 0, updated: 0, comments: 0, replies: 0, signedOut: [], problems: [] };
 
 beforeEach(() => {
   vault.path = "C:\\vault";
@@ -21,9 +24,22 @@ const example = (text: string) => /```\n([\s\S]+?)```/.exec(text)![1];
 describe("routine", () => {
   it("shows note formats The Signal can read", () => {
     expect(postFrom("Posts/2026-12-26-a.md", example(routineNote("Posts")))).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences" });
-    const prompt = runPrompt("Posts", "", new Date(2026, 11, 27, 9));
+    const prompt = runPrompt("Posts", "", new Date(2026, 11, 27, 9), { result: synced, items: [] });
     expect(prompt).toContain("Follow Posts/_routine.md in this vault. It is Sunday 2026-12-27T09:00.");
     expect(postFrom("Posts/2026-12-26-b.md", example(prompt))).toMatchObject({ kind: "comment", status: "draft", to: "@name", target: "link to the comment or post it answers", about: "What they wrote, on one line" });
+  });
+
+  it("asks for an analysis of only what is new, and says what the sync missed", () => {
+    const prompt = (items: string[], result: Parameters<typeof runPrompt>[3]["result"] = synced) => runPrompt("Posts", "", new Date(2026, 11, 27, 9), { result, items });
+    expect(prompt(["- `1 · 5 views`: new"])).toContain("To analyse:\n\n- `1 · 5 views`: new");
+    expect(prompt(["- a"])).toContain('Update the "What I learned" section of Posts/_lessons.md');
+    expect(prompt([])).toContain("Do not analyse them again");
+    expect(prompt([])).toContain("Do not open Chrome to read them again");
+    expect(prompt([], { ...synced, signedOut: ["x"], problems: ["LinkedIn comments: too slow"] })).toContain("- X: not signed in, so nothing was read.\n- LinkedIn comments: too slow");
+    expect(prompt([], null)).toContain("The sync failed");
+    const many = prompt(Array.from({ length: MAX_TO_ANALYSE + 2 }, (_, i) => `- item ${i};`));
+    expect(many).not.toContain(`- item ${MAX_TO_ANALYSE};`);
+    expect(many).toContain("2 older ones wait for the next run.");
   });
 
   it("makes the notes once and keeps the user's own steps", async () => {

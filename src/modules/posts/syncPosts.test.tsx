@@ -48,6 +48,11 @@ describe("syncing both sites", () => {
     expect((await syncPosts("Posts")).comments).toBe(0);
   });
 
+  it("reads the pages once when two syncs start together", async () => {
+    const [a, b] = await Promise.all([syncPosts("Posts"), syncPosts("Posts")]);
+    expect(a).toBe(b);
+  });
+
   it("saves who is waiting, and drops them once you answered on the site", async () => {
     const day = (ago: number) => String((BigInt(Date.now() - ago * 86_400_000) - 1288834974657n) << 22n);
     const [mine, asked, old, answer] = [day(3), day(2), day(60), day(1)];

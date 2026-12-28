@@ -25,6 +25,8 @@ const DICTATE_WAIT: Duration = Duration::from_secs(150);
 const START_WAIT: Duration = Duration::from_secs(8);
 const BAR: &str = if cfg!(windows) { "luna-bar.exe" } else { "luna-bar" };
 
+const MISSING: &str = "Your antivirus may have removed the taskbar program. Press Reinstall in Settings, Install & update to get it back.";
+
 type Answer = Result<Value, String>;
 
 static WRITE: Mutex<()> = Mutex::new(());
@@ -87,7 +89,7 @@ fn info(app: &AppHandle) -> Result<Info, String> {
 }
 
 fn bar() -> Result<PathBuf, String> {
-  native(BAR).ok_or_else(|| "The taskbar program is missing. Install Luna again.".into())
+  native(BAR).ok_or_else(|| MISSING.into())
 }
 
 pub(crate) fn native(name: &str) -> Option<PathBuf> {
@@ -109,6 +111,10 @@ pub(crate) fn open_link(app: &AppHandle) -> Result<(), String> {
     },
     move |here| moved(&moves, here),
   )
+}
+
+fn taken() -> bool {
+  bar().map_or(true, |b| crate::files::taken(&b))
 }
 
 fn start(app: &AppHandle) -> Result<(), String> {
@@ -160,6 +166,8 @@ pub fn init(app: &AppHandle) {
   std::thread::spawn(move || {
     if let Err(err) = start(&app) {
       log::error!("[taskbar] {err}");
+      #[cfg(windows)]
+      crate::converter::sys::toast("The Luna taskbar did not start", if taken() { MISSING } else { &err });
       rest(&app);
     }
   });
@@ -267,9 +275,12 @@ pub async fn taskbar_set(app: AppHandle, changes: Map<String, Value>) -> Result<
   if on && !link::connected() {
     let begun = app.clone();
     if let Err(err) = tauri::async_runtime::spawn_blocking(move || start(&begun)).await.map_err(|e| e.to_string())? {
-      let _ = change(&dir, Map::from_iter([("enabled".to_string(), Value::Bool(false))]));
+      let gone = taken();
+      if !gone {
+        let _ = change(&dir, Map::from_iter([("enabled".to_string(), Value::Bool(false))]));
+      }
       rest(&app);
-      return Err(err);
+      return Err(if gone { MISSING.into() } else { err });
     }
   }
   info(&app)

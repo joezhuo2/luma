@@ -24,11 +24,19 @@ describe("newMailAlert", () => {
     expect(newMailAlert(new Set(["a"]), [a, b])).toEqual({ key: "mail:b", title: "New mail from Shop", body: "Your order shipped" });
   });
 
-  it("counts several new mails and lists the newest two subjects", () => {
-    expect(newMailAlert(new Set(["a"]), [a, b, d, c])).toEqual({
+  it("adds what the mail says, cleaned and cut", () => {
+    const says = (snippet: string) => newMailAlert(new Set(), [{ ...b, snippet }])!.body;
+    expect(says("It&#39;s on   the way &amp; due Friday\u200c \u034f\u200c")).toBe("Your order shipped\nIt's on the way & due Friday");
+    expect(says(" \u200c\u034f ")).toBe("Your order shipped");
+    expect(says("a &amp;lt; b &#99999999; c")).toBe("Your order shipped\na &lt; b c");
+    expect(says("é".repeat(200))).toBe(`Your order shipped\n${"é".repeat(160)}…`);
+  });
+
+  it("counts several new mails and shows the newest two", () => {
+    expect(newMailAlert(new Set(["a"]), [a, b, d, { ...c, snippet: "Can you talk on Monday?" }])).toEqual({
       key: "mail:b,c,d",
       title: "3 new emails",
-      body: "(No subject) · Interview invite",
+      body: "Gas Co: (No subject)\nRecruiter: Interview invite · Can you talk on Monday?",
     });
   });
 });

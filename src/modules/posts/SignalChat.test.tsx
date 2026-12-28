@@ -6,10 +6,11 @@ import { assistantSettings } from "@/lib/assistantSettings";
 import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
-const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn() }));
+const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn() }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run }));
 vi.mock("./routine", async (original) => ({ ...(await original<typeof import("./routine")>()), openChrome: fake.chrome, readyRoutine: async () => null, vaultFolder: async () => "C:\\vault" }));
+vi.mock("./analysis", async (original) => ({ ...(await original<typeof import("./analysis")>()), readyAnalysis: fake.analysis }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({
   ...(await original<typeof import("@/modules/observatory/askChats")>()),
   saveChat: async (_: string, chat: AskChat) => void fake.saved.set(chat.id, structuredClone(chat)),
@@ -27,10 +28,12 @@ vi.mock("./chatAi", async (original) => ({
 
 import { signalChat } from "./chatStore";
 import { SignalChat } from "./SignalChat";
+import type { SyncResult } from "./syncPosts";
 
 const onApplied = vi.fn(async () => undefined);
 const onRan = vi.fn(async () => undefined);
 const onOpen = vi.fn();
+const sync = vi.fn<() => Promise<SyncResult | null>>();
 const onRule = vi.fn(async () => true);
 const render = () =>
   rtlRender(
@@ -53,6 +56,8 @@ beforeEach(() => {
   fake.saved.clear();
   vi.clearAllMocks();
   fake.chrome.mockResolvedValue(true);
+  fake.analysis.mockResolvedValue([]);
+  sync.mockResolvedValue(null);
   assistantSettings.set({ aiProvider: "claude" });
   signalChat.start();
   signalChat.setDraft("");
@@ -106,7 +111,7 @@ it("lists past chats and opens one", async () => {
 
 type Run = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal: AbortSignal) => Promise<void>;
 const claude = (work: Run) => fake.run.mockImplementation(work);
-const startRun = () => act(async () => void signalChat.run({ folder: "Posts", onSaved: () => undefined, onRan }));
+const startRun = () => act(async () => void signalChat.run({ folder: "Posts", sync, onSaved: () => undefined, onRan }));
 
 it("runs today inside the chat, shows each step, and goes on in the same session without an API provider", async () => {
   assistantSettings.set({ aiProvider: "none" });
@@ -139,13 +144,40 @@ it("starts one run for two quick presses, and leaves no empty chat when it could
   claude(async () => Promise.reject(new Error("Claude Code is not installed")));
   render();
   await act(async () => {
-    void signalChat.run({ folder: "Posts", onSaved: () => undefined, onRan });
-    void signalChat.run({ folder: "Posts", onSaved: () => undefined, onRan });
+    void signalChat.run({ folder: "Posts", sync, onSaved: () => undefined, onRan });
+    void signalChat.run({ folder: "Posts", sync, onSaved: () => undefined, onRan });
   });
   await waitFor(() => expect(signalChat.running()).toBeNull());
   expect(fake.run).toHaveBeenCalledTimes(1);
   expect(signalChat.get().chat.turns).toEqual([]);
   expect(fake.saved.size).toBe(0);
+});
+
+it("syncs before Claude starts, and passes on what is new", async () => {
+  let synced = () => {};
+  sync.mockImplementation(() => new Promise((ok) => (synced = () => ok({ changes: [], added: 1, updated: 0, comments: 0, replies: 0, signedOut: [], problems: [] }))));
+  fake.analysis.mockResolvedValue(["- `1 · 5 views, 0 likes, 0 comments` (X, Posts/a.md): new"]);
+  claude(async (_, onEvent) => onEvent({ type: "done", text: "Two drafts" }));
+  render();
+  await startRun();
+  expect(await screen.findByText("Syncing your posts and comments…")).toBeInTheDocument();
+  expect(fake.analysis).not.toHaveBeenCalled();
+  expect(fake.run).not.toHaveBeenCalled();
+  await act(async () => synced());
+  expect(await screen.findByText("Two drafts")).toBeInTheDocument();
+  expect((fake.run.mock.calls[0][0] as ClaudeRunInput).text).toContain("(X, Posts/a.md): new");
+});
+
+it("stops at once during the sync, and never starts Claude after it", async () => {
+  let synced = () => {};
+  sync.mockImplementation(() => new Promise((ok) => (synced = () => ok(null))));
+  render();
+  await startRun();
+  await act(async () => signalChat.stop());
+  expect(signalChat.running()).toBeNull();
+  await act(async () => synced());
+  expect(signalChat.running()).toBeNull();
+  expect(fake.run).not.toHaveBeenCalled();
 });
 
 it("says a run stopped when Luna closed in the middle, and can go on with it", async () => {
