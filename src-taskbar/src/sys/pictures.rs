@@ -67,11 +67,19 @@ pub fn from_file_exact(path: &str, w: u32, h: u32) -> Result<Image> {
 }
 
 pub fn from_bytes(bytes: &[u8], limit: u32) -> Result<Image> {
+  frame(bytes, limit, |_| 0)
+}
+
+pub fn from_ico(bytes: &[u8], limit: u32) -> Result<Image> {
+  frame(bytes, limit, |n| n.saturating_sub(1))
+}
+
+fn frame(bytes: &[u8], limit: u32, pick: fn(u32) -> u32) -> Result<Image> {
   unsafe {
     let f = wic()?;
     let stream = SHCreateMemStream(Some(bytes)).ok_or_else(windows::core::Error::empty)?;
     let d = f.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?;
-    pixels(&f, &d.GetFrame(0)?.cast()?, limit, None)
+    pixels(&f, &d.GetFrame(pick(d.GetFrameCount()?))?.cast()?, limit, None)
   }
 }
 
@@ -227,6 +235,8 @@ mod tests {
     let small = from_file(&p, 16).unwrap();
     assert_eq!((small.w, small.h), (16, 8));
     assert!(from_bytes(b"not a picture", 16).is_err());
+    let icon = from_ico(include_bytes!("../../res/luna-files.ico"), 48).unwrap();
+    assert_eq!((icon.w, icon.h), (48, 48));
   }
 
   #[test]

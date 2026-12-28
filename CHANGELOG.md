@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.5] - 2026-12-28 - Luna Files is no longer left without an icon or a reason, and storage scans go on in the background.
+
+### Changed
+
+- **A storage scan goes on when you click away.** The taskbar says when it is finished, and a click on that opens the result. Closing the Disks card itself still stops the scan.
+- A click on a folder or cache in the Disks list, and **Look inside** after an uninstall, opens it in Luna Files, also when Luna Files is not the default for folders.
+
+### Fixed
+
+- Luna Files keeps its icon on the taskbar when Windows Security blocks the program by mistake, and Luna says that this is why it cannot open. Checking Windows Security for protection updates brings it back.
+- The taskbar, Luna Files and Luna Terminal programs now carry their name, maker and version, which Windows shows in their properties and in Task Manager.
+
 ## [v0.23.4] - 2026-12-27 - Run today works inside The Signal.
 
 ### Added

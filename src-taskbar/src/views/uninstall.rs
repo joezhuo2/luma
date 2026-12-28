@@ -321,7 +321,7 @@ fn item(u: &mut Ui, a: &App, c: &mut Col, i: usize, x: &Item, many: bool) {
   u.text(&why, rect(text.x, at.y + 42.0, text.w, 16.0), SMALL, u.t.soft);
   if folder {
     let open = rect(at.r() - S4 - BUTTON, at.y + (at.h - BUTTON) / 2.0, BUTTON, BUTTON);
-    u.button(&format!("o{i}"), open, b('\u{E838}', "Look inside"), Act::Url(format!("{}\\", place.trim_end_matches('\\'))));
+    u.button(&format!("o{i}"), open, b('\u{E838}', "Look inside"), Act::Folder(place.to_string()));
   }
 }
 

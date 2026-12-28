@@ -294,7 +294,7 @@ pub enum Asked {
 
 pub const RANGES: [&str; 6] = ["1d", "5d", "1m", "ytd", "1y", "all"];
 const SHORT: Duration = Duration::from_secs(5);
-const LONG: Duration = Duration::from_secs(9);
+pub const LONG: Duration = Duration::from_secs(9);
 
 const NET_FLOOR: f32 = 256.0 * 1024.0;
 
@@ -1031,8 +1031,9 @@ impl App {
     }
     let (id, name, post) = (id.to_string(), self.name_of(id), self.work.post.clone());
     crate::sys::worker("launch", move || {
-      if !(crate::files::is_us(&id) && crate::files::show("")) && !apps::launch(&id) {
-        post.send(Msg::Say(format!("Could not open {name}"), true));
+      let files = crate::files::is_us(&id);
+      if !(files && crate::files::show("")) && !apps::launch(&id) {
+        post.send(Msg::Say(if files { crate::files::why_not().into() } else { format!("Could not open {name}") }, true));
       }
     });
   }
@@ -1135,6 +1136,15 @@ impl App {
         crate::sys::worker("open", move || {
           if !apps::open(&u, "", None) {
             post.send(Msg::Say(format!("Could not open {}", file_name(&u)), true));
+          }
+        });
+      }
+      Act::Folder(p) => {
+        self.shut();
+        let post = self.work.post.clone();
+        crate::sys::worker("folder", move || {
+          if !crate::files::open(&p) && !apps::open(&format!("{}\\", p.trim_end_matches('\\')), "", None) {
+            post.send(Msg::Say(format!("Could not open {}", file_name(&p)), true));
           }
         });
       }
@@ -1540,7 +1550,7 @@ impl App {
         self.shut();
         let post = self.work.post.clone();
         crate::sys::worker("bin", move || {
-          if !crate::files::show_bin() {
+          if !crate::files::open(crate::files::BIN) && !apps::open(crate::files::BIN, "", None) {
             post.send(Msg::Say("Could not open the Recycle Bin".into(), true));
           }
         });

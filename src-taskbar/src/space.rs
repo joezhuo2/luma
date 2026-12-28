@@ -1,4 +1,4 @@
-use crate::app::{App, Mood, Msg};
+use crate::app::{App, Moment, Mood, Msg, LONG};
 use crate::act::{Act, Panel, Tab};
 use crate::sys::caches::{holds, Kind, Places};
 use crate::sys::clean::{clean, Plan, Tally};
@@ -6,6 +6,7 @@ use crate::sys::space::{drives, inside, scan, Found};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Instant;
 
 const FRESH: i64 = 3600;
 
@@ -55,6 +56,14 @@ pub struct Space {
 
 impl Space {
   pub fn hide(&mut self) {
+    if self.scan.is_none() {
+      return self.end();
+    }
+    (self.more, self.asking, self.sure) = (false, None, false);
+    self.picked.clear();
+  }
+
+  fn end(&mut self) {
     self.stop.store(true, Ordering::Relaxed);
     (self.open, self.more, self.asking, self.scan, self.sure) = (false, false, None, None, false);
     self.picked.clear();
@@ -86,7 +95,7 @@ fn once(mut l: Vec<Plan>) -> Vec<Plan> {
 impl App {
   pub fn space_act(&mut self, d: Do) {
     match d {
-      Do::Fold if self.space.open => self.space.hide(),
+      Do::Fold if self.space.open => self.space.end(),
       Do::Fold => {
         self.space.open = true;
         if self.space.found.as_ref().is_none_or(|f| self.now - f.at > FRESH) {
@@ -95,7 +104,7 @@ impl App {
       }
       Do::Again => self.scan_space(),
       Do::All => {
-        self.space.hide();
+        self.space.end();
         self.space.open = true;
         self.scan_space();
       }
@@ -153,7 +162,7 @@ impl App {
 
   pub fn space_of(&mut self, path: String) {
     self.act(Act::Tab(Tab::System));
-    self.space.hide();
+    self.space.end();
     (self.space.open, self.space.of, self.space.found) = (true, Some(path), None);
     self.show_home();
     self.scan_space();
@@ -188,11 +197,8 @@ impl App {
         if run != self.space.run || self.space.scan.is_none() {
           return false;
         }
-        if !self.space_seen() {
-          self.space.hide();
-          return true;
-        }
         self.space.scan = Some((bytes, folders));
+        return self.space_seen();
       }
       Told::Done(run, found) => {
         if run != self.space.run || self.space.scan.is_none() {
@@ -200,7 +206,12 @@ impl App {
         }
         self.space.scan = None;
         match found {
-          Some(f) => self.space.found = Some(f),
+          Some(f) => {
+            self.space.found = Some(f);
+            if !self.space_seen() {
+              self.moment(Moment { key: "space".into(), icon: '\u{E73E}', picture: None, text: "Storage scan finished".into(), detail: String::new(), act: Act::Many(vec![Act::Tab(Tab::System), Act::Open(Panel::Home)]), button: None, mood: Mood::Good, until: Instant::now() + LONG });
+            }
+          }
           None => self.say('\u{E783}', if self.space.of.is_some() { "That folder could not be scanned" } else { "The disks could not be scanned" }, "", Mood::Bad),
         }
       }
@@ -260,7 +271,7 @@ mod tests {
   }
 
   #[test]
-  fn a_scan_belongs_to_an_open_card_and_nothing_is_cleaned_unasked() {
+  fn a_scan_goes_on_behind_a_closed_card_and_nothing_is_cleaned_unasked() {
     let dir = tempfile::tempdir().unwrap();
     let mut a = app(dir.path());
     a.act(Act::Space(Do::Fold));
@@ -275,9 +286,19 @@ mod tests {
     assert!(a.on_space(Told::Seen(5, 9, 9)));
     assert_eq!(a.space.scan, Some((9, 9)));
     a.act(Act::Tab(Tab::Now));
-    assert!(!a.space.open && a.space.scan.is_none() && a.space.asking.is_none() && a.space.stop.load(Ordering::Relaxed));
-    assert!(!a.on_space(Told::Done(5, None)));
-    assert!(a.space.found.is_some());
+    assert!(a.space.open && a.space.scan.is_some() && a.space.asking.is_none() && !a.space.stop.load(Ordering::Relaxed));
+    a.shut();
+    assert!(!a.on_space(Told::Seen(5, 12, 12)), "nothing is drawn for a closed card");
+    assert_eq!(a.space.scan, Some((12, 12)));
+    a.on_space(Told::Done(5, Some(Found::default())));
+    assert!(a.space.scan.is_none() && a.space.found == Some(Found::default()));
+    assert_eq!(a.moments[0].text, "Storage scan finished");
+    a.act(a.moments[0].act.clone());
+    assert!(a.space_seen());
+    (a.space.scan, a.space.run) = (Some((1, 1)), 6);
+    a.act(Act::Space(Do::Fold));
+    assert!(!a.space.open && a.space.scan.is_none() && a.space.stop.load(Ordering::Relaxed));
+    assert!(!a.on_space(Told::Done(6, None)));
   }
 
   #[test]
@@ -294,7 +315,7 @@ mod tests {
     assert!(a.space.open && a.space.of.is_none() && a.space.found.is_none() && a.space.run == run + 1);
     assert!(!a.on_space(Told::Done(run, Some(Found::default()))));
     a.on_state("space-of", &serde_json::json!({ "path": "C:\\Work" }));
-    a.space.found = Some(Found::default());
+    a.on_space(Told::Done(a.space.run, Some(Found::default())));
     a.act(Act::Tab(Tab::Now));
     assert!(a.space.found.is_none() && a.space.of.is_none());
   }

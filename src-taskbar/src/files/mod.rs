@@ -62,12 +62,23 @@ pub fn is_us(id: &str) -> bool {
   id == "com.luna.files" || id.ends_with("\\luna-files.exe")
 }
 
-pub fn show_bin() -> bool {
-  let start = || {
-    let exe = std::env::current_exe().ok()?.with_file_name("luna-files.exe");
-    exe.is_file().then(|| crate::sys::apps::open(&exe.to_string_lossy(), &format!("--open {}", bin::MARKER), None))
-  };
-  show(bin::MARKER) || start() == Some(true) || crate::sys::apps::open(bin::MARKER, "", None)
+pub const BIN: &str = bin::MARKER;
+
+fn program() -> Option<std::path::PathBuf> {
+  Some(std::env::current_exe().ok()?.with_file_name("luna-files.exe")).filter(|p| p.is_file())
+}
+
+pub fn open(path: &str) -> bool {
+  show(path) || program().is_some_and(|exe| crate::sys::apps::open(&exe.to_string_lossy(), &format!("--open \"{path}\""), None))
+}
+
+pub fn why_not() -> &'static str {
+  let blocked = windows::Win32::Foundation::ERROR_VIRUS_INFECTED.0 as i32;
+  match program().map(std::fs::File::open) {
+    None => "Luna Files is missing. Install Luna again",
+    Some(Err(e)) if e.raw_os_error() == Some(blocked) => "Windows Security blocks Luna Files. Check it for protection updates",
+    _ => "Could not open Luna Files",
+  }
 }
 
 pub fn fixed_bins() -> Vec<std::path::PathBuf> {

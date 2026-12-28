@@ -5,7 +5,7 @@
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-2611%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-0.23.4-6366F1)
+![Version](https://img.shields.io/badge/version-0.23.5-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 > A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette, with a taskbar and a file explorer of its own. Your data stays on your device.

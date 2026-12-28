@@ -133,7 +133,7 @@ fn line(u: &mut Ui, a: &App, c: &mut Col, l: Line) {
     let waits = a.space.queue.iter().any(|x| x.path == *path);
     let shown = if hidden { String::new() } else { tail_of(u, path, at.w - S12 * 3.0 - 20.0 - SIZE - BUTTON - S16 - u.width(l.before, SMALL)) };
     let detail = format!("{}{shown}", l.before);
-    let go = if hidden { Act::None } else if l.icon == '\u{E74D}' { Act::BinOpen } else { Act::Url(format!("{}\\", path.trim_end_matches('\\'))) };
+    let go = if hidden { Act::None } else if l.icon == '\u{E74D}' { Act::BinOpen } else { Act::Folder(path.clone()) };
     row_to(u, a, &format!("sp{path}"), at, SIZE + BUTTON + S8, Front::Icon(l.icon, u.t.text), l.title, &detail, go);
     let end = at.before(S4);
     u.text(&if busy { "Cleaning…".into() } else if waits { "Waiting…".into() } else { bytes(l.plan.size) }, end.before(BUTTON + S8), BODY.end(), u.t.soft);
