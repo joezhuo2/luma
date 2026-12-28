@@ -78,7 +78,7 @@ export function changeTaskbar(changes: Changes): Promise<void> {
       },
       (err: unknown) => {
         writing -= 1;
-        toast.error("The taskbar setting was not changed", { description: String(err) });
+        toast.error("The taskbar could not do that", { description: String(err) });
         return refresh();
       },
     );
