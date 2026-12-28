@@ -80,6 +80,7 @@ fn main() {
     "update_check",
     "update_download",
     "update_install",
+    "update_reinstall",
     "sidecar_ensure",
     "setup_env_status",
     "setup_write_env",

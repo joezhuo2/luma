@@ -88,6 +88,7 @@
     "allow-update-check",
     "allow-update-download",
     "allow-update-install",
+    "allow-update-reinstall",
     "allow-sidecar-ensure",
     "allow-setup-env-status",
     "allow-setup-write-env",

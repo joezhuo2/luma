@@ -29,7 +29,7 @@ use crate::harness::job::kill_tree;
 
 /// Where releases are published. The download command accepts nothing else, so
 /// a tampered release list cannot point the app at another host.
-const OWNER_REPO: &str = "joezhuo2/luna";
+pub const OWNER_REPO: &str = "joezhuo2/luna";
 const RELEASES_URL: &str = "https://api.github.com/repos/joezhuo2/luna/releases?per_page=30";
 /// GitHub rejects requests without one.
 const USER_AGENT: &str = "luna-desktop";
