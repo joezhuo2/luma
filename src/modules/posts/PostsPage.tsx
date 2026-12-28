@@ -101,7 +101,7 @@ export default function PostsPage() {
       if (problems.length) toast.error("Not everything was synced", { description: problems.join(" ") });
       if (changes.length) {
         undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`, replies && `${replies} ${replies === 1 ? "reply" : "replies"} to answer`].filter(Boolean).join(", "));
-        if (added || updated) learning.touch();
+        if ((added || updated) && signalChat.running() !== "run") learning.touch();
       } else if (!problems.length && !signedOut.length) toast.success("Your posts and comments are up to date");
     },
   });
@@ -111,7 +111,7 @@ export default function PostsPage() {
   const client = useQueryClient();
   const running = useSignalRunning();
   const runToday = () => {
-    if (!running) void signalChat.run({ folder, onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
+    if (!running) void signalChat.run({ folder, sync: () => (syncing ? syncPosts(folder) : sync.mutateAsync()), onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
   };
 
   const saveRules = async (rules: string[]) => {
@@ -303,7 +303,7 @@ export default function PostsPage() {
                 icon={running === "run" ? Loader2 : Play}
                 spinning={running === "run"}
                 label={running === "run" ? "Claude is working in the chat" : "Run today"}
-                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : "Claude looks at X and LinkedIn in Chrome, then drafts posts and comments or says to skip"}
+                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : "Syncs your posts and comments, learns from what is new, then drafts for today or says to skip"}
                 aria-disabled={!!running}
                 className={running === "chat" ? "opacity-50" : ""}
                 onClick={runToday}

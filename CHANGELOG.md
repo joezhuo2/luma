@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Run today learns before it writes.** It first syncs your posts and comments, then analyses the new ones against your rules, updates your lessons, and drafts from them. A post or comment is analysed again only when its views or likes jump or new comments arrive. The findings are kept in `_analysis.md` in your posts folder.
+
 ## [v0.23.6] - 2026-12-28 - A Reinstall button, and Edit, Queue and Mark as posted under each draft.
 
 ### Added

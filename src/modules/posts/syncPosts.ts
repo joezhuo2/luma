@@ -57,8 +57,15 @@ async function readAll() {
   }
 }
 
+let going: Promise<SyncResult> | null = null;
+
 /** Reads the user's own posts and comments on both sites and brings their notes up to date. */
-export async function syncPosts(folder: string): Promise<SyncResult> {
+export const syncPosts = (folder: string): Promise<SyncResult> =>
+  (going ??= sync(folder).finally(() => {
+    going = null;
+  }));
+
+async function sync(folder: string): Promise<SyncResult> {
   const result: SyncResult = { changes: [], added: 0, updated: 0, comments: 0, replies: 0, signedOut: [], problems: [] };
   const pages = await readAll();
   const seen = [];
