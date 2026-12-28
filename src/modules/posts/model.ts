@@ -189,3 +189,8 @@ export const needsResults = (posts: Post[], now: Date): Post[] => {
   const cutoff = localNow(new Date(now.getTime() - RESULT_DAYS * 86_400_000));
   return posts.filter((p) => p.status === "posted" && p.views === null && p.posted_at <= cutoff).sort((a, b) => a.posted_at.localeCompare(b.posted_at));
 };
+
+export type EditPart = "text" | "time";
+
+export const timePart = (post: Post) => `time:${post.path}`;
+export const editingPart = (post: Post, editing: string | null): EditPart | null => (editing === post.path ? "text" : editing === timePart(post) ? "time" : null);

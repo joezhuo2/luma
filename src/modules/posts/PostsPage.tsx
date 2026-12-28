@@ -29,14 +29,13 @@ import { draftPosts, type DraftRequest } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
-import { composeUrl, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
+import { composeUrl, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { postOf } from "./replies";
 import { LastRun, Priorities } from "./RoutineCards";
 import { addRules } from "./rules";
-import { SentPrompt } from "./SentPrompt";
 import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
@@ -49,7 +48,7 @@ type Tab = PostStatus | "comments" | "replies" | Info;
 
 const TABS: { id: Tab; label: string; empty?: string }[] = [
   { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, draft a bunch above, or write one yourself." },
-  { id: "queued", label: "Queue", empty: "Nothing queued. Edit a draft and give it a day and time." },
+  { id: "queued", label: "Queue", empty: "Nothing queued. Press Queue on a draft and give it a day and time." },
   { id: "posted", label: "Posted", empty: "Nothing posted yet. Send a draft and it lands here." },
   { id: "comments", label: "Comments", empty: "No comments yet. Sync brings in the ones you posted, and the chat can draft new ones." },
   { id: "replies", label: "Replies", empty: "Nobody is waiting for an answer. Sync looks for new replies to your posts." },
@@ -223,6 +222,7 @@ export default function PostsPage() {
       openLink(url);
       setSent((s) => [...s.filter((p) => p !== post.path), post.path]);
     },
+    posted: (post) => posted(post),
     drop: async (post) => {
       if (await change(post.path, (raw) => editPost(raw, { status: "dropped" }), "Post dropped")) learning.touch();
     },
@@ -238,15 +238,14 @@ export default function PostsPage() {
   };
 
   const answered = (path: string) => setSent((s) => s.filter((p) => p !== path));
-  const posted = async (post: Post, url: string) => {
-    const saved = await change(post.path, (raw) => editPost(raw, { status: "posted", posted_at: localNow(), url }), "Marked as posted");
+  const posted = async (post: Post) => {
+    const saved = await change(post.path, (raw) => editPost(raw, { status: "posted", posted_at: localNow() }), "Marked as posted");
     if (saved) {
       answered(post.path);
       if (post.kind === "comment" && replies.some((r) => r.url === post.target)) await answer.mark(post.target, "answered");
     }
     return !!saved;
   };
-  const asking = sent.flatMap((path) => posts.find((p) => p.path === path && (p.status === "draft" || p.status === "queued")) ?? []);
 
   const unanswered = waiting.filter((r) => !answerTo(r, answers)).slice(0, MAX_AT_ONCE);
   const edits = {
@@ -254,7 +253,7 @@ export default function PostsPage() {
     editing,
     onEdit: setEditing,
     sent,
-    onPosted: (a: Post) => posted(a, ""),
+    onPosted: posted,
     onNotYet: (a: Post) => {
       answered(a.path);
       return true;
@@ -262,7 +261,7 @@ export default function PostsPage() {
   };
   const answerCard = (a: Post) => <AnswerCard key={a.path} answer={a} spot={spot === a.path} {...edits} />;
   const cards = [
-    ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editing === post.path} onEdit={setEditing} now={now} spot={spot === post.path} /> })),
+    ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editingPart(post, editing)} onEdit={setEditing} sent={sent.includes(post.path)} now={now} spot={spot === post.path} /> })),
     ...(tab === "dropped" ? droppedAnswers : tab === "comments" ? loose : []).map((a) => ({ path: a.path, card: answerCard(a) })),
     ...(tab === "comments" ? myComments : []).map((c) => ({
       path: "",
@@ -331,9 +330,6 @@ export default function PostsPage() {
       ) : (
         <>
           {signedOut.length > 0 && !syncing && <SignInToSync platforms={signedOut} onClose={sync.reset} />}
-          {asking.map((post) => (
-            <SentPrompt key={post.path} post={post} onPosted={(url) => posted(post, url)} onNotYet={() => answered(post.path)} onAgain={() => actions.send(post)} />
-          ))}
           {editing === "new" && (
             <section aria-label="New post" className="glass-card p-5">
               <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
