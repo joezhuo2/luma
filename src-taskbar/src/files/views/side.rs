@@ -3,7 +3,7 @@ use super::super::app::{App, Shift};
 use super::super::drives::{Drive, Kind};
 use super::super::{bin, paths};
 use super::super::store;
-use super::act;
+use super::{act, Act};
 use crate::geom::{rect, Rect};
 use crate::ui::*;
 use std::path::{Path, PathBuf};
@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 const DRIVE: f32 = 44.0;
 const RECENT: usize = 5;
 const DEEPEST: usize = 12;
+const EDGE: f32 = 10.0;
 
 struct Item<'s> {
   key: String,
@@ -127,20 +128,59 @@ fn drive(u: &mut Ui, a: &App, w: usize, x: f32, y: &mut f32, wide: f32, d: &Driv
   }
 }
 
+pub fn pin_spot(pins: &[PathBuf], hit: Option<&Hit>, y: f32) -> Option<usize> {
+  let Some((h, Act::Files(Do::Go(p)))) = hit.map(|h| (h, &h.act)) else { return Some(pins.len()) };
+  let k = h.key.strip_prefix("w/pin:")?;
+  let below = y >= h.at.b() - EDGE;
+  if !below && y >= h.at.y + EDGE {
+    return None;
+  }
+  Some(match pins.iter().position(|x| paths::same(x, p)) {
+    Some(i) => i + below as usize,
+    None if k == "bin" => pins.len(),
+    None => 0,
+  })
+}
+
+pub fn gap_key(i: usize) -> String {
+  format!("pin-gap{i}")
+}
+
+fn gap(u: &mut Ui, a: &App, w: usize, x: f32, y: &mut f32, wide: f32, i: usize, gaps: &mut Vec<(usize, f32)>) {
+  let new = a.wins[w].pinning.as_ref().filter(|p| p.at == i);
+  let part = u.spring(&gap_key(i), new.is_some() as u8 as f32, crate::anim::QUICK).clamp(0.0, 1.0);
+  if part < 0.01 {
+    return;
+  }
+  let r = rect(x, *y, wide, BUTTON);
+  *y += BUTTON * part;
+  if let Some(p) = new {
+    let t = u.t;
+    u.c.fill(rect(r.x, r.y, r.w, BUTTON * part), S8, t.press.fade(part));
+    let inner = r.after(S4 + 22.0).before(S8);
+    u.icon('\u{E718}', inner.left(16.0), 14.0, t.soft.fade(part));
+    u.text(&p.name, inner.after(24.0), BODY, t.text.fade(part));
+  }
+  gaps.push((u.m.hits.len(), BUTTON * part));
+}
+
 pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let a = &*a;
   u.scroll("side", rect(r.x + S8, r.y, r.w - S16, r.h), |u, r| {
     let (x, wide, mut y) = (r.x, r.w, r.y);
     let off = |p: &Path| a.state.off.iter().any(|o| paths::same(o, p));
+    let mut gaps = vec![];
     heading(u, x, &mut y, wide, "Pinned");
     let home = paths::home();
     row(u, a, w, x, &mut y, wide, Item { key: "pin:home".into(), name: "Home", icon: '\u{E80F}', path: home.clone(), deep: 0, pinned: true, tree: true });
     for k in a.known.iter().filter(|k| !off(&k.path)) {
       row(u, a, w, x, &mut y, wide, Item { key: format!("pin:{}", k.path.display()), name: &k.name, icon: k.icon, path: k.path.clone(), deep: 0, pinned: true, tree: true });
     }
-    for p in &a.state.pins {
+    for (i, p) in a.state.pins.iter().enumerate() {
+      gap(u, a, w, x, &mut y, wide, i, &mut gaps);
       row(u, a, w, x, &mut y, wide, Item { key: format!("pin:{}", p.display()), name: &paths::name(p), icon: super::folder_glyph(false), path: p.clone(), deep: 0, pinned: true, tree: true });
     }
+    gap(u, a, w, x, &mut y, wide, a.state.pins.len(), &mut gaps);
     row(u, a, w, x, &mut y, wide, Item { key: "pin:bin".into(), name: "Recycle Bin", icon: '\u{E74D}', path: bin::MARKER.into(), deep: 0, pinned: false, tree: false });
     if !a.clouds.is_empty() {
       heading(u, x, &mut y, wide, "Cloud");
@@ -152,6 +192,12 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
       heading(u, x, &mut y, wide, "Drives");
       a.drives.iter().for_each(|d| drive(u, a, w, x, &mut y, wide, d));
     }
+    if !a.linux.is_empty() {
+      heading(u, x, &mut y, wide, "Linux");
+      for k in &a.linux {
+        row(u, a, w, x, &mut y, wide, Item { key: format!("linux:{}", k.path.display()), name: &k.name, icon: k.icon, path: k.path.clone(), deep: 0, pinned: false, tree: true });
+      }
+    }
     super::marks::tags(u, a, w, x, &mut y, wide);
     let above = |p: &Path| paths::same(p, &home) || a.state.pins.iter().chain(a.known.iter().chain(&a.clouds).map(|k| &k.path)).any(|o| paths::same(o, p));
     let recent: Vec<_> = a.state.recent.iter().filter(|p| !above(p)).take(RECENT).collect();
@@ -160,6 +206,9 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
       for p in recent {
         row(u, a, w, x, &mut y, wide, Item { key: format!("recent:{}", p.display()), name: &paths::name(p), icon: '\u{E823}', path: p.clone(), deep: 0, pinned: false, tree: false });
       }
+    }
+    for (from, tall) in gaps {
+      u.m.hits[from..].iter_mut().for_each(|h| h.at.y -= tall);
     }
     y - r.y + S16
   });

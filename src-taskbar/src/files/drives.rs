@@ -138,6 +138,19 @@ pub fn clouds() -> Vec<Known> {
   out
 }
 
+fn distro(name: &str) -> Option<Known> {
+  let inner = ["docker-desktop", "rancher-desktop"].iter().any(|n| name.starts_with(n));
+  (!inner && !name.is_empty()).then(|| Known { name: name.into(), icon: super::views::folder_glyph(false), path: format!("\\\\wsl.localhost\\{name}\\").into() })
+}
+
+pub fn linux() -> Vec<Known> {
+  let Ok(all) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Lxss") else { return vec![] };
+  let ready = |k: &winreg::RegKey| k.get_value::<u32, _>("State").is_ok_and(|s| s == 1);
+  let mut out: Vec<Known> = all.enum_keys().flatten().filter_map(|k| all.open_subkey(k).ok()).filter(ready).filter_map(|k| distro(&k.get_value::<String, _>("DistributionName").ok()?)).collect();
+  out.sort_by_key(|k| k.name.to_lowercase());
+  out
+}
+
 pub fn drive_of(path: &Path) -> Option<String> {
   super::paths::root(path).map(|r| r.to_string_lossy().to_uppercase())
 }
@@ -153,5 +166,22 @@ mod tests {
     assert!(c.kind == Kind::Fixed && c.all > c.free && c.free > 0, "{c:?}");
     assert!(known().iter().any(|k| k.name == "Downloads"));
     assert_eq!(drive_of(Path::new("c:\\x\\y")), Some("C:\\".into()));
+  }
+
+  #[test]
+  fn a_linux_system_is_a_folder_and_helpers_of_other_apps_are_not() {
+    let u = distro("Ubuntu-24.04").unwrap();
+    assert_eq!(super::super::paths::root(&u.path), Some(u.path.clone()));
+    assert_eq!(u.path, Path::new("\\\\wsl.localhost\\Ubuntu-24.04\\"));
+    assert!(["docker-desktop", "docker-desktop-data", ""].iter().all(|n| distro(n).is_none()));
+  }
+
+  #[test]
+  #[ignore = "starts WSL"]
+  fn a_linux_system_lists_its_folders() {
+    for k in linux() {
+      let names: Vec<_> = std::fs::read_dir(super::super::paths::whole(&k.path)).unwrap().flatten().map(|e| e.file_name()).collect();
+      assert!(names.iter().any(|n| n == "home"), "{}: {names:?}", k.name);
+    }
   }
 }

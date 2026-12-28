@@ -7,7 +7,7 @@ mod marks;
 mod names;
 pub mod over;
 pub mod peek;
-mod side;
+pub mod side;
 mod strips;
 
 use super::act::Do;

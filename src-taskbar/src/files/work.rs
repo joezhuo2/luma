@@ -24,7 +24,7 @@ pub enum Msg {
   Untag(isize, u32, Vec<PathBuf>),
   Icon(String, Option<Image>),
   Drives(Vec<Drive>),
-  Known(Vec<Known>, Vec<Known>),
+  Known(Vec<Known>, Vec<Known>, Vec<Known>),
   Kids(PathBuf, Vec<String>),
   Progress(u64, Progress),
   Ask(u64, Clash, Sender<Option<(Choice, bool)>>),
@@ -129,7 +129,7 @@ pub fn sort(post: &Post, pane: u64, gen: u64, mut list: Shared, how: How) {
 pub fn places(post: &Post) {
   let post = post.clone();
   crate::sys::worker("places", move || {
-    post.send(Msg::Known(drives::known(), drives::clouds()));
+    post.send(Msg::Known(drives::known(), drives::clouds(), drives::linux()));
     let quick = drives::list(false);
     let net = quick.iter().any(|d| d.kind == drives::Kind::Net);
     post.send(Msg::Drives(quick));

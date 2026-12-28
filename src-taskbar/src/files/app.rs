@@ -121,12 +121,19 @@ pub struct Win {
   pub front: bool,
   pub place: Option<[i32; 4]>,
   pub drop: Option<(Do, String)>,
+  pub pinning: Option<Pinning>,
   pub letters: (String, Option<Instant>),
   pub into: Option<PathBuf>,
   pub title: Vec<u16>,
   pub low: bool,
   pub peek: Peek,
   pub everywhere: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pinning {
+  pub name: String,
+  pub at: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -149,9 +156,16 @@ pub enum Shift {
   Pull(Pull),
 }
 
+pub fn folders_name(folders: &[PathBuf]) -> String {
+  match folders {
+    [one] => paths::name(one),
+    all => format!("{} folders", all.len()),
+  }
+}
+
 impl Win {
   pub fn new(id: isize) -> Win {
-    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, letters: (String::new(), None), into: None, title: vec![], everywhere: false, low: false, peek: Peek::default() }
+    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, pinning: None, letters: (String::new(), None), into: None, title: vec![], everywhere: false, low: false, peek: Peek::default() }
   }
 
   pub fn text(&self, f: Field) -> &str {
@@ -197,6 +211,7 @@ pub struct App {
   pub drives: Vec<Drive>,
   pub known: Vec<Known>,
   pub clouds: Vec<Known>,
+  pub linux: Vec<Known>,
   pub marks: Marks,
   pub kids: HashMap<String, Vec<String>>,
   pub icons: Icons,
@@ -249,7 +264,7 @@ impl App {
     let sizes = sizes::Sizes::new(&dir);
     let tags = super::tags::Tags::load(&dir);
     let plan = Plan::load(&dir);
-    App { post, dir, lent: Default::default(), tags, ready: None, sizes, weighing: vec![], set, state, drives: vec![], known: vec![], clouds: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, plan, kinds: None, sub: None, held: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
+    App { post, dir, lent: Default::default(), tags, ready: None, sizes, weighing: vec![], set, state, drives: vec![], known: vec![], clouds: vec![], linux: vec![], marks: Marks::default(), kids: HashMap::new(), icons, history: History::default(), jobs: vec![], wins: vec![], wants: vec![], cut: HashSet::new(), cut_at: 0, again: None, plan, kinds: None, sub: None, held: None, asks: vec![], save_at: None, live, keep: true, next: 0 }
   }
 
   pub fn id(&mut self) -> u64 {
@@ -257,9 +272,9 @@ impl App {
     self.next
   }
 
-  pub fn know(&mut self, known: Vec<Known>, clouds: Vec<Known>) {
+  pub fn know(&mut self, known: Vec<Known>, clouds: Vec<Known>, linux: Vec<Known>) {
     self.marks = Marks::of(&known);
-    (self.known, self.clouds) = (known, clouds);
+    (self.known, self.clouds, self.linux) = (known, clouds, linux);
   }
 
   pub fn win(&self, id: isize) -> Option<usize> {
@@ -695,13 +710,27 @@ impl App {
   }
 
   fn pin(&mut self, w: usize, p: PathBuf) {
-    self.state.off.retain(|x| !paths::same(x, &p));
-    let there = self.state.pins.iter().chain(self.known.iter().map(|k| &k.path)).any(|x| paths::same(x, &p));
-    if !there {
-      self.state.pins.push(p.clone());
+    let at = self.state.pins.iter().position(|x| paths::same(x, &p)).unwrap_or(self.state.pins.len());
+    self.pin_at(w, &[p], at);
+  }
+
+  pub fn pin_at(&mut self, w: usize, folders: &[PathBuf], mut at: usize) {
+    for p in folders {
+      self.state.off.retain(|x| !paths::same(x, p));
+      if self.known.iter().any(|k| paths::same(&k.path, p)) {
+        continue;
+      }
+      if let Some(i) = self.state.pins.iter().position(|x| paths::same(x, p)) {
+        self.state.pins.remove(i);
+        at -= (i < at) as usize;
+      }
+      at = at.min(self.state.pins.len());
+      self.state.pins.insert(at, p.clone());
+      at += 1;
     }
     self.changed();
-    self.wins[w].say(format!("{} is in the sidebar", paths::name(&p)), false, None);
+    let one = folders.len() == 1;
+    self.wins[w].say(format!("{} {} in the sidebar", folders_name(folders), if one { "is" } else { "are" }), false, None);
   }
 
   pub fn new_tab(&mut self, w: usize, p: PathBuf) {
@@ -1425,7 +1454,7 @@ impl App {
         self.drives = l;
         return !same;
       }
-      Msg::Known(k, c) => self.know(k, c),
+      Msg::Known(k, c, l) => self.know(k, c, l),
       Msg::Git(pane, turn, took, state) => return self.git_came(pane, turn, took, state),
       Msg::GitMoved(pane) => {
         self.git_soon(pane);
