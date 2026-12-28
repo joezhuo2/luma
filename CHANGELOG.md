@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.8] - 2026-12-28 - Drag folders into the Luna Files sidebar to pin them, and open your Linux folders there.
+
 ### Added
 
 - **Drag a folder into the Luna Files sidebar to pin it.** Drop it between two pinned folders, or on a heading or empty space. A preview row opens where it will land, and dragging a pinned folder in again moves it there.
