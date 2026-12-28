@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.7] - 2026-12-28 - Run today learns from your posts first, and mail notifications say what is in the mail.
+
 ### Changed
 
 - **Run today learns before it writes.** It first syncs your posts and comments, then analyses the new ones against your rules, updates your lessons, and drafts from them. A post or comment is analysed again only when its views or likes jump or new comments arrive. The findings are kept in `_analysis.md` in your posts folder.
