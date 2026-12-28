@@ -84,7 +84,7 @@ impl Shot {
       Drive { root: "E:\\".into(), name: "USB stick".into(), kind: DriveKind::Usb, free: gb(20), all: gb(32) },
     ];
     let known = |n: &str, icon, p: &str| Known { name: n.into(), icon, path: p.into() };
-    a.know(vec![known("Desktop", '\u{E8FC}', "C:\\Users\\joe\\Desktop"), known("Downloads", '\u{E896}', "C:\\Users\\joe\\Downloads"), known("Documents", '\u{E8A5}', "C:\\Users\\joe\\Documents"), known("Pictures", '\u{E8B9}', "C:\\Users\\joe\\Pictures")], vec![known("OneDrive", '\u{E753}', "C:\\Users\\joe\\OneDrive")]);
+    a.know(vec![known("Desktop", '\u{E8FC}', "C:\\Users\\joe\\Desktop"), known("Downloads", '\u{E896}', "C:\\Users\\joe\\Downloads"), known("Documents", '\u{E8A5}', "C:\\Users\\joe\\Documents"), known("Pictures", '\u{E8B9}', "C:\\Users\\joe\\Pictures")], vec![known("OneDrive", '\u{E753}', "C:\\Users\\joe\\OneDrive")], vec![known("Ubuntu-24.04", '\u{E8B7}', "\\\\wsl.localhost\\Ubuntu-24.04\\")]);
     a.state.recent = ["C:\\Work\\luna", "C:\\Users\\joe\\Downloads\\Course"].map(PathBuf::from).to_vec();
     a.state.sets = vec![Set { name: "School".into(), tabs: vec![] }];
     a.wins.push(Win::new(1));
@@ -593,6 +593,52 @@ fn tab_reaches_every_part_of_a_small_rename_window() {
     }
     assert!(["w/names-number3", "w/names-exact", "w/names-case0"].iter().all(|k| seen.contains(*k)), "{seen:?}");
   }
+}
+
+#[test]
+fn a_dragged_folder_finds_its_place_while_the_rows_make_room() {
+  use super::app::Pinning;
+  use super::views::side::pin_spot;
+  crate::sys::com_worker();
+  let gpu = Gpu::new().unwrap();
+  let t = Theme::new(true, false, hex(0x4f8cff));
+  let mut s = state("ground", 1.0);
+  let pins: Vec<PathBuf> = ["C:\\one", "C:\\two"].map(PathBuf::from).into();
+  s.a.state.pins = pins.clone();
+  s.a.know(vec![], vec![], vec![Known { name: "Ubuntu".into(), icon: 'x', path: "\\\\wsl.localhost\\Ubuntu\\".into() }]);
+  s.frame(&gpu, t);
+  let of = |s: &Shot, k: &str| s.s.memory.hits.iter().find(|h| h.key == format!("w/{k}")).unwrap_or_else(|| panic!("no {k}")).clone();
+  let (one, two, bin, linux) = (of(&s, "pin:C:\\one"), of(&s, "pin:C:\\two"), of(&s, "pin:bin"), of(&s, "linux:\\\\wsl.localhost\\Ubuntu\\"));
+  let (top, mid, low) = (|h: &crate::ui::Hit| h.at.y + 2.0, |h: &crate::ui::Hit| h.at.y + h.at.h / 2.0, |h: &crate::ui::Hit| h.at.b() - 2.0);
+  let spot = |h: &crate::ui::Hit, y: f32| pin_spot(&pins, Some(h), y);
+  assert_eq!([spot(&one, top(&one)), spot(&one, mid(&one)), spot(&one, low(&one))], [Some(0), None, Some(1)]);
+  assert_eq!([spot(&two, top(&two)), spot(&two, low(&two)), spot(&bin, top(&bin)), spot(&bin, mid(&bin))], [Some(1), Some(2), Some(2), None]);
+  assert_eq!([spot(&linux, top(&linux)), pin_spot(&pins, None, 0.0)], [None, Some(2)]);
+  let edge = of(&s, "side-edge");
+  assert!(one.at.r() <= edge.at.r() && (edge.at.y..edge.at.b()).contains(&one.at.y));
+  assert!(s.s.memory.scrolls.contains_key("w/side"));
+
+  s.a.wins[0].pinning = Some(Pinning { name: "new".into(), at: 1 });
+  s.frame(&gpu, t);
+  assert_eq!(s.s.memory.anims.value("w/pin-gap1"), Some(1.0));
+  for h in [&one, &two, &bin, &linux] {
+    assert_eq!(of(&s, h.key.trim_start_matches("w/")).at, h.at, "{}", h.key);
+  }
+}
+
+#[test]
+fn pinned_folders_land_where_they_are_dropped() {
+  let mut s = state("ground", 1.0);
+  let p = |n: &str| PathBuf::from(format!("C:\\{n}"));
+  s.a.know(vec![Known { name: "Music".into(), icon: 'x', path: p("Music") }], vec![], vec![]);
+  s.a.state.off = vec![p("Music")];
+  s.a.state.pins = vec![p("a"), p("b"), p("c")];
+  s.a.pin_at(0, &[p("x"), p("y")], 1);
+  assert_eq!(s.a.state.pins, ["a", "x", "y", "b", "c"].map(p));
+  s.a.pin_at(0, &[p("A")], 3);
+  assert_eq!(s.a.state.pins, ["x", "y", "A", "b", "c"].map(p));
+  s.a.pin_at(0, &[p("Music")], 0);
+  assert!(s.a.state.off.is_empty() && s.a.state.pins.len() == 5);
 }
 
 #[test]

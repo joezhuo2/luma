@@ -255,7 +255,7 @@ impl Film {
     let drive = |root: &str, name: &str, kind, free, all| Drive { root: root.into(), name: name.into(), kind, free: gb(free), all: gb(all) };
     files.drives = vec![drive("C:\\", "Windows", DriveKind::Fixed, 196, 476), drive("D:\\", "Data", DriveKind::Fixed, 310, 900), drive("E:\\", "USB stick", DriveKind::Usb, 20, 32)];
     let (own, clouds) = known();
-    files.know(own, clouds);
+    files.know(own, clouds, vec![]);
     files.wins.push(Win::new(1));
     files.wins[0].front = true;
     let mut sheet = Sheet::new(HWND::default(), K);

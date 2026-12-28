@@ -465,7 +465,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 |---|---|---|---|
 | Tabs, saved tabs button, window buttons | Drag to reorder | `views/chrome.rs` | `title`, `tab` |
 | Back, forward, up, address, search, filter, preview, Jump, split, view | Parts to click, or text with suggestions | `views/chrome.rs` | `tools` |
-| Sidebar | Pinned, Cloud, Drives, Recent, folder tree | `views/side.rs` | `draw`, `drive`, `kids` |
+| Sidebar | Pinned, Cloud, Drives, Linux, Tags, Recent, folder tree, and the preview row of a folder being pinned | `views/side.rs` | `draw`, `drive`, `kids`, `gap` |
 | File list | Details, grid, groups, loading, empty, failed and no permission | `views/list.rs` | `draw`, `item`, `picture` |
 | Status line, messages, copy progress | Undo and Try as administrator sit in the message | `views/bottom.rs` | `status`, `notes` |
 | Menus, taken name, delete for good, Jump, name for saved tabs | Over the window | `views/over.rs` | `draw` |

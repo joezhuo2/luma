@@ -23,7 +23,7 @@ use crate::ui::*;
 use crate::uia;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 use windows::core::{w, PCWSTR};
@@ -304,6 +304,7 @@ pub struct Host {
   blink: Instant,
   pressed: Option<Press>,
   hover_tab: Option<(usize, Instant)>,
+  carried: Option<(Vec<PathBuf>, bool)>,
   drag_out: Option<(isize, Vec<PathBuf>)>,
   luna: Option<u32>,
   took: bool,
@@ -348,11 +349,11 @@ impl Host {
       }
     });
     let mut a = App::new(post.clone(), dir, Icons::start(&post), true);
-    a.know(super::drives::known(), super::drives::clouds());
+    a.know(super::drives::known(), super::drives::clouds(), super::drives::linux());
     work::places(&post);
     crate::sys::worker("sweep", || archive::sweep(archive::OLD, true));
     let (theme, reduced) = look(a.set.tone, APPS_TONE);
-    let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, drag_out: None, luna: None, took: false, quit: false, rested: false, waiting: Some(Instant::now() + FIRST_WINDOW) };
+    let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, carried: None, drag_out: None, luna: None, took: false, quit: false, rested: false, waiting: Some(Instant::now() + FIRST_WINDOW) };
     if luna.is_some() {
       h.gpu = Gpu::new().ok();
       h.adopt(luna);
@@ -1147,6 +1148,39 @@ impl Host {
     self.a.letters(w, c);
   }
 
+  fn on_side(&mut self, w: usize, s: usize, at: (f32, f32), files: &[PathBuf], hit: Option<&crate::ui::Hit>, drop: bool) -> Option<How> {
+    let m = &mut self.sheets[s].memory;
+    let bar = m.hits.iter().find(|h| h.on && h.key == "w/side-edge").map(|h| h.at).filter(|r| at.0 < r.r() && (r.y..r.b()).contains(&at.1));
+    if let Some((r, side)) = bar.zip(m.scrolls.get_mut("w/side")) {
+      let by = if at.1 < r.y + S16 { -10.0 } else if at.1 > r.b() - S16 { 10.0 } else { 0.0 };
+      if by != 0.0 {
+        side.to += by;
+        self.sheets[s].dirty = true;
+      }
+    }
+    if self.carried.as_ref().is_none_or(|c| c.0 != files) {
+      let binned = |f: &Path| f.components().any(|c| c.as_os_str().eq_ignore_ascii_case("$RECYCLE.BIN"));
+      self.carried = Some((files.to_vec(), !files.is_empty() && files.iter().all(|f| !archive::is_lent(f) && !binned(f) && f.is_dir())));
+    }
+    let folders = self.carried.as_ref().is_some_and(|c| c.1);
+    let spot = bar.filter(|_| folders).and_then(|_| super::views::side::pin_spot(&self.a.state.pins, hit, at.1));
+    let new = spot.filter(|_| !drop).map(|i| super::app::Pinning { name: super::app::folders_name(files), at: i });
+    if self.a.wins[w].pinning != new {
+      self.a.wins[w].pinning = new;
+      self.sheets[s].dirty = true;
+    }
+    let i = spot?;
+    self.a.wins[w].drop = None;
+    self.hover_tab = None;
+    self.sheets[s].hover(None);
+    if drop {
+      self.sheets[s].memory.anims.jump(&format!("w/{}", super::views::side::gap_key(i)), 0.0);
+      self.a.pin_at(w, files, i);
+      self.sheets[s].dirty = true;
+    }
+    Some(How::Link)
+  }
+
   fn on_hover(&mut self, id: isize, h: Hover) -> How {
     let Some((w, s)) = self.at(id) else { return How::No };
     let (at, files, keys, drop) = match h {
@@ -1154,6 +1188,8 @@ impl Host {
       Hover::Drop(at, f, k) => (at, f, k, true),
       Hover::Gone => {
         self.a.wins[w].drop = None;
+        self.a.wins[w].pinning = None;
+        self.carried = None;
         self.hover_tab = None;
         self.sheets[s].hover(None);
         self.sheets[s].dirty = true;
@@ -1163,7 +1199,10 @@ impl Host {
     let k = self.sheets[s].scale;
     let at = (at.0 / k, at.1 / k);
     self.sheets[s].memory.mouse = Some(at);
-    let hit = self.sheets[s].under(at).cloned();
+    let hit = self.sheets[s].memory.hits.iter().rev().find(|h| h.on && h.at.has(at) && !matches!(h.act, Act::Files(Do::Unfold(_) | Do::Eject(_)))).cloned();
+    if let Some(how) = self.on_side(w, s, at, files, hit.as_ref(), drop) {
+      return how;
+    }
     let b = &mut self.a.wins[w].book;
     if let Some((id, h)) = hit.as_ref().and_then(|h| if let Act::Files(Do::Go(p)) = &h.act { Some((super::place::tag_in(p)?, h)) } else { None }) {
       self.a.wins[w].drop = None;

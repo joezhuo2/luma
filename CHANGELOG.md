@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Drag a folder into the Luna Files sidebar to pin it.** Drop it between two pinned folders, or on a heading or empty space. A preview row opens where it will land, and dragging a pinned folder in again moves it there.
+- **Linux folders in the Luna Files sidebar.** Each WSL system has its own row with a folder tree. Opening one starts WSL if it is not running.
+
 ## [v0.23.7] - 2026-12-28 - Run today learns from your posts first, and mail notifications say what is in the mail.
 
 ### Changed

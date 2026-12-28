@@ -763,7 +763,7 @@ Luna's own file explorer: a small native program with tabs and split view (Windo
 
 - **Tabs.** Open, close, reorder and reopen them; middle click opens a folder in a new tab or closes a tab. Tabs, splits, window size and place come back next time. The arrow beside the tabs saves the open tabs under a name and opens them again.
 - **Two folders side by side** with `Ctrl+\`, with a divider you can drag.
-- **Sidebar.** Pinned folders, OneDrive, drives with free space and an eject button for USB drives, network drives and recent folders. The small arrows open the folder tree. Drop files on any of them.
+- **Sidebar.** Pinned folders, OneDrive, drives with free space and an eject button for USB drives, network drives, your Linux (WSL) systems and recent folders. The small arrows open the folder tree. Drop files on any of them. To pin a folder, drag it between two pinned folders, or onto a heading or empty space: a preview row shows where it will land. The middle of a row still moves it into that folder.
 - **Address bar.** Click a part to go there. Click the empty space or press `Ctrl+L` to type, with suggestions. Anything that is not a path runs as a command in the open folder, such as `code .` or `wt`.
 - **Jump.** Press `/`, type part of a folder's name, and go there. It uses the list of files that Start keeps.
 - **Details and grid**, with pictures and previews in the grid. Sort, group, resize and reorder columns. Each folder keeps its own look. Downloads start with the newest first, and folders of pictures start as a grid.
