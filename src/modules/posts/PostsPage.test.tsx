@@ -70,21 +70,21 @@ describe("The Signal", () => {
     expect(screen.getByRole("button", { name: "Draft 5 X posts" })).toBeDisabled();
   });
 
-  it("sends a post by opening the composer, then marks it posted with its link", async () => {
+  it("sends a post by opening the composer, and only then offers Mark as posted", async () => {
     vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render();
-    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
+    const send = await screen.findByRole("button", { name: "Send" });
+    expect(screen.queryByRole("button", { name: "Mark as posted" })).toBeNull();
+    fireEvent.click(send);
     expect(writeText).toHaveBeenCalledWith("Hello world");
     expect(open).toHaveBeenCalledWith("https://x.com/intent/post?text=Hello%20world", "_blank", "noopener");
     expect(splitNote(vault.files.get("Posts/a.md")!).data.status).toBe("draft");
-    const ask = await screen.findByRole("form", { name: "Did you post it on X?" });
-    fireEvent.change(within(ask).getByLabelText("Link to the post"), { target: { value: "https://x.com/me/1" } });
-    fireEvent.click(within(ask).getByRole("button", { name: "Yes, posted" }));
-    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).data).toMatchObject({ status: "posted", url: "https://x.com/me/1" }));
-    await waitFor(() => expect(screen.queryByRole("form", { name: /Did you post it/ })).not.toBeInTheDocument());
+    fireEvent.click(await screen.findByRole("button", { name: "Mark as posted" }));
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).data.status).toBe("posted"));
+    expect(await screen.findByText(/No drafts/)).toBeInTheDocument();
   });
 
   it("lists the comments you posted next to Posted", async () => {
@@ -136,7 +136,6 @@ describe("The Signal", () => {
     expect(await screen.findByText("How fast?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(open).toHaveBeenCalledWith("https://x.com/intent/post?in_reply_to=2000000000000000001&text=Twice%20as%20fast", "_blank", "noopener");
-    expect(screen.queryByRole("form", { name: /Did you post it/ })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Not posted yet" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as posted" })).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Copy the response" }));
@@ -165,13 +164,39 @@ describe("The Signal", () => {
   it("keeps an unsaved edit when the page is left", async () => {
     vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
     const first = render();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit or queue" }));
-    fireEvent.change(screen.getByLabelText("Post text"), { target: { value: "Hello there" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.change(await screen.findByLabelText("Post text"), { target: { value: "Hello there" } });
     first.unmount();
     render();
     expect(await screen.findByLabelText("Post text")).toHaveValue("Hello there");
+    expect(screen.queryByText("Post on")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).body).toBe("Hello there\n"));
+  });
+
+  it("edits a queued post without touching its time, and takes it out of the queue", async () => {
+    localStorage.setItem("luna-posts-tab", JSON.stringify("queued"));
+    vault.files.set("Posts/a.md", '---\ntype: post\nstatus: queued\nscheduled: "2026-01-02T10:00"\n---\nHello world\n');
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.change(await screen.findByLabelText("Post text"), { target: { value: "Hello there" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!)).toMatchObject({ body: "Hello there\n", data: { status: "queued", scheduled: "2026-01-02T10:00" } }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change the time" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Queue it" }));
+    expect(await screen.findByText("That time has passed. Pick a later one.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Post text")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Take out of the queue" }));
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/a.md")!).data.status).toBe("draft"));
+  });
+
+  it("asks for a day and time when a draft is queued", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "Queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Queue it" }));
+    expect(await screen.findByText("Pick a day and time to queue it.")).toBeInTheDocument();
+    expect(screen.getByText("Hello world")).toBeInTheDocument();
   });
 
   it("shows the suggested image or video on a draft", async () => {

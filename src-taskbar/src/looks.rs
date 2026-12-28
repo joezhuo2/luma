@@ -765,6 +765,7 @@ fn the_trades_badge_counts_unread_fills() {
 }
 
 fn only_music(a: &mut App) {
+  a.cfg.pill.modes = false;
   a.claude = Default::default();
   a.moments.clear();
   a.luna.upcoming.clear();

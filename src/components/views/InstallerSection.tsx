@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CircleArrowUp, CircleStop, Download, FolderOpen, Hammer, RefreshCw } from "lucide-react";
+import { CircleArrowUp, CircleStop, Download, FolderOpen, Hammer, RefreshCw, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -27,6 +27,7 @@ import {
   onDownloadProgress,
   onUpdateProgress,
   pickSourceFolder,
+  reinstall,
   releaseStanding,
   revealFile,
   type InstallerStatus,
@@ -174,13 +175,13 @@ export default function InstallerSection() {
     }
   };
 
-  const startUpdate = async () => {
+  const startInstall = async (install: () => Promise<void>, failed: string) => {
     setUpdating({ received: 0, total: 0, installing: false });
     try {
       // Success never returns: the app exits as the installer starts.
-      await installUpdate();
+      await install();
     } catch (err) {
-      toast.error("Update failed", { description: errorText(err) });
+      toast.error(failed, { description: errorText(err) });
       setUpdating(null);
     }
   };
@@ -250,8 +251,8 @@ export default function InstallerSection() {
         <div className="space-y-0.5">
           <p className="text-sm font-medium">Check for updates</p>
           <p className="text-xs text-muted-foreground">
-            Downloads the newest release, checks its signature, and installs it. Luna closes while the installer runs and opens again
-            when it is done.
+            Installs the newest release, or this version again if something is missing or broken. Luna closes while the installer runs
+            and opens again when it is done.
           </p>
         </div>
 
@@ -261,11 +262,15 @@ export default function InstallerSection() {
             {checking ? "Checking…" : "Check for updates"}
           </Button>
           {update && update !== "none" && (
-            <Button size="sm" onClick={() => void startUpdate()} disabled={updating !== null}>
+            <Button size="sm" onClick={() => void startInstall(installUpdate, "Update failed")} disabled={updating !== null}>
               <CircleArrowUp className="mr-2 h-3.5 w-3.5" />
-              {updating ? "Updating…" : `Update to v${update.version}`}
+              Update to v{update.version}
             </Button>
           )}
+          <Button variant="outline" size="sm" onClick={() => void startInstall(reinstall, "Reinstall failed")} disabled={!status || checking || updating !== null}>
+            <RotateCcw className="mr-2 h-3.5 w-3.5" />
+            {status ? `Reinstall v${status.currentVersion}` : "Reinstall"}
+          </Button>
         </div>
 
         {update === "none" && <p className="text-xs text-muted-foreground">You have the latest release.</p>}

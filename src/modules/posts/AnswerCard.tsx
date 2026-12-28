@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { MorphButton } from "@/components/ui/morph-button";
 import { Textarea } from "@/components/ui/textarea";
+import { morphed } from "@/lib/motion";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import { useStored } from "@/modules/jobs/stored";
@@ -67,9 +68,6 @@ function AnswerEditor({ id, platform, text, onSave, onClose }: { id: string; pla
     </form>
   );
 }
-
-const MORPH_MS = 300;
-const morphed = () => new Promise((resolve) => window.setTimeout(resolve, MORPH_MS));
 
 function AnswerBody({ answer, actions, editing, onEdit, sent, onPosted, onNotYet }: Omit<EditProps, "spot"> & { answer: Post }) {
   const check = stillUnknown(answer);

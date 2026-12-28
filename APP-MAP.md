@@ -259,8 +259,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
 | Import rules dialog | Notes, Claude sessions, files, paste, then the rules to keep | `src/modules/posts/ImportRulesDialog.tsx` | file |
 | Draft box | Idea, and the number of drafts set in Settings | `src/modules/posts/DraftBox.tsx` | file |
-| Post card and editor | Text, count, queue, send, results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
-| "Did you post it?" | Asks after Send on a post; responses have their own buttons | `src/modules/posts/SentPrompt.tsx` | file |
+| Post card and editor | Text, count, Edit, Queue, Send, Mark as posted (after Send), results | `src/modules/posts/PostCard.tsx`, `PostEditor.tsx` | file |
 | Last run and Priorities tabs | Newest day of the log, priorities note | `src/modules/posts/RoutineCards.tsx` | `LastRun`, `Priorities` |
 | Results and Lessons tabs | Medians, best and worst, your rules, lessons | `src/modules/posts/Insights.tsx` | `Results`, `Lessons` |
 
@@ -398,7 +397,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | AI plans and accounts | Claude, Codex and Gemini plans, the accounts of each | `src/components/AiPlans.tsx` | `AiPlans`, `PlanRow` |
 | AI per feature | An AI and model for each assistant feature | `src/components/AssistantFeatures.tsx` | `AssistantFeatures` |
 | Notifications | Reminders, DND | `src/components/views/SettingsPage.tsx` | `EventLeadInput`, `TestNotificationButton` |
-| Install & update | Updater/installers | `src/components/views/InstallerSection.tsx` | file |
+| Install & update | Updater, Reinstall, installers | `src/components/views/InstallerSection.tsx` | file |
 | Category editor | Finance categories; row and new-category colour open the themed picker popover | `src/components/views/CategoryManager.tsx`, `src/components/ui/color-picker.tsx` | `FinancialRow`, `ColorSwatchButton` |
 | Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
 | Files settings | Master switch, Open Files, theme, motion, hidden files, extensions | `src/modules/files/FilesSettingsSection.tsx` | `FilesSettingsSection` |

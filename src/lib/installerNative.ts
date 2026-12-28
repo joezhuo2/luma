@@ -141,6 +141,11 @@ export function installUpdate() {
   return invoke<void>("update_install");
 }
 
+/** Downloads, verifies and installs the running version again. Settles only with an error, like `installUpdate`. */
+export function reinstall() {
+  return invoke<void>("update_reinstall");
+}
+
 /**
  * Subscribes to one installer event. The unsubscribe is safe to call before
  * the listener has finished registering.

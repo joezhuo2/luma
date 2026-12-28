@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.6] - 2026-12-28 - A Reinstall button, and Edit, Queue and Mark as posted under each draft.
+
+### Added
+
+- **Mark as posted** under a draft in The Signal, once you press Send.
+- **Reinstall** in Settings → Install & update downloads and installs the version you have again. Use it when a program file is missing, such as Luna Files after Windows Security removed it.
+
+### Changed
+
+- **Edit or queue** is now two icons: **Edit** opens only the text, **Queue** opens only the day and time.
+- The "Did you post it?" box at the top of The Signal is gone. Sync still fills in a post's link when it finds the post.
+
+### Fixed
+
+- Editing a queued post whose time has passed no longer asks for a new time.
+
 ## [v0.23.5] - 2026-12-28 - Luna Files is no longer left without an icon or a reason, and storage scans go on in the background.
 
 ### Changed

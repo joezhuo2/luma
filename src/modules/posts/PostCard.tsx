@@ -1,18 +1,21 @@
 import { useState } from "react";
-import { AlertTriangle, Clock, ExternalLink, FileText, ImagePlay, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, CircleCheck, CircleDashed, Clock, ExternalLink, FileText, ImagePlay, MessageCircleQuestion, Pencil, PencilLine, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { MorphButton } from "@/components/ui/morph-button";
+import { morphed } from "@/lib/motion";
 import { formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import { useStored } from "@/modules/jobs/stored";
 import { Counter, PostEditor, type PostForm } from "./PostEditor";
-import { firstLine, OPENING_LABEL, parseCount, PLATFORM_LABEL, type Post, type PostFields } from "./model";
+import { firstLine, OPENING_LABEL, parseCount, PLATFORM_LABEL, timePart, type EditPart, type Post, type PostFields } from "./model";
 import { stillUnknown } from "./postsAi";
 
 export interface PostActions {
   save: (post: Post, form: PostForm, status: PostFields["status"]) => Promise<boolean>;
   send: (post: Post) => void;
+  posted: (post: Post) => Promise<boolean>;
   drop: (post: Post) => void;
   restore: (post: Post) => void;
   results: (post: Post, values: Pick<PostFields, "views" | "likes" | "comments">) => Promise<boolean>;
@@ -81,8 +84,14 @@ export function PostText({ text }: { text: string }) {
   );
 }
 
-export function PostCard({ post, actions, editing, onEdit, now, spot = false }: { spot?: boolean; post: Post; actions: PostActions; editing: boolean; onEdit: (path: string | null) => void; now: Date }) {
+export function PostCard({ post, actions, editing, onEdit, now, sent = false, spot = false }: { spot?: boolean; sent?: boolean; post: Post; actions: PostActions; editing: EditPart | null; onEdit: (path: string | null) => void; now: Date }) {
+  const openPart = (path: string) =>
+    morphed().then(() => {
+      onEdit(path);
+      return true;
+    });
   const check = stillUnknown(post);
+  const queueLabel = post.status === "queued" ? "Change the time" : "Queue";
   const late = post.status === "queued" && post.scheduled <= localNow(now);
   return (
     <li data-path={post.path} className={`space-y-3 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 ${spot ? "ring-2 ring-primary/60" : ""}`}>
@@ -96,11 +105,11 @@ export function PostCard({ post, actions, editing, onEdit, now, spot = false }: 
         )}
         {post.status === "posted" && post.posted_at && <span>Posted {formatWhen(post.posted_at)}</span>}
       </div>
+      {editing !== "text" && <PostText text={post.text} />}
       {editing ? (
-        <PostEditor post={post} onSave={(form, status) => actions.save(post, form, status)} onClose={() => onEdit(null)} />
+        <PostEditor key={editing} post={post} part={editing} onSave={(form, status) => actions.save(post, form, status)} onClose={() => onEdit(null)} />
       ) : (
         <>
-          <PostText text={post.text} />
           {post.media && (post.status === "draft" || post.status === "queued") && (
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
               <ImagePlay className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -126,9 +135,9 @@ export function PostCard({ post, actions, editing, onEdit, now, spot = false }: 
                 post.status !== "posted" && (
                   <>
                     <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped, and learned from" variant="ghost" onClick={() => actions.drop(post)} />
-                    <Button size="sm" variant="outline" onClick={() => onEdit(post.path)}>
-                      <Pencil /> Edit or queue
-                    </Button>
+                    <MorphButton icon={Pencil} done={PencilLine} label="Edit" doneLabel="Edit" onPress={() => openPart(post.path)} />
+                    <MorphButton icon={CalendarClock} done={CalendarCheck} label={queueLabel} doneLabel={queueLabel} disabled={!post.text} onPress={() => openPart(timePart(post))} />
+                    {sent && <MorphButton icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" onPress={() => morphed().then(() => actions.posted(post))} />}
                     <Button size="sm" disabled={!post.text} onClick={() => actions.send(post)}>
                       <Send /> Send
                     </Button>
