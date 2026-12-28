@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Run today learns before it writes.** It first syncs your posts and comments, then analyses the new ones against your rules, updates your lessons, and drafts from them. A post or comment is analysed again only when its views or likes jump or new comments arrive. The findings are kept in `_analysis.md` in your posts folder.
+- **New mail notifications say what is in the mail.** They show the sender, the subject and the first lines, not only that something arrived.
+
+### Fixed
+
+- The taskbar and Luna Files stayed switched off after an antivirus removed one and you turned it on again. The switch now stays on, so Reinstall brings them back.
+- Luna says when the taskbar could not start, and why.
 
 ## [v0.23.6] - 2026-12-28 - A Reinstall button, and Edit, Queue and Mark as posted under each draft.
 

@@ -255,7 +255,7 @@ Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 - **Job applications** move through Applied, Interview, Offer and Rejected. One with no email for a week shows **Follow up** and reminds you once.
 - **Bills** can be logged in The Vault, and remind you the day before they are due and on the day.
 - **Accounts.** Connect several Gmail and Outlook accounts, and reconnect or disconnect each one.
-- **Background mail.** **Settings → The Courier → Auto fetch in the background** refreshes on an interval, even from the tray, and notifies you of new mail. Off by default.
+- **Background mail.** **Settings → The Courier → Auto fetch in the background** refreshes on an interval, even from the tray, and notifies you of new mail with the sender, the subject and the first lines. Off by default.
 
 > [!NOTE]
 > Luna only reads mail. It never sends, moves, marks or deletes any.
