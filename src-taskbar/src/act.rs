@@ -112,6 +112,7 @@ pub enum Act {
   CloseWindow(isize),
   Run(String),
   Url(String),
+  Folder(String),
   RunIndex(usize),
   Media(Media),
   Output(String),

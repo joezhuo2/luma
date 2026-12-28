@@ -17,6 +17,8 @@ const ACTION_EVENT: &str = "files://action";
 const NO_BAR: &str = "Turn on the Luna taskbar in Settings to use this";
 const PROGRAM: &str = if cfg!(windows) { "luna-files.exe" } else { "luna-files" };
 const MISSING: &str = "Luna Files is missing. Your antivirus may have removed it. Install Luna again to get it back.";
+const BLOCKED: &str = "Windows Security blocks Luna Files by mistake. Check Windows Security for protection updates, then start Luna again.";
+const VIRUS: i32 = 225;
 const MOST_TEXT: u64 = 1 << 20;
 const VAULT_FILES: [&str; 4] = ["pdf", "png", "jpg", "jpeg"];
 const TOO_SOON: Duration = Duration::from_secs(60);
@@ -63,11 +65,19 @@ fn give_back(dir: &Path) {
   let _ = dir;
 }
 
-fn tell_missing(app: &AppHandle) {
-  log::error!("[files] {MISSING}");
+fn trouble(program: &Path) -> Option<&'static str> {
+  let err = std::fs::File::open(program).err()?;
+  match err.raw_os_error() {
+    Some(VIRUS) => Some(BLOCKED),
+    _ => (!program.is_file()).then_some(MISSING),
+  }
+}
+
+fn tell(app: &AppHandle, why: &str) {
+  log::error!("[files] {why}");
   FAILED.store(true, Ordering::Release);
   #[cfg(windows)]
-  crate::converter::sys::toast("Folders open in File Explorer", MISSING);
+  crate::converter::sys::toast("Folders open in File Explorer", why);
   let _ = app.emit(CHANGED_EVENT, ());
 }
 
@@ -167,8 +177,8 @@ fn keep_ready(app: &AppHandle) -> Result<(), String> {
         break;
       }
     }
-    if FAILED.load(Ordering::Acquire) && !program.is_file() {
-      tell_missing(&app);
+    if let Some(why) = trouble(&program).filter(|_| FAILED.load(Ordering::Acquire)) {
+      tell(&app, why);
     }
     let _ = app.emit(CHANGED_EVENT, ());
   });
@@ -185,7 +195,7 @@ pub fn init(app: &AppHandle) {
     std::thread::spawn(move || {
       give_back(file.parent().unwrap_or(Path::new("")));
       if wanted(&file) {
-        tell_missing(&app);
+        tell(&app, MISSING);
       }
     });
   } else if wanted(&file) {
@@ -265,6 +275,15 @@ mod tests {
     assert!(for_vault(&[put("bad.txt", b"\xff\xfe")]).unwrap_err().contains("plain text"));
     assert!(for_vault(&[put("long.txt", &vec![b'a'; (1 << 20) + 1])]).unwrap_err().contains("too long"));
     assert!(for_vault(&[dir.path().join("gone.md").to_string_lossy().into_owned()]).unwrap_err().contains("gone.md"));
+  }
+
+  #[test]
+  fn a_program_that_is_gone_is_told_and_a_sound_one_is_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let exe = dir.path().join(PROGRAM);
+    assert_eq!(trouble(&exe), Some(MISSING));
+    std::fs::write(&exe, "x").unwrap();
+    assert_eq!(trouble(&exe), None);
   }
 
   #[test]

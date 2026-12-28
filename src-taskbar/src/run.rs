@@ -322,6 +322,7 @@ pub fn work(post: &Post, dir: &std::path::Path, cache: &std::path::Path) -> Work
 fn picture(key: &str) -> Option<Image> {
   let (kind, id) = key.split_once(':')?;
   match kind {
+    "app" if crate::files::is_us(id) => pictures::from_ico(include_bytes!("../res/luna-files.ico"), 48).ok(),
     "app" => pictures::from_shell(&if sys::apps::is_path(id) { id.into() } else { sys::apps::shell_name(id) }, 48, false),
     "file" => pictures::from_shell(id, 96, true),
     "img" => pictures::from_file(id, 640).ok(),
