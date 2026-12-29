@@ -140,6 +140,31 @@ describe("first comments and stray lines", () => {
     expect(repairNote("---\ntype: log\nwhy: |-\n  short\nLink: https://example.com\n---\nHi\n")).toBeNull();
   });
 
+  it("keeps a property added by hand after a block, in valid and in broken notes", () => {
+    for (const bad of ["", "media: a: b: c\n"])
+      for (const [line, key, value] of [["Tags:\n  - a", "Tags", ["a"]], ["Tags: cache", "Tags", "cache"], ["Series: 3", "Series", 3]] as const) {
+        const raw = `---\ntype: post\n${bad}first_comment: |-\n  charts are here\n${line}\n---\nHi\n`;
+        expect(postFrom("a.md", raw)?.first_comment).toBe("charts are here");
+        expect(splitNote(repairNote(raw) ?? raw).data).toMatchObject({ [key]: value, first_comment: "charts are here" });
+        expect(repairNote(raw) === null).toBe(!bad);
+      }
+    expect(repairNote("---\ntype: post\nwhy: |-\n  short\nDue date: in two weeks\nMy Note: a few words\n---\nHi\n")).toBeNull();
+  });
+
+  it("keeps the text after a # in a value without quotes", () => {
+    const raw = "---\ntype: post\nfirst_comment: See issue #42 for it\nmedia: a chart\n  of run #7\nhold_back: #cuda\nDue date: soon\n---\nHi\n";
+    const wanted = { first_comment: "See issue #42 for it", media: "a chart\nof run #7", hold_back: "#cuda" };
+    expect(postFrom("a.md", raw)).toMatchObject(wanted);
+    const fixed = repairNote(raw)!;
+    expect(postFrom("a.md", fixed)).toMatchObject(wanted);
+    expect(splitNote(fixed).data["Due date"]).toBe("soon");
+    expect(repairNote(fixed)).toBeNull();
+    expect(postFrom("a.md", editPost(raw, { status: "queued" }))).toMatchObject(wanted);
+    const listed = "---\ntype: post-comment\noptions:\n  - see #42\n  - |-\n    two\n    - three #4\n---\nHi\n";
+    expect(postFrom("a.md", listed)?.options).toEqual(["see #42", "two\n- three #4"]);
+    expect(repairNote('---\ntype: post\nwhy: "a #1"\nwarning: |-\n  b #2\nurl: https://x.com/a#b\n---\nHi\n')).toBeNull();
+  });
+
   it("takes the site of a comment from its link", () => {
     const raw = (type: string, target: string) => `---\ntype: ${type}\nplatform: linkedin\ntarget: ${target}\n---\nHi\n`;
     expect(postFrom("a.md", raw("post-comment", "https://x.com/i/status/1"))?.platform).toBe("x");

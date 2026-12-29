@@ -126,9 +126,12 @@ export const toOpening = (value: unknown): Opening => {
 
 export const COMMENT_TYPE = "post-comment";
 
-const KEY = /^([A-Za-z_][\w-]*):(?:[ \t]+([\s\S]*))?$/;
+const KEY = /^([A-Za-z_][\w -]*):(?:[ \t]+([\s\S]*))?$/;
+const LINK = /^([^:#\s][^:]*):[ \t]+(<?https?:\/\/[\s\S]*)$/i;
 const KNOWN = new Set(["type", ...Object.keys(EMPTY_POST)]);
 const PROSE = new Set(["about", "media", "first_comment", "best_time", "hold_back", "hold_until", "why", "warning", "options", "rewritten_from"]);
+
+const isText = (key: string, value: string) => /\s/.test(key) || /^<?https?:\/\//i.test(value) || (/[A-Z]/.test(key) && /^[^[{"'\d]\S*\s+\S/.test(value));
 
 interface Field {
   key: string;
@@ -143,7 +146,7 @@ function fieldsIn(front: string): Field[] {
     const last = fields[fields.length - 1];
     const prose = !!last && PROSE.has(last.key);
     const [, key = "", value = ""] = KEY.exec(line) ?? [];
-    const text = prose && (KNOWN.has(key) ? fields.some((f) => f.key === key) : /[A-Z]/.test(key) || /^<?https?:\/\//i.test(value));
+    const text = prose && (KNOWN.has(key) ? fields.some((f) => f.key === key) : isText(key, value.trim()));
     if (key && !text) fields.push({ key, first: value.trim(), rest: [], stray: false });
     else if (last) {
       last.rest.push(line);
@@ -165,26 +168,77 @@ const unquote = (text: string) => {
 
 const BLOCK = /^[|>][\d+-]*$/;
 
+function itemsIn(rest: string[]): string[] | null {
+  const base = /^([ \t]*)- /.exec(rest.find((l) => l.trim()) ?? "")?.[1];
+  if (base === undefined) return null;
+  const items: string[][] = [];
+  for (const line of rest) {
+    if (line.startsWith(`${base}- `)) items.push([line.slice(base.length + 2).trim()]);
+    else items[items.length - 1]?.push(line.trim());
+  }
+  return items.map((lines) => lines.join("\n").trim());
+}
+
 function looseValue(first: string, rest: string[]): unknown {
-  const lines = rest.map((l) => l.trim());
-  const text = lines.join("\n").trim();
-  if (!first && text.startsWith("- ")) return text.split(/^- /m).map((item) => unquote(item.replace(/^[|>][\d+-]*\n/, ""))).filter(Boolean);
-  return unquote([first.replace(BLOCK, ""), ...lines].join("\n"));
+  const items = first ? null : itemsIn(rest);
+  if (items) return items.map((item) => unquote(item.replace(/^[|>][\d+-]*(?:\n|$)/, ""))).filter(Boolean);
+  return unquote([first.replace(BLOCK, ""), ...rest.map((l) => l.trim())].join("\n"));
+}
+
+const losesHash = (text: string) => !/^["'|>[{]/.test(text) && /^#\S|\S[ \t]+#|\n[ \t]*#\S/.test(text);
+
+function cutShort({ key, first, rest }: Field): boolean {
+  if (!PROSE.has(key) && key !== "idea" && key !== "to") return false;
+  const items = first ? null : itemsIn(rest);
+  return items ? items.some(losesHash) : losesHash([first, ...rest].join("\n").trim());
+}
+
+function restored(front: string, data: Record<string, unknown>): Record<string, unknown> | null {
+  const next = { ...data };
+  let changed = false;
+  for (const field of fieldsIn(front)) {
+    const { key, first, rest } = field;
+    const end = rest.findIndex((l) => /^[^\s-]/.test(l));
+    const own = end < 0 ? rest : rest.slice(0, end);
+    if (cutShort({ ...field, rest: own })) {
+      next[key] = looseValue(first, own);
+      changed = true;
+    }
+    if (end < 0 || !inBlock(field)) continue;
+    const blank = [...own].reverse().findIndex((l) => l.trim());
+    let gap = "\n".repeat((blank < 0 ? own.length : blank) + 1);
+    for (const line of rest.slice(end)) {
+      const [, name = "", url = ""] = LINK.exec(line) ?? [];
+      const link = !!name && !KNOWN.has(name) && data[name] === url.trim();
+      if (!line.trim()) {
+        gap += "\n";
+        continue;
+      }
+      if (!link && !/^#\S/.test(line)) break;
+      const value = next[key];
+      next[key] = Array.isArray(value) ? [...value.slice(0, -1), `${plain(value[value.length - 1])}${gap}${line}`] : `${plain(value)}${gap}${line}`;
+      if (link) delete next[name];
+      gap = "\n";
+      changed = true;
+    }
+  }
+  return changed ? next : null;
 }
 
 function readNote(raw: string): { data: Record<string, unknown>; body: string; broken: boolean } {
   const text = raw.replace(/\r\n?/g, "\n");
   const found = FRONTMATTER.exec(text);
-  const fields = found ? fieldsIn(found[1]) : [];
   try {
     const split = splitNote(raw);
-    if (!fields.some((f) => f.stray && inBlock(f))) return { ...split, broken: false };
+    const data = found && restored(found[1], split.data);
+    return data ? { data, body: split.body, broken: true } : { ...split, broken: false };
   } catch (err) {
     if (!found) throw err;
   }
   const data = Object.fromEntries(
-    fields.map(({ key, first, rest, stray }) => {
-      if (stray) return [key, looseValue(first, rest)];
+    fieldsIn(found[1]).map((field) => {
+      const { key, first, rest, stray } = field;
+      if (stray || cutShort(field)) return [key, looseValue(first, rest)];
       try {
         return [key, splitNote(`---\n${[`${key}: ${first}`, ...rest].join("\n")}\n---\n`).data[key]];
       } catch {
@@ -192,7 +246,7 @@ function readNote(raw: string): { data: Record<string, unknown>; body: string; b
       }
     }),
   );
-  return { data, body: text.slice(found![0].length), broken: true };
+  return { data, body: text.slice(found[0].length), broken: true };
 }
 
 const isCard = (type: unknown) => type === "post" || type === COMMENT_TYPE;
