@@ -8,9 +8,10 @@ import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modu
 import { errorText } from "@/modules/observatory/errorText";
 import { splitQuote, withQuote } from "@/modules/observatory/quote";
 import { readyAnalysis } from "./analysis";
-import { applyActions, chatInput, draftRefs, parseActions, readStudio, recentWork, splitReply, type Applied } from "./chatAi";
-import type { Platform } from "./model";
-import { openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
+import { withoutCardText } from "./cards";
+import { applyActions, cardKeys, chatInput, draftRefs, parseActions, readCards, readStudio, recentWork, settled, splitReply, type Applied } from "./chatAi";
+import type { Platform, Post } from "./model";
+import { followUp, openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
 import type { SyncResult } from "./syncPosts";
 
 const DRAFT_KEY = "luna-posts-chat-draft";
@@ -24,6 +25,7 @@ export interface LiveReply {
   text: string;
   thinking: string;
   saving: boolean;
+  writing: boolean;
   step?: string;
 }
 
@@ -74,13 +76,30 @@ const keep = (chat: AskChat) => {
 const save = (folder: string, chat: AskChat, onSaved: () => void) =>
   saveChat(folder, chat).then(onSaved, (err: unknown) => void toast.error("Could not save the chat", { description: errorText(err) }));
 
+const earlierCards = (turns: AskTurn[]) => turns.flatMap((t) => cardKeys(t.sources ?? []));
+
+const visible = (said: string, cards: Post[]) => {
+  const { text, held } = withoutCardText(said, cards, true);
+  return { text, writing: held };
+};
+
 async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (step: (text: string) => void) => Promise<string>, onFailed: () => void) {
   const asked: AskTurn[] = [...before.turns, { role: "user", text: said }];
   const chat: AskChat = { ...before, turns: asked, title: before.title || chatTitle(asked), used: Date.now() };
   const ctl = new AbortController();
   const files = new Set<string>();
   let [text, answer, step, began, timer] = ["", "", "Thinking…", false, 0];
-  const live = () => set({ live: { chat: chat.id, text, thinking: "", saving: false, step } });
+  const earlier = earlierCards(before.turns);
+  let [cards, stale]: [Post[], boolean] = [[], true];
+  const live = () => {
+    set({ live: { chat: chat.id, ...visible(text, cards), thinking: "", saving: false, step } });
+    if (!stale || !text) return;
+    stale = false;
+    void readCards([...earlier, ...files]).then((read) => {
+      cards = read;
+      if (stop === ctl) live();
+    });
+  };
   const stopped = new Promise<never>((_, reject) => ctl.signal.addEventListener("abort", () => reject(new DOMException("Stopped", "AbortError")), { once: true }));
   stopped.catch(() => undefined);
   const say = (now: string) => {
@@ -90,10 +109,11 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
   };
   const finish = async (turn: AskTurn) => {
     const sources = await draftRefs(job.folder, files);
-    const next = { ...(open.get(chat.id) ?? chat), turns: [...asked, { ...turn, ...(sources.length && { sources }) }], used: Date.now() };
+    const done = await settled(turn.text, sources, earlier);
+    await job.onRan().catch(() => undefined);
+    const next = { ...(open.get(chat.id) ?? chat), turns: [...asked, { ...turn, ...done }], used: Date.now() };
     keep(next);
     void save(job.folder, next, job.onSaved);
-    await job.onRan();
   };
   stop = ctl;
   keep(chat);
@@ -109,7 +129,10 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;
         if (e.type === "text") text += e.text;
-        else if (e.type === "file") files.add(e.path);
+        else if (e.type === "file") {
+          files.add(e.path);
+          stale = true;
+        }
         else if (e.type === "done") answer = e.text;
         else [text, step] = ["", e.text];
         timer ||= window.setTimeout(() => {
@@ -167,7 +190,7 @@ async function send(job: ChatJob) {
   if (before.session) {
     const said = withQuote(quote, ask);
     set({ draft: "", quote: "" });
-    await askClaude(job, before, said, async () => `The user says:\n${said}`, () => !state.draft && state.chat.id === before.id && set({ draft: ask, quote }));
+    await askClaude(job, before, said, async () => followUp(job.folder, said), () => !state.draft && state.chat.id === before.id && set({ draft: ask, quote }));
     return;
   }
   const { ai } = job;
@@ -176,10 +199,13 @@ async function send(job: ChatJob) {
   const chat: AskChat = { ...before, turns: asked, title: before.title || chatTitle(asked), used: Date.now() };
   const ctl = new AbortController();
   let [text, thinking, truncated, timer] = ["", "", false, 0];
-  const live = (saving = false) => set({ live: { chat: chat.id, text: splitReply(text).shown, thinking, saving: saving || splitReply(text).block !== null } });
-  const finish = (turn: AskTurn) => {
+  const earlier = earlierCards(before.turns);
+  let cards: Post[] = [];
+  const live = (saving = false) => set({ live: { chat: chat.id, ...visible(splitReply(text).shown, cards), thinking, saving: saving || splitReply(text).block !== null } });
+  const finish = async (turn: AskTurn) => {
+    const done = await settled(turn.text, turn.sources ?? [], earlier);
     const now = open.get(chat.id) ?? chat;
-    const next = { ...now, turns: [...asked, turn], used: Date.now() };
+    const next = { ...now, turns: [...asked, { ...turn, ...done }], used: Date.now() };
     keep(next);
     void save(job.folder, next, job.onSaved);
   };
@@ -190,7 +216,8 @@ async function send(job: ChatJob) {
   live();
   void save(job.folder, chat, job.onSaved);
   try {
-    const studio = await readStudio(job.folder, job.guides);
+    const [studio, known] = await Promise.all([readStudio(job.folder, job.guides), readCards(earlier)]);
+    cards = known;
     if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError");
     await streamAi(
       chatInput(ai, studio, asked, job.platform, new Date()),
@@ -220,12 +247,12 @@ async function send(job: ChatJob) {
         done.problems.push(truncated ? "The reply was cut off, so nothing was saved. Ask for fewer at once." : "What it wrote could not be read, so nothing was saved. Ask again.");
       }
     }
-    finish({ role: "assistant", text: shown.trim() || (done.refs.length ? "Done." : "Nothing was saved."), ...(thinking && { thinking }), ...(truncated && { truncated }), ...(done.refs.length && { sources: done.refs }) });
+    if (done.changes.length) await job.onApplied(done).catch(() => undefined);
+    await finish({ role: "assistant", text: shown.trim() || (done.refs.length ? "Done." : "Nothing was saved."), ...(thinking && { thinking }), ...(truncated && { truncated }), ...(done.refs.length && { sources: done.refs }) });
     if (done.problems.length) toast.error("Not everything was saved", { description: [...new Set(done.problems)].join(" ") });
-    if (done.changes.length) await job.onApplied(done);
   } catch (err) {
     const partial = splitReply(text).shown.trim();
-    if (ctl.signal.aborted && partial) finish({ role: "assistant", text: partial, ...(thinking && { thinking }), truncated: true });
+    if (ctl.signal.aborted && partial) await finish({ role: "assistant", text: partial, ...(thinking && { thinking }), truncated: true });
     else {
       keep({ ...(open.get(chat.id) ?? chat), turns: before.turns });
       if (before.turns.length) void save(job.folder, { ...chat, turns: before.turns }, job.onSaved);
