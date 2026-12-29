@@ -83,6 +83,7 @@ export default function PostsPage() {
   const [platform, setPlatform] = useStored<Platform>("luna-posts-platform", "x");
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
   const [spot, setSpot] = useState<string | null>(null);
+  const [wanted, setWanted] = useState<string | null>(null);
   const [front, setFront] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
@@ -128,9 +129,9 @@ export default function PostsPage() {
   const myComments = useMemo(() => comments.filter((c) => c.platform === platform), [comments, platform]);
   const waiting = useMemo(() => replies.filter((r) => r.platform === platform && r.state === "open"), [replies, platform]);
   const loose = useMemo(() => {
-    const shown = new Set(waiting.map((r) => answerTo(r, answers)?.path));
+    const shown = new Set(replies.filter((r) => r.state === "open").map((r) => answerTo(r, answers)?.path));
     return answers.filter((a) => a.platform === platform && a.status === "draft" && !shown.has(a.path));
-  }, [answers, waiting, platform]);
+  }, [answers, replies, platform]);
   const droppedAnswers = useMemo(() => answers.filter((a) => a.platform === platform && a.status === "dropped"), [answers, platform]);
   const cardNotes = useMemo(() => [...posts, ...answers], [posts, answers]);
   const rated = useMemo(() => ratedPosts(posts), [posts]);
@@ -160,12 +161,20 @@ export default function PostsPage() {
   const show = (path: string) => {
     const found = [...posts, ...answers].find((p) => p.path === path);
     const place = placeOf(path);
+    if (repliesLoading && found?.kind === "comment") return setWanted(path);
+    const reply = place === "replies" ? replies.find((r) => r.url === found?.target) : undefined;
     if (!found || !place) return void toast("That draft is not in your vault any more", { description: path });
-    setPlatform(found.platform);
+    setPlatform(reply?.platform ?? found.platform);
     setTab(place);
     setSpot(path);
     setFront(path);
   };
+  useEffect(() => {
+    if (!wanted || repliesLoading) return;
+    setWanted(null);
+    show(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, repliesLoading]);
   useEffect(() => {
     if (!spot) return;
     [...(page.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((el) => el.dataset.path === spot)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
@@ -174,6 +183,7 @@ export default function PostsPage() {
   }, [spot]);
 
   const pickTab = (next: Tab) => {
+    setWanted(null);
     setFront(null);
     setTab(next);
   };

@@ -1,4 +1,5 @@
-import { Check, CheckCheck, Circle, CircleCheck, CircleDashed, Clock, Copy, ExternalLink, FileText, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, CheckCheck, Circle, CircleCheck, CircleDashed, Clock, Copy, ExternalLink, FileText, Loader2, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { MorphButton } from "@/components/ui/morph-button";
@@ -14,7 +15,7 @@ import { TextEditor } from "./TextEditor";
 export interface AnswerActions {
   write: (reply: Reply, text: string) => Promise<boolean>;
   edit: (answer: Post, text: string) => Promise<boolean>;
-  pick: (answer: Post, text: string) => void;
+  pick: (answer: Post, text: string) => Promise<boolean>;
   send: (answer: Post) => void;
   copy: (answer: Post) => Promise<boolean>;
   drop: (answer: Post) => void;
@@ -24,16 +25,35 @@ export interface AnswerActions {
   ask: (about: { answer?: Post; reply?: Reply }) => void;
 }
 
-function Wordings({ answer, onPick }: { answer: Post; onPick: (text: string) => void }) {
+function Wordings({ answer, onPick }: { answer: Post; onPick: (text: string) => Promise<boolean> }) {
   const all = wordings(answer);
+  const busy = useRef(false);
+  const [saving, setSaving] = useState<string | null>(null);
+  const pick = async (text: string) => {
+    if (busy.current || text === answer.text) return;
+    busy.current = true;
+    setSaving(text);
+    await onPick(text).catch(() => false);
+    busy.current = false;
+    setSaving(null);
+  };
   if (all.length < 2) return <PostText text={answer.text} />;
   return (
-    <ul aria-label="Wordings" className="space-y-2">
+    <ul aria-label="Wordings" aria-busy={saving !== null} className="space-y-2">
       {all.map((text, i) => {
         const used = text === answer.text;
         return (
           <li key={text} className="flex items-start gap-2">
-            <IconButton icon={used ? CircleCheck : Circle} label={used ? "This wording is used" : "Use this wording"} variant="ghost" className={`shrink-0 ${used ? "text-primary" : ""}`} aria-pressed={used} aria-disabled={used} onClick={() => used || onPick(text)} />
+            <IconButton
+              icon={saving === text ? Loader2 : used ? CircleCheck : Circle}
+              spinning={saving === text}
+              label={saving === text ? "Saving this wording" : used ? "This wording is used" : "Use this wording"}
+              variant="ghost"
+              className={`shrink-0 ${used || saving === text ? "text-primary" : ""} ${saving !== null && saving !== text ? "opacity-50" : ""}`}
+              aria-pressed={used}
+              aria-disabled={used || saving !== null}
+              onClick={() => void pick(text)}
+            />
             <div className={`min-w-0 flex-1 space-y-1 py-1.5 transition-colors duration-200 ${used ? "" : "text-muted-foreground"}`}>
               {i === 0 && <p className="text-xs font-medium text-primary">Recommended</p>}
               <PostText text={text} />
@@ -87,7 +107,7 @@ function AnswerBody({ answer, linked = false, actions, editing, onEdit, sent, on
 }
 
 const CARD = "space-y-3 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300";
-const spotRing = (spot: boolean) => (spot ? "ring-2 ring-primary/60" : "");
+const spotRing = (spot: boolean) => (spot ? "ring-2 ring-inset ring-primary/60" : "");
 
 interface EditProps {
   actions: AnswerActions;

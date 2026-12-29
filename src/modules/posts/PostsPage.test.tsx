@@ -8,7 +8,7 @@ import { newChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { signalChat } from "./chatStore";
 import { EMPTY_POST, postNote, type Post } from "./model";
 
-const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false }));
+const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false, saving: null as Promise<void> | null }));
 
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("./usePosts", async (original) => {
@@ -30,6 +30,7 @@ vi.mock("@/lib/noteFiles", async (original) => ({
   readNoteOrNull: async (path: string) => (vault.files.has(path) ? { content: vault.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = vault.files.get(path) ?? null;
+    await vault.saving;
     const after = change(before);
     vault.files.set(path, after);
     return { path, before, after };
@@ -52,6 +53,7 @@ beforeEach(() => {
   vault.files.clear();
   vault.error = null;
   vault.loading = false;
+  vault.saving = null;
   vi.restoreAllMocks();
 });
 
@@ -218,6 +220,8 @@ describe("The Signal", () => {
     expect(writeText).toHaveBeenCalledWith("The link");
     fireEvent.click(screen.getByRole("button", { name: "Edit the first comment" }));
     fireEvent.change(await screen.findByLabelText("First comment"), { target: { value: "" } });
+    expect(screen.getByText("First comment, right after posting")).toBeInTheDocument();
+    expect(screen.getAllByText(/ \/ 280/)).toHaveLength(1);
     expect(screen.getByText("Hello world")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("No first comment")).toBeInTheDocument();
@@ -239,6 +243,35 @@ describe("The Signal", () => {
     expect(open).toHaveBeenCalledWith("https://x.com/ann", "_blank", "noopener");
     fireEvent.click(screen.getByRole("button", { name: "Use this wording" }));
     await waitFor(() => expect(splitNote(vault.files.get("Posts/c.md")!)).toMatchObject({ body: "Second one\n", data: { options: ["First one", "Second one"] } }));
+  });
+
+  it("saves one wording at a time and shows which one", async () => {
+    let done = () => {};
+    vault.saving = new Promise<void>((resolve) => (done = resolve));
+    vault.files.set("Posts/c.md", postNote({ ...EMPTY_POST, kind: "comment", to: "@ann", options: ["Second one", "Third one"] }, "First one"));
+    render();
+    fireEvent.click(await screen.findByRole("tab", { name: /Comments/ }));
+    const [second, third] = await screen.findAllByRole("button", { name: "Use this wording" });
+    fireEvent.click(second);
+    fireEvent.click(second);
+    fireEvent.click(third);
+    expect(screen.getAllByRole("button", { name: "Saving this wording" })).toEqual([second]);
+    expect(third).toHaveAttribute("aria-disabled", "true");
+    done();
+    await waitFor(() => expect(second).toHaveAccessibleName("This wording is used"));
+    expect(splitNote(vault.files.get("Posts/c.md")!).body).toBe("Second one\n");
+  });
+
+  it("opens an answer under the reply it is for when its note names the other site", async () => {
+    vault.files.set("Posts/_replies.md", "---\ntype: post-replies\n---\nIntro\n\n## 2026-12-20T10:00 · X · from @ann\n\n[Open](https://x.com/i/status/2000000000000000001)\n\n> How fast?\n");
+    vault.files.set("Posts/r.md", postNote({ ...EMPTY_POST, kind: "comment", platform: "linkedin", to: "@ann", target: "https://x.com/i/status/2000000000000000001" }, "Twice as fast"));
+    localStorage.setItem("luna-posts-platform", JSON.stringify("linkedin"));
+    signalChat.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "One card", sources: [{ key: "Posts/r.md", code: "comment", label: "r" }] }] });
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: /response to @ann/ }));
+    expect((await screen.findByText("Twice as fast")).closest("li[data-path]")).toHaveClass("ring-2");
+    expect(screen.getByRole("radio", { name: "X" })).toHaveAttribute("aria-checked", "true");
+    act(() => signalChat.start());
   });
 
   it("opens a posted comment and a dropped post on the other site from the chat", async () => {

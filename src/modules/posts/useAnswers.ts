@@ -55,7 +55,7 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
       return !!(await run("Could not save the response", () => createNote(folder, postSlug({ idea: `response ${reply.from}` }, text, toLocalDateStr()), postNote(fields, text), paths)));
     },
     edit: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, { options: reword(answer, text) }, text), "Response saved")),
-    pick: (answer, text) => void change(answer.path, (raw) => editPost(raw, { options: wordings(answer) }, text), "Wording changed"),
+    pick: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, { options: wordings(answer) }, text), "Wording changed")),
     send: (answer) => {
       const { url, filled } = answerUrl(answer);
       navigator.clipboard.writeText(answer.text).then(
