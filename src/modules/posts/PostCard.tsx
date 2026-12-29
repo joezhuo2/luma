@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, CalendarCheck, CalendarClock, CircleCheck, CircleDashed, Clock, ExternalLink, FileText, ImagePlay, MessageCircleQuestion, Pencil, PencilLine, RotateCcw, Send, Trash2 } from "lucide-react";
+import { CalendarCheck, CalendarClock, CircleCheck, CircleDashed, Clock, ExternalLink, FileText, MessageCircleQuestion, Pencil, PencilLine, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -8,11 +8,11 @@ import { morphed } from "@/lib/motion";
 import { formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import { useStored } from "@/modules/jobs/stored";
+import { PostDetails, PostText, type DetailActions } from "./CardDetails";
 import { Counter, PostEditor, type PostForm } from "./PostEditor";
 import { firstLine, OPENING_LABEL, parseCount, PLATFORM_LABEL, timePart, type EditPart, type Post, type PostFields } from "./model";
-import { stillUnknown } from "./postsAi";
 
-export interface PostActions {
+export interface PostActions extends DetailActions {
   save: (post: Post, form: PostForm, status: PostFields["status"]) => Promise<boolean>;
   send: (post: Post) => void;
   posted: (post: Post) => Promise<boolean>;
@@ -69,28 +69,12 @@ export function ResultFields({ post, onSave }: { post: Post; onSave: PostActions
   );
 }
 
-export function PostText({ text }: { text: string }) {
-  const [full, setFull] = useState(false);
-  const long = text.length > 420 || text.split("\n").length > 7;
-  return (
-    <div>
-      <p className={`whitespace-pre-wrap break-words text-sm ${long && !full ? "line-clamp-6" : ""}`}>{text || "This post is empty."}</p>
-      {long && (
-        <button type="button" aria-expanded={full} onClick={() => setFull((v) => !v)} className="mt-1 rounded text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-          {full ? "Show less" : "Show all"}
-        </button>
-      )}
-    </div>
-  );
-}
-
 export function PostCard({ post, actions, editing, onEdit, now, sent = false, spot = false }: { spot?: boolean; sent?: boolean; post: Post; actions: PostActions; editing: EditPart | null; onEdit: (path: string | null) => void; now: Date }) {
   const openPart = (path: string) =>
     morphed().then(() => {
       onEdit(path);
       return true;
     });
-  const check = stillUnknown(post);
   const queueLabel = post.status === "queued" ? "Change the time" : "Queue";
   const late = post.status === "queued" && post.scheduled <= localNow(now);
   return (
@@ -106,21 +90,11 @@ export function PostCard({ post, actions, editing, onEdit, now, sent = false, sp
         {post.status === "posted" && post.posted_at && <span>Posted {formatWhen(post.posted_at)}</span>}
       </div>
       {editing !== "text" && <PostText text={post.text} />}
-      {editing ? (
+      {editing && editing !== "first" ? (
         <PostEditor key={editing} post={post} part={editing} onSave={(form, status) => actions.save(post, form, status)} onClose={() => onEdit(null)} />
       ) : (
         <>
-          {post.media && (post.status === "draft" || post.status === "queued") && (
-            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-              <ImagePlay className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span className="min-w-0 break-words">Add: {post.media}</span>
-            </p>
-          )}
-          {check.length > 0 && (post.status === "draft" || post.status === "queued") && (
-            <p className="flex items-start gap-1.5 text-xs text-amber-400">
-              <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> Not in your recent work, check before posting: {check.join(", ")}
-            </p>
-          )}
+          <PostDetails post={post} actions={actions} editing={editing === "first"} onEdit={onEdit} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             {post.status === "posted" ? <ResultFields post={post} onSave={actions.results} /> : <Counter platform={post.platform} text={post.text} />}
             <div className="flex flex-wrap items-center gap-1.5">

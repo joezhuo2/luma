@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Check, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
@@ -20,9 +20,10 @@ import { deleteChat, listChats, loadChat, SIGNAL_CHATS, type AskChat, type ChatH
 import { ChatRow } from "@/modules/observatory/ChatRow";
 import { errorText } from "@/modules/observatory/errorText";
 import { splitQuote } from "@/modules/observatory/quote";
+import { cardLabel, withoutCardText } from "./cards";
 import type { Applied } from "./chatAi";
 import { signalChat, useSignalChat, type LiveReply } from "./chatStore";
-import type { Platform } from "./model";
+import type { Platform, Post } from "./model";
 import { newRules } from "./rules";
 
 const EASE = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const;
@@ -30,19 +31,21 @@ const REF = "flex w-full min-w-0 items-center gap-2 rounded-lg border border-bor
 const ICONS: Record<string, LucideIcon> = { post: StickyNote, comment: MessageSquareReply, edit: PencilLine };
 
 interface RefProps {
+  cards: Post[];
   rules: string[];
   onOpen: (path: string) => void;
   onRule: (rule: string) => Promise<boolean>;
 }
 
-function Saved({ item, rules, onOpen, onRule }: RefProps & { item: AskSource }) {
+function Saved({ item, cards, rules, onOpen, onRule }: RefProps & { item: AskSource }) {
   const [busy, setBusy] = useState(false);
   if (item.code !== "rule") {
     const Icon = ICONS[item.code] ?? StickyNote;
+    const card = item.code === "edit" ? undefined : cards.find((c) => c.path === item.key);
     return (
       <button type="button" onClick={() => onOpen(item.key)} className={`${REF} transition-colors hover:border-primary/50 hover:bg-primary/10 active:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60`}>
         <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-        <span className="min-w-0 truncate">{item.label}</span>
+        <span className="min-w-0 truncate">{card ? cardLabel(card) : item.label}</span>
       </button>
     );
   }
@@ -69,7 +72,12 @@ function Saved({ item, rules, onOpen, onRule }: RefProps & { item: AskSource }) 
   );
 }
 
-function Turn({ turn, ...refs }: RefProps & { turn: AskTurn }) {
+function Turn({ turn, made, ...refs }: RefProps & { turn: AskTurn; made: string }) {
+  const { cards } = refs;
+  const { text: shown, used } = useMemo(() => {
+    const paths = new Set(made.split("\n"));
+    return turn.role === "user" ? { text: turn.text, used: [] } : withoutCardText(turn.text, cards.filter((c) => paths.has(c.path)));
+  }, [turn, made, cards]);
   if (turn.role === "user") {
     const { quote, text } = splitQuote(turn.text);
     return (
@@ -79,15 +87,19 @@ function Turn({ turn, ...refs }: RefProps & { turn: AskTurn }) {
       </div>
     );
   }
+  const sources = turn.sources ?? [];
+  const links: AskSource[] = [...sources, ...cards.filter((c) => used.includes(c.path) && !sources.some((s) => s.key === c.path)).map((c) => ({ key: c.path, code: c.kind, label: cardLabel(c) }))];
   return (
     <div className="space-y-2">
-      <div className={PROSE}>
-        <Markdown>{turn.text}</Markdown>
-      </div>
+      {shown && (
+        <div className={PROSE}>
+          <Markdown>{shown}</Markdown>
+        </div>
+      )}
       {turn.truncated && <p className="text-xs text-amber-400">This answer stopped before the end.</p>}
-      {!!turn.sources?.length && (
-        <ul aria-label="Saved by this answer" className="space-y-1">
-          {turn.sources.map((s, i) => (
+      {links.length > 0 && (
+        <ul aria-label="Cards of this answer" className="space-y-1">
+          {links.map((s, i) => (
             <li key={`${s.key} ${i}`}>
               <Saved item={s} {...refs} />
             </li>
@@ -191,6 +203,13 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
   const answering = live?.chat === chat.id ? live : null;
   const { id, turns } = chat;
   const canAsk = !!ai || !!chat.session;
+  const made = useMemo(() => {
+    const paths = new Set<string>();
+    return turns.map((t) => {
+      t.sources?.forEach((s) => s.code !== "rule" && paths.add(s.key));
+      return [...paths].join("\n");
+    });
+  }, [turns]);
 
   useEffect(() => {
     const last = signalChat.lastId();
@@ -260,7 +279,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
       {(turns.length > 0 || answering) && (
         <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="-mx-2 max-h-[28rem] space-y-4 overflow-y-auto overscroll-auto rounded-lg px-2 py-1 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" data-private>
           {turns.map((t, i) => (
-            <Turn key={`${id} ${i}`} turn={t} {...refs} />
+            <Turn key={`${id} ${i}`} turn={t} made={made[i]} {...refs} />
           ))}
           {answering && <Live live={answering} />}
         </div>

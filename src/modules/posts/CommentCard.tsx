@@ -3,7 +3,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import type { Comment } from "./comments";
-import { PostText } from "./PostCard";
+import { PostText } from "./CardDetails";
 
 const one = { views: "view", likes: "like", replies: "reply" } as const;
 

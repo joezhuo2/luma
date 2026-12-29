@@ -1,22 +1,20 @@
-import { useState } from "react";
-import { AlertTriangle, Check, CheckCheck, CircleCheck, CircleDashed, Clock, Copy, ExternalLink, FileText, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { Check, CheckCheck, Circle, CircleCheck, CircleDashed, Clock, Copy, ExternalLink, FileText, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { MorphButton } from "@/components/ui/morph-button";
-import { Textarea } from "@/components/ui/textarea";
 import { morphed } from "@/lib/motion";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
-import { useStored } from "@/modules/jobs/stored";
-import { firstLine, PLATFORM_LABEL, POST_LIMIT, postLength, type Platform, type Post } from "./model";
+import { PostText, Warnings, Why } from "./CardDetails";
+import { firstLine, idIn, PLATFORM_LABEL, wordings, type Post } from "./model";
 import { Counter } from "./PostEditor";
-import { PostText } from "./PostCard";
-import { stillUnknown } from "./postsAi";
 import type { Reply } from "./replies";
+import { TextEditor } from "./TextEditor";
 
 export interface AnswerActions {
   write: (reply: Reply, text: string) => Promise<boolean>;
   edit: (answer: Post, text: string) => Promise<boolean>;
+  pick: (answer: Post, text: string) => void;
   send: (answer: Post) => void;
   copy: (answer: Post) => Promise<boolean>;
   drop: (answer: Post) => void;
@@ -26,69 +24,46 @@ export interface AnswerActions {
   ask: (about: { answer?: Post; reply?: Reply }) => void;
 }
 
-function AnswerEditor({ id, platform, text, onSave, onClose }: { id: string; platform: Platform; text: string; onSave: (text: string) => Promise<boolean>; onClose: () => void }) {
-  const [edit, setEdit] = useStored<string | null>(`luna-posts-answer:${id}`, null);
-  const [saving, setSaving] = useState(false);
-  const value = edit ?? text;
-  const tooLong = platform === "linkedin" && postLength(platform, value) > POST_LIMIT.linkedin;
+function Wordings({ answer, onPick }: { answer: Post; onPick: (text: string) => void }) {
+  const all = wordings(answer);
+  if (all.length < 2) return <PostText text={answer.text} />;
   return (
-    <form
-      className="space-y-2"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setSaving(true);
-        const saved = await onSave(value.trim());
-        setSaving(false);
-        if (!saved) return;
-        setEdit(null);
-        onClose();
-      }}
-    >
-      <Textarea autoFocus aria-label="Response" rows={3} value={value} onChange={(e) => setEdit(e.target.value)} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Counter platform={platform} text={value} />
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={saving}
-            onClick={() => {
-              setEdit(null);
-              onClose();
-            }}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" disabled={saving || !value.trim() || tooLong}>
-            Save
-          </Button>
-        </div>
-      </div>
-    </form>
+    <ul aria-label="Wordings" className="space-y-2">
+      {all.map((text, i) => {
+        const used = text === answer.text;
+        return (
+          <li key={text} className="flex items-start gap-2">
+            <IconButton icon={used ? CircleCheck : Circle} label={used ? "This wording is used" : "Use this wording"} variant="ghost" className={`shrink-0 ${used ? "text-primary" : ""}`} aria-pressed={used} aria-disabled={used} onClick={() => used || onPick(text)} />
+            <div className={`min-w-0 flex-1 space-y-1 py-1.5 transition-colors duration-200 ${used ? "" : "text-muted-foreground"}`}>
+              {i === 0 && <p className="text-xs font-medium text-primary">Recommended</p>}
+              <PostText text={text} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function AnswerBody({ answer, actions, editing, onEdit, sent, onPosted, onNotYet }: Omit<EditProps, "spot"> & { answer: Post }) {
-  const check = stillUnknown(answer);
-  if (editing === answer.path) return <AnswerEditor id={answer.path} platform={answer.platform} text={answer.text} onSave={(text) => actions.edit(answer, text)} onClose={() => onEdit(null)} />;
+function AnswerBody({ answer, linked = false, actions, editing, onEdit, sent, onPosted, onNotYet }: Omit<EditProps, "spot"> & { answer: Post; linked?: boolean }) {
+  if (editing === answer.path) return <TextEditor id={answer.path} platform={answer.platform} text={answer.text} onSave={(text) => actions.edit(answer, text)} onClose={() => onEdit(null)} />;
   return (
     <>
-      <PostText text={answer.text} />
-      {check.length > 0 && (
-        <p className="flex items-start gap-1.5 text-xs text-amber-400">
-          <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> Not in your recent work, check before posting: {check.join(", ")}
-        </p>
-      )}
+      <Why post={answer} />
+      <Wordings answer={answer} onPick={(text) => actions.pick(answer, text)} />
+      {answer.status !== "posted" && <Warnings post={answer} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Counter platform={answer.platform} text={answer.text} />
         <div className="flex flex-wrap items-center gap-1.5">
           <IconButton icon={MessageCircleQuestion} label="Ask about this" variant="ghost" onClick={() => actions.ask({ answer })} />
           <IconButton icon={FileText} label="Open the note" hint={answer.path} variant="ghost" onClick={() => actions.open(answer)} />
+          {linked && /^https?:\/\//i.test(answer.target) && <IconButton icon={ExternalLink} label={idIn(answer.target) ? "Open their post" : "Open their profile"} variant="ghost" onClick={() => openLink(answer.target)} />}
           {answer.status === "dropped" ? (
             <Button size="sm" variant="outline" onClick={() => actions.restore(answer)}>
               <RotateCcw /> Bring back
             </Button>
+          ) : answer.status === "posted" ? (
+            <MorphButton icon={Copy} done={Check} label="Copy the response" doneLabel="Copied" onPress={() => actions.copy(answer)} />
           ) : (
             <>
               <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped" variant="ghost" onClick={() => actions.drop(answer)} />
@@ -128,11 +103,15 @@ export function AnswerCard({ answer, spot, ...edits }: EditProps & { answer: Pos
   return (
     <li data-path={answer.path} className={`${CARD} ${spotRing(spot)}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{answer.status === "dropped" ? "Dropped comment" : "Draft comment"}</span>
+        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{answer.status === "dropped" ? "Dropped comment" : answer.status === "posted" ? "Posted comment" : "Draft comment"}</span>
         {answer.to && <span className="min-w-0 max-w-64 truncate">to {answer.to}</span>}
       </div>
-      {answer.about && <p className="line-clamp-3 whitespace-pre-wrap break-words border-l-2 border-border pl-3 text-xs text-muted-foreground">{answer.about}</p>}
-      <AnswerBody answer={answer} {...edits} />
+      {answer.about && (
+        <div className="border-l-2 border-border pl-3 text-muted-foreground">
+          <PostText text={answer.about} small />
+        </div>
+      )}
+      <AnswerBody answer={answer} linked {...edits} />
     </li>
   );
 }
@@ -159,7 +138,7 @@ export function ReplyCard({ reply, answer, post, spot, ...edits }: EditProps & {
           {answer ? (
             <AnswerBody answer={answer} {...edits} />
           ) : (
-            <AnswerEditor id={reply.url} platform={reply.platform} text="" onSave={(text) => actions.write(reply, text)} onClose={() => onEdit(null)} />
+            <TextEditor id={reply.url} platform={reply.platform} text="" onSave={(text) => actions.write(reply, text)} onClose={() => onEdit(null)} />
           )}
         </div>
       )}
