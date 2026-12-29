@@ -1,5 +1,6 @@
 use crate::canvas::{pcw, wide};
 use super::find::Found;
+use super::journal::{self, Buffer, Journal, Place};
 use memchr::memmem::Finder;
 use memchr::{memchr, memrchr};
 use std::collections::HashMap;
@@ -13,8 +14,8 @@ use std::time::Duration;
 use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT};
 use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN};
 
-const MARK: u32 = 0x4c75_6d31;
-const TAIL: usize = 12;
+const MARK: u32 = 0x4c75_6d32;
+const TAIL: usize = 16;
 const NONE: u32 = u32::MAX >> 1;
 const QUIET: u32 = 1 << 31;
 const LONGEST: u64 = 1024;
@@ -23,6 +24,7 @@ const THREADS: usize = 4;
 const KEPT: usize = 4000;
 const FIXED: u32 = 3;
 const OLD: Duration = Duration::from_secs(3600);
+const WHOLE: Duration = Duration::from_secs(7 * 86400);
 const QUIET_FOLDERS: [&str; 11] = ["windows", "program files", "program files (x86)", "programdata", "appdata", "node_modules", "site-packages", "venv", "target", "$recycle.bin", "__pycache__"];
 
 static LISTING: AtomicBool = AtomicBool::new(false);
@@ -32,16 +34,43 @@ struct Out {
   file: BufWriter<File>,
   at: u32,
   folders: Vec<[u32; 3]>,
+  ids: Vec<u64>,
   failed: bool,
 }
 
 impl Out {
-  fn block(&mut self, parent: u32, name: u32, lines: &str) -> Option<u32> {
+  fn new(to: &Path, roots: &[String]) -> std::io::Result<Out> {
+    let mut out = Out { file: BufWriter::with_capacity(1 << 20, File::create(to)?), at: 0, folders: vec![], ids: vec![], failed: false };
+    out.block(NONE, 0, 0, top(roots).as_bytes());
+    Ok(out)
+  }
+
+  fn block(&mut self, parent: u32, name: u32, id: u64, lines: &[u8]) -> Option<u32> {
     let start = self.at;
     self.at = u32::try_from(lines.len()).ok().and_then(|n| start.checked_add(n))?;
     self.folders.push([start, parent, name]);
-    self.failed |= self.file.write_all(lines.as_bytes()).is_err();
+    self.ids.push(id);
+    self.failed |= self.file.write_all(lines).is_err();
     Some(start)
+  }
+
+  fn finish(mut self, places: &[Place], walked: u64) -> std::io::Result<()> {
+    for n in self.folders.iter().flatten() {
+      self.file.write_all(&n.to_le_bytes())?;
+    }
+    for n in &self.ids {
+      self.file.write_all(&n.to_le_bytes())?;
+    }
+    for p in places {
+      self.file.write_all(&p.journal.to_le_bytes())?;
+      self.file.write_all(&p.next.to_le_bytes())?;
+    }
+    self.file.write_all(&walked.to_le_bytes())?;
+    for n in [self.at, self.folders.len() as u32, places.len() as u32, MARK] {
+      self.file.write_all(&n.to_le_bytes())?;
+    }
+    self.file.flush()?;
+    if self.failed { Err(std::io::ErrorKind::WriteZero.into()) } else { Ok(()) }
   }
 }
 
@@ -49,6 +78,14 @@ struct Todo {
   path: PathBuf,
   parent: u32,
   name: u32,
+  id: u64,
+}
+
+struct Inside {
+  name: String,
+  at: u32,
+  quiet: bool,
+  id: u64,
 }
 
 pub fn drives() -> Vec<String> {
@@ -56,7 +93,44 @@ pub fn drives() -> Vec<String> {
   (0..26).filter(|i| all & (1 << i) != 0).map(|i| format!("{}:", (b'A' + i as u8) as char)).filter(|d| unsafe { GetDriveTypeW(pcw(&wide(&format!("{d}\\")))) } == FIXED).collect()
 }
 
+fn top(roots: &[String]) -> String {
+  roots.iter().map(|r| format!("/{r}\n")).collect()
+}
+
+fn secs() -> u64 {
+  std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+fn take(name: &str, looks: u32, id: u64, lines: &mut String, inside: &mut Vec<Inside>) {
+  if name.contains('\n') {
+    return;
+  }
+  if looks & FILE_ATTRIBUTE_DIRECTORY.0 != 0 {
+    lines.push('/');
+    if looks & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0 {
+      let quiet = name.starts_with('.') || QUIET_FOLDERS.iter().any(|q| name.eq_ignore_ascii_case(q));
+      inside.push(Inside { name: name.into(), at: lines.len() as u32, quiet, id });
+    }
+  }
+  lines.push_str(name);
+  lines.push('\n');
+}
+
+fn read(folder: &File, buf: &mut Buffer) -> Option<(String, Vec<Inside>)> {
+  let (mut lines, mut inside) = (String::new(), vec![]);
+  journal::children(folder, buf, |name, looks, id| take(&String::from_utf16_lossy(name), looks, id, &mut lines, &mut inside)).then_some((lines, inside))
+}
+
+fn read_plain(folder: &Path) -> (String, Vec<Inside>) {
+  let (mut lines, mut inside) = (String::new(), vec![]);
+  for e in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+    take(&e.file_name().to_string_lossy(), e.metadata().map(|m| m.file_attributes()).unwrap_or(0), 0, &mut lines, &mut inside);
+  }
+  (lines, inside)
+}
+
 fn walk(queue: &Mutex<(Vec<Todo>, usize)>, more: &Condvar, out: &Mutex<Out>) {
+  let mut buf = journal::buffer();
   loop {
     let now = {
       let Ok(mut q) = queue.lock() else { return };
@@ -75,51 +149,28 @@ fn walk(queue: &Mutex<(Vec<Todo>, usize)>, more: &Condvar, out: &Mutex<Out>) {
         };
       }
     };
-    let mut lines = String::new();
-    let mut inside = vec![];
-    for e in std::fs::read_dir(&now.path).into_iter().flatten().flatten() {
-      let name = e.file_name();
-      let name = name.to_string_lossy();
-      let looks = e.metadata().map(|m| m.file_attributes()).unwrap_or(0);
-      if name.contains('\n') {
-        continue;
-      }
-      if looks & FILE_ATTRIBUTE_DIRECTORY.0 != 0 {
-        lines.push('/');
-        if looks & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0 {
-          let quiet = name.starts_with('.') || QUIET_FOLDERS.iter().any(|q| name.eq_ignore_ascii_case(q));
-          inside.push((e.path(), lines.len() as u32, quiet));
-        }
-      }
-      lines.push_str(&name);
-      lines.push('\n');
-    }
+    let (lines, inside) = journal::open(&now.path).map_or_else(Default::default, |f| read(&f, &mut buf).unwrap_or_else(|| read_plain(&now.path)));
     let placed = out.lock().ok().and_then(|mut o| {
       let id = o.folders.len() as u32;
-      o.block(now.parent, now.name, &lines).filter(|_| !o.failed).map(|s| (id, s))
+      o.block(now.parent, now.name, now.id, lines.as_bytes()).filter(|_| !o.failed).map(|s| (id, s))
     });
     let Ok(mut q) = queue.lock() else { return };
     if let Some((id, start)) = placed {
       let quiet = now.parent & QUIET;
-      q.0.extend(inside.into_iter().map(|(path, at, q)| Todo { path, parent: id | quiet | if q { QUIET } else { 0 }, name: start + at }));
+      q.0.extend(inside.into_iter().map(|i| Todo { path: now.path.join(&i.name), parent: id | quiet | if i.quiet { QUIET } else { 0 }, name: start + i.at, id: i.id }));
     }
     q.1 -= 1;
+    let (left, busy) = (q.0.len(), q.1);
     drop(q);
-    more.notify_all();
+    if left > 1 || busy == 0 {
+      more.notify_all();
+    } else {
+      more.notify_one();
+    }
   }
 }
 
-pub fn list(roots: &[String], to: &Path) -> std::io::Result<()> {
-  let new = to.with_extension(format!("{}.new", std::process::id()));
-  let mut out = Out { file: BufWriter::with_capacity(1 << 20, File::create(&new)?), at: 0, folders: vec![], failed: false };
-  let top: String = roots.iter().map(|r| format!("/{r}\n")).collect();
-  out.block(NONE, 0, &top);
-  let mut at = 1;
-  let mut todo = vec![];
-  for r in roots {
-    todo.push(Todo { path: PathBuf::from(format!("{r}\\")), parent: 0, name: at });
-    at += r.len() as u32 + 2;
-  }
+fn walk_all(out: Out, todo: Vec<Todo>) -> std::io::Result<Out> {
   let (queue, more, out) = (Mutex::new((todo, 0)), Condvar::new(), Mutex::new(out));
   std::thread::scope(|s| {
     for _ in 0..THREADS {
@@ -129,20 +180,154 @@ pub fn list(roots: &[String], to: &Path) -> std::io::Result<()> {
       });
     }
   });
-  let mut out = out.into_inner().map_err(|_| std::io::ErrorKind::Other)?;
-  for n in out.folders.iter().flatten() {
-    out.file.write_all(&n.to_le_bytes())?;
-  }
-  for n in [out.at, out.folders.len() as u32, MARK] {
-    out.file.write_all(&n.to_le_bytes())?;
-  }
-  out.file.flush()?;
-  drop(out.file);
-  if out.failed {
+  out.into_inner().map_err(|_| std::io::ErrorKind::Other.into())
+}
+
+pub fn list(roots: &[String], to: &Path) -> std::io::Result<()> {
+  let new = to.with_extension(format!("{}.new", std::process::id()));
+  let made = patch(roots, to, &new).map_or_else(|| list_whole(roots, &new), Ok);
+  if made.is_err() {
     let _ = std::fs::remove_file(&new);
-    return Err(std::io::ErrorKind::WriteZero.into());
   }
+  made?;
   std::fs::rename(&new, to)
+}
+
+fn list_whole(roots: &[String], new: &Path) -> std::io::Result<()> {
+  let places: Option<Vec<Place>> = roots.iter().map(|r| Journal::of(r)?.now()).collect();
+  let out = Out::new(new, roots)?;
+  let mut at = 1;
+  let mut todo = vec![];
+  for r in roots {
+    let path = PathBuf::from(format!("{r}\\"));
+    let id = journal::open(&path).map_or(0, |f| journal::id_of(&f));
+    todo.push(Todo { path, parent: 0, name: at, id });
+    at += r.len() as u32 + 2;
+  }
+  walk_all(out, todo)?.finish(&places.unwrap_or_default(), secs())
+}
+
+struct Spot {
+  parent: u32,
+  name: u32,
+  used: bool,
+}
+
+fn patch(roots: &[String], old: &Path, new: &Path) -> Option<()> {
+  let old = List::open(old)?;
+  let (ids, places, walked) = old.notes()?;
+  let first = old.folders.get(1).map_or(old.len, |f| f[0] as u64);
+  let mut text = Text { file: &old.file, buf: vec![], at: 0 };
+  if places.len() != roots.len() || secs().checked_sub(walked)? > WHOLE.as_secs() || text.get(0, first)? != top(roots).as_bytes() {
+    return None;
+  }
+  let (mut near, mut changed, mut now, mut names) = (vec![], vec![], vec![], vec![]);
+  let mut at = 1;
+  for (r, p) in roots.iter().zip(places) {
+    let (c, p) = Journal::of(r)?.changed(p)?;
+    near.push(journal::open(&PathBuf::from(format!("{r}\\")))?);
+    changed.push(c);
+    now.push(p);
+    names.push(at);
+    at += r.len() as u32 + 2;
+  }
+  if changed.iter().map(|c| c.len()).sum::<usize>() > old.folders.len() / 4 + 20_000 {
+    return None;
+  }
+  let mut out = Out::new(new, roots).ok()?;
+  let mut buf = journal::buffer();
+  let mut moved: Vec<u32> = vec![NONE; old.folders.len()];
+  let mut roots_of = vec![0u8; old.folders.len()];
+  let mut fresh = vec![false; old.folders.len()];
+  let mut spots: HashMap<(u8, u64), Spot> = HashMap::new();
+  moved[0] = 0;
+  for i in 1..old.folders.len() {
+    let [start, parent, name] = old.folders[i];
+    let up = (parent & !QUIET) as usize;
+    if up >= i {
+      return None;
+    }
+    let r = if up == 0 { names.iter().position(|n| *n == name)? as u8 } else { roots_of[up] };
+    roots_of[i] = r;
+    let (parent, name) = match spots.get_mut(&(r, ids[i])) {
+      Some(s) if s.used => continue,
+      Some(s) => {
+        s.used = true;
+        (s.parent, s.name)
+      }
+      None if moved[up] == NONE || fresh[up] => continue,
+      None => {
+        let above = if up == 0 { [0, 0, 0] } else { out.folders[moved[up] as usize] };
+        let own = parent & QUIET & !(old.folders[up][1] & if up == 0 { 0 } else { QUIET });
+        (moved[up] | above[1] & QUIET | own, name - old.folders[up][0] + above[0])
+      }
+    };
+    let id = out.folders.len() as u32;
+    moved[i] = id;
+    if changed[r as usize].contains(&ids[i]) {
+      fresh[i] = true;
+      let (lines, inside) = journal::open_id(&near[r as usize], ids[i]).and_then(|f| read(&f, &mut buf)).unwrap_or_default();
+      let start = out.block(parent, name, ids[i], lines.as_bytes())?;
+      let quiet = parent & QUIET;
+      spots.extend(inside.into_iter().map(|c| ((r, c.id), Spot { parent: id | quiet | if c.quiet { QUIET } else { 0 }, name: start + c.at, used: false })));
+    } else {
+      let end = old.folders.get(i + 1).map_or(old.len, |f| f[0] as u64);
+      out.block(parent, name, ids[i], text.get(start as u64, end)?)?;
+    }
+  }
+  let todo = spots.into_iter().filter(|(_, s)| !s.used).filter_map(|((r, id), s)| Some(Todo { path: journal::path_of(&journal::open_id(&near[r as usize], id)?)?, parent: s.parent, name: s.name, id })).collect();
+  walk_all(out, todo).ok()?.finish(&now, walked).ok()
+}
+
+struct Text<'a> {
+  file: &'a File,
+  buf: Vec<u8>,
+  at: u64,
+}
+
+impl Text<'_> {
+  fn get(&mut self, from: u64, to: u64) -> Option<&[u8]> {
+    if from < self.at || to > self.at + self.buf.len() as u64 {
+      self.buf.resize((to.checked_sub(from)?).max(1 << 20) as usize, 0);
+      let mut got = 0;
+      while got < self.buf.len() {
+        match self.file.seek_read(&mut self.buf[got..], from + got as u64) {
+          Ok(0) => break,
+          Ok(n) => got += n,
+          Err(_) => return None,
+        }
+      }
+      self.buf.truncate(got);
+      self.at = from;
+    }
+    self.buf.get((from - self.at) as usize..(to - self.at) as usize)
+  }
+}
+
+fn sweep(to: &Path) {
+  let Some(dir) = to.parent() else { return };
+  for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+    let name = e.file_name().to_string_lossy().into_owned();
+    if name.starts_with("files.") && name.ends_with(".new") && age(&e.path()).is_some_and(|a| a > OLD) {
+      let _ = std::fs::remove_file(e.path());
+    }
+  }
+}
+
+fn readable(at: &Path) -> bool {
+  File::open(at).is_ok_and(|f| f.metadata().is_ok_and(|m| m.len() >= TAIL as u64 && read_at(&f, m.len() - 4, 4).is_some_and(|b| b == MARK.to_le_bytes())))
+}
+
+fn read_at(file: &File, at: u64, n: usize) -> Option<Vec<u8>> {
+  let mut b = vec![0u8; n];
+  let mut got = 0;
+  while got < n {
+    match file.seek_read(&mut b[got..], at + got as u64) {
+      Ok(0) | Err(_) => return None,
+      Ok(k) => got += k,
+    }
+  }
+  Some(b)
 }
 
 pub fn age(at: &Path) -> Option<Duration> {
@@ -158,13 +343,14 @@ pub fn keep_fresh(to: &Path) {
 }
 
 pub fn renew(to: &Path, old: Duration, then: impl FnOnce() + Send + 'static) {
-  let age = age(to);
+  let age = age(to).filter(|_| readable(to));
   if age.is_some_and(|a| a < old) || LISTING.swap(true, Ordering::AcqRel) {
     return;
   }
   FIRST.store(age.is_none(), Ordering::Relaxed);
   let to = to.to_path_buf();
   super::worker("files", move || {
+    sweep(&to);
     if let Err(e) = list(&drives(), &to) {
       eprintln!("listing files: {e}");
     }
@@ -174,9 +360,14 @@ pub fn renew(to: &Path, old: Duration, then: impl FnOnce() + Send + 'static) {
   });
 }
 
+fn word(b: &[u8]) -> u32 {
+  u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+}
+
 struct List {
   file: File,
   len: u64,
+  places: usize,
   folders: Vec<[u32; 3]>,
   paths: HashMap<u32, String>,
 }
@@ -185,25 +376,20 @@ impl List {
   fn open(at: &Path) -> Option<List> {
     let file = File::open(at).ok()?;
     let size = file.metadata().ok()?.len();
-    let read = |at: u64, n: usize| {
-      let mut b = vec![0u8; n];
-      let mut got = 0;
-      while got < n {
-        match file.seek_read(&mut b[got..], at + got as u64) {
-          Ok(0) | Err(_) => return None,
-          Ok(k) => got += k,
-        }
-      }
-      Some(b)
-    };
-    let word = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-    let tail = read(size.checked_sub(TAIL as u64)?, TAIL)?;
-    let (len, n) = (word(&tail) as u64, word(&tail[4..]) as u64);
-    if word(&tail[8..]) != MARK || len + n * 12 + TAIL as u64 != size {
+    let tail = read_at(&file, size.checked_sub(TAIL as u64)?, TAIL)?;
+    let (len, n, places) = (word(&tail) as u64, word(&tail[4..]) as u64, word(&tail[8..]) as u64);
+    if word(&tail[12..]) != MARK || len + n * 20 + places * 16 + 8 + TAIL as u64 != size {
       return None;
     }
-    let folders = read(len, n as usize * 12)?.chunks_exact(12).map(|c| [word(c), word(&c[4..]), word(&c[8..])]).collect();
-    Some(List { file, len, folders, paths: HashMap::new() })
+    let folders = read_at(&file, len, n as usize * 12)?.chunks_exact(12).map(|c| [word(c), word(&c[4..]), word(&c[8..])]).collect();
+    Some(List { file, len, places: places as usize, folders, paths: HashMap::new() })
+  }
+
+  fn notes(&self) -> Option<(Vec<u64>, Vec<Place>, u64)> {
+    let n = self.folders.len();
+    let all: Vec<u64> = read_at(&self.file, self.len + n as u64 * 12, n * 8 + self.places * 16 + 8)?.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap_or_default())).collect();
+    let places = all[n..n + self.places * 2].chunks_exact(2).map(|p| Place { journal: p[0], next: p[1] as i64 }).collect();
+    Some((all[..n].to_vec(), places, all[n + self.places * 2]))
   }
 
   fn line(&self, at: u32) -> String {
@@ -475,6 +661,61 @@ mod tests {
     assert!(Query::new(" a ").is_none());
   }
 
+  fn paths(at: &Path) -> Vec<String> {
+    let mut l = List::open(at).unwrap();
+    let mut out = vec![];
+    for i in 1..l.folders.len() {
+      let end = l.folders.get(i + 1).map_or(l.len, |f| f[0] as u64);
+      let text = String::from_utf8(read_at(&l.file, l.folders[i][0] as u64, (end - l.folders[i][0] as u64) as usize).unwrap()).unwrap();
+      let (up, quiet) = (l.path(i as u32), l.folders[i][1] & QUIET != 0);
+      out.extend(text.lines().map(|n| format!("{up}\\{n} {quiet}")));
+    }
+    out.sort();
+    out
+  }
+
+  #[test]
+  fn a_list_is_patched_to_what_a_whole_walk_finds() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("root");
+    let put = |f: &str| {
+      let p = root.join(f);
+      std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+      std::fs::write(p, "x").unwrap();
+    };
+    ["a/one.txt", "a/deep/er/two.txt", "a/deep/three.txt", "b/four.txt", "b/in/five.txt", "c/six.txt", "still/x/y/z.txt", "node_modules/m/i.js", "gone/away/g.txt"].iter().for_each(|f| put(f));
+    let roots = [root.to_string_lossy().into_owned()];
+    if Journal::of(&roots[0]).and_then(|j| j.now()).is_none() {
+      return;
+    }
+    let (at, new, whole) = (dir.path().join("files.list"), dir.path().join("new"), dir.path().join("whole"));
+    list(&roots, &at).unwrap();
+    let steps: [&dyn Fn(); 6] = [
+      &|| put("a/new.txt"),
+      &|| std::fs::rename(root.join("a/deep"), root.join("c/deeper")).unwrap(),
+      &|| {
+        std::fs::rename(root.join("c"), root.join("a/c")).unwrap();
+        std::fs::remove_dir_all(root.join("gone")).unwrap();
+        put("gone/back.txt");
+      },
+      &|| {
+        std::fs::hard_link(root.join("b/four.txt"), root.join("still/x/link.txt")).unwrap();
+        std::fs::rename(root.join("b"), root.join("bee")).unwrap();
+        put("bee/in/more/seven.txt");
+      },
+      &|| std::fs::rename(root.join("node_modules/m"), root.join("a/m")).unwrap(),
+      &|| std::fs::remove_file(root.join("still/x/link.txt")).unwrap(),
+    ];
+    for (i, step) in steps.iter().enumerate() {
+      step();
+      patch(&roots, &at, &new).unwrap();
+      list_whole(&roots, &whole).unwrap();
+      assert_eq!(paths(&new), paths(&whole), "step {i}");
+      std::fs::rename(&new, &at).unwrap();
+    }
+    assert!(patch(&["C:".into()], &at, &new).is_none());
+  }
+
   #[test]
   fn a_broken_list_finds_nothing() {
     let dir = tempfile::tempdir().unwrap();
@@ -485,13 +726,25 @@ mod tests {
     }
   }
 
+  fn cpu() -> Duration {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+    let (mut a, mut b, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+    unsafe { GetProcessTimes(GetCurrentProcess(), &mut a, &mut b, &mut k, &mut u) }.unwrap();
+    let t = |f: FILETIME| (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
+    Duration::from_nanos((t(k) + t(u)) * 100)
+  }
+
   #[test]
   #[ignore]
   fn time_this_computer() {
     let at = std::env::temp_dir().join("luna-build").join("files.list");
-    let t = std::time::Instant::now();
-    list(&drives(), &at).unwrap();
-    println!("listed {:?} in {:?}, {} MB", drives(), t.elapsed(), std::fs::metadata(&at).unwrap().len() >> 20);
+    let _ = std::fs::remove_file(&at);
+    for how in ["whole", "patched"] {
+      let (t, c) = (std::time::Instant::now(), cpu());
+      list(&drives(), &at).unwrap();
+      println!("{how} {:?} in {:?}, {:?} of CPU, {} MB", drives(), t.elapsed(), cpu() - c, std::fs::metadata(&at).unwrap().len() >> 20);
+    }
     for find in ["in", "index", "hosts", "luna bar.rs", "readme", "taskbar settings", "zzqqxx"] {
       let t = std::time::Instant::now();
       let got = search(&at, find, 40);
