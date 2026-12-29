@@ -17,7 +17,7 @@ vi.mock("@/modules/jobs/noteBody", async (original) => ({
   createNote: async (folder: string, slug: string, body: string) => (files.set(`${folder}/${slug}.md`, body), `${folder}/${slug}.md`),
 }));
 
-import { applyActions, chatInput, draftRefs, parseActions, parseAnswers, splitReply, type Studio } from "./chatAi";
+import { applyActions, chatInput, draftRefs, parseActions, parseAnswers, settled, splitReply, type Studio } from "./chatAi";
 import { postFrom } from "./model";
 import { readReplies } from "./replies";
 
@@ -103,4 +103,13 @@ it("tells the AI what earlier answers saved, and starts with the user", () => {
 
 it("keeps only responses to people on the list", () => {
   expect(parseAnswers(`[{"id":"${id}","text":"Hi"},{"id":"1","text":"No"}]`, readReplies(reply))).toEqual([{ do: "reply", id, text: "Hi" }]);
+});
+
+it("stores a reply without its card text, so a later edit of the card changes nothing", async () => {
+  files.set("Posts/a.md", "---\ntype: post\nidea: cache\n---\nthe cache got twice as fast\n");
+  const ref = { key: "Posts/a.md", code: "post", label: "X draft: cache" };
+  const text = "Skip LinkedIn today.\n\n> the cache got twice as fast\n\n> no card has this";
+  expect(await settled(text, [ref], [])).toEqual({ text: "Skip LinkedIn today.\n\n> no card has this", sources: [ref] });
+  expect(await settled(text, [], ["Posts/a.md"])).toEqual({ text: "Skip LinkedIn today.\n\n> no card has this", sources: [ref] });
+  expect(await settled(text, [], ["Posts/gone.md"])).toEqual({ text });
 });

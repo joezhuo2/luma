@@ -88,15 +88,20 @@ interface Word {
   end: number;
 }
 
-interface Block {
+interface Range {
   start: number;
   end: number;
+}
+
+interface Block extends Range {
   inline: boolean;
 }
 
 const WORD = /[\p{L}\p{N}%$€£+]+/gu;
 const BLOCKS = /^[ \t]*(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)??(?:[ \t]*\1[^\n]*(?=\n|$)|(?![\s\S]))|^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*|`[^`\n]+`/gm;
-const LABELS = new Set("a b c d x linkedin twitter post posts draft drafts option options comment comments reply replies response responses wording first text image answer answers for the to on your new send or here is are it".split(" "));
+const CARD_WORDS = new Set("post posts draft drafts option options comment comments reply replies response responses wording text image answer answers send best hold until why warning".split(" "));
+const LABELS = new Set([...CARD_WORDS, ..."a b c d s x linkedin twitter first for the to on your new or here is are it time back".split(" ")]);
+const LEAD = /^[ \t]*(?:[-*+]\s+|\d+[.)]\s+)?(?:\*\*|__)?([^:\n]{1,40}):/;
 const HOLE = "\u0000";
 const MIN_WORDS = 3;
 
@@ -112,9 +117,49 @@ function headingLevel(line: string): number {
   return /:$/.test(text) ? 8 : 0;
 }
 
-export function withoutCardText(reply: string, cards: Card[]): { text: string; used: string[] } {
+type Labelled = (words: Word[]) => boolean;
+
+function unfinished(reply: string, words: Word[], blocks: Block[], isLabel: Labelled): Range[] {
+  const held: Range[] = blocks.filter((b) => !b.inline || words.filter((w) => w.start >= b.start && w.end <= b.end).length >= MIN_WORDS);
+  const names = (text: string) => {
+    const said = wordsIn(text);
+    return isLabel(said) && said.some((w) => CARD_WORDS.has(w.text));
+  };
+  let section = 0;
+  let paragraph = false;
+  let start = 0;
+  for (const line of reply.split("\n")) {
+    const end = start + line.length;
+    const range = { start, end };
+    start = end + 1;
+    if (blocks.some((b) => !b.inline && b.start < end && b.end > range.start)) continue;
+    const level = headingLevel(line);
+    if (names(line) && level) section = section && level === 8 ? section : level;
+    else if (level && level < 8 && level <= section) section = 0;
+    else if (section && line.trim()) held.push(range);
+    paragraph = !!line.trim() && (paragraph || names(LEAD.exec(line)?.[1] ?? ""));
+    if (paragraph && !level) held.push(range);
+    const open = /^(?:[^`]*`[^`]*`)*[^`]*(`[^`]*)$/.exec(line);
+    if (open && end >= reply.length - 1) held.push({ start: end - open[1].length, end });
+  }
+  return held.filter((h) => h.end > h.start);
+}
+
+function begins(form: Word[], words: Word[], blockOf: number[], reply: string): (Range & { count: number })[] {
+  const first = Math.max(0, words.length - form.length + 1);
+  for (let from = first; from < words.length; from++) {
+    const count = words.length - from;
+    if (!words.slice(from).every((w, i) => blockOf[from + i] < 0 && (i === count - 1 ? form[i].text.startsWith(w.text) : form[i].text === w.text))) continue;
+    const { start } = words[from];
+    const before = reply.slice(reply.lastIndexOf("\n", start - 1) + 1, start).trimEnd();
+    if (!isWord([...before].pop())) return [{ start, end: reply.length - 1, count }];
+  }
+  return [];
+}
+
+export function withoutCardText(said: string, cards: Card[], writing = false): { text: string; used: string[]; held: boolean } {
+  const reply = `${said}\n`;
   const words = wordsIn(reply);
-  if (!words.length || !cards.length) return { text: reply, used: [] };
   const blocks: Block[] = [...reply.matchAll(BLOCKS)].map((m) => ({ start: m.index, end: m.index + m[0].length, inline: !m[1] && !/^[ \t]*>/.test(m[0]) }));
   const blockOf = words.map((w) => blocks.findIndex((b) => w.start >= b.start && w.end <= b.end));
   const names = new Set([...LABELS, ...cards.flatMap((c) => wordsIn(c.to).map((w) => w.text))]);
@@ -123,7 +168,7 @@ export function withoutCardText(reply: string, cards: Card[]): { text: string; u
   words.forEach((w, i) => at.set(w.text, [...(at.get(w.text) ?? []), i]));
 
   const covered = new Map<number, string>();
-  const holes: { start: number; end: number }[] = [];
+  const holes: Range[] = [];
   const used = new Set<string>();
 
   const plainRange = (text: string, form: Word[], from: number, to: number) => {
@@ -166,10 +211,25 @@ export function withoutCardText(reply: string, cards: Card[]): { text: string; u
     holes.push(b);
     found.forEach((i) => used.add(covered.get(i)!));
   });
-  if (!holes.length) return { text: reply, used: [] };
+  let held = false;
+  if (writing) {
+    const waiting = unfinished(reply, words, blocks, isLabel);
+    const begun = texts.flatMap(({ form }) => begins(form, words, blockOf, reply));
+    held = waiting.length > 0 || begun.some((b) => b.count >= MIN_WORDS);
+    holes.push(...waiting, ...begun);
+    const last = said.lastIndexOf("\n") + 1;
+    if (last < said.length && isLabel(wordsIn(said.slice(last)).slice(0, -1))) holes.push({ start: last, end: said.length });
+  }
+  if (!holes.length && !writing) return { text: said, used: [], held };
 
+  const joined: Range[] = [];
+  for (const h of holes.sort((a, b) => a.start - b.start)) {
+    const before = joined[joined.length - 1];
+    if (before && h.start < before.end) before.end = Math.max(before.end, h.end);
+    else joined.push({ start: h.start, end: h.end });
+  }
   let marked = reply;
-  for (const h of holes.sort((a, b) => b.start - a.start)) marked = marked.slice(0, h.start) + HOLE + marked.slice(h.end);
+  for (const h of joined.reverse()) marked = marked.slice(0, h.start) + HOLE + marked.slice(h.end);
   const links = cards.map((c) => c.target).filter(Boolean);
   const bare = (line: string) => links.reduce((text, url) => text.split(url).join(""), line).split(HOLE).join("");
   const labelled = (line: string) => isLabel(wordsIn(bare(line)));
@@ -182,7 +242,7 @@ export function withoutCardText(reply: string, cards: Card[]): { text: string; u
     let gone = false;
     while (next < lines.length && !lines[next]?.trim()) gone = lines[next++] === null || gone;
     const below = next < lines.length ? headingLevel(lines[next]!) : 1;
-    if (gone && (level >= 7 || (below > 0 && below <= level))) lines[i] = null;
+    if ((gone || (writing && next >= lines.length)) && (level >= 7 || (below > 0 && below <= level))) lines[i] = null;
   }
-  return { text: lines.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim(), used: [...used] };
+  return { text: lines.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim(), used: [...used], held };
 }

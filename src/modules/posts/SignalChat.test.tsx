@@ -17,6 +17,11 @@ vi.mock("@/modules/observatory/askChats", async (original) => ({
   listChats: async () => [...fake.saved.values()].map((c) => ({ ...(c as AskChat), text: "" })),
   loadChat: async (_f: string, _s: string, head: { id: string }) => fake.saved.get(head.id) ?? null,
 }));
+const files = vi.hoisted(() => new Map<string, string>());
+vi.mock("@/lib/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/noteFiles")>()),
+  readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
+}));
 const applyActions = vi.hoisted(() => vi.fn());
 vi.mock("./chatAi", async (original) => ({
   ...(await original<typeof import("./chatAi")>()),
@@ -57,6 +62,7 @@ beforeEach(() => {
   localStorage.clear();
   fake.saved.clear();
   cards = [];
+  files.clear();
   vi.clearAllMocks();
   fake.chrome.mockResolvedValue(true);
   fake.analysis.mockResolvedValue([]);
@@ -219,4 +225,23 @@ it("shows links instead of card text, also in saved chats and when a later answe
   expect(links).toHaveLength(2);
   fireEvent.click(links[1]);
   expect(onOpen).toHaveBeenCalledWith("Posts/a.md");
+});
+
+it("holds a draft back while it is written, and keeps it out of the saved reply", async () => {
+  let done = () => {};
+  claude((_, onEvent) => new Promise((ok) => {
+    files.set("Posts/a.md", "---\ntype: post\nidea: cache\n---\nthe cache got twice as fast\n");
+    onEvent({ type: "file", path: "Posts/a.md" });
+    onEvent({ type: "text", text: "Skip LinkedIn today.\n\n> the cache got twi" });
+    done = () => (onEvent({ type: "done", text: "Skip LinkedIn today.\n\n> the cache got twice as fast" }), ok());
+  }));
+  render();
+  await startRun();
+  expect(await screen.findByText("Writing the cards…")).toHaveClass("text-shimmer");
+  expect(screen.getByText("Skip LinkedIn today.")).toBeInTheDocument();
+  expect(screen.queryByText(/the cache got/)).toBeNull();
+  await act(async () => done());
+  await waitFor(() => expect(signalChat.running()).toBeNull());
+  expect(signalChat.get().chat.turns[1]).toMatchObject({ text: "Skip LinkedIn today.", sources: [{ key: "Posts/a.md" }] });
+  expect(screen.queryByText("Writing the cards…")).toBeNull();
 });

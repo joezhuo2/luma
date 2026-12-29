@@ -30,7 +30,7 @@ ${draft.text}
 
 ## Look back
 - The last post had 40 views.`;
-    expect(withoutCardText(reply, [draft, comment])).toEqual({ text: "Post on X today. No LinkedIn post.\n\n## Look back\n- The last post had 40 views.", used: expect.arrayContaining(["Posts/a.md", "Posts/b.md"]) });
+    expect(withoutCardText(reply, [draft, comment])).toEqual({ text: "Post on X today. No LinkedIn post.\n\n## Look back\n- The last post had 40 views.", used: expect.arrayContaining(["Posts/a.md", "Posts/b.md"]), held: false });
   });
 
   it("finds a draft written as plain paragraphs", () => {
@@ -56,6 +56,62 @@ ${draft.text}
   });
 
   it("can leave out a whole reply", () => {
-    expect(withoutCardText(`\`\`\`\n${draft.text}\n\`\`\``, [draft])).toEqual({ text: "", used: ["Posts/a.md"] });
+    expect(withoutCardText(`\`\`\`\n${draft.text}\n\`\`\``, [draft])).toEqual({ text: "", used: ["Posts/a.md"], held: false });
+  });
+});
+
+describe("while an answer is being written", () => {
+  const full = `Post on X today. No LinkedIn post.
+
+## X post
+
+**Draft A**
+\`\`\`
+${draft.text}
+\`\`\`
+
+**First comment:** ${draft.first_comment}
+
+**Image:** ${draft.media}
+
+## Comments
+
+### Ann
+
+1. \`${comment.text}\` **(send: it asks one thing)**
+2. \`${comment.options[0]}\`
+
+Draft B:
+
+${draft.text}
+
+## Look back
+- The \`_log.md\` note says the last post had 40 views.
+- Nothing new in the lessons.`;
+  const linesOf = (text: string) => text.split("\n").filter((l) => l.trim());
+
+  it.each([["the cards are not saved yet", []], ["the cards are known", [draft, comment]]])("never shows text that goes away again when %s", (_, known) => {
+    const end = shown(full);
+    let before: string[] = [];
+    for (let i = 1; i <= full.length; i++) {
+      const now = linesOf(withoutCardText(full.slice(0, i), known, true).text);
+      before.slice(0, -1).forEach((line) => expect(now).toContain(line));
+      if (before.length) expect(now.some((l) => l.startsWith(before[before.length - 1]))).toBe(true);
+      now.forEach((line) => expect(end).toContain(line));
+      before = now;
+    }
+    expect(before).toContain("- Nothing new in the lessons.");
+  });
+
+  it("says when it holds something back, and gives back what got no card", () => {
+    const text = "Two things.\n\n> a quote without a card";
+    expect(withoutCardText(text, [], true)).toMatchObject({ text: "Two things.", held: true });
+    expect(withoutCardText("Two things.\n\nThe", [], true)).toMatchObject({ text: "Two things.", held: false });
+    expect(withoutCardText(text, []).text).toBe(text);
+  });
+
+  it("holds a known draft that starts as a plain paragraph", () => {
+    expect(withoutCardText("Again.\n\nthe cache got twi", [draft], true)).toMatchObject({ text: "Again.", held: true });
+    expect(withoutCardText("Again.\n\nthe cache got slower", [draft], true)).toMatchObject({ text: "Again.\n\nthe cache got slower", held: false });
   });
 });

@@ -118,9 +118,9 @@ function Live({ live }: { live: LiveReply }) {
           <Markdown>{live.text}</Markdown>
         </div>
       )}
-      {(live.saving || !live.text) && (
+      {(live.saving || live.writing || !live.text) && (
         <p role="status" className="text-shimmer text-xs">
-          {live.step ?? (live.saving ? "Writing it into your lists…" : live.thinking ? "Thinking…" : "Reading your posts…")}
+          {live.saving ? "Writing it into your lists…" : live.writing ? "Writing the cards…" : (live.step ?? (live.thinking ? "Thinking…" : "Reading your posts…"))}
         </p>
       )}
     </div>

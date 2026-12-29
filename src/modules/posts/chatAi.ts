@@ -7,7 +7,7 @@ import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBody";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
-import { CHAT_RULE, cardLabel } from "./cards";
+import { CHAT_RULE, cardLabel, withoutCardText } from "./cards";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
@@ -217,10 +217,20 @@ async function readCard(path: string): Promise<Post | null> {
   return postFrom(path, fixed ? (await changeNote(path, (now) => (now && repairNote(now)) ?? now ?? fixed)).after : raw);
 }
 
+export const cardKeys = (sources: AskSource[]) => sources.flatMap((s) => (s.code === "rule" ? [] : [s.key]));
+
+export const readCards = async (paths: Iterable<string>): Promise<Post[]> => (await Promise.all([...new Set(paths)].map((path) => readCard(path).catch(() => null)))).filter((p): p is Post => !!p);
+
+export async function settled(text: string, sources: AskSource[], earlier: string[]): Promise<Pick<AskTurn, "text" | "sources">> {
+  const cards = await readCards([...earlier, ...cardKeys(sources)]);
+  const { text: left, used } = withoutCardText(text, cards);
+  const all = [...sources, ...cards.filter((c) => used.includes(c.path) && !sources.some((s) => s.key === c.path)).map((c) => draftRef(c.path, c, c.text))];
+  return { text: left || "Done.", ...(all.length && { sources: all }) };
+}
+
 export async function draftRefs(folder: string, paths: Iterable<string>): Promise<AskSource[]> {
   const drafts = [...paths].filter((p) => p.startsWith(`${folder}/`) && !p.split("/").pop()!.startsWith("_"));
-  const read = await Promise.all(drafts.map((path) => readCard(path).catch(() => null)));
-  return read.flatMap((p) => (p ? draftRef(p.path, p, p.text) : []));
+  return (await readCards(drafts)).map((p) => draftRef(p.path, p, p.text));
 }
 
 export async function applyActions(actions: ChatAction[], s: Studio, said: string, now: Date): Promise<Applied> {
