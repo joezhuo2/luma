@@ -15,4 +15,13 @@ describe("appActivity", () => {
     appActivity._setWindowShown(true, true);
     expect([has("app-hidden"), has("app-resting")]).toEqual([false, false]);
   });
+
+  it("counts as seen from the first time the window is shown, and stays so", () => {
+    appActivity._setWindowShown(false, false, false);
+    expect(appActivity.getState().seen).toBe(false);
+    appActivity._setWindowShown(true, false, false);
+    expect(appActivity.getState().seen).toBe(true);
+    appActivity._setWindowShown(false, true);
+    expect(appActivity.getState().seen).toBe(true);
+  });
 });

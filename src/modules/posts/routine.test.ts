@@ -10,7 +10,7 @@ vi.mock("@/lib/noteFiles", () => ({
 
 import { MAX_TO_ANALYSE } from "./analysis";
 import { postFrom } from "./model";
-import { latestRun, readyRoutine, routineNote, runPrompt, vaultFolder } from "./routine";
+import { followUp, latestRun, readyRoutine, routineNote, runPrompt, vaultFolder } from "./routine";
 
 const synced = { changes: [], added: 0, updated: 0, comments: 0, replies: 0, signedOut: [], problems: [] };
 
@@ -19,14 +19,22 @@ beforeEach(() => {
   notes.clear();
 });
 
-const example = (text: string) => /```\n([\s\S]+?)```/.exec(text)![1];
+const examples = (text: string) => [...text.matchAll(/```\n([\s\S]+?)```/g)].map((m) => m[1]);
 
 describe("routine", () => {
   it("shows note formats The Signal can read", () => {
-    expect(postFrom("Posts/2026-12-26-a.md", example(routineNote("Posts")))).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences" });
+    expect(postFrom("Posts/2026-12-26-a.md", examples(routineNote("Posts"))[0])).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences", first_comment: "The first comment the user adds under the post right after posting", hold_until: "When to post that answer" });
     const prompt = runPrompt("Posts", "", new Date(2026, 11, 27, 9), { result: synced, items: [] });
     expect(prompt).toContain("Follow Posts/_routine.md in this vault. It is Sunday 2026-12-27T09:00.");
-    expect(postFrom("Posts/2026-12-26-b.md", example(prompt))).toMatchObject({ kind: "comment", status: "draft", to: "@name", target: "link to the comment or post it answers", about: "What they wrote, on one line" });
+    expect(postFrom("Posts/2026-12-26-b.md", examples(prompt)[1])).toMatchObject({ kind: "comment", status: "draft", to: "@name", about: "What they wrote, on one line", options: ["The other wording, whole"] });
+  });
+
+  it("puts Luna's card rules above the user's own routine, in a run and in every follow-up", () => {
+    for (const prompt of [runPrompt("Posts", "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp("Posts", "Why?")]) {
+      expect(prompt).toContain("They win wherever the routine note");
+      expect(prompt).toContain("Your message in the chat holds only what belongs to no card");
+      expect(examples(prompt)).toHaveLength(2);
+    }
   });
 
   it("asks for an analysis of only what is new, and says what the sync missed", () => {

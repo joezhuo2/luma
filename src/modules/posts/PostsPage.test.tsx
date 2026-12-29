@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/apiRequest";
 import { splitNote } from "@/lib/frontmatter";
-import type { Post } from "./model";
+import { newChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
+import { signalChat } from "./chatStore";
+import { EMPTY_POST, postNote, type Post } from "./model";
 
-const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false }));
+const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false, saving: null as Promise<void> | null }));
 
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("./usePosts", async (original) => {
@@ -28,6 +30,7 @@ vi.mock("@/lib/noteFiles", async (original) => ({
   readNoteOrNull: async (path: string) => (vault.files.has(path) ? { content: vault.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = vault.files.get(path) ?? null;
+    await vault.saving;
     const after = change(before);
     vault.files.set(path, after);
     return { path, before, after };
@@ -50,6 +53,7 @@ beforeEach(() => {
   vault.files.clear();
   vault.error = null;
   vault.loading = false;
+  vault.saving = null;
   vi.restoreAllMocks();
 });
 
@@ -203,6 +207,84 @@ describe("The Signal", () => {
     vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\nmedia: \"Record the batching diagram: 15 seconds\"\n---\nHello world\n");
     render();
     expect(await screen.findByText("Add: Record the batching diagram: 15 seconds")).toBeInTheDocument();
+  });
+
+  it("shows the first comment with copy and edit, and nothing on an old note", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    vault.files.set("Posts/a.md", postNote({ ...EMPTY_POST, media: "none, text is enough", first_comment: "The link", best_time: "at noon", hold_back: "It was the cache", hold_until: "4 pm", why: "It is new" }, "Hello world"));
+    const first = render();
+    expect(await screen.findByText("No image: text is enough")).toBeInTheDocument();
+    for (const text of ["Best time: at noon", "Hold back until: 4 pm", "It was the cache", "Why: It is new"]) expect(screen.getByText(text)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy the first comment" }));
+    expect(writeText).toHaveBeenCalledWith("The link");
+    fireEvent.click(screen.getByRole("button", { name: "Edit the first comment" }));
+    fireEvent.change(await screen.findByLabelText("First comment"), { target: { value: "" } });
+    expect(screen.getByText("First comment, right after posting")).toBeInTheDocument();
+    expect(screen.getAllByText(/ \/ 280/)).toHaveLength(1);
+    expect(screen.getByText("Hello world")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("No first comment")).toBeInTheDocument();
+    expect(splitNote(vault.files.get("Posts/a.md")!).data.first_comment).toBe("none");
+    first.unmount();
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    render();
+    expect(await screen.findByText("Hello world")).toBeInTheDocument();
+    expect(screen.queryByText(/No image|irst comment|Best time|Hold back|Why:/)).toBeNull();
+  });
+
+  it("shows all a comment needs and switches its wording without losing one", async () => {
+    vault.files.set("Posts/c.md", postNote({ ...EMPTY_POST, kind: "comment", to: "@ann", target: "https://x.com/ann", about: "A new cache", why: "She builds caches", warning: "Her link did not open", options: ["Second one"] }, "First one"));
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render();
+    fireEvent.click(await screen.findByRole("tab", { name: /Comments/ }));
+    for (const text of ["to @ann", "A new cache", "Why: She builds caches", "Her link did not open", "Recommended", "First one"]) expect(await screen.findByText(text)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open their profile" }));
+    expect(open).toHaveBeenCalledWith("https://x.com/ann", "_blank", "noopener");
+    fireEvent.click(screen.getByRole("button", { name: "Use this wording" }));
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/c.md")!)).toMatchObject({ body: "Second one\n", data: { options: ["First one", "Second one"] } }));
+  });
+
+  it("saves one wording at a time and shows which one", async () => {
+    let done = () => {};
+    vault.saving = new Promise<void>((resolve) => (done = resolve));
+    vault.files.set("Posts/c.md", postNote({ ...EMPTY_POST, kind: "comment", to: "@ann", options: ["Second one", "Third one"] }, "First one"));
+    render();
+    fireEvent.click(await screen.findByRole("tab", { name: /Comments/ }));
+    const [second, third] = await screen.findAllByRole("button", { name: "Use this wording" });
+    fireEvent.click(second);
+    fireEvent.click(second);
+    fireEvent.click(third);
+    expect(screen.getAllByRole("button", { name: "Saving this wording" })).toEqual([second]);
+    expect(third).toHaveAttribute("aria-disabled", "true");
+    done();
+    await waitFor(() => expect(second).toHaveAccessibleName("This wording is used"));
+    expect(splitNote(vault.files.get("Posts/c.md")!).body).toBe("Second one\n");
+  });
+
+  it("opens an answer under the reply it is for when its note names the other site", async () => {
+    vault.files.set("Posts/_replies.md", "---\ntype: post-replies\n---\nIntro\n\n## 2026-12-20T10:00 · X · from @ann\n\n[Open](https://x.com/i/status/2000000000000000001)\n\n> How fast?\n");
+    vault.files.set("Posts/r.md", postNote({ ...EMPTY_POST, kind: "comment", platform: "linkedin", to: "@ann", target: "https://x.com/i/status/2000000000000000001" }, "Twice as fast"));
+    localStorage.setItem("luna-posts-platform", JSON.stringify("linkedin"));
+    signalChat.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "One card", sources: [{ key: "Posts/r.md", code: "comment", label: "r" }] }] });
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: /response to @ann/ }));
+    expect((await screen.findByText("Twice as fast")).closest("li[data-path]")).toHaveClass("ring-2");
+    expect(screen.getByRole("radio", { name: "X" })).toHaveAttribute("aria-checked", "true");
+    act(() => signalChat.start());
+  });
+
+  it("opens a posted comment and a dropped post on the other site from the chat", async () => {
+    vault.files.set("Posts/c.md", postNote({ ...EMPTY_POST, kind: "comment", platform: "linkedin", status: "posted", to: "Ann" }, "Sent already"));
+    vault.files.set("Posts/d.md", postNote({ ...EMPTY_POST, status: "dropped", idea: "cache" }, "Not this one"));
+    signalChat.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "Two cards", sources: [{ key: "Posts/c.md", code: "comment", label: "c" }, { key: "Posts/d.md", code: "post", label: "d" }] }] });
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "LinkedIn response to Ann" }));
+    expect((await screen.findByText("Sent already")).closest("li[data-path]")).toHaveClass("ring-2");
+    expect(screen.getByRole("tab", { name: /Comments/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("button", { name: "X draft: cache" }));
+    expect((await screen.findByText("Not this one")).closest("li")).toHaveClass("ring-2");
+    act(() => signalChat.start());
   });
 
   it("shows the newest run and the priorities from their notes", async () => {

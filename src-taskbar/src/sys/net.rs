@@ -1,7 +1,7 @@
 use crate::sys::worker;
-use std::sync::mpsc::{channel, Sender};
-use std::time::Duration;
-use windows::core::{GUID, HSTRING, PCWSTR};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant};
+use windows::core::{GUID, HSTRING, PCWSTR, PWSTR};
 use windows::Devices::Bluetooth::BluetoothDevice;
 use windows::Devices::Enumeration::DeviceInformation;
 use windows::Devices::Radios::{Radio, RadioKind, RadioState};
@@ -19,20 +19,93 @@ pub struct Net {
   pub networks: Vec<Wifi>,
   pub devices: Vec<String>,
   pub failed: String,
+  pub joining: String,
+  pub refused: String,
+  pub speed: u32,
+  pub address: String,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Lock {
+  #[default]
+  Open,
+  Owe,
+  Wpa,
+  Wpa2,
+  Wpa3,
+  Work,
+  Old,
+}
+
+impl Lock {
+  fn of(secure: bool, how: DOT11_AUTH_ALGORITHM) -> Lock {
+    match how {
+      DOT11_AUTH_ALGO_OWE => Lock::Owe,
+      _ if !secure => Lock::Open,
+      DOT11_AUTH_ALGO_WPA_PSK => Lock::Wpa,
+      DOT11_AUTH_ALGO_RSNA_PSK => Lock::Wpa2,
+      DOT11_AUTH_ALGO_WPA3_SAE => Lock::Wpa3,
+      DOT11_AUTH_ALGO_80211_OPEN | DOT11_AUTH_ALGO_80211_SHARED_KEY => Lock::Old,
+      _ => Lock::Work,
+    }
+  }
+
+  pub fn name(self) -> &'static str {
+    match self {
+      Lock::Open => "None",
+      Lock::Owe => "Enhanced Open",
+      Lock::Wpa => "WPA Personal",
+      Lock::Wpa2 => "WPA2 Personal",
+      Lock::Wpa3 => "WPA3 Personal",
+      Lock::Work => "Work or school",
+      Lock::Old => "WEP",
+    }
+  }
+
+  pub fn password(self) -> bool {
+    matches!(self, Lock::Wpa | Lock::Wpa2 | Lock::Wpa3)
+  }
+
+  pub fn free(self) -> bool {
+    matches!(self, Lock::Open | Lock::Owe)
+  }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Wifi {
   pub ssid: String,
   pub signal: u32,
-  pub secure: bool,
+  pub lock: Lock,
   pub known: bool,
   pub current: bool,
+  pub bands: String,
+}
+
+const PATIENCE: Duration = Duration::from_secs(25);
+
+struct Trying {
+  ssid: String,
+  until: Instant,
+  wrote: Option<(Lock, String)>,
+  before: Option<String>,
+}
+
+fn ended(trying: Option<&Trying>, ssid: &str, reason: u32) -> Option<bool> {
+  trying.filter(|t| t.ssid == ssid && ![WLAN_REASON_CODE_USER_CANCELLED, WLAN_REASON_CODE_MSMSEC_CANCELLED].contains(&reason)).map(|_| reason == WLAN_REASON_CODE_SUCCESS)
+}
+
+fn band(khz: u32) -> &'static str {
+  match khz {
+    0..3_000_000 => "2.4 GHz",
+    3_000_000..5_925_000 => "5 GHz",
+    _ => "6 GHz",
+  }
 }
 
 pub enum Ask {
   Refresh,
-  Tried(String, bool),
+  Tried(String, u32),
+  Late,
   Full(bool),
   Wifi,
   Bluetooth,
@@ -51,11 +124,19 @@ unsafe extern "system" fn changed(what: *mut L2_NOTIFICATION_DATA, to: *mut core
     return;
   }
   let to = &*(to as *const Sender<Ask>);
-  let ended = what.as_ref().filter(|w| w.NotificationCode == wlan_notification_acm_connection_complete.0 as u32 && w.dwDataSize as usize >= size_of::<WLAN_CONNECTION_NOTIFICATION_DATA>());
-  if let Some(d) = ended.and_then(|w| (w.pData as *const WLAN_CONNECTION_NOTIFICATION_DATA).as_ref()) {
-    let _ = to.send(Ask::Tried(crate::sys::text(&d.strProfileName), d.wlanReasonCode == 0));
+  let over = [wlan_notification_acm_connection_complete.0 as u32, wlan_notification_acm_connection_attempt_fail.0 as u32];
+  let whole = std::mem::offset_of!(WLAN_CONNECTION_NOTIFICATION_DATA, strProfileXml);
+  let about = what.as_ref().filter(|w| w.NotificationSource == WLAN_NOTIFICATION_SOURCE_ACM && over.contains(&w.NotificationCode) && w.dwDataSize as usize >= whole);
+  if let Some(d) = about.map(|w| w.pData as *const WLAN_CONNECTION_NOTIFICATION_DATA).filter(|d| !d.is_null()) {
+    let (name, id, why) = (&raw const (*d).strProfileName, &raw const (*d).dot11Ssid, &raw const (*d).wlanReasonCode);
+    let name = crate::sys::text(&name.read_unaligned());
+    let _ = to.send(Ask::Tried(if name.is_empty() { ssid(&id.read_unaligned()) } else { name }, why.read_unaligned()));
   }
   let _ = to.send(Ask::Refresh);
+}
+
+fn ssid(s: &DOT11_SSID) -> String {
+  String::from_utf8_lossy(&s.ucSSID[..(s.uSSIDLength as usize).min(32)]).into_owned()
 }
 
 impl Wlan {
@@ -87,11 +168,11 @@ impl Wlan {
       }
       let all = std::slice::from_raw_parts((*list).Network.as_ptr(), (*list).dwNumberOfItems as usize);
       for n in all {
-        let ssid = String::from_utf8_lossy(&n.dot11Ssid.ucSSID[..(n.dot11Ssid.uSSIDLength as usize).min(32)]).into_owned();
+        let ssid = ssid(&n.dot11Ssid);
         if ssid.is_empty() {
           continue;
         }
-        let w = Wifi { ssid, signal: n.wlanSignalQuality, secure: n.bSecurityEnabled.as_bool(), known: n.dwFlags & WLAN_AVAILABLE_NETWORK_HAS_PROFILE != 0, current: n.dwFlags & WLAN_AVAILABLE_NETWORK_CONNECTED != 0 };
+        let w = Wifi { ssid, signal: n.wlanSignalQuality, lock: Lock::of(n.bSecurityEnabled.as_bool(), n.dot11DefaultAuthAlgorithm), bands: String::new(), known: n.dwFlags & WLAN_AVAILABLE_NETWORK_HAS_PROFILE != 0, current: n.dwFlags & WLAN_AVAILABLE_NETWORK_CONNECTED != 0 };
         match out.iter_mut().find(|o| o.ssid == w.ssid) {
           Some(o) => {
             o.signal = o.signal.max(w.signal);
@@ -113,21 +194,98 @@ impl Wlan {
     }
   }
 
-  fn join(&self, ssid: &str, key: &str) -> Result<(), String> {
-    let card = self.card.ok_or("No Wi-Fi adapter")?;
+  fn bands(&self, all: &mut [Wifi]) {
+    let Some(card) = self.card else { return };
+    let mut found: Vec<(String, &str)> = vec![];
     unsafe {
-      let open = key.is_empty() && self.networks().iter().any(|n| n.ssid == ssid && !n.secure && !n.known);
-      if open || !key.is_empty() {
-        let xml = HSTRING::from(profile(ssid, key));
-        let mut why = 0;
-        let r = WlanSetProfile(self.h, &card, 0, &xml, PCWSTR::null(), true, None, &mut why);
-        if r != ERROR_SUCCESS.0 {
-          return Err(if open { format!("Could not join {ssid}") } else { "That password was not accepted".into() });
+      let mut list = std::ptr::null_mut();
+      if WlanGetNetworkBssList(self.h, &card, None, dot11_BSS_type_any, false, None, &mut list) != ERROR_SUCCESS.0 || list.is_null() {
+        return;
+      }
+      found.extend(std::slice::from_raw_parts((*list).wlanBssEntries.as_ptr(), (*list).dwNumberOfItems as usize).iter().map(|b| (ssid(&b.dot11Ssid), band(b.ulChCenterFrequency))));
+      WlanFreeMemory(list as _);
+    }
+    found.sort();
+    found.dedup();
+    for w in all {
+      w.bands = found.iter().filter(|f| f.0 == w.ssid).map(|f| f.1).collect::<Vec<_>>().join(", ");
+    }
+  }
+
+  fn speed(&self) -> u32 {
+    let Some(card) = self.card else { return 0 };
+    let (mut n, mut data) = (0, std::ptr::null_mut());
+    unsafe {
+      if WlanQueryInterface(self.h, &card, wlan_intf_opcode_current_connection, None, &mut n, &mut data, None) != ERROR_SUCCESS.0 || data.is_null() {
+        return 0;
+      }
+      let speed = if n as usize >= size_of::<WLAN_CONNECTION_ATTRIBUTES>() { (*(data as *const WLAN_CONNECTION_ATTRIBUTES)).wlanAssociationAttributes.ulRxRate / 1000 } else { 0 };
+      WlanFreeMemory(data);
+      speed
+    }
+  }
+
+  fn address(&self) -> String {
+    use windows::Networking::{Connectivity::NetworkInformation, HostNameType};
+    let find = || -> windows::core::Result<String> {
+      for h in NetworkInformation::GetHostNames()? {
+        if h.Type()? == HostNameType::Ipv4 && h.IPInformation().and_then(|i| i.NetworkAdapter()?.NetworkAdapterId()).is_ok_and(|id| Some(id) == self.card) {
+          return Ok(h.CanonicalName()?.to_string());
         }
       }
-      let name = HSTRING::from(ssid);
-      let p = WLAN_CONNECTION_PARAMETERS { wlanConnectionMode: wlan_connection_mode_profile, strProfile: PCWSTR(name.as_ptr()), dot11BssType: dot11_BSS_type_infrastructure, ..Default::default() };
-      if WlanConnect(self.h, &card, &p, None) == ERROR_SUCCESS.0 { Ok(()) } else { Err(format!("Could not join {ssid}")) }
+      Ok(String::new())
+    };
+    find().unwrap_or_default()
+  }
+
+  fn saved(&self, ssid: &str) -> Option<String> {
+    let mut xml = PWSTR::null();
+    unsafe {
+      if WlanGetProfile(self.h, &self.card?, &HSTRING::from(ssid), None, &mut xml, None, None) != ERROR_SUCCESS.0 || xml.is_null() {
+        return None;
+      }
+      let text = xml.to_string().ok();
+      WlanFreeMemory(xml.0 as _);
+      text
+    }
+  }
+
+  fn save(&self, xml: &str) -> bool {
+    let mut why = 0;
+    self.card.is_some_and(|c| unsafe { WlanSetProfile(self.h, &c, 0, &HSTRING::from(xml), PCWSTR::null(), true, None, &mut why) } == ERROR_SUCCESS.0)
+  }
+
+  fn join(&self, ssid: &str, key: &str) -> Result<Trying, String> {
+    let card = self.card.ok_or("No Wi-Fi adapter")?;
+    let lock = self.networks().iter().find(|n| n.ssid == ssid).map(|n| n.lock);
+    let before = self.saved(ssid);
+    let wrote = match lock {
+      _ if !key.is_empty() => Some((lock.filter(|l| l.password()).unwrap_or(Lock::Wpa2), key.to_string())),
+      Some(l) if l.free() && before.is_none() => Some((l, String::new())),
+      _ => None,
+    };
+    if wrote.as_ref().is_some_and(|(l, k)| !self.save(&profile(ssid, k, *l, false))) {
+      return Err(if key.is_empty() { format!("Could not join {ssid}") } else { "Windows did not accept that password".into() });
+    }
+    let t = Trying { ssid: ssid.into(), until: Instant::now() + PATIENCE, wrote, before };
+    let name = HSTRING::from(ssid);
+    let p = WLAN_CONNECTION_PARAMETERS { wlanConnectionMode: wlan_connection_mode_profile, strProfile: PCWSTR(name.as_ptr()), dot11BssType: dot11_BSS_type_infrastructure, ..Default::default() };
+    if unsafe { WlanConnect(self.h, &card, &p, None) } == ERROR_SUCCESS.0 {
+      return Ok(t);
+    }
+    self.undo(&t);
+    Err(format!("Could not join {ssid}"))
+  }
+
+  fn keep(&self, t: &Trying) {
+    if let Some((lock, key)) = t.wrote.as_ref().filter(|w| !w.1.is_empty()) {
+      self.save(&profile(&t.ssid, key, *lock, true));
+    }
+  }
+
+  fn undo(&self, t: &Trying) {
+    if t.wrote.is_some() && !t.before.as_ref().is_some_and(|xml| self.save(xml)) {
+      self.forget(&t.ssid);
     }
   }
 
@@ -148,15 +306,19 @@ fn xml(s: &str) -> String {
   s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;")
 }
 
-fn profile(ssid: &str, key: &str) -> String {
+fn profile(ssid: &str, key: &str, lock: Lock, auto: bool) -> String {
   let (n, k) = (xml(ssid), xml(key));
-  let (how, lock) = if key.is_empty() {
-    ("manual", "<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>".to_string())
-  } else {
-    ("auto", format!("<authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption><sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{k}</keyMaterial></sharedKey>"))
+  let (auth, cipher) = match lock {
+    Lock::Owe => ("OWE", "AES"),
+    Lock::Wpa => ("WPAPSK", "TKIP"),
+    Lock::Wpa3 => ("WPA3SAE", "AES"),
+    _ if key.is_empty() => ("open", "none"),
+    _ => ("WPA2PSK", "AES"),
   };
+  let secret = if key.is_empty() { String::new() } else { format!("<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{k}</keyMaterial></sharedKey>") };
+  let how = if auto { "auto" } else { "manual" };
   format!(
-    "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{n}</name><SSIDConfig><SSID><name>{n}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>{how}</connectionMode><MSM><security>{lock}</security></MSM></WLANProfile>"
+    "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{n}</name><SSIDConfig><SSID><name>{n}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>{how}</connectionMode><MSM><security><authEncryption><authentication>{auth}</authentication><encryption>{cipher}</encryption><useOneX>false</useOneX></authEncryption>{secret}</security></MSM></WLANProfile>"
   )
 }
 
@@ -202,9 +364,18 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
       let _ = t.send(Ask::Refresh);
       Ok(())
     }));
-    let (mut full, mut last, mut trying) = (false, None, String::new());
+    let (mut full, mut last, mut trying, mut refused) = (false, None, None::<Trying>, String::new());
     let _ = back.send(Ask::Refresh);
-    while let Ok(ask) = rx.recv() {
+    loop {
+      let next = match &trying {
+        Some(t) => rx.recv_timeout(t.until.saturating_duration_since(Instant::now())),
+        None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+      };
+      let ask = match next {
+        Ok(a) => a,
+        Err(RecvTimeoutError::Timeout) => Ask::Late,
+        Err(RecvTimeoutError::Disconnected) => break,
+      };
       let mut failed = String::new();
       match ask {
         Ask::Refresh => {
@@ -212,25 +383,37 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
         }
         Ask::Full(on) => {
           full = on;
+          refused.clear();
           if let Some(w) = wlan.as_ref().filter(|_| on) {
             w.scan();
           }
         }
         Ask::Wifi => failed = flip(RadioKind::WiFi).err().unwrap_or_default(),
         Ask::Bluetooth => failed = flip(RadioKind::Bluetooth).err().unwrap_or_default(),
-        Ask::Tried(s, fine) => {
-          if s.is_empty() || s != trying {
-            continue;
-          }
-          trying.clear();
-          if let Some(w) = wlan.as_ref().filter(|_| !fine) {
-            w.forget(&s);
-            failed = format!("Could not join {s}. Check the key and try again");
+        Ask::Tried(..) | Ask::Late => {
+          let fine = match &ask {
+            Ask::Tried(s, why) => ended(trying.as_ref(), s, *why),
+            _ => Some(wlan.as_ref().is_some_and(|w| w.networks().iter().any(|n| n.current && trying.as_ref().is_some_and(|t| t.ssid == n.ssid)))),
+          };
+          let (Some(fine), Some(w)) = (fine, &wlan) else { continue };
+          let Some(t) = trying.take() else { continue };
+          if fine {
+            w.keep(&t);
+          } else {
+            w.undo(&t);
+            failed = format!("Could not join {}", t.ssid);
+            refused = t.ssid;
           }
         }
         Ask::Join(s, k) => {
-          trying = if k.is_empty() { String::new() } else { s.clone() };
-          failed = wlan.as_ref().map(|w| w.join(&s, &k)).unwrap_or(Err("No Wi-Fi adapter".into())).err().unwrap_or_default();
+          refused.clear();
+          if let (Some(t), Some(w)) = (trying.take(), &wlan) {
+            w.undo(&t);
+          }
+          match wlan.as_ref().map_or(Err("No Wi-Fi adapter".into()), |w| w.join(&s, &k)) {
+            Ok(t) => trying = Some(t),
+            Err(e) => (failed, refused) = (e, s),
+          }
         }
         Ask::Leave => {
           if let Some(w) = &wlan {
@@ -243,9 +426,13 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
           }
         }
       }
-      let networks = wlan.as_ref().map(|w| w.networks()).unwrap_or_default();
+      let mut networks = wlan.as_ref().map(|w| w.networks()).unwrap_or_default();
       let current = networks.iter().find(|n| n.current).cloned();
       let (online, wired) = connection();
+      let here = wlan.as_ref().filter(|_| full && current.is_some());
+      if let Some(w) = wlan.as_ref().filter(|_| full) {
+        w.bands(&mut networks);
+      }
       let net = Net {
         wifi: radio(RadioKind::WiFi).map(|r| is_on(&r)),
         bluetooth: radio(RadioKind::Bluetooth).map(|r| is_on(&r)),
@@ -256,6 +443,10 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
         networks: if full { networks } else { vec![] },
         devices: if full { connected_devices() } else { vec![] },
         failed,
+        joining: trying.as_ref().map(|t| t.ssid.clone()).unwrap_or_default(),
+        refused: refused.clone(),
+        speed: here.map_or(0, |w| w.speed()),
+        address: here.map_or(String::new(), |w| w.address()),
       };
       if last.as_ref() != Some(&net) {
         last = Some(net.clone());
@@ -272,9 +463,42 @@ mod tests {
 
   #[test]
   fn profiles_escape_names_and_keys() {
-    let p = profile("A&B <x>", "p\"q'");
-    assert!(p.contains("<name>A&amp;B &lt;x&gt;</name>") && p.contains("<keyMaterial>p&quot;q&apos;</keyMaterial>"));
-    let p = profile("Cafe", "");
-    assert!(p.contains("<authentication>open</authentication><encryption>none</encryption>") && p.contains("<connectionMode>manual</connectionMode>") && !p.contains("sharedKey"));
+    let p = profile("A&B <x>", "p\"q'", Lock::Wpa2, false);
+    assert!(p.contains("<name>A&amp;B &lt;x&gt;</name>") && p.contains("<keyMaterial>p&quot;q&apos;</keyMaterial>") && p.contains("<connectionMode>manual</connectionMode>"));
+    assert!(profile("Home", "12345678", Lock::Wpa3, true).contains("<authentication>WPA3SAE</authentication><encryption>AES</encryption>"));
+    let p = profile("Cafe", "", Lock::Open, false);
+    assert!(p.contains("<authentication>open</authentication><encryption>none</encryption>") && !p.contains("sharedKey"));
+  }
+
+  #[test]
+  fn only_the_real_end_of_an_attempt_counts() {
+    let t = Trying { ssid: "Home".into(), until: Instant::now(), wrote: None, before: None };
+    assert_eq!(ended(Some(&t), "Home", WLAN_REASON_CODE_SUCCESS), Some(true));
+    assert_eq!(ended(Some(&t), "Home", WLAN_REASON_CODE_NETWORK_NOT_AVAILABLE), Some(false));
+    assert_eq!(ended(Some(&t), "Home", WLAN_REASON_CODE_MSMSEC_PSK_MISMATCH_SUSPECTED), Some(false));
+    assert_eq!(ended(Some(&t), "Home", WLAN_REASON_CODE_USER_CANCELLED), None);
+    assert_eq!(ended(Some(&t), "Cafe", WLAN_REASON_CODE_NETWORK_NOT_AVAILABLE), None);
+    assert_eq!(ended(None, "Home", WLAN_REASON_CODE_SUCCESS), None);
+  }
+
+  #[test]
+  fn a_network_says_how_it_is_locked() {
+    assert_eq!(Lock::of(true, DOT11_AUTH_ALGO_RSNA_PSK), Lock::Wpa2);
+    assert_eq!(Lock::of(true, DOT11_AUTH_ALGO_RSNA), Lock::Work);
+    assert!(Lock::of(false, DOT11_AUTH_ALGO_80211_OPEN).free() && !Lock::of(true, DOT11_AUTH_ALGO_80211_OPEN).free());
+    assert_eq!([2_437_000, 5_180_000, 6_115_000].map(band), ["2.4 GHz", "5 GHz", "6 GHz"]);
+  }
+
+  #[test]
+  #[ignore]
+  fn look_at_this_computer() {
+    crate::sys::com_worker();
+    let w = Wlan::open(&channel().0).unwrap();
+    let mut all = w.networks();
+    w.bands(&mut all);
+    for n in &all {
+      println!("{} characters, {:?}, {}%, {}, known {} current {} saved {}", n.ssid.chars().count(), n.lock, n.signal, n.bands, n.known, n.current, w.saved(&n.ssid).is_some());
+    }
+    println!("speed {}, has an address {}", w.speed(), !w.address().is_empty());
   }
 }

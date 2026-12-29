@@ -9,7 +9,7 @@ import type { NoteActions } from "@/modules/jobs/useNoteActions";
 import type { AnswerActions } from "./AnswerCard";
 import { answerFields, answersInput, answerTo, applyActions, parseAnswers, readStudio } from "./chatAi";
 import { signalChat } from "./chatStore";
-import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, type Platform, type Post } from "./model";
+import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, reword, wordings, type Platform, type Post } from "./model";
 import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
 
 const ANSWERING = ["posts", "answers"];
@@ -54,7 +54,8 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
       const fields = answerFields(reply, [], "");
       return !!(await run("Could not save the response", () => createNote(folder, postSlug({ idea: `response ${reply.from}` }, text, toLocalDateStr()), postNote(fields, text), paths)));
     },
-    edit: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, {}, text), "Response saved")),
+    edit: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, { options: reword(answer, text) }, text), "Response saved")),
+    pick: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, { options: wordings(answer) }, text), "Wording changed")),
     send: (answer) => {
       const { url, filled } = answerUrl(answer);
       navigator.clipboard.writeText(answer.text).then(

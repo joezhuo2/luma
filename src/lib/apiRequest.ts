@@ -1,6 +1,7 @@
 import { apiUrl, usesSidecar } from "./platform";
 import { apiToken, forgetApiToken } from "./apiToken";
-import { sidecarLost } from "./sidecarNative";
+import { appActivity } from "./appActivity";
+import { sidecarLost, sidecarUsed } from "./sidecarNative";
 
 /** Carries the HTTP status so retry policy can distinguish 401 from 503. */
 export class ApiError extends Error {
@@ -51,6 +52,9 @@ export async function apiResponse(
     throw new ApiError(err instanceof Error ? err.message : String(err), 503);
   }
 
+  const resting = sidecar && appActivity.getState().resting;
+  if (resting) headers.set("X-Luna-Rest", "1");
+
   let res: Response;
   try {
     res = await fetch(apiUrl(url), { ...init, headers });
@@ -59,6 +63,7 @@ export async function apiResponse(
     if (sidecar) sidecarLost();
     throw err;
   }
+  if (sidecar) sidecarUsed(resting);
 
   if (!res.ok) {
     if (res.status === 401) forgetApiToken();

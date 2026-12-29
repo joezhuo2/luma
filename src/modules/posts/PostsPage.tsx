@@ -29,7 +29,7 @@ import { draftPosts, type DraftRequest } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
-import { composeUrl, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
+import { composeUrl, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, NONE, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
@@ -83,6 +83,7 @@ export default function PostsPage() {
   const [platform, setPlatform] = useStored<Platform>("luna-posts-platform", "x");
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
   const [spot, setSpot] = useState<string | null>(null);
+  const [wanted, setWanted] = useState<string | null>(null);
   const [front, setFront] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
@@ -128,10 +129,11 @@ export default function PostsPage() {
   const myComments = useMemo(() => comments.filter((c) => c.platform === platform), [comments, platform]);
   const waiting = useMemo(() => replies.filter((r) => r.platform === platform && r.state === "open"), [replies, platform]);
   const loose = useMemo(() => {
-    const open = new Set(waiting.map((r) => r.url));
-    return answers.filter((a) => a.platform === platform && a.status === "draft" && !open.has(a.target));
-  }, [answers, waiting, platform]);
+    const shown = new Set(replies.filter((r) => r.state === "open").map((r) => answerTo(r, answers)?.path));
+    return answers.filter((a) => a.platform === platform && a.status === "draft" && !shown.has(a.path));
+  }, [answers, replies, platform]);
   const droppedAnswers = useMemo(() => answers.filter((a) => a.platform === platform && a.status === "dropped"), [answers, platform]);
+  const cardNotes = useMemo(() => [...posts, ...answers], [posts, answers]);
   const rated = useMemo(() => ratedPosts(posts), [posts]);
   const neverLearned = lessons.read && !lessons.updated && rated.length >= MIN_RATED;
   useEffect(() => {
@@ -154,18 +156,25 @@ export default function PostsPage() {
     if (!found) return null;
     if (found.kind === "post") return found.status;
     if (found.status === "dropped") return "dropped";
-    if (found.status === "posted") return null;
-    return replies.some((r) => r.url === found.target && r.state === "open") ? "replies" : "comments";
+    return found.status === "draft" && replies.some((r) => r.state === "open" && answerTo(r, answers)?.path === path) ? "replies" : "comments";
   };
   const show = (path: string) => {
     const found = [...posts, ...answers].find((p) => p.path === path);
     const place = placeOf(path);
-    if (!found || !place) return void toast(found ? "That one is posted" : "That draft is not in your vault any more", { description: found ? "Sync brings it into Comments." : path });
-    setPlatform(found.platform);
+    if (repliesLoading && found?.kind === "comment") return setWanted(path);
+    const reply = place === "replies" ? replies.find((r) => r.url === found?.target) : undefined;
+    if (!found || !place) return void toast("That draft is not in your vault any more", { description: path });
+    setPlatform(reply?.platform ?? found.platform);
     setTab(place);
     setSpot(path);
     setFront(path);
   };
+  useEffect(() => {
+    if (!wanted || repliesLoading) return;
+    setWanted(null);
+    show(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, repliesLoading]);
   useEffect(() => {
     if (!spot) return;
     [...(page.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((el) => el.dataset.path === spot)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
@@ -174,6 +183,7 @@ export default function PostsPage() {
   }, [spot]);
 
   const pickTab = (next: Tab) => {
+    setWanted(null);
     setFront(null);
     setTab(next);
   };
@@ -233,6 +243,15 @@ export default function PostsPage() {
       if (saved && after >= MIN_RATED) learning.touch();
       return !!saved;
     },
+    copy: (text) =>
+      navigator.clipboard.writeText(text).then(
+        () => true,
+        () => {
+          toast.error("Could not copy it", { description: "Copy it from the note instead." });
+          return false;
+        },
+      ),
+    firstComment: async (post, text) => !!(await change(post.path, (raw) => editPost(raw, { first_comment: text || NONE }), "First comment saved")),
     open: (post) => openNote(post.path),
     ask: askAboutPost,
   };
@@ -262,7 +281,7 @@ export default function PostsPage() {
   const answerCard = (a: Post) => <AnswerCard key={a.path} answer={a} spot={spot === a.path} {...edits} />;
   const cards = [
     ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editingPart(post, editing)} onEdit={setEditing} sent={sent.includes(post.path)} now={now} spot={spot === post.path} /> })),
-    ...(tab === "dropped" ? droppedAnswers : tab === "comments" ? loose : []).map((a) => ({ path: a.path, card: answerCard(a) })),
+    ...(tab === "dropped" ? droppedAnswers : tab === "comments" ? [...answers.filter((a) => a.path === front && a.status === "posted" && a.platform === platform), ...loose] : []).map((a) => ({ path: a.path, card: answerCard(a) })),
     ...(tab === "comments" ? myComments : []).map((c) => ({
       path: "",
       card: <CommentCard key={`${c.url} ${c.at}`} comment={c} onAsk={() => signalChat.attach(`Your ${PLATFORM_LABEL[c.platform]} comment${c.to ? ` to ${c.to}` : ""}\n${c.text}`)} />,
@@ -335,7 +354,7 @@ export default function PostsPage() {
               <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
             </section>
           )}
-          <SignalChat folder={folder} guides={guides} platform={platform} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />
+          <SignalChat cards={cardNotes} folder={folder} guides={guides} platform={platform} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />
           <DraftBox platform={platform} busy={drafting} onDraft={write} />
           {missing.length > 0 && (
             <section className="glass-card space-y-3 p-5">

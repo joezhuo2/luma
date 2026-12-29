@@ -4,10 +4,10 @@ import { activityText, draftInput, parseDrafts, parseLessons, stillUnknown, unkn
 
 describe("AI drafts", () => {
   it("keeps the usable drafts and fixes openings and dashes", () => {
-    const reply = `Sure\n${JSON.stringify([{ text: "One — two", idea: "a\nb", opening: "Puzzle" }, { text: "" }, null, "x", { text: "One — two" }, { text: "Three", opening: "haiku" }])}`;
+    const reply = `Sure\n${JSON.stringify([{ text: "One — two", idea: "a\nb", opening: "Puzzle", media: "none", first_comment: "Link — here" }, { text: "" }, null, "x", { text: "One — two" }, { text: "Three", opening: "haiku" }])}`;
     expect(parseDrafts(reply, "x", 5)).toEqual([
-      { text: "One, two", idea: "a b", opening: "puzzle" },
-      { text: "Three", idea: "", opening: "other" },
+      { text: "One, two", idea: "a b", opening: "puzzle", media: "none", first_comment: "Link, here" },
+      { text: "Three", idea: "", opening: "other", media: "", first_comment: "" },
     ]);
   });
 

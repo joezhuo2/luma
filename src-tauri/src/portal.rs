@@ -529,6 +529,11 @@ fn create<R: Runtime>(app: &AppHandle<R>, id: &str, home: Url, bounds: Bounds, k
   Ok(webview)
 }
 
+#[cfg(windows)]
+pub fn restart_gpu<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
+  webview2::restart_gpu(&app.get_webview(MAIN).ok_or("no main page")?)
+}
+
 /// Lets the main webview's "Use my location" request through without the
 /// system prompt (the page shows its own first). Windows only.
 pub fn allow_own_requests<R: Runtime>(app: &AppHandle<R>, label: &str) {

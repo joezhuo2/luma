@@ -423,7 +423,9 @@ pub mod tests {
   use std::process::Command;
 
   fn crc(b: &[u8]) -> u32 {
-    !b.iter().fold(!0u32, |c, x| (0..8).fold(c ^ *x as u32, |c, _| if c & 1 != 0 { c >> 1 ^ 0xedb8_8320 } else { c >> 1 }))
+    static TABLE: std::sync::OnceLock<[u32; 256]> = std::sync::OnceLock::new();
+    let table = TABLE.get_or_init(|| std::array::from_fn(|i| (0..8).fold(i as u32, |c, _| if c & 1 == 1 { c >> 1 ^ 0xedb8_8320 } else { c >> 1 })));
+    !b.iter().fold(!0u32, |c, x| table[(c as u8 ^ x) as usize] ^ c >> 8)
   }
 
   pub struct Made<'n> {

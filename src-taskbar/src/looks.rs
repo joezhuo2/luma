@@ -49,7 +49,8 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   a.loud.insert(41);
   a.preview = Some("C:\\Chrome.exe".into());
   a.networks = long;
-  a.net = sys::net::Net { wifi: Some(true), bluetooth: Some(true), online: true, wired: false, ssid: name("Home"), signal: 80, networks: ["Home", "Cafe", "eduroam"].iter().enumerate().map(|(i, s)| sys::net::Wifi { ssid: name(s), signal: 90 - i as u32 * 30, secure: i != 1, known: i == 0, current: i == 0 }).collect(), devices: vec![name("Headphones")], failed: String::new() };
+  a.net = sys::net::Net { wifi: Some(true), bluetooth: Some(true), online: true, wired: false, ssid: name("Home"), signal: 80, networks: ["Home", "Cafe", "eduroam"].iter().enumerate().map(|(i, s)| sys::net::Wifi { ssid: name(s), signal: 90 - i as u32 * 30, lock: [sys::net::Lock::Wpa2, sys::net::Lock::Open, sys::net::Lock::Work][i], known: i == 0, current: i == 0, bands: "2.4 GHz, 5 GHz".into() }).collect(), devices: vec![name("Headphones")], refused: if long { name("Home") } else { String::new() }, speed: 866, address: "192.168.1.20".into(), ..Default::default() };
+  a.saved.reveal = long.then(|| name("Home"));
   a.sound = sys::audio::Sound { volume: 0.42, muted: false, mic_muted: Some(false), outputs: vec![sys::audio::Output { id: "1".into(), name: name("Speakers"), current: true }, sys::audio::Output { id: "2".into(), name: name("Headphones"), current: false }], apps: vec![sys::audio::AppSound { pid: 5, exe: "C:\\Spotify.exe".into(), volume: 0.8, muted: false }] };
   a.light = sys::light::Light { screens: vec![("Built-in screen".into(), 0.6)], power: Some(sys::light::Power::Balanced) };
   a.load = sys::load::Load { cpu: 0.23, ram: 0.81, down: 1_250_000, up: 90_000 };
@@ -139,6 +140,10 @@ pub fn picture(gpu: &Gpu, a: &App, t: Theme, size: (i32, i32), scale: f32, light
     p.memory.anims.end();
   }
   (p, Image::new(w, h, out).unwrap())
+}
+
+fn glance(gpu: &Gpu, a: &App, t: Theme, size: (i32, i32), scale: f32, prepare: impl FnOnce(&mut Pane)) -> Pane {
+  picture(gpu, a, t, (size.0 / 4, size.1 / 4), scale / 4.0, false, prepare).0
 }
 
 fn themes() -> [(&'static str, Theme, bool); 3] {
@@ -332,7 +337,7 @@ fn the_bar_runs_from_luna_to_the_calendar() {
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let mut a = demo(dir.path(), false);
   let t = Theme::new(true, false, hex(0x4f8cff));
-  let (p, _) = picture(&gpu, &a, t, (1920, 1080), 1.0, false, |_| {});
+  let p = glance(&gpu, &a, t, (1920, 1080), 1.0, |_| {});
   let at = |k: &str| p.memory.hits.iter().find(|h| h.key == format!("bar/{k}")).unwrap_or_else(|| panic!("{k}")).at.x;
   let order = ["pill", "mail", "tasks", "weather", "start", "cpu", "limits", "bin", "convert", "system", "terminal", "quick", "clock", "calendar"].map(at);
   assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}");
@@ -357,7 +362,7 @@ fn hovering_a_ring_tells_its_details() {
   let a = demo(dir.path(), false);
   let t = Theme::new(true, false, hex(0x4f8cff));
   for (ring, has) in RINGS.iter().zip([&["CPU\t23%", "Temperature\t61°", "Speed\t3.4 GHz"][..], &["RAM\t81%", "In use\t13.0 GB of 16.0 GB"], &["Integrated GPU\t78%", "Temperature\t70°"], &["GPU\t12%", "Temperature\t48°", "Memory\t2.0 GB of 8.0 GB"], &["Disk\t34% active", "C:\t96.0 GB free of 476 GB"], &["Down\t1.2 MB/s"], &["Claude\tPersonal", "62% used"]]) {
-    let (p, _) = picture(&gpu, &a, t, (1920, 1080), 1.25, false, |p| hover(p, ring));
+    let p = glance(&gpu, &a, t, (1920, 1080), 1.25, |p| hover(p, ring));
     let text = &p.tip.as_ref().unwrap().text;
     for x in has {
       assert!(text.contains(x), "{ring}: {x:?} not in {text:?}");
@@ -494,14 +499,14 @@ fn panels_survive_every_frame_of_opening_and_closing() {
   let gpu = Gpu::new().unwrap();
   let dir = tempfile::tempdir().unwrap();
   let t = Theme::new(true, false, hex(0x4f8cff));
-  let area = RECT { left: 0, top: 0, right: 800, bottom: 480 };
+  let area = RECT { left: 0, top: 0, right: 200, bottom: 120 };
   for windows in [0, 1, 40] {
     let mut a = if windows == 1 { App::new(Work::quiet(), dir.path().join("c"), dir.path().join("d")) } else { demo(dir.path(), true) };
     a.windows = (0..windows).map(|i| win::Win { id: i + 1, title: format!("Window {i}"), app: format!("a{i}"), exe: String::new(), screen: 1, minimized: false }).collect();
     a.recent = a.windows.iter().map(|w| w.id).collect();
     for (_, panel, tab) in panels() {
-      let mut p = Pane::new(win::Screen { id: 1, area, work: area, scale: 1.0, main: true }, HWND::default(), HWND::default(), area);
-      p.set_scene(Scene::flat(800, 480, [40, 40, 40]));
+      let mut p = Pane::new(win::Screen { id: 1, area, work: area, scale: 0.25, main: true }, HWND::default(), HWND::default(), area);
+      p.set_scene(Scene::flat(200, 120, [40, 40, 40]));
       (a.tab, a.pick) = (tab, windows.max(1) as usize - 1);
       for frame in 0..24 {
         a.open = (frame < 16).then(|| Open { panel, screen: 1, from: "pill".into(), at: None });
@@ -509,7 +514,7 @@ fn panels_survive_every_frame_of_opening_and_closing() {
         p.memory.anims.begin(0.03);
         p.memory.hits.clear();
         p.memory.thumbs.clear();
-        gpu.picture(800, 480, 1.0, |c| p.paint(&gpu, &a, t, c)).unwrap();
+        gpu.picture(200, 120, 0.25, |c| p.paint(&gpu, &a, t, c)).unwrap();
         p.memory.anims.end();
       }
     }
@@ -527,7 +532,7 @@ fn every_panel_draws_and_stays_inside() {
       let mut a = if full { demo(dir.path(), true) } else { App::new(Work::quiet(), dir.path().join("c"), dir.path().join("d")) };
       a.tab = tab;
       a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: None });
-      let (p, _) = picture(&gpu, &a, t, (1280, 720), 1.5, false, |_| {});
+      let p = glance(&gpu, &a, t, (1280, 720), 1.5, |_| {});
       let (w, h) = p.size();
       assert!(p.panel_at[0].w > 0.0, "{name} never opened");
       for r in p.pieces.iter().chain([&p.panel_at[0]]) {
@@ -553,7 +558,7 @@ fn the_cleanup_question_comes_into_view_and_private_mode_offers_none() {
     let mut a = demo(dir.path(), true);
     (a.tab, a.open) = (Tab::System, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
     disk_state(&mut a, state, true);
-    picture(&gpu, &a, Theme::new(true, false, hex(0x4f8cff)), (1366, 768), 1.5, false, |_| {}).0
+    glance(&gpu, &a, Theme::new(true, false, hex(0x4f8cff)), (1366, 768), 1.5, |_| {})
   };
   let p = show("bin");
   let yes = p.memory.hits.iter().find(|h| matches!(&h.act, Act::Space(Do::Clean(p)) if p.kind.is_none())).unwrap();
@@ -574,7 +579,7 @@ fn every_uninstall_page_is_named_whole_and_private_mode_shows_none() {
       let mut a = demo(dir.path(), true);
       (a.tab, a.open) = (Tab::Apps, Some(Open { panel: Panel::Home, screen: 1, from: "pill".into(), at: None }));
       app_state(&mut a, state, long);
-      let p = picture(&gpu, &a, Theme::new(true, false, hex(0xffffff)), (1366, 768), 1.5, false, |_| {}).0;
+      let p = glance(&gpu, &a, Theme::new(true, false, hex(0xffffff)), (1366, 768), 1.5, |_| {});
       let hits: Vec<_> = p.memory.hits.iter().filter(|h| h.key.starts_with("home:Apps:")).collect();
       assert!(hits.iter().filter(|h| h.on).all(|h| !h.name.is_empty()), "{state}");
       let mut keys: Vec<&String> = hits.iter().map(|h| &h.key).collect();
@@ -650,7 +655,7 @@ fn cards_stay_inside_in_every_state_and_hide_what_is_private() {
     let mut a = demo(dir.path(), true);
     card_state(&mut a, state);
     a.open = Some(Open { panel, screen: 1, from: "pill".into(), at: None });
-    let (p, _) = picture(&gpu, &a, t, (1366, 768), 1.5, false, |_| {});
+    let p = glance(&gpu, &a, t, (1366, 768), 1.5, |_| {});
     let hits: Vec<_> = p.memory.hits.iter().filter(|h| h.key.starts_with(&format!("{panel:?}/")) && !h.key.ends_with("/ground")).collect();
     assert!(!hits.is_empty() || *state == "loading", "{state} {panel:?}");
     assert!(hits.iter().all(|h| !h.name.is_empty() && h.at.x >= p.panel_at[0].x && h.at.r() <= p.panel_at[0].r() + 0.5), "{state} {panel:?}");
@@ -667,7 +672,7 @@ fn a_task_is_ticked_once_and_comes_back_when_luna_says_no() {
   let mut a = demo(dir.path(), false);
   a.open = Some(Open { panel: Panel::Tasks, screen: 1, from: "tasks".into(), at: None });
   let ticks = |a: &App| -> Vec<Act> {
-    let (p, _) = picture(&gpu, a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.0, false, |_| {});
+    let p = glance(&gpu, a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.0, |_| {});
     p.memory.hits.iter().filter(|h| h.key.ends_with("~done")).map(|h| h.act.clone()).collect()
   };
   assert_eq!(ticks(&a)[0], Act::TaskDone("t1".into()));
@@ -720,7 +725,7 @@ fn the_vault_charts_tell_the_day_and_the_category_under_the_pointer() {
   let mut a = demo(dir.path(), false);
   a.open = Some(Open { panel: Panel::Financials, screen: 1, from: "pill".into(), at: None });
   let t = Theme::new(true, false, hex(0x4f8cff));
-  let (p, _) = picture(&gpu, &a, t, (1920, 1080), 1.25, false, |_| {});
+  let p = glance(&gpu, &a, t, (1920, 1080), 1.25, |_| {});
   let hit = |k: &str| p.memory.hits.iter().find(|h| h.key.ends_with(k)).unwrap_or_else(|| panic!("{k}"));
   assert_eq!(p.under(hit("/flow2").at.mid()).unwrap().key, hit("/flow2").key);
   for k in ["/spent0", "/spent1", "/spent2"] {
@@ -878,7 +883,7 @@ fn a_tip_travels_to_the_next_piece_and_leaves_after_a_moment() {
   let (gpu, dir) = (Gpu::new().unwrap(), tempfile::tempdir().unwrap());
   let a = demo(dir.path(), false);
   let t = Theme::new(true, false, hex(0x4f8cff));
-  let (mut p, _) = picture(&gpu, &a, t, (1920, 1080), 1.0, false, |p| hover(p, "cpu"));
+  let mut p = glance(&gpu, &a, t, (1920, 1080), 1.0, |p| hover(p, "cpu"));
   let frame = |p: &mut Pane| {
     (p.memory.anims.pace, p.memory.anims.reduced) = (1.0, false);
     p.memory.anims.begin(0.03);
@@ -936,18 +941,18 @@ fn the_wheel_moves_the_open_list_and_not_one_from_an_earlier_panel() {
   let gpu = Gpu::new().unwrap();
   let dir = tempfile::tempdir().unwrap();
   let t = Theme::new(true, false, hex(0x4f8cff));
-  let area = RECT { left: 0, top: 0, right: 1000, bottom: 700 };
+  let area = RECT { left: 0, top: 0, right: 250, bottom: 175 };
   let mut a = demo(dir.path(), true);
   a.installed = (0..80).map(|i| sys::apps::App { id: format!("a{i}"), name: format!("App {i}"), ..a.installed[0].clone() }).collect();
-  let mut p = Pane::new(win::Screen { id: 1, area, work: area, scale: 1.0, main: true }, HWND::default(), HWND::default(), area);
-  p.set_scene(Scene::flat(1000, 700, [40, 40, 40]));
+  let mut p = Pane::new(win::Screen { id: 1, area, work: area, scale: 0.25, main: true }, HWND::default(), HWND::default(), area);
+  p.set_scene(Scene::flat(250, 175, [40, 40, 40]));
   let mut open = |p: &mut Pane, panel| {
     a.open = Some(Open { panel, screen: 1, from: "quick".into(), at: None });
     for _ in 0..60 {
       p.memory.anims.pace = 1.0;
       p.memory.anims.begin(0.03);
       p.memory.hits.clear();
-      gpu.picture(1000, 700, 1.0, |c| p.paint(&gpu, &a, t, c)).unwrap();
+      gpu.picture(250, 175, 0.25, |c| p.paint(&gpu, &a, t, c)).unwrap();
       p.memory.anims.end();
     }
   };

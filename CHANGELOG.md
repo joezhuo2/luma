@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.9] - 2026-12-29 - A lighter Luna in the tray, Wi-Fi details in the taskbar, and complete draft cards in The Signal.
+
+### Added
+
+- **Each draft in The Signal shows everything you need to post it:** the text, the image to use or that there is none, the first comment with its own copy and edit buttons, the best time, and an answer to hold back.
+- **Each comment and answer card shows** who it is for, a link to their post, what they wrote, why it is worth answering, and every wording.
+- **Details for each Wi-Fi network in the taskbar.** Click a network to see its security, signal and band, and its speed and IP address while connected. A saved network also has a password field and **Forget**.
+
+### Changed
+
+- **The Signal's chat no longer repeats your drafts.** It lists links to the cards it made and says only what is on no card, such as "skip LinkedIn comments today".
+- **Luna uses much less memory in the tray.** Started at sign-in, it draws nothing until you first open it, so that first opening takes up to a second. Later it gives its graphics memory back, and its local service leaves when nothing needs it. Mail, reminders and timers keep running.
+- **Less graphics memory and processor use while the window is open.**
+- The Courier no longer asks your AI provider about the same mail again after a restart.
+- **The taskbar reads only what changed on the disk.** Its file list for search is now renewed from the Windows change journal instead of walking the whole disk. A full walk still runs once a week, or when the journal cannot be used.
+
+### Fixed
+
+- A wrong Wi-Fi password now says so and leaves the field open. Before, the taskbar only said "Saved".
+- A failed password no longer replaces the one that was saved.
+
 ## [v0.23.8] - 2026-12-28 - Drag folders into the Luna Files sidebar to pin them, and open your Linux folders there.
 
 ### Added

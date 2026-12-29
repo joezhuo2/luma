@@ -46,7 +46,7 @@ const draftSystem = (platform: Platform, count: number) =>
     "- The first line has to work alone: the point or a question, never background.",
     platform === "x" ? `- Aim for under ${POST_LIMIT.x} characters.` : `- Aim for 400 to 1300 characters, with blank lines between short paragraphs. Never over ${POST_LIMIT.linkedin}.`,
     `Write ${count} ${count === 1 ? "draft" : "drafts about different things or with different openings"}. Keep to <rules>, which the user picked, wherever they do not clash with the rules above. Follow <lessons>, <numbers> and the user's own <note>s about what works: lean on what did well, avoid what failed or was dropped.`,
-    `Reply with JSON only: an array of {"idea": string, "opening": ${OPENINGS.map((o) => `"${o}"`).join(" | ")}, "text": string}. idea is a label of up to 8 words.`,
+    `Reply with JSON only: an array of {"idea": string, "opening": ${OPENINGS.map((o) => `"${o}"`).join(" | ")}, "text": string, "media": string, "first_comment": string}. idea is a label of up to 8 words. media is the one image or recording to make for this post, in one or two sentences, or none, then a comma and the reason. first_comment is what the user adds under the post right after posting, such as a link, the test conditions or the strongest objection, or none.`,
   ].join("\n");
 
 export function draftInput(ai: AssistantAi, s: DraftSources): AskAiInput {
@@ -67,10 +67,14 @@ export interface Draft {
   text: string;
   idea: string;
   opening: Opening;
+  media: string;
+  first_comment: string;
 }
 
 export const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 export const noDashes = (text: string) => text.replace(/[ \t]*—[ \t]*/g, ", ");
+
+export const extra = (v: unknown) => [...noDashes(str(v))].slice(0, POST_LIMIT.linkedin).join("");
 
 export const fitsPlatform = (platform: Platform, text: string) => !!text && [...text].length <= (platform === "linkedin" ? POST_LIMIT.linkedin : 4000);
 
@@ -80,7 +84,7 @@ export function parseDrafts(reply: string, platform: Platform, count: number): D
   const seen = new Set<string>();
   const drafts = list
     .filter((d): d is Record<string, unknown> => !!d && typeof d === "object")
-    .map((d) => ({ text: noDashes(str(d.text)), idea: noDashes(str(d.idea)).replace(/\s+/g, " ").slice(0, 100), opening: toOpening(d.opening) }))
+    .map((d) => ({ text: noDashes(str(d.text)), idea: noDashes(str(d.idea)).replace(/\s+/g, " ").slice(0, 100), opening: toOpening(d.opening), media: extra(d.media), first_comment: extra(d.first_comment) }))
     .filter((d) => {
       const fits = fitsPlatform(platform, d.text) && !seen.has(d.text);
       seen.add(d.text);
@@ -99,8 +103,10 @@ export function unknownNumbers(text: string, facts: string): string[] {
   return [...new Set(text.match(NUMBER) ?? [])].filter((n) => !known.has(bare(n)));
 }
 
-export const stillUnknown = (post: Pick<Post, "text" | "check">) => {
-  const inText = new Set(post.text.match(NUMBER) ?? []);
+export const sentText = (p: { text?: string; first_comment?: string; hold_back?: string; options?: string[] }) => [p.text, p.first_comment, p.hold_back, ...(p.options ?? [])].filter(Boolean).join("\n");
+
+export const stillUnknown = (post: Pick<Post, "text" | "check"> & Partial<Pick<Post, "first_comment" | "hold_back" | "options">>) => {
+  const inText = new Set(sentText(post).match(NUMBER) ?? []);
   return post.check.filter((n) => inText.has(n));
 };
 

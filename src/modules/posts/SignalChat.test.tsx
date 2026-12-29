@@ -17,6 +17,11 @@ vi.mock("@/modules/observatory/askChats", async (original) => ({
   listChats: async () => [...fake.saved.values()].map((c) => ({ ...(c as AskChat), text: "" })),
   loadChat: async (_f: string, _s: string, head: { id: string }) => fake.saved.get(head.id) ?? null,
 }));
+const files = vi.hoisted(() => new Map<string, string>());
+vi.mock("@/lib/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/noteFiles")>()),
+  readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
+}));
 const applyActions = vi.hoisted(() => vi.fn());
 vi.mock("./chatAi", async (original) => ({
   ...(await original<typeof import("./chatAi")>()),
@@ -28,6 +33,7 @@ vi.mock("./chatAi", async (original) => ({
 
 import { signalChat } from "./chatStore";
 import { SignalChat } from "./SignalChat";
+import { EMPTY_POST, type Post } from "./model";
 import type { SyncResult } from "./syncPosts";
 
 const onApplied = vi.fn(async () => undefined);
@@ -35,11 +41,12 @@ const onRan = vi.fn(async () => undefined);
 const onOpen = vi.fn();
 const sync = vi.fn<() => Promise<SyncResult | null>>();
 const onRule = vi.fn(async () => true);
+let cards: Post[] = [];
 const render = () =>
   rtlRender(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
-        <SignalChat folder="Posts" guides={[]} platform="x" rules={[]} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
+        <SignalChat folder="Posts" guides={[]} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -54,6 +61,8 @@ const reply = (work: Stream) => fake.stream.mockImplementation(work);
 beforeEach(() => {
   localStorage.clear();
   fake.saved.clear();
+  cards = [];
+  files.clear();
   vi.clearAllMocks();
   fake.chrome.mockResolvedValue(true);
   fake.analysis.mockResolvedValue([]);
@@ -135,7 +144,7 @@ it("runs today inside the chat, shows each step, and goes on in the same session
   claude(async (_, onEvent) => onEvent({ type: "done", text: "Because it is Sunday" }));
   ask("Why?");
   expect(await screen.findByText("Because it is Sunday")).toBeInTheDocument();
-  expect(fake.run.mock.calls[1][0]).toMatchObject({ session: first.session, resume: true, text: "The user says:\nWhy?" });
+  expect(fake.run.mock.calls[1][0]).toMatchObject({ session: first.session, resume: true, text: expect.stringMatching(/^The user says:\nWhy\?\n\nThese rules come from Luna/) });
   expect(fake.stream).not.toHaveBeenCalled();
 });
 
@@ -185,4 +194,54 @@ it("says a run stopped when Luna closed in the middle, and can go on with it", a
   act(() => signalChat.show({ ...signalChat.get().chat, id: "cut", session: "s", turns: [{ role: "user", text: "Run today" }] }));
   expect(await screen.findByText(/This stopped before it was done/)).toBeInTheDocument();
   expect(box()).toHaveValue("");
+});
+
+it("shows links instead of card text, also in saved chats and when a later answer repeats it", async () => {
+  cards = [{ ...EMPTY_POST, path: "Posts/a.md", idea: "cache", text: "the cache got twice as fast", date: "" }];
+  const sources = [{ key: "Posts/a.md", code: "post", label: "X draft: the cache got twice as fast" }];
+  signalChat.show({
+    id: "links",
+    scope: "_signal",
+    title: "Old chat",
+    turns: [
+      { role: "user", text: "Run today" },
+      { role: "assistant", text: "No LinkedIn post today.\n\n> the cache got twice as fast", sources },
+      { role: "user", text: "Again" },
+      { role: "assistant", text: "```\nthe cache got twice as fast\n```" },
+    ],
+    side: [],
+    files: [],
+    ai: null,
+    usage: { input: 0, output: 0 },
+    context: 0,
+    pinned: false,
+    created: 1,
+    used: 1,
+  });
+  render();
+  expect(await screen.findByText("No LinkedIn post today.")).toBeInTheDocument();
+  expect(screen.queryByText(/twice as fast/)).toBeNull();
+  const links = screen.getAllByRole("button", { name: "X draft: cache" });
+  expect(links).toHaveLength(2);
+  fireEvent.click(links[1]);
+  expect(onOpen).toHaveBeenCalledWith("Posts/a.md");
+});
+
+it("holds a draft back while it is written, and keeps it out of the saved reply", async () => {
+  let done = () => {};
+  claude((_, onEvent) => new Promise((ok) => {
+    files.set("Posts/a.md", "---\ntype: post\nidea: cache\n---\nthe cache got twice as fast\n");
+    onEvent({ type: "file", path: "Posts/a.md" });
+    onEvent({ type: "text", text: "Skip LinkedIn today.\n\n> the cache got twi" });
+    done = () => (onEvent({ type: "done", text: "Skip LinkedIn today.\n\n> the cache got twice as fast" }), ok());
+  }));
+  render();
+  await startRun();
+  expect(await screen.findByText("Writing the cards…")).toHaveClass("text-shimmer");
+  expect(screen.getByText("Skip LinkedIn today.")).toBeInTheDocument();
+  expect(screen.queryByText(/the cache got/)).toBeNull();
+  await act(async () => done());
+  await waitFor(() => expect(signalChat.running()).toBeNull());
+  expect(signalChat.get().chat.turns[1]).toMatchObject({ text: "Skip LinkedIn today.", sources: [{ key: "Posts/a.md" }] });
+  expect(screen.queryByText("Writing the cards…")).toBeNull();
 });

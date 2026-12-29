@@ -1166,30 +1166,31 @@ impl App {
       }
       Act::Tile(t) => self.tile(t),
       Act::Wifi(ssid) => {
-        let known = self.net.networks.iter().find(|n| n.ssid == ssid).is_some_and(|n| n.known || !n.secure);
-        if known {
+        let known = self.net.networks.iter().find(|n| n.ssid == ssid);
+        if known.is_some_and(|n| !n.known && !n.current && n.lock.free()) {
           let _ = self.work.net.send(net::Ask::Join(ssid, String::new()));
         } else {
           self.set_text(Field::WifiKey, "");
           self.saved.reveal = (self.saved.reveal.as_ref() != Some(&ssid)).then_some(ssid);
         }
       }
+      Act::WifiUse(ssid) => {
+        let _ = self.work.net.send(net::Ask::Join(ssid, String::new()));
+      }
       Act::WifiJoin(ssid) => {
         let key = self.text(Field::WifiKey).to_string();
-        if key.len() < 8 {
-          self.say('\u{E783}', "The Wi-Fi key is too short", "Keys have at least 8 characters", Mood::Bad);
+        if self.net.joining == ssid {
+        } else if key.len() < 8 {
+          self.say('\u{E783}', "The Wi-Fi password is too short", "It has at least 8 characters", Mood::Bad);
         } else {
           let _ = self.work.net.send(net::Ask::Join(ssid, key));
-          self.set_text(Field::WifiKey, "");
-          self.saved.reveal = None;
         }
       }
       Act::Networks => self.networks = !self.networks,
       Act::WifiLeave => {
         let _ = self.work.net.send(net::Ask::Leave);
       }
-      Act::WifiForget => {
-        let ssid = self.net.ssid.clone();
+      Act::WifiForget(ssid) => {
         let _ = self.work.net.send(net::Ask::Forget(ssid));
       }
       Act::Page(p) => self.page(p),
@@ -1933,7 +1934,14 @@ impl App {
       Msg::Notes(n) => self.on_notes(n),
       Msg::Net(n) => {
         if !n.failed.is_empty() && n.failed != self.net.failed {
-          self.say('\u{E783}', &n.failed.clone(), "", Mood::Bad);
+          self.say('\u{E783}', &n.failed, if n.refused.is_empty() { "" } else { "Check the password and try again" }, Mood::Bad);
+        }
+        if !n.refused.is_empty() && n.refused != self.net.refused && self.is_open(Panel::Quick) {
+          (self.networks, self.saved.reveal) = (true, Some(n.refused.clone()));
+        }
+        if !self.net.joining.is_empty() && n.joining.is_empty() && n.refused.is_empty() {
+          self.set_text(Field::WifiKey, "");
+          self.saved.reveal = None;
         }
         self.net = n;
       }

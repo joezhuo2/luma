@@ -10,6 +10,7 @@ pub mod elevated;
 pub mod files;
 pub mod find;
 pub mod installed;
+pub mod journal;
 pub mod leftovers;
 pub mod light;
 pub mod load;

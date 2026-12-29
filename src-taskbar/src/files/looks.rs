@@ -555,7 +555,7 @@ fn every_state_draws_inside_the_window() {
     let mut s = state(k, 1.0);
     s.s.step(&s.a, true);
     let (w, h) = s.s.size;
-    gpu.picture(w, h, 1.0, |c| s.s.paint(c, &mut s.a, 0, t)).unwrap();
+    gpu.picture(w / 4, h / 4, 0.25, |c| s.s.paint(c, &mut s.a, 0, t)).unwrap();
     for x in s.s.memory.hits.iter().filter(|x| x.on && !x.key.contains("/r")) {
       assert!(x.at.x >= -1.0 && x.at.r() <= w as f32 + 1.0 && x.at.y >= -1.0 && x.at.b() <= h as f32 + 1.0, "{k}: {} at {:?}", x.key, x.at);
       assert!(!x.name.is_empty() || matches!(x.role, crate::ui::Role::Still), "{k}: {} has no name", x.key);
@@ -573,7 +573,7 @@ fn tab_reaches_every_part_of_a_small_rename_window() {
     for _ in 0..3 {
       s.s.step(&s.a, true);
       let (w, h) = s.s.size;
-      gpu.picture(w, h, 1.0, |c| s.s.paint(c, &mut s.a, 0, t)).unwrap();
+      gpu.picture(w / 4, h / 4, 0.25, |c| s.s.paint(c, &mut s.a, 0, t)).unwrap();
       s.s.end();
     }
   };
