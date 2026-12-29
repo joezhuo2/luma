@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAiConfig } from "../ai/config";
 import { createMailAi } from "./ai";
@@ -41,6 +44,19 @@ describe("mail ai", () => {
 
     await ai.classify(items);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("remembers verdicts across restarts until the AI is changed", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply('[{"i":0,"category":"bill"},{"i":1,"category":"none"}]'));
+    vi.stubGlobal("fetch", fetchMock);
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "mail-ai-")), "mail-ai.json");
+    await createMailAi(withKey("key"), {}, file).classify(items);
+    const again = createMailAi(withKey("key"), {}, file);
+    expect((await again.classify(items)).get("a")).toEqual({ category: "bill" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    again.set({ model: "other" });
+    await again.classify(items);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it.each([

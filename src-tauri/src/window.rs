@@ -5,9 +5,10 @@
 //! `get_webview_window("main")` returns `None`.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager, Runtime, Window};
+use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindowBuilder, Window};
 
 /// Tells the main webview whether the window is on screen, so it can pause
 /// animation and polling while hidden (src/lib/appActivity.ts).
@@ -16,13 +17,26 @@ const REST_EVENT: &str = "app://rest";
 const OPEN_TAB_EVENT: &str = "tab://open";
 
 pub const MAIN_BROWSER_ARGS: &str =
-  "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache";
+  "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache,SkiaGraphite";
 
 const REST_AFTER: Duration = Duration::from_secs(30);
-const FIRST_PAINT: Duration = Duration::from_millis(120);
+const LONGEST_DRAW: Duration = Duration::from_millis(1000);
+const IN_TRAY: &str = "window.__LUNA_IN_TRAY__ = true;";
 
 static RESTING: AtomicBool = AtomicBool::new(false);
 static TURN: AtomicU64 = AtomicU64::new(0);
+static GPU_USED: AtomicBool = AtomicBool::new(true);
+static DRAWN: Mutex<bool> = Mutex::new(false);
+static DRAWN_SET: Condvar = Condvar::new();
+
+pub fn create<R: Runtime>(app: &AppHandle<R>, in_tray: bool) -> tauri::Result<()> {
+  let mut window = WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?;
+  if in_tray {
+    RESTING.store(true, Ordering::SeqCst);
+    window = window.initialization_script(IN_TRAY);
+  }
+  window.build().map(|_| ())
+}
 
 pub fn main_window<R: Runtime>(app: &AppHandle<R>) -> Option<Window<R>> {
   app.get_window("main")
@@ -48,16 +62,47 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
   // Gives the main page and the Portal app on screen their caches back before
   // they are painted; the others stay trimmed until they are shown.
   crate::portal::set_all_memory_saving(app, false);
+  let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
+  GPU_USED.store(true, Ordering::SeqCst);
+  *DRAWN.lock().unwrap() = false;
   let _ = app.emit(VISIBILITY_EVENT, true);
-  TURN.fetch_add(1, Ordering::SeqCst);
-  if RESTING.swap(false, Ordering::SeqCst) {
-    std::thread::sleep(FIRST_PAINT);
+  if !RESTING.swap(false, Ordering::SeqCst) {
+    return reveal(app, &window);
   }
+  let app = app.clone();
+  std::thread::spawn(move || {
+    let _ = DRAWN_SET.wait_timeout_while(DRAWN.lock().unwrap(), LONGEST_DRAW, |drawn| !*drawn);
+    if TURN.load(Ordering::SeqCst) == turn {
+      reveal(&app, &window);
+    }
+  });
+}
+
+fn reveal<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
   let _ = window.show();
+  let _ = app.emit(VISIBILITY_EVENT, true);
   let _ = window.set_focus();
   // The window alone taking focus leaves keys going nowhere until a click, so
   // hand focus to the Portal app on screen or the main webview.
   crate::portal::focus_content(app);
+}
+
+#[tauri::command]
+pub fn window_drawn() {
+  *DRAWN.lock().unwrap() = true;
+  DRAWN_SET.notify_all();
+}
+
+#[tauri::command]
+pub fn window_trim<R: Runtime>(app: AppHandle<R>) {
+  let shown = app.webview_windows().values().any(|w| w.is_visible().unwrap_or(true));
+  if shown || !RESTING.load(Ordering::SeqCst) || !GPU_USED.swap(false, Ordering::SeqCst) {
+    return;
+  }
+  #[cfg(windows)]
+  if let Err(err) = crate::portal::restart_gpu(&app) {
+    log::warn!("[window] could not restart the GPU process: {err}");
+  }
 }
 
 /// True when the window is the one the user is working in. `is_focused` is not

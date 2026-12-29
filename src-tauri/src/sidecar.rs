@@ -76,7 +76,11 @@ fn spawn_if_stopped<R: Runtime>(app: &AppHandle<R>) -> Result<u32, String> {
         CommandEvent::Stdout(line) => log::info!("{}", String::from_utf8_lossy(&line).trim_end()),
         CommandEvent::Stderr(line) => log::warn!("{}", String::from_utf8_lossy(&line).trim_end()),
         CommandEvent::Terminated(status) => {
-          log::error!("[luna-api] exited: {:?}", status.code);
+          if status.code == Some(0) {
+            log::info!("[luna-api] left while idle");
+          } else {
+            log::error!("[luna-api] exited: {:?}", status.code);
+          }
           let state = handle.state::<SidecarState>();
           let mut slot = state.child.lock().unwrap();
           if slot.as_ref().is_some_and(|c| c.pid() == pid) {
@@ -147,7 +151,13 @@ pub async fn sidecar_ensure<R: Runtime>(app: AppHandle<R>) -> Result<String, Str
   #[cfg(not(debug_assertions))]
   {
     let pid = spawn_if_stopped(&app)?;
-    wait_until_ready(app.clone(), pid).await?;
+    if let Err(err) = wait_until_ready(app.clone(), pid).await {
+      let again = spawn_if_stopped(&app)?;
+      if again == pid {
+        return Err(err);
+      }
+      wait_until_ready(app.clone(), again).await?;
+    }
   }
   Ok(app.state::<SidecarState>().token.clone())
 }

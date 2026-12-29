@@ -4,20 +4,21 @@ use std::sync::mpsc::{self, Receiver, Sender};
 
 use tauri::{Emitter, EventTarget, Manager, Runtime, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-  ICoreWebView2Controller, ICoreWebView2_19, ICoreWebView2_8, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG, COREWEBVIEW2_KEY_EVENT_KIND,
+  ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment8, ICoreWebView2_19, ICoreWebView2_8, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG, COREWEBVIEW2_KEY_EVENT_KIND,
   COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
   COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION,
   COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
-  COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PHYSICAL_KEY_STATUS,
+  COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PHYSICAL_KEY_STATUS, COREWEBVIEW2_PROCESS_KIND_GPU,
 };
 use webview2_com::{
   AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler, IsDocumentPlayingAudioChangedEventHandler,
   PermissionRequestedEventHandler,
 };
 use windows::core::Interface;
-use windows::Win32::Foundation::HGLOBAL;
+use windows::Win32::Foundation::{CloseHandle, HGLOBAL};
 use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
 use windows::Win32::System::Com::{IStream, STREAM_SEEK_SET};
+use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_MENU, VK_SHIFT};
 
 use super::{shortcut_for, MAIN, SHORTCUT_EVENT};
@@ -92,6 +93,35 @@ pub fn set_memory_saving<R: Runtime>(webview: &Webview<R>, saving: bool) -> Resu
       }
     })
     .map_err(|e| e.to_string())
+}
+
+pub fn restart_gpu<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
+  webview
+    .with_webview(move |platform| unsafe {
+      if let Err(err) = end_gpu(&platform.environment()) {
+        log::warn!("[webview] could not restart the GPU process: {err}");
+      }
+    })
+    .map_err(|e| e.to_string())
+}
+
+unsafe fn end_gpu(environment: &ICoreWebView2Environment) -> windows::core::Result<()> {
+  let list = environment.cast::<ICoreWebView2Environment8>()?.GetProcessInfos()?;
+  let mut count = 0;
+  list.Count(&mut count)?;
+  for index in 0..count {
+    let info = list.GetValueAtIndex(index)?;
+    let (mut kind, mut id) = (Default::default(), 0);
+    info.Kind(&mut kind)?;
+    info.ProcessId(&mut id)?;
+    if kind == COREWEBVIEW2_PROCESS_KIND_GPU {
+      let process = OpenProcess(PROCESS_TERMINATE, false, id as u32)?;
+      let ended = TerminateProcess(process, 0);
+      let _ = CloseHandle(process);
+      return ended;
+    }
+  }
+  Ok(())
 }
 
 fn held(key: VIRTUAL_KEY) -> bool {

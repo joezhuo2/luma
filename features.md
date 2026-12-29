@@ -673,6 +673,7 @@ The hotkeys only work while Luna is running, so the app stays running in the tra
 
 - **Launch at login** is on by default. The first time you open the packaged app it registers itself to start at sign-in with `--hidden`, which keeps the window in the tray until you press a hotkey. Turn it off in Settings; the choice is saved as `launchAtLogin` in `settings.json`. Debug builds (`npm run dev:desktop`) never register.
 - **Closing the window hides it to the tray.** Use **Quit Luna** in the tray to exit.
+- **In the tray Luna gives its memory back.** Started at sign-in, it draws nothing until you first open it. After 30 seconds in the tray the backdrops are put away, a minute later the graphics process is restarted (unless a PDF or another canvas is open), and `luna-api` leaves a minute after its last background request. It starts again by itself for the next one. Mail fetch, reminders and timers keep running.
 - **One instance.** Opening Luna while it is already running shows the existing window.
 
 ### Tray

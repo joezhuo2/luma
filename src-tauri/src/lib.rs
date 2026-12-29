@@ -193,6 +193,8 @@ pub fn run() {
       updater::update_install,
       updater::update_reinstall,
       sidecar::sidecar_ensure,
+      window::window_drawn,
+      window::window_trim,
       setup::setup_env_status,
       setup::setup_write_env,
       files::files_info,
@@ -217,6 +219,8 @@ pub fn run() {
       converter::commands::converter_install_tool,
     ])
     .setup(|_app| {
+      let in_tray = std::env::args().any(|arg| arg == autostart::HIDDEN_ARG);
+      window::create(_app.handle(), in_tray)?;
       hotkey::init(_app.handle());
       vault::init(_app.handle());
       autostart::init(_app.handle());
@@ -228,12 +232,10 @@ pub fn run() {
       files::init(_app.handle());
       terminal::keep_ready();
 
-      // The window starts hidden (tauri.conf.json). The login entry keeps it
-      // in the tray; any other launch shows it.
-      if !std::env::args().any(|arg| arg == autostart::HIDDEN_ARG) {
-        window::show(_app.handle());
-      } else {
+      if in_tray {
         window::hide(_app.handle());
+      } else {
+        window::show(_app.handle());
       }
 
       // Not fatal: the window and hotkey still work without a tray.

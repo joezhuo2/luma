@@ -40,7 +40,7 @@ console.log("[sidecar] generating SEA blob");
 writeFileSync(
   seaConfig,
   JSON.stringify(
-    { main: bundle, output: blob, disableExperimentalSEAWarning: true },
+    { main: bundle, output: blob, disableExperimentalSEAWarning: true, execArgv: ["--max-semi-space-size=1"] },
     null,
     2,
   ),

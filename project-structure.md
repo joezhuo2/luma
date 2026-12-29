@@ -24,6 +24,7 @@ server/
 ├── auth/
 │   └── requireUser.ts          # Local token check for every /api route
 ├── sidecar.ts                  # Node sidecar (luna-api): serves the APIs on 127.0.0.1:8787
+├── idle.ts                     # Collects garbage when idle, and lets luna-api leave while the window rests
 └── standalone.ts               # Every middleware, shared by dev server, preview, and sidecar
 
 src/

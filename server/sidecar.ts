@@ -4,6 +4,7 @@ import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import dotenv from "dotenv";
 import { createLocalVerifier, createRequireUser } from "./auth/requireUser";
+import { createIdle } from "./idle";
 import { createApiHandler } from "./standalone";
 
 /**
@@ -35,15 +36,11 @@ if (!requireUser) {
 
 setFlagsFromString("--expose-gc");
 const collect = runInNewContext("gc") as () => void;
-let idle: NodeJS.Timeout | undefined;
+const idle = createIdle({ collect, leave: () => process.exit(0) });
 
 const handle = createApiHandler({ env, requireUser, rootDir });
 const server = createServer((req, res) => {
-  clearTimeout(idle);
-  res.on("close", () => {
-    clearTimeout(idle);
-    idle = setTimeout(collect, 10_000).unref();
-  });
+  idle(req, res);
   handle(req, res);
 });
 

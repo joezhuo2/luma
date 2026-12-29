@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const ensureSidecar = vi.fn();
 const sidecarLost = vi.fn();
-vi.mock("./sidecarNative", () => ({ ensureSidecar, sidecarLost }));
+const sidecarUsed = vi.fn();
+vi.mock("./sidecarNative", () => ({ ensureSidecar, sidecarLost, sidecarUsed, wakeSidecar: vi.fn() }));
 vi.mock("./platform", () => ({
+  isDesktop: () => false,
   usesSidecar: () => true,
   apiUrl: (path: string) => `http://127.0.0.1:8787${path}`,
 }));
@@ -41,6 +43,19 @@ describe("apiRequest in the packaged desktop app", () => {
     expect(err.status).toBe(503);
     expect(err.message).toMatch(/did not start/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("tells the sidecar when the window rests", async () => {
+    ensureSidecar.mockResolvedValue("tok");
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({ ok: true, status: 200, json: async () => ({}) }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { appActivity } = await import("./appActivity");
+    appActivity._setWindowShown(false, true);
+    await apiRequest("/api/calendar/status");
+    appActivity._setWindowShown(true);
+    await apiRequest("/api/calendar/status");
+    expect(fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get("X-Luna-Rest"))).toEqual(["1", null]);
+    expect(sidecarUsed.mock.calls).toEqual([[true], [false]]);
   });
 
   it("forgets the sidecar when a request cannot connect", async () => {
