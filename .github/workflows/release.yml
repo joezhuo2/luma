@@ -31,8 +31,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-taskbar
@@ -58,10 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
+      - uses: ./.github/actions/node
 
       - name: Version is ready to release
         shell: bash
@@ -76,10 +71,6 @@ jobs:
             echo "::error::CHANGELOG.md has no section for $version"
             exit 1
           fi
-
-      - run: npm ci --prefer-offline --no-audit --no-fund
-
-      - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
         with:

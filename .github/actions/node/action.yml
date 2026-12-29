@@ -1,0 +1,41 @@
+# Node and the packages of package-lock.json. The installed node_modules folder
+# is cached by the lock file without Luna's own version, so a version bump alone
+# does not install everything again. Only main saves, because every branch can
+# read main's caches and nobody else can read a branch's.
+name: Node packages
+description: Sets up Node and node_modules, from the cache when it can
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        package-manager-cache: false
+
+    - id: key
+      shell: bash
+      run: |
+        hash=$(node -e '
+          const lock = JSON.parse(require("fs").readFileSync("package-lock.json", "utf8"));
+          delete lock.version;
+          delete lock.packages[""].version;
+          process.stdout.write(require("crypto").createHash("sha256").update(process.version + JSON.stringify(lock)).digest("hex").slice(0, 20));
+        ')
+        echo "key=node-modules-$RUNNER_OS-$hash" >> "$GITHUB_OUTPUT"
+
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --prefer-offline --no-audit --no-fund
+
+    - if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      continue-on-error: true
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}
