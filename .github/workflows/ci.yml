@@ -159,9 +159,9 @@ jobs:
       matrix:
         include:
           - part: drawing
-            run: cargo test --locked --lib -- looks:: lens:: --test-threads=8
+            run: "cargo test --locked --lib -- looks:: lens:: --test-threads=8"
           - part: rest
-            run: cargo test --locked --lib -- --skip looks:: --skip lens:: --test-threads=8
+            run: "cargo test --locked --lib -- --skip looks:: --skip lens:: --test-threads=8"
           - part: programs
             run: cargo check --locked --bins
     steps:
