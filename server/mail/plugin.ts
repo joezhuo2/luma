@@ -189,6 +189,7 @@ export function createMailMiddleware(
           if (!account) throw new MailError("Unknown account", 404);
           // Not revoked: Google revokes the whole grant for this client, which would sign the calendar out too.
           await store.remove(id);
+          ai.set({});
           digest.clear();
           sendJson(res, 200, { ok: true });
           return;
