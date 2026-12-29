@@ -79,6 +79,10 @@ export function preloadOrder(current: TabId, visits = readVisits(), count = PREL
   return picked.slice(0, count);
 }
 
+export function warmView(tab: TabId) {
+  void Promise.all([loaders[tab](), import("@/lib/motionFeatures")]).catch(() => undefined);
+}
+
 let preloaded = false;
 
 /**

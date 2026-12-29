@@ -90,6 +90,8 @@
     "allow-update-install",
     "allow-update-reinstall",
     "allow-sidecar-ensure",
+    "allow-window-drawn",
+    "allow-window-trim",
     "allow-setup-env-status",
     "allow-setup-write-env",
     "allow-files-info",

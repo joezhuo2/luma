@@ -17,18 +17,23 @@ import { perfSettings } from "@/lib/perfSettings";
 import { privacySettings } from "@/lib/privacySettings";
 import { themeSettings } from "@/lib/themeSettings";
 import { isDesktop } from "@/lib/platform";
+import { wakeSidecar } from "@/lib/sidecarNative";
 
 export const VISIBILITY_EVENT = "app://visibility";
 export const REST_EVENT = "app://rest";
 
 export interface AppActivity {
   visible: boolean;
+  seen: boolean;
   resting: boolean;
   still: boolean;
   backdropStill: boolean;
 }
 
-let windowShown = true;
+const TRIM_AFTER_MS = 60_000;
+
+let windowShown = typeof window === "undefined" || !("__LUNA_IN_TRAY__" in window);
+let seen = windowShown;
 let rested = false;
 const listeners = new Set<() => void>();
 
@@ -37,6 +42,7 @@ const osReducedMotion = () =>
 
 function compute(): AppActivity {
   return {
+    seen,
     resting: rested && !windowShown,
     visible: windowShown && (typeof document === "undefined" || !document.hidden),
     still: osReducedMotion() || perfSettings.getState().reduceTransitions,
@@ -47,8 +53,9 @@ function compute(): AppActivity {
 let state = compute();
 
 function update() {
+  seen ||= windowShown;
   const next = compute();
-  if (next.visible === state.visible && next.resting === state.resting && next.still === state.still && next.backdropStill === state.backdropStill) return;
+  if (next.visible === state.visible && next.seen === state.seen && next.resting === state.resting && next.still === state.still && next.backdropStill === state.backdropStill) return;
   state = next;
   listeners.forEach((l) => l());
 }
@@ -62,14 +69,19 @@ export const appActivity = {
     };
   },
   /** Test hook. */
-  _setWindowShown(shown: boolean, rest = false) {
-    [windowShown, rested] = [shown, rest];
+  _setWindowShown(shown: boolean, rest = false, everSeen = true) {
+    [windowShown, rested, seen] = [shown, rest, everSeen];
     update();
   },
 };
 
 export function useAppActivity() {
   return useSyncExternalStore(appActivity.subscribe, appActivity.getState);
+}
+
+function trim() {
+  if (!state.resting || document.querySelector("canvas")) return;
+  import("@tauri-apps/api/core").then(({ invoke }) => invoke("window_trim")).catch(() => undefined);
 }
 
 let started = false;
@@ -121,22 +133,26 @@ export function startAppActivity() {
   });
 
   if (isDesktop()) {
+    let trimTimer = 0;
     import("@tauri-apps/api/event")
       .then(({ listen }) =>
         Promise.all([
           listen<boolean>(VISIBILITY_EVENT, ({ payload }) => {
             [windowShown, rested] = [payload, false];
+            clearTimeout(trimTimer);
+            if (payload) wakeSidecar();
             update();
           }),
           listen(REST_EVENT, () => {
             rested = true;
             update();
+            clearTimeout(trimTimer);
+            trimTimer = window.setTimeout(trim, TRIM_AFTER_MS);
           }),
         ]),
       )
-      .catch((err) => console.warn("[activity] could not track window visibility", err));
-    // A launch at login starts hidden in the tray, before any event is sent.
-    import("@tauri-apps/api/window")
+      .catch((err) => console.warn("[activity] could not track window visibility", err))
+      .then(() => import("@tauri-apps/api/window"))
       .then(({ getCurrentWindow }) => getCurrentWindow().isVisible())
       .then((shown) => {
         windowShown = shown;

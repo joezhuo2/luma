@@ -35,7 +35,7 @@ import { stepTab } from "@/lib/stepTab";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
 import { isModuleId } from "@/modules/registry";
 import { openTerminalWindow } from "@/lib/terminalNative";
-import { LazyTaskForm, LazyTransactionDrawer, lazyViews as views, preloadViews, recordVisit } from "@/lib/viewLoader";
+import { LazyTaskForm, LazyTransactionDrawer, lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/viewLoader";
 import { markFadeUnits } from "@/lib/viewFade";
 
 const BackgroundJobs = lazy(() => import("@/components/BackgroundJobs"));
@@ -150,6 +150,20 @@ function TransactionFormOverlay() {
   );
 }
 
+function PictureReady() {
+  const { visible } = useAppActivity();
+  useEffect(() => {
+    if (!visible || !isDesktop()) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        import("@tauri-apps/api/core").then(({ invoke }) => invoke("window_drawn")).catch(() => undefined);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
+  return null;
+}
+
 function VaultLiveUpdates() {
   useVaultLiveUpdates();
   return null;
@@ -208,7 +222,7 @@ const Index = () => {
   }, []);
   if (uninstalled.includes(activeTab)) setActiveTabRaw("home");
   const { theme: nebulaTheme } = useHarness();
-  const { still } = useAppActivity();
+  const { still, seen, resting } = useAppActivity();
   const { theme, fluxLines } = useThemeSettings();
   const monochrome = theme === "default";
   const viewTab = useDeferredValue(activeTab);
@@ -264,6 +278,7 @@ const Index = () => {
           <NoteNavigateContext.Provider value={setActiveTab}>
             <View onNavigate={setActiveTab} />
           </NoteNavigateContext.Provider>
+          <PictureReady />
         </Suspense>
       </ViewEnter>
     ),
@@ -271,17 +286,17 @@ const Index = () => {
   );
   const backdrops = useMemo(
     () =>
-      monochrome ? [] : [...keptBackdrops].sort().map((tab) => (
+      monochrome || resting ? [] : [...keptBackdrops].sort().map((tab) => (
         <BackdropSlot key={tab} active={tab === viewTab}>
           {backdrop(tab, nebulaTheme)}
         </BackdropSlot>
       )),
-    [keptBackdrops, viewTab, nebulaTheme, monochrome],
+    [keptBackdrops, viewTab, nebulaTheme, monochrome, resting],
   );
 
   // Runs once: fetches the most used views' chunks after Home has settled.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => preloadViews(activeTab), []);
+  useEffect(() => (seen ? preloadViews(activeTab) : warmView(activeTab)), [seen]);
 
   useEffect(() => {
     recordVisit(activeTab);
@@ -312,11 +327,11 @@ const Index = () => {
     else if (portalOpened.current && isDesktop()) hidePortal().catch(() => undefined);
   }, [activeTab]);
 
-  if (loading) return <AppSplash />;
+  if (loading) return <><AppSplash /><PictureReady /></>;
 
   // AppProvider sits inside this check so it never loads the local data
   // before a pending import has filled it.
-  if (!user) return <ImportPage />;
+  if (!user) return <><ImportPage /><PictureReady /></>;
 
   const rootClass = monochrome
     ? "default-root"
@@ -355,24 +370,24 @@ const Index = () => {
 
   return (
     <AppProvider>
-      <div className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={rootStyle}>
+      <div className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={seen ? rootStyle : { display: "none" }}>
         {/* Leaving a tab hides its backdrop instead of unmounting it, so
             coming back skips the WebGL setup, canvas restart or image decode.
             Sorted, so switching never moves a backdrop's DOM node. */}
-        {backdrops}
-        {monochrome && fluxLines && <FluxLines />}
-        <SidebarNav activeTab={activeTab} onTabChange={setActiveTab} />
+        {seen && backdrops}
+        {seen && monochrome && fluxLines && !resting && <FluxLines />}
+        {seen && <SidebarNav activeTab={activeTab} onTabChange={setActiveTab} />}
         <main className="flex-1 min-h-0 p-4 md:p-8 pb-24 md:pb-8 overflow-y-auto scrollbar-thin">
           {/* The last view leaves at once and the next fades in. Keyed, so
               each switch mounts a fresh ViewEnter. */}
-          {page}
+          {seen && page}
         </main>
-        <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+        {seen && <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />}
         <GlobalOverlays />
         {!uninstalled.includes("orbit") && <OrbitReadyNotifier onOpen={openOrbit} />}
         {/* Inside the page root, so the page's theme reaches it. */}
         <Suspense fallback={null}>
-          <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={setActiveTab} />
+          {seen && <CommandPalette open={paletteOpen} onClose={closePalette} onNavigate={setActiveTab} />}
         </Suspense>
       </div>
     </AppProvider>
