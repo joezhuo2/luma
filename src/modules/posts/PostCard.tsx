@@ -78,7 +78,7 @@ export function PostCard({ post, actions, editing, onEdit, now, sent = false, sp
   const queueLabel = post.status === "queued" ? "Change the time" : "Queue";
   const late = post.status === "queued" && post.scheduled <= localNow(now);
   return (
-    <li data-path={post.path} className={`space-y-3 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 ${spot ? "ring-2 ring-primary/60" : ""}`}>
+    <li data-path={post.path} className={`space-y-3 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 ${spot ? "ring-2 ring-inset ring-primary/60" : ""}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span>{OPENING_LABEL[post.opening]}</span>
         {post.idea && <span className="min-w-0 truncate">{post.idea}</span>}
@@ -96,7 +96,7 @@ export function PostCard({ post, actions, editing, onEdit, now, sent = false, sp
         <>
           <PostDetails post={post} actions={actions} editing={editing === "first"} onEdit={onEdit} />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {post.status === "posted" ? <ResultFields post={post} onSave={actions.results} /> : <Counter platform={post.platform} text={post.text} />}
+            {post.status === "posted" ? <ResultFields post={post} onSave={actions.results} /> : editing === "first" ? <span /> : <Counter platform={post.platform} text={post.text} />}
             <div className="flex flex-wrap items-center gap-1.5">
               <IconButton icon={MessageCircleQuestion} label="Ask about this post" variant="ghost" onClick={() => actions.ask(post)} />
               <IconButton icon={FileText} label="Open the note" hint={post.path} variant="ghost" onClick={() => actions.open(post)} />

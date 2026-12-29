@@ -10,7 +10,7 @@ import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { CHAT_RULE, cardLabel, withoutCardText } from "./cards";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
-import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
+import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
 import { activityText, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, str, unknownNumbers, VOICE } from "./postsAi";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
 import { PRIORITIES_FILE } from "./routine";
@@ -137,7 +137,7 @@ export const chatSystem = (platform: Platform, now: Date) =>
     '- {"do": "post", "platform": "x" or "linkedin", "idea", "opening", "text", "media", "first_comment", "best_time"?, "hold_back"?, "hold_until"?, "why"?, "warning"?} saves a new post draft. media is the image or recording to make, or none, then a comma and the reason. first_comment is what the user adds under the post right after posting, or none. best_time is when to post it. hold_back is an answer to post later, and hold_until is when. why and warning are remarks about this post only.',
     '- {"do": "reply", "id": id from <replies>, "text", "options"?, "why"?, "warning"?} saves a response to that person. text is the wording you recommend, options is an array of other whole wordings, why says why it is worth answering, and warning what to check before sending.',
     '- {"do": "comment", "platform", "to": who, "link": link to their post when known, "about": what they wrote, "text", "options"?, "why"?, "warning"?} saves a comment on someone else\'s post.',
-    '- {"do": "edit", "id": id from <drafts>, "text"?, "status"?: "draft", "queued" or "dropped", "scheduled"?: "YYYY-MM-DDTHH:MM", and any of the other fields above} changes a saved draft. queued needs a time that is still ahead, and only posts can be queued. text is always the whole new text.',
+    '- {"do": "edit", "id": id from <drafts>, "text"?, "status"?: "draft", "queued" or "dropped", "scheduled"?: "YYYY-MM-DDTHH:MM", and any other field above that its kind has} changes a saved draft. queued needs a time that is still ahead, and only posts can be queued. options is only for comments and responses, and media, first_comment, best_time, hold_back and hold_until only for posts. text is always the whole new text.',
     '- {"do": "rule", "text": one short sentence} offers a rule for every later draft. Offer it when the user corrects your writing in a way that should last, and never for a one-off wish.',
     "Use the block only when the user asked for something to be written or changed, or when you offer a rule. Never say something is posted.",
     CHAT_RULE,
@@ -172,6 +172,12 @@ function extrasOf(a: Record<string, unknown>, kind: "post" | "comment" | "any"):
   return Object.keys(extras).length ? { extras } : {};
 }
 
+function extrasFor(kind: Post["kind"], all: Extras = {}): { extras: Extras; left: boolean } {
+  const names: readonly string[] = kind === "post" ? POST_EXTRAS : [...COMMENT_EXTRAS, "options"];
+  const kept = Object.entries(all).filter(([k]) => names.includes(k));
+  return { extras: Object.fromEntries(kept), left: kept.length < Object.keys(all).length };
+}
+
 export function parseActions(block: string, platform: Platform): ChatAction[] {
   const parsed = parseJsonReply<unknown>(block);
   const list = Array.isArray(parsed) ? parsed : [parsed];
@@ -180,12 +186,14 @@ export function parseActions(block: string, platform: Platform): ChatAction[] {
     const a = v as Record<string, unknown>;
     const text = noDashes(str(a.text));
     const site = PLATFORMS.find((p) => p === str(a.platform).toLowerCase()) ?? platform;
+    const link = HOSTS.test(str(a.link)) ? str(a.link) : "";
+    const on = siteOf(link) ?? site;
     const id = typeof a.id === "number" ? String(a.id) : str(a.id);
     switch (a.do) {
       case "post":
         return fitsPlatform(site, text) ? [{ do: "post", platform: site, idea: noDashes(str(a.idea)).replace(/\s+/g, " ").slice(0, 100), opening: toOpening(a.opening), text, ...extrasOf(a, "post") }] : [];
       case "comment":
-        return fitsPlatform(site, text) ? [{ do: "comment", platform: site, to: str(a.to).replace(/\s+/g, " ").slice(0, 80), link: HOSTS.test(str(a.link)) ? str(a.link) : "", about: str(a.about).slice(0, 1000), text, ...extrasOf(a, "comment") }] : [];
+        return fitsPlatform(on, text) ? [{ do: "comment", platform: on, to: str(a.to).replace(/\s+/g, " ").slice(0, 80), link, about: str(a.about).slice(0, 1000), text, ...extrasOf(a, "comment") }] : [];
       case "reply":
         return id && text ? [{ do: "reply", id, text, ...extrasOf(a, "comment") }] : [];
       case "edit": {
@@ -284,16 +292,20 @@ export async function applyActions(actions: ChatAction[], s: Studio, said: strin
           done.problems.push(`The new text is too long for ${PLATFORM_LABEL[post.platform]}.`);
           continue;
         }
+        const { extras, left } = extrasFor(post.kind, a.extras);
+        if (left) done.problems.push(post.kind === "post" ? "A post has one wording, so the other wordings were left out." : "A comment has no image, first comment, time or held back answer, so that part was left out.");
+        const more = Object.keys(extras).length > 0;
+        if (!a.text && !a.status && !a.scheduled && !more) continue;
         const queue = a.status === "queued" || (!a.status && !!a.scheduled);
         const scheduled = a.scheduled || post.scheduled;
         if (queue && (post.kind === "comment" || scheduled <= localNow(now))) {
           done.problems.push(post.kind === "comment" ? "Only posts can be queued." : "The time to queue it for has passed.");
-          if (!a.text && !a.extras) continue;
+          if (!a.text && !more) continue;
         }
         const canQueue = queue && post.kind === "post" && scheduled > localNow(now);
         const fields: Partial<PostFields> = canQueue ? { status: "queued", scheduled } : a.status && a.status !== "queued" ? { status: a.status, scheduled: "" } : {};
         if (a.text) fields.options = reword(post, a.text);
-        Object.assign(fields, a.extras);
+        Object.assign(fields, extras);
         await edit(post, fields, a.text, canQueue ? `Queued for ${formatWhen(scheduled)}` : fields.status === "dropped" ? "Dropped" : "Changed");
       }
     } catch (err) {

@@ -88,13 +88,23 @@ export const EMPTY_POST: PostFields = {
 
 export const NONE = "none";
 
-export const isNone = (value: string) => /^(?:none|no first (?:comment|reply))\.?$/i.test(value.trim());
+const isNone = (value: string) => /^none\.?$/i.test(value.trim());
 
-export function mediaOf(value: string): { none: boolean; text: string } | null {
+const orNone = (none: RegExp) => (value: string): { none: boolean; text: string } | null => {
   if (!value) return null;
-  const none = /^(?:none(?: needed)?|no (?:image|picture|photo|video|recording|media))(?=$|[\s.,:;(-])(?! of\b)[\s.,:;-]*/i.exec(value);
-  return none ? { none: true, text: value.slice(none[0].length) } : { none: false, text: value };
-}
+  const found = none.exec(value);
+  return found ? { none: true, text: value.slice(found[0].length).replace(/^\(([\s\S]*)\)\.?$/, "$1") } : { none: false, text: value };
+};
+
+export const mediaOf = orNone(/^(?:none(?: needed)?|no (?:image|picture|photo|video|recording|media))(?=$|[\s.,:;(-])(?! of\b)[\s.,:;-]*/i);
+export const firstCommentOf = orNone(/^\s*(?:none(?: needed)?|no first (?:comment|reply)(?: needed)?)\s*(?:$|[.,:;\u2013\u2014-][\s.,:;-]*|(?=\(|(?:because|since)\b))/i);
+
+const SITE = /^https?:\/\/(?:[\w-]+\.)*(x|twitter|linkedin)\.com(?:[/?#]|$)/i;
+
+export const siteOf = (url: string): Platform | null => {
+  const found = SITE.exec(url)?.[1].toLowerCase();
+  return found ? (found === "linkedin" ? "linkedin" : "x") : null;
+};
 
 type Worded = Pick<Post, "text" | "options">;
 
@@ -116,6 +126,35 @@ export const toOpening = (value: unknown): Opening => {
 
 export const COMMENT_TYPE = "post-comment";
 
+const KEY = /^([A-Za-z_][\w-]*):(?:[ \t]+([\s\S]*))?$/;
+const KNOWN = new Set(["type", ...Object.keys(EMPTY_POST)]);
+const PROSE = new Set(["about", "media", "first_comment", "best_time", "hold_back", "hold_until", "why", "warning", "options", "rewritten_from"]);
+
+interface Field {
+  key: string;
+  first: string;
+  rest: string[];
+  stray: boolean;
+}
+
+function fieldsIn(front: string): Field[] {
+  const fields: Field[] = [];
+  for (const line of front.split("\n")) {
+    const last = fields[fields.length - 1];
+    const prose = !!last && PROSE.has(last.key);
+    const [, key = "", value = ""] = KEY.exec(line) ?? [];
+    const text = prose && (KNOWN.has(key) ? fields.some((f) => f.key === key) : /[A-Z]/.test(key) || /^<?https?:\/\//i.test(value));
+    if (key && !text) fields.push({ key, first: value.trim(), rest: [], stray: false });
+    else if (last) {
+      last.rest.push(line);
+      if (prose && /^(?!-|#\s)\S/.test(line)) last.stray = true;
+    }
+  }
+  return fields;
+}
+
+const inBlock = ({ first, rest }: Field) => BLOCK.test(first) || rest.some((l) => /^\s*- [|>][\d+-]*$/.test(l));
+
 const FRONTMATTER = /^\uFEFF?---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
 
 const unquote = (text: string) => {
@@ -124,43 +163,44 @@ const unquote = (text: string) => {
   return found[1] === '"' ? found[2].replace(/\\n/g, "\n").replace(/\\(["\\])/g, "$1") : found[2].replace(/''/g, "'");
 };
 
+const BLOCK = /^[|>][\d+-]*$/;
+
 function looseValue(first: string, rest: string[]): unknown {
   const lines = rest.map((l) => l.trim());
   const text = lines.join("\n").trim();
-  if (!first && text.startsWith("- ")) return text.split(/^- /m).map((item) => unquote(item.replace(/^[|>][-+]?\n/, ""))).filter(Boolean);
-  return unquote([first.replace(/^[|>][-+]?$/, ""), ...lines].join("\n"));
+  if (!first && text.startsWith("- ")) return text.split(/^- /m).map((item) => unquote(item.replace(/^[|>][\d+-]*\n/, ""))).filter(Boolean);
+  return unquote([first.replace(BLOCK, ""), ...lines].join("\n"));
 }
 
 function readNote(raw: string): { data: Record<string, unknown>; body: string; broken: boolean } {
+  const text = raw.replace(/\r\n?/g, "\n");
+  const found = FRONTMATTER.exec(text);
+  const fields = found ? fieldsIn(found[1]) : [];
   try {
-    return { ...splitNote(raw), broken: false };
+    const split = splitNote(raw);
+    if (!fields.some((f) => f.stray && inBlock(f))) return { ...split, broken: false };
   } catch (err) {
-    const text = raw.replace(/\r\n/g, "\n");
-    const found = FRONTMATTER.exec(text);
     if (!found) throw err;
-    const fields: { key: string; first: string; rest: string[] }[] = [];
-    for (const line of found[1].split("\n")) {
-      const key = /^([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$/.exec(line);
-      if (key) fields.push({ key: key[1], first: (key[2] ?? "").trim(), rest: [] });
-      else fields[fields.length - 1]?.rest.push(line);
-    }
-    const data = Object.fromEntries(
-      fields.map(({ key, first, rest }) => {
-        try {
-          return [key, splitNote(`---\n${[`${key}: ${first}`, ...rest].join("\n")}\n---\n`).data[key]];
-        } catch {
-          return [key, looseValue(first, rest)];
-        }
-      }),
-    );
-    return { data, body: text.slice(found[0].length), broken: true };
   }
+  const data = Object.fromEntries(
+    fields.map(({ key, first, rest, stray }) => {
+      if (stray) return [key, looseValue(first, rest)];
+      try {
+        return [key, splitNote(`---\n${[`${key}: ${first}`, ...rest].join("\n")}\n---\n`).data[key]];
+      } catch {
+        return [key, looseValue(first, rest)];
+      }
+    }),
+  );
+  return { data, body: text.slice(found![0].length), broken: true };
 }
+
+const isCard = (type: unknown) => type === "post" || type === COMMENT_TYPE;
 
 export function repairNote(raw: string): string | null {
   try {
     const { data, body, broken } = readNote(raw);
-    return broken ? note(data, body) : null;
+    return broken && isCard(data.type) ? note(data, body) : null;
   } catch {
     return null;
   }
@@ -177,19 +217,20 @@ export function postFrom(path: string, raw: string): Post | null {
   } catch {
     return null;
   }
-  if (data.type !== "post" && data.type !== COMMENT_TYPE) return null;
-  const status = plain(data.status) as PostStatus;
+  if (!isCard(data.type)) return null;
+  const status = plain(data.status).split("\n")[0].trim() as PostStatus;
+  const target = plain(data.target);
   const posted_at = timeOf(data.posted_at);
   const scheduled = timeOf(data.scheduled);
   return {
     path,
     kind: data.type === COMMENT_TYPE ? "comment" : "post",
     to: plain(data.to),
-    target: plain(data.target),
+    target,
     about: typeof data.about === "string" ? data.about : "",
     text: body.replace(/\r\n/g, "\n").trim(),
     date: posted_at || scheduled || (/\d{4}-\d{2}-\d{2}/.exec(path.split("/").pop() ?? "")?.[0] ?? ""),
-    platform: plain(data.platform).toLowerCase() === "linkedin" ? "linkedin" : "x",
+    platform: (data.type === COMMENT_TYPE && siteOf(target)) || (plain(data.platform).toLowerCase() === "linkedin" ? "linkedin" : "x"),
     status: STATUSES.includes(status) ? status : "draft",
     scheduled,
     posted_at,

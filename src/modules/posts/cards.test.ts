@@ -115,3 +115,41 @@ ${draft.text}
     expect(withoutCardText("Again.\n\nthe cache got slower", [draft], true)).toMatchObject({ text: "Again.\n\nthe cache got slower", held: false });
   });
 });
+
+describe("only what the card shows now", () => {
+  const full = { text: "the whole post text", why: "it worked because of the number", media: "a chart of both runs", warning: "check the last number", best_time: "tomorrow at half past twelve", hold_back: "the answer is the cache", hold_until: "after the first five replies", first_comment: "None: the post stands alone" };
+  const left = (over: Partial<Post>) => {
+    const text = Object.values(full).join("\n\n");
+    const said = shown(text, [card({ ...full, ...over })]);
+    return Object.entries(full).flatMap(([k, v]) => (said.includes(v) ? [k] : []));
+  };
+
+  it("follows the status and the kind", () => {
+    expect(left({})).toEqual([]);
+    expect(left({ status: "queued" })).toEqual(["best_time"]);
+    expect(left({ status: "posted" })).toEqual(["why", "media", "warning", "best_time", "first_comment"]);
+    expect(left({ hold_back: "" })).toEqual(["hold_back", "hold_until"]);
+    expect(left({ kind: "comment" })).toEqual(["media", "best_time", "hold_back", "hold_until", "first_comment"]);
+    expect(shown("the text before the rewrite", [card({ text: "new", rewritten_from: "the text before the rewrite" })])).toBe("the text before the rewrite");
+  });
+
+  it("counts a list from its first number when an item is left out", () => {
+    const code = "```\n2. in code\n```";
+    expect(shown(`1. \`${comment.text}\`\n2. Ann shipped a kernel\n3. Bo asked twice\n\n${code}`)).toBe(`1. Ann shipped a kernel\n2. Bo asked twice\n\n${code}`);
+    expect(shown("2. Ann shipped\n4. Bo asked")).toBe("2. Ann shipped\n4. Bo asked");
+  });
+});
+
+describe("what an unfinished answer shows at once", () => {
+  const live = (text: string) => withoutCardText(text, [], true).text;
+
+  it.each(["## Comments\n\nNo LinkedIn comments today, the feed failed to load.", "## Replies\n- Nothing new to answer\n- The X search could not load", "Comments: no LinkedIn comments today", "New rule: `lead with the number` is worth adding."])("%s", (text) => {
+    expect(live(`${text}\n\n`)).toBe(text);
+  });
+
+  it("still holds back what may get a card", () => {
+    expect(live("## Comments\n\nTo Ann:\n\ndid the second pass help too?\n")).not.toContain("second");
+    expect(live("For Ann: `did the second pass help too?`\n")).toBe("For Ann:");
+    expect(live("1. `did the second pass help too?`\n2. No LinkedIn comments today\n")).toBe("1. No LinkedIn comments today");
+  });
+});

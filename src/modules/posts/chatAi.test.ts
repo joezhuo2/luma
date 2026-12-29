@@ -113,3 +113,18 @@ it("stores a reply without its card text, so a later edit of the card changes no
   expect(await settled(text, [], ["Posts/a.md"])).toEqual({ text: "Skip LinkedIn today.\n\n> no card has this", sources: [ref] });
   expect(await settled(text, [], ["Posts/gone.md"])).toEqual({ text });
 });
+
+it("keeps an edit to what that kind of card shows, and says what it left out", async () => {
+  files.set("Posts/p.md", "---\ntype: post\nstatus: draft\n---\nOld\n");
+  files.set("Posts/c.md", "---\ntype: post-comment\nstatus: draft\n---\nHello\n");
+  const before = files.get("Posts/c.md");
+  const none = await apply([{ do: "edit", id: "c", first_comment: "more", hold_until: "later" }]);
+  expect(none).toMatchObject({ changes: [], refs: [] });
+  expect(none.problems).toHaveLength(1);
+  expect(files.get("Posts/c.md")).toBe(before);
+  expect((await apply([{ do: "edit", id: "p", media: "a chart", options: ["other"] }, { do: "edit", id: "c", options: ["other"], media: "a chart" }])).problems).toHaveLength(2);
+  expect(data("Posts/p.md")).toMatchObject({ media: "a chart" });
+  expect(data("Posts/p.md").options).toBeUndefined();
+  expect(data("Posts/c.md")).toMatchObject({ options: ["other"] });
+  expect(data("Posts/c.md").media).toBeUndefined();
+});

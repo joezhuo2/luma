@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { splitNote } from "@/lib/frontmatter";
-import { composeUrl, editPost, EMPTY_POST, heavyEdit, mediaOf, needsResults, parseCount, postFrom, postLength, postNote, postSlug, repairNote, reword, wordings, type Post } from "./model";
+import { composeUrl, editPost, EMPTY_POST, firstCommentOf, heavyEdit, mediaOf, needsResults, parseCount, postFrom, postLength, postNote, postSlug, repairNote, reword, wordings, type Post } from "./model";
 import { nextCheck, postAlerts } from "./queue";
 
 const NOW = new Date(2026, 11, 26, 14, 0);
@@ -106,5 +106,44 @@ describe("queue reminders", () => {
     expect(nextCheck([], NOW, true)).toBeNull();
     expect(nextCheck([queued("2026-12-26T13:00")], NOW, false)).toBeNull();
     expect(nextCheck([queued("2026-12-26T13:00")], NOW, true)).toBe(15 * 60_000);
+  });
+});
+
+describe("first comments and stray lines", () => {
+  it("knows a first comment that is none with a reason", () => {
+    expect(firstCommentOf("")).toBeNull();
+    expect(firstCommentOf("none")).toEqual({ none: true, text: "" });
+    expect(firstCommentOf("None: the post stands alone")).toEqual({ none: true, text: "the post stands alone" });
+    expect(firstCommentOf("None, text is stronger")).toEqual({ none: true, text: "text is stronger" });
+    expect(firstCommentOf("none (text is stronger)")).toEqual({ none: true, text: "text is stronger" });
+    for (const text of ["None of this used a cache", "None the wiser: https://example.com", "No first commenter yet"]) expect(firstCommentOf(text)).toEqual({ none: false, text });
+  });
+
+  it.each(["Link: https://example.com/a", "link: https://example.com/a", "The code: https://example.com/a", "#cuda"])("keeps an unindented %s in the first comment", (line) => {
+    const raw = `---\ntype: post\nstatus: queued\nfirst_comment: |-\n  charts are here\n${line}\nwhy: |-\n  short\nseries: engine\n---\nHi\n`;
+    const wanted = { status: "queued", first_comment: `charts are here\n${line}`, why: "short" };
+    expect(postFrom("a.md", raw)).toMatchObject(wanted);
+    const fixed = repairNote(raw)!;
+    expect(postFrom("a.md", fixed)).toMatchObject(wanted);
+    expect(splitNote(fixed).data).toMatchObject({ series: "engine" });
+    expect(repairNote(fixed)).toBeNull();
+  });
+
+  it("keeps the status next to a line with a Unicode line separator", () => {
+    const raw = "---\ntype: post\nstatus: dropped\nfirst_comment: one\u2028two\nmedia: a: b: c\n---\nHi\n";
+    expect(postFrom("a.md", raw)).toMatchObject({ status: "dropped", first_comment: "one\u2028two", media: "a: b: c" });
+    expect(postFrom("a.md", repairNote(raw)!)).toMatchObject({ status: "dropped", first_comment: "one\u2028two" });
+  });
+
+  it("leaves other properties and other notes alone", () => {
+    expect(repairNote("---\ntype: post\nstatus: draft\nSource: https://example.com\nwhy: |-\n  short\ntags:\n  - a\n---\nHi\n")).toBeNull();
+    expect(repairNote("---\ntype: log\nwhy: |-\n  short\nLink: https://example.com\n---\nHi\n")).toBeNull();
+  });
+
+  it("takes the site of a comment from its link", () => {
+    const raw = (type: string, target: string) => `---\ntype: ${type}\nplatform: linkedin\ntarget: ${target}\n---\nHi\n`;
+    expect(postFrom("a.md", raw("post-comment", "https://x.com/i/status/1"))?.platform).toBe("x");
+    expect(postFrom("a.md", raw("post-comment", "https://example.com/x.com/"))?.platform).toBe("linkedin");
+    expect(postFrom("a.md", raw("post", "https://x.com/i/status/1"))?.platform).toBe("linkedin");
   });
 });

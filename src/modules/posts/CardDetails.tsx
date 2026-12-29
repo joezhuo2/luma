@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { AlertTriangle, Check, Clock, Copy, Hourglass, ImageOff, ImagePlay, Lightbulb, MessageSquareOff, MessageSquarePlus, Pencil, PencilLine, type LucideIcon } from "lucide-react";
 import { MorphButton } from "@/components/ui/morph-button";
 import { morphed } from "@/lib/motion";
-import { firstPart, isNone, mediaOf, type Post } from "./model";
+import { firstCommentOf, firstPart, mediaOf, type Post } from "./model";
 import { stillUnknown } from "./postsAi";
 import { TextEditor } from "./TextEditor";
 
@@ -52,7 +52,7 @@ export function Warnings({ post }: { post: Post }) {
   );
 }
 
-function Later({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children: ReactNode }) {
+function Later({ icon: Icon, title, text, editor, children }: { icon: LucideIcon; title: string; text?: string; editor?: ReactNode; children?: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-2 border-l-2 border-border pl-3">
       <div className="flex min-h-8 items-center justify-between gap-2">
@@ -62,10 +62,12 @@ function Later({ icon: Icon, title, text, children }: { icon: LucideIcon; title:
         </p>
         <div className="flex shrink-0 items-center gap-1.5">{children}</div>
       </div>
-      {text && <PostText text={text} />}
+      {editor ?? (text && <PostText text={text} />)}
     </section>
   );
 }
+
+const FIRST_TITLE = "First comment, right after posting";
 
 export interface DetailActions {
   copy: (text: string) => Promise<boolean>;
@@ -75,7 +77,8 @@ export interface DetailActions {
 export function PostDetails({ post, actions, editing, onEdit }: { post: Post; actions: DetailActions; editing: boolean; onEdit: (path: string | null) => void }) {
   const open = post.status === "draft" || post.status === "queued";
   const media = open ? mediaOf(post.media) : null;
-  const none = isNone(post.first_comment);
+  const first = firstCommentOf(post.first_comment);
+  const none = !!first?.none;
   const edit = (
     <MorphButton
       icon={Pencil}
@@ -96,17 +99,21 @@ export function PostDetails({ post, actions, editing, onEdit }: { post: Post; ac
       {post.status === "draft" && post.best_time && <Line icon={Clock}>Best time: {post.best_time}</Line>}
       {media && <Line icon={media.none ? ImageOff : ImagePlay}>{media.none ? `No image${media.text ? `: ${media.text}` : ""}` : `Add: ${media.text}`}</Line>}
       {editing ? (
-        <TextEditor id={firstPart(post)} label="First comment" platform={post.platform} text={none ? "" : post.first_comment} canBeEmpty onSave={(text) => actions.firstComment(post, text)} onClose={() => onEdit(null)} />
+        <Later
+          icon={MessageSquarePlus}
+          title={FIRST_TITLE}
+          editor={<TextEditor id={firstPart(post)} label="First comment" platform={post.platform} text={none ? "" : post.first_comment} canBeEmpty onSave={(text) => actions.firstComment(post, text)} onClose={() => onEdit(null)} />}
+        />
       ) : (
-        post.first_comment &&
+        first &&
         (none ? (
           open && (
-            <Later icon={MessageSquareOff} title="No first comment">
+            <Later icon={MessageSquareOff} title={`No first comment${first.text ? `: ${first.text}` : ""}`}>
               {edit}
             </Later>
           )
         ) : (
-          <Later icon={MessageSquarePlus} title="First comment, right after posting" text={post.first_comment}>
+          <Later icon={MessageSquarePlus} title={FIRST_TITLE} text={post.first_comment}>
             {edit}
             <MorphButton icon={Copy} done={Check} label="Copy the first comment" doneLabel="Copied" onPress={() => actions.copy(post.first_comment)} />
           </Later>

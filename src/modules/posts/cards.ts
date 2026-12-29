@@ -1,4 +1,4 @@
-import { firstLine, PLATFORM_LABEL, POST_LIMIT, type Post } from "./model";
+import { firstCommentOf, firstLine, PLATFORM_LABEL, POST_LIMIT, type Post } from "./model";
 
 const POST_NOTE = `\`\`\`
 ---
@@ -80,7 +80,19 @@ ${CHAT_RULE}`;
 export const cardLabel = (p: Pick<Post, "kind" | "platform" | "to" | "about" | "idea" | "text">) =>
   p.kind === "post" ? `${PLATFORM_LABEL[p.platform]} draft: ${p.idea || firstLine(p.text, 90)}` : `${PLATFORM_LABEL[p.platform]} ${p.to ? `response to ${p.to}` : `comment: ${firstLine(p.about || p.text, 90)}`}`;
 
-type Card = Pick<Post, "path" | "to" | "target" | "text" | "options" | "first_comment" | "hold_back" | "media" | "about" | "why" | "warning" | "best_time" | "rewritten_from">;
+type Card = Pick<Post, "path" | "kind" | "status" | "to" | "target" | "text" | "options" | "first_comment" | "hold_back" | "hold_until" | "media" | "about" | "why" | "warning" | "best_time">;
+
+export function textsOn(c: Card): string[] {
+  if (c.kind === "comment") return [c.text, ...c.options, c.about, c.why, ...(c.status === "posted" ? [] : [c.warning])];
+  const open = c.status === "draft" || c.status === "queued";
+  return [
+    c.text,
+    ...(open || !firstCommentOf(c.first_comment)?.none ? [c.first_comment] : []),
+    ...(c.hold_back ? [c.hold_back, c.hold_until] : []),
+    ...(open ? [c.why, c.media, c.warning] : []),
+    ...(c.status === "draft" ? [c.best_time] : []),
+  ];
+}
 
 interface Word {
   text: string;
@@ -102,6 +114,9 @@ const BLOCKS = /^[ \t]*(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)??(?:[ \t]*\1[^\n]*(?=
 const CARD_WORDS = new Set("post posts draft drafts option options comment comments reply replies response responses wording text image answer answers send best hold until why warning".split(" "));
 const LABELS = new Set([...CARD_WORDS, ..."a b c d s x linkedin twitter first for the to on your new or here is are it time back".split(" ")]);
 const LEAD = /^[ \t]*(?:[-*+]\s+|\d+[.)]\s+)?(?:\*\*|__)?([^:\n]{1,40}):/;
+const LIST = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/;
+const CARD_PART = /\b(?:image|first|hold|time|why|warning|wordings?|options?|draft|text)\b/i;
+const REMARK = /\b(?:linkedin|skip(?:ped|ping)?|(?:failed to|(?:could|did|would)(?: not|n[’']t)) (?:load|open))\b|\b(?:on|for|from) x\b|\bx (?:feed|search|posts?|comments?)\b|^(?:no|none|nothing|nobody)\b.*\b(?:new|today|worth|waiting|(?:comment|post|repl|draft|response|answer)\w*)\b/i;
 const HOLE = "\u0000";
 const MIN_WORDS = 3;
 
@@ -119,26 +134,65 @@ function headingLevel(line: string): number {
 
 type Labelled = (words: Word[]) => boolean;
 
+function standsAlone(reply: string, { start, end }: Range, isLabel: Labelled): boolean {
+  const before = reply.slice(reply.lastIndexOf("\n", start - 1) + 1, start);
+  const after = reply.slice(end).split("\n")[0].trimStart();
+  if (isWord([...after][0])) return false;
+  const said = wordsIn(before);
+  return isLabel(said) || (/:[\s*_]*$/.test(before) && !/\b(?:rule|lesson)/i.test(before) && said.some((w) => w.text === "for" || w.text === "to" || CARD_WORDS.has(w.text)));
+}
+
+function renumber(raw: string[], lines: (string | null)[]) {
+  const runs = new Map<number, { last: number; next: number; cut: boolean }>();
+  let code = false;
+  raw.forEach((line, i) => {
+    if (/^\s*(?:`{3,}|~{3,})/.test(line)) code = !code;
+    const item = /^(\s*)(\d{1,3})[.)]\s/.exec(line);
+    if (code || !item) return;
+    const depth = item[1].length;
+    const n = Number(item[2]);
+    for (const d of [...runs.keys()]) if (d > depth) runs.delete(d);
+    const before = runs.get(depth);
+    const run = before && n === before.last + 1 ? before : { last: n, next: n, cut: false };
+    runs.set(depth, run);
+    run.last = n;
+    if (lines[i] === null) run.cut = true;
+    else {
+      if (run.cut) lines[i] = lines[i]!.replace(/\d+/, String(run.next));
+      run.next++;
+    }
+  });
+}
+
 function unfinished(reply: string, words: Word[], blocks: Block[], isLabel: Labelled): Range[] {
-  const held: Range[] = blocks.filter((b) => !b.inline || words.filter((w) => w.start >= b.start && w.end <= b.end).length >= MIN_WORDS);
+  const held: Range[] = blocks.filter((b) => !b.inline || (words.filter((w) => w.start >= b.start && w.end <= b.end).length >= MIN_WORDS && standsAlone(reply, b, isLabel)));
   const names = (text: string) => {
     const said = wordsIn(text);
     return isLabel(said) && said.some((w) => CARD_WORDS.has(w.text));
   };
   let section = 0;
+  let strict = false;
   let paragraph = false;
+  let free = false;
   let start = 0;
   for (const line of reply.split("\n")) {
     const end = start + line.length;
-    const range = { start, end };
+    const item = LIST.exec(line)?.[0] ?? "";
+    const range = { start: start + item.length, end };
     start = end + 1;
     if (blocks.some((b) => !b.inline && b.start < end && b.end > range.start)) continue;
     const level = headingLevel(line);
-    if (names(line) && level) section = section && level === 8 ? section : level;
-    else if (level && level < 8 && level <= section) section = 0;
-    else if (section && line.trim()) held.push(range);
-    paragraph = !!line.trim() && (paragraph || names(LEAD.exec(line)?.[1] ?? ""));
-    if (paragraph && !level) held.push(range);
+    const lead = LEAD.exec(line);
+    const named = names(lead?.[1] ?? "");
+    if (!line.trim() || item) free = false;
+    free ||= !(section && strict) && !(named && CARD_PART.test(lead![1])) && REMARK.test(line.slice(named ? lead![0].length : item.length).replace(/^[\s*_]+/, ""));
+    if (names(line) && level) {
+      section = section && level === 8 ? section : level;
+      strict = CARD_PART.test(line);
+    } else if (level && level < 8 && level <= section) section = 0;
+    else if (section && line.trim() && !free) held.push(range);
+    paragraph = !!line.trim() && (paragraph || named);
+    if (paragraph && !level && !free) held.push(range);
     const open = /^(?:[^`]*`[^`]*`)*[^`]*(`[^`]*)$/.exec(line);
     if (open && end >= reply.length - 1) held.push({ start: end - open[1].length, end });
   }
@@ -187,7 +241,7 @@ export function withoutCardText(said: string, cards: Card[], writing = false): {
     return isWord([...before].pop()) || isWord([...after][0]) ? null : { start, end };
   };
 
-  const texts = cards.flatMap((c) => [c.text, c.rewritten_from, c.first_comment, c.hold_back, c.media, c.about, c.why, c.warning, c.best_time, ...c.options].map((text) => ({ path: c.path, text: text.trim(), form: wordsIn(text.trim()) })));
+  const texts = cards.flatMap((c) => textsOn(c).map((text) => ({ path: c.path, text: text.trim(), form: wordsIn(text.trim()) })));
   for (const { path, text, form } of texts.filter((t) => t.form.length).sort((a, b) => b.form.length - a.form.length)) {
     for (const from of at.get(form[0].text) ?? []) {
       const to = from + form.length - 1;
@@ -233,7 +287,8 @@ export function withoutCardText(said: string, cards: Card[], writing = false): {
   const links = cards.map((c) => c.target).filter(Boolean);
   const bare = (line: string) => links.reduce((text, url) => text.split(url).join(""), line).split(HOLE).join("");
   const labelled = (line: string) => isLabel(wordsIn(bare(line)));
-  const lines: (string | null)[] = marked.split("\n").map((line) => (!line.includes(HOLE) ? line : labelled(line) ? null : line.split(HOLE).join("").replace(/(\S) {2,}/g, "$1 ").trimEnd()));
+  const raw = marked.split("\n");
+  const lines: (string | null)[] = raw.map((line) => (!line.includes(HOLE) ? line : labelled(line) ? null : line.split(HOLE).join("").replace(/(\S) {2,}/g, "$1 ").trimEnd()));
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i];
     const level = line === null ? 0 : headingLevel(line);
@@ -244,5 +299,6 @@ export function withoutCardText(said: string, cards: Card[], writing = false): {
     const below = next < lines.length ? headingLevel(lines[next]!) : 1;
     if ((gone || (writing && next >= lines.length)) && (level >= 7 || (below > 0 && below <= level))) lines[i] = null;
   }
+  renumber(raw, lines);
   return { text: lines.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim(), used: [...used], held };
 }
