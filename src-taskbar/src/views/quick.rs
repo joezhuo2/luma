@@ -28,6 +28,47 @@ fn more_of(u: &mut Ui, r: Rect, open: bool) {
   u.hit("more", at, Act::Networks, Role::Toggle(open), if open { "Hide networks" } else { "Show networks" }).tip = true;
 }
 
+fn about(u: &mut Ui, a: &App, c: &mut Col, w: &crate::sys::net::Wifi) {
+  let n = &a.net;
+  let k = format!("net{}", w.ssid);
+  let joining = n.joining == w.ssid;
+  let mut facts = vec![("Security", w.lock.name().to_string()), ("Signal", format!("{}%", w.signal))];
+  if !w.bands.is_empty() {
+    facts.push(("Band", w.bands.clone()));
+  }
+  if w.current && n.speed > 0 {
+    facts.push(("Speed", format!("{} Mbps", n.speed)));
+  }
+  if w.current && !n.address.is_empty() {
+    facts.push(("IP address", n.address.clone()));
+  }
+  for (name, value) in facts {
+    let at = c.take(16.0).pad2(S12, 0.0);
+    u.text(name, at.left(88.0), SMALL, u.t.soft);
+    u.text(&value, at.after(96.0), SMALL.end(), u.t.text);
+  }
+  if n.refused == w.ssid {
+    paragraph(u, c, if w.lock.password() { "That did not work. Check the password and try again." } else { "That did not work. Try again closer to the router." }, 2, u.t.bad);
+  }
+  if w.lock.password() {
+    let at = c.take(ROW);
+    let go = words(if joining { "Connecting" } else if w.known { "Change" } else { "Connect" }).kind(Kind::Main).when(!joining && !a.text(Field::WifiKey).is_empty());
+    let wide = u.button_width(&go);
+    u.field(Field::WifiKey, at.before(wide + S8), if w.known { "New password" } else { "Wi-Fi password" }, Some('\u{E72E}'));
+    u.button(&format!("{k}/join"), rect(at.r() - wide, at.y + (at.h - BUTTON) / 2.0, wide, BUTTON), go, Act::WifiJoin(w.ssid.clone()));
+  }
+  let mut last = vec![];
+  if w.known {
+    last.push((words("Forget").kind(Kind::Plain), Act::WifiForget(w.ssid.clone())));
+  } else if !w.lock.password() && !w.lock.free() {
+    last.push((words("Sign in from Windows settings"), Act::Url("ms-settings:network-wifi".into())));
+  }
+  if !last.is_empty() {
+    let at = c.take(BUTTON);
+    u.line_of_buttons(&format!("{k}/last"), at, true, last);
+  }
+}
+
 pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let r = r.pad(PAD);
   u.scroll("list", r, |u, r| {
@@ -74,20 +115,23 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
           51..=75 => '\u{E874}',
           _ => '\u{E701}',
         };
-        let more = if w.current { "Connected" } else if w.known { "Saved" } else if !w.secure { "Open" } else { "" };
-        if w.current {
-          let (forget, leave) = (words("Forget").kind(Kind::Plain), words("Disconnect"));
-          let tail = u.button_width(&forget) + u.button_width(&leave) + S8;
-          row_to(u, a, &k, at, tail, Front::Icon(icon, u.t.text), &w.ssid, more, Act::None);
-          u.line_of_buttons("leave", at, true, vec![(forget, Act::WifiForget), (leave, Act::WifiLeave)]);
-        } else {
-          row(u, a, &k, at, Front::Icon(icon, u.t.text), &w.ssid, more, Act::Wifi(w.ssid.clone()));
+        let joining = n.joining == w.ssid;
+        let more = if joining { "Connecting" } else if n.refused == w.ssid { "Could not connect" } else if w.current { "Connected" } else if w.known { "Saved" } else if w.lock.free() { "Open" } else { "" };
+        let open = a.saved.reveal.as_ref() == Some(&w.ssid);
+        let quick = if w.current { Some((words("Disconnect"), Act::WifiLeave)) } else if w.known && !joining { Some((words("Connect"), Act::WifiUse(w.ssid.clone()))) } else { None };
+        let folds = w.known || w.current || !w.lock.free();
+        let turn = if folds { 28.0 } else { 0.0 };
+        let tail = turn + quick.as_ref().map_or(0.0, |(s, _)| u.button_width(s) + S8);
+        row_to(u, a, &k, at, tail, Front::Icon(icon, u.t.text), &w.ssid, more, Act::Wifi(w.ssid.clone()));
+        if folds {
+          let p = u.spring(&format!("{k}~turn"), open as u8 as f32, crate::anim::QUICK).clamp(0.0, 1.0);
+          u.icon('\u{E70D}', at.right(turn), 11.0, u.t.soft.fade(1.0 - p));
+          u.icon('\u{E70E}', at.right(turn), 11.0, u.t.soft.fade(p));
         }
-        if a.saved.reveal.as_ref() == Some(&w.ssid) {
-          let at = c.take(ROW);
-          u.field(Field::WifiKey, at.before(96.0), "Wi-Fi key", Some('\u{E72E}'));
-          u.button("join", rect(at.r() - 88.0, at.y + 4.0, 88.0, BUTTON), words("Connect").kind(Kind::Main).when(!a.text(Field::WifiKey).is_empty()), Act::WifiJoin(w.ssid.clone()));
+        if let Some(b) = quick {
+          u.line_of_buttons(&format!("{k}/use"), at.before(turn), true, vec![b]);
         }
+        fold(u, c, &format!("{k}/more"), open, |u, c| about(u, a, c, w));
       }
     });
     if !a.sound.outputs.is_empty() {
