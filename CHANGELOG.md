@@ -9,10 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Each draft in The Signal shows everything you need to post it:** the text, the image to use or that there is none, the first comment with its own copy and edit buttons, the best time, and an answer to hold back.
+- **Each comment and answer card shows** who it is for, a link to their post, what they wrote, why it is worth answering, and every wording.
 - **Details for each Wi-Fi network in the taskbar.** Click a network to see its security, signal and band, and its speed and IP address while connected. A saved network also has a password field and **Forget**.
 
 ### Changed
 
+- **The Signal's chat no longer repeats your drafts.** It lists links to the cards it made and says only what is on no card, such as "skip LinkedIn comments today".
 - **The taskbar reads only what changed on the disk.** Its file list for search is now renewed from the Windows change journal instead of walking the whole disk. A full walk still runs once a week, or when the journal cannot be used.
 
 ### Fixed
