@@ -147,7 +147,22 @@ describe("what an unfinished answer shows at once", () => {
     expect(live(`${text}\n\n`)).toBe(text);
   });
 
+  it("shows a plain line under a heading for several answers", () => {
+    const text = "## Comments\n\nOnly two people asked something real this time.\nBoth are about the cache.";
+    for (let i = text.indexOf("Only") + 6; i < text.indexOf("Both"); i++) expect(live(text.slice(0, i))).toBe(text.slice(0, i).trim());
+    expect(live(text)).toBe(text);
+  });
+
+  it.each(["Nobody notices the settings on LinkedIn.", "Skip the docs, read the LinkedIn code", "My page failed to load, so I looked", "No comments in the code, no docs"])("holds a draft back that only sounds like a remark: %s", (text) => {
+    for (const head of ["**X post**", "## X post", "Draft A:", "## Comments\n\n### Ann", "## Comments\n\nTo Ann:"]) expect(live(`${head}\n\n${text}\n`)).not.toContain(text);
+    expect(live(`## Comments\n\n- ${text}\n`)).toBe("");
+  });
+
   it("still holds back what may get a card", () => {
+    expect(live("## Comments\n\nFor Ann: did the second pass help too?\n")).toBe("## Comments\n\nFor Ann:");
+    const said = "## Comments\n\nFor Ann: is it this:\nor that one?\n\nOnly she asked.";
+    for (let i = said.indexOf("is it"); i <= said.length; i++) expect(live(said.slice(0, i))).not.toMatch(/is it|or that/);
+    expect(live(said)).toContain("Only she asked.");
     expect(live("## Comments\n\nTo Ann:\n\ndid the second pass help too?\n")).not.toContain("second");
     expect(live("For Ann: `did the second pass help too?`\n")).toBe("For Ann:");
     expect(live("1. `did the second pass help too?`\n2. No LinkedIn comments today\n")).toBe("1. No LinkedIn comments today");

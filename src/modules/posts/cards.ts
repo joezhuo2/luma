@@ -115,8 +115,8 @@ const CARD_WORDS = new Set("post posts draft drafts option options comment comme
 const LABELS = new Set([...CARD_WORDS, ..."a b c d s x linkedin twitter first for the to on your new or here is are it time back".split(" ")]);
 const LEAD = /^[ \t]*(?:[-*+]\s+|\d+[.)]\s+)?(?:\*\*|__)?([^:\n]{1,40}):/;
 const LIST = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/;
-const CARD_PART = /\b(?:image|first|hold|time|why|warning|wordings?|options?|draft|text)\b/i;
-const REMARK = /\b(?:linkedin|skip(?:ped|ping)?|(?:failed to|(?:could|did|would)(?: not|n[’']t)) (?:load|open))\b|\b(?:on|for|from) x\b|\bx (?:feed|search|posts?|comments?)\b|^(?:no|none|nothing|nobody)\b.*\b(?:new|today|worth|waiting|(?:comment|post|repl|draft|response|answer)\w*)\b/i;
+const SEVERAL = /\b(?:comments|replies|responses|answers)\b/i;
+const REMARK = /^(?:no (?:new )?(?:x|linkedin) (?:posts?|drafts?|comments?|repl(?:y|ies)|responses?|answers?)\b|no (?:new )?(?:posts?|drafts?|comments?|repl(?:y|ies)|responses?|answers?)\b[^.,;]*\b(?:today|on x|on linkedin)\b|nothing (?:new|to (?:answer|post|add)|worth)\b|skipped\b|skip\b.*\btoday\b|(?:the )?(?:x|linkedin) (?:feed|search|page|site|notifications?)\b|(?:could not|couldn[’']t|failed to) (?:load|open|read)\b)/i;
 const HOLE = "\u0000";
 const MIN_WORDS = 3;
 
@@ -171,7 +171,9 @@ function unfinished(reply: string, words: Word[], blocks: Block[], isLabel: Labe
     return isLabel(said) && said.some((w) => CARD_WORDS.has(w.text));
   };
   let section = 0;
-  let strict = false;
+  let several = false;
+  let listed = false;
+  let answering = false;
   let paragraph = false;
   let free = false;
   let start = 0;
@@ -184,13 +186,20 @@ function unfinished(reply: string, words: Word[], blocks: Block[], isLabel: Labe
     const level = headingLevel(line);
     const lead = LEAD.exec(line);
     const named = names(lead?.[1] ?? "");
-    if (!line.trim() || item) free = false;
-    free ||= !(section && strict) && !(named && CARD_PART.test(lead![1])) && REMARK.test(line.slice(named ? lead![0].length : item.length).replace(/^[\s*_]+/, ""));
+    if (!line.trim() || item) free = answering = false;
+    if (line.trim()) listed = !!item || (listed && /^\s/.test(line));
+    free ||= REMARK.test(line.slice(named ? lead![0].length : item.length).replace(/^[\s*_]+/, ""));
     if (names(line) && level) {
       section = section && level === 8 ? section : level;
-      strict = CARD_PART.test(line);
+      several = SEVERAL.test(line);
     } else if (level && level < 8 && level <= section) section = 0;
-    else if (section && line.trim() && !free) held.push(range);
+    else if (section && line.trim() && !free) {
+      const open = several && !listed && !answering && (!level || level === 8);
+      if (!open) held.push(range);
+      else if (lead) held.push({ start: end - line.length + lead[0].length, end });
+      answering ||= open && !!lead;
+      if (level && !(lead && line.slice(lead[0].length).trim())) several = false;
+    }
     paragraph = !!line.trim() && (paragraph || named);
     if (paragraph && !level && !free) held.push(range);
     const open = /^(?:[^`]*`[^`]*`)*[^`]*(`[^`]*)$/.exec(line);
