@@ -10,7 +10,7 @@ import { splitQuote, withQuote } from "@/modules/observatory/quote";
 import { readyAnalysis } from "./analysis";
 import { applyActions, chatInput, draftRefs, parseActions, readStudio, recentWork, splitReply, type Applied } from "./chatAi";
 import type { Platform } from "./model";
-import { openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
+import { followUp, openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
 import type { SyncResult } from "./syncPosts";
 
 const DRAFT_KEY = "luna-posts-chat-draft";
@@ -90,10 +90,10 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
   };
   const finish = async (turn: AskTurn) => {
     const sources = await draftRefs(job.folder, files);
+    await job.onRan().catch(() => undefined);
     const next = { ...(open.get(chat.id) ?? chat), turns: [...asked, { ...turn, ...(sources.length && { sources }) }], used: Date.now() };
     keep(next);
     void save(job.folder, next, job.onSaved);
-    await job.onRan();
   };
   stop = ctl;
   keep(chat);
@@ -167,7 +167,7 @@ async function send(job: ChatJob) {
   if (before.session) {
     const said = withQuote(quote, ask);
     set({ draft: "", quote: "" });
-    await askClaude(job, before, said, async () => `The user says:\n${said}`, () => !state.draft && state.chat.id === before.id && set({ draft: ask, quote }));
+    await askClaude(job, before, said, async () => followUp(job.folder, said), () => !state.draft && state.chat.id === before.id && set({ draft: ask, quote }));
     return;
   }
   const { ai } = job;
@@ -220,9 +220,9 @@ async function send(job: ChatJob) {
         done.problems.push(truncated ? "The reply was cut off, so nothing was saved. Ask for fewer at once." : "What it wrote could not be read, so nothing was saved. Ask again.");
       }
     }
+    if (done.changes.length) await job.onApplied(done).catch(() => undefined);
     finish({ role: "assistant", text: shown.trim() || (done.refs.length ? "Done." : "Nothing was saved."), ...(thinking && { thinking }), ...(truncated && { truncated }), ...(done.refs.length && { sources: done.refs }) });
     if (done.problems.length) toast.error("Not everything was saved", { description: [...new Set(done.problems)].join(" ") });
-    if (done.changes.length) await job.onApplied(done);
   } catch (err) {
     const partial = splitReply(text).shown.trim();
     if (ctl.signal.aborted && partial) finish({ role: "assistant", text: partial, ...(thinking && { thinking }), truncated: true });

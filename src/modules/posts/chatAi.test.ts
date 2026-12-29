@@ -4,6 +4,7 @@ import { splitNote } from "@/lib/frontmatter";
 const files = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/lib/noteFiles", async (original) => ({
   ...(await original<typeof import("@/lib/noteFiles")>()),
+  readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = files.get(path) ?? null;
     const after = change(before);
@@ -16,7 +17,7 @@ vi.mock("@/modules/jobs/noteBody", async (original) => ({
   createNote: async (folder: string, slug: string, body: string) => (files.set(`${folder}/${slug}.md`, body), `${folder}/${slug}.md`),
 }));
 
-import { applyActions, chatInput, parseActions, parseAnswers, splitReply, type Studio } from "./chatAi";
+import { applyActions, chatInput, draftRefs, parseActions, parseAnswers, splitReply, type Studio } from "./chatAi";
 import { postFrom } from "./model";
 import { readReplies } from "./replies";
 
@@ -57,6 +58,25 @@ describe("what the chat changes", () => {
     expect(answer).toMatchObject({ platform: "linkedin", to: "Ann Lee", about: "How fast?", text: "Twice, I think", status: "draft" });
     await apply([{ do: "reply", id, text: "Three times" }]);
     expect(studio().answers.map((a) => a.text)).toEqual(["Three times"]);
+  });
+
+  it("puts what a card needs in its note, and changes one part alone", async () => {
+    const actions = [{ do: "post", platform: "x", idea: "cache", text: "Faster now", media: "none", first_comment: 'It is "9" times', hold_back: 7, options: ["no"] }, { do: "reply", id, text: "Twice", options: ["Two times", ""], why: "She asks" }];
+    expect((await apply(actions)).problems).toEqual([]);
+    const path = "Posts/2026-12-26-cache.md";
+    expect(postFrom(path, files.get(path)!)).toMatchObject({ media: "none", first_comment: 'It is "9" times', hold_back: "", options: [], check: ["9"] });
+    expect(studio().answers[0]).toMatchObject({ text: "Twice", options: ["Two times"], why: "She asks" });
+    await apply([{ do: "edit", id: "2026-12-26-cache", first_comment: "none" }]);
+    expect(postFrom(path, files.get(path)!)).toMatchObject({ text: "Faster now", media: "none", first_comment: "none", check: [] });
+    await apply([{ do: "reply", id, text: "Three times" }]);
+    expect(studio().answers[0]).toMatchObject({ text: "Three times", options: [], why: "" });
+  });
+
+  it("links to a card by its name, and repairs a note it cannot parse", async () => {
+    files.set("Posts/a.md", "---\ntype: post\nidea: cache\nfirst_comment: see: this\n---\nThe whole text\n");
+    files.set("Posts/b.md", "---\ntype: post-comment\nto: Ann\n---\nHello\n");
+    expect(await draftRefs("Posts", files.keys())).toEqual([{ key: "Posts/a.md", code: "post", label: "X draft: cache" }, { key: "Posts/b.md", code: "comment", label: "X response to Ann" }]);
+    expect(data("Posts/a.md").first_comment).toBe("see: this");
   });
 
   it("edits, queues and drops drafts, and leaves posted ones alone", async () => {

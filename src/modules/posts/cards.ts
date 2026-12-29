@@ -1,0 +1,188 @@
+import { firstLine, PLATFORM_LABEL, POST_LIMIT, type Post } from "./model";
+
+const POST_NOTE = `\`\`\`
+---
+type: post
+platform: x
+status: draft
+idea: up to 8 words
+opening: list
+drafted_by: assistant
+why: |-
+  Why this one, in one sentence
+media: |-
+  The image or recording to make, in one or two sentences
+first_comment: |-
+  The first comment the user adds under the post right after posting
+best_time: |-
+  When to post it
+hold_back: |-
+  An answer to post later, such as the answer to a puzzle
+hold_until: |-
+  When to post that answer
+warning: |-
+  What to check before posting
+---
+The post text and nothing else.
+\`\`\``;
+
+const COMMENT_NOTE = `\`\`\`
+---
+type: post-comment
+platform: x
+status: draft
+to: "@name"
+target: "link to the comment or post it answers, or to their profile"
+drafted_by: assistant
+about: |-
+  What they wrote, on one line
+why: |-
+  Who they are and why it is worth answering, in one or two sentences
+options:
+  - |-
+    The other wording, whole
+warning: |-
+  What to check before sending, such as a link that would not open
+---
+The answer or comment you would send and nothing else.
+\`\`\``;
+
+export const CHAT_RULE = `Your message in the chat holds only what belongs to no card:
+
+- which days or sites to skip and why (such as no LinkedIn comments or no X post today), the look back, what is new in the lessons, people to connect with, rule or priority changes, and what failed to load.
+- Never repeat what a card shows: no text of a post, comment, response or other wording, no first comment, no answer to hold back, no image advice, no time to post, no reason or warning about one card. Luna lists links to the cards under your message by itself.
+- When a card needs one more remark, put it in that card's why or warning.`;
+
+export const cardFormat = (folder: string) => `Every post draft, comment and answer is a note of its own in ${folder}, named YYYY-MM-DD-short-name.md, and Luna shows it as a card with everything the user needs to post it.
+
+A post draft:
+
+${POST_NOTE}
+
+- platform is x (${POST_LIMIT.x} characters) or linkedin (${POST_LIMIT.linkedin}). opening is list, comparison, question, puzzle, story, mechanism, analogy or other.
+- Always write media and first_comment. Write the one word none for a first comment you advise against, and none, then a comma and the reason, when there is no image to make.
+- Leave out best_time, hold_back, hold_until, why and warning when there is nothing to say.
+
+A comment on someone's post, or an answer to someone, one note per person:
+
+${COMMENT_NOTE}
+
+- The text of the note is the wording you recommend. options lists every other wording, whole and ready to send. Leave options or warning out when there is none.
+
+Keep the |- after a field and indent its text by two spaces (four in the options list). Quotes, colons and line breaks are then safe.`;
+
+export const cardRules = (folder: string) => `These rules come from Luna. They win wherever the routine note, or anything earlier in this chat, says something else, for example to give a first reply, options, an image or a time in the chat, or to leave a field out.
+
+${cardFormat(folder)}
+
+${CHAT_RULE}`;
+
+export const cardLabel = (p: Pick<Post, "kind" | "platform" | "to" | "about" | "idea" | "text">) =>
+  p.kind === "post" ? `${PLATFORM_LABEL[p.platform]} draft: ${p.idea || firstLine(p.text, 90)}` : `${PLATFORM_LABEL[p.platform]} ${p.to ? `response to ${p.to}` : `comment: ${firstLine(p.about || p.text, 90)}`}`;
+
+type Card = Pick<Post, "path" | "to" | "target" | "text" | "options" | "first_comment" | "hold_back" | "media" | "about" | "why" | "warning" | "best_time" | "rewritten_from">;
+
+interface Word {
+  text: string;
+  start: number;
+  end: number;
+}
+
+interface Block {
+  start: number;
+  end: number;
+  inline: boolean;
+}
+
+const WORD = /[\p{L}\p{N}%$€£+]+/gu;
+const BLOCKS = /^[ \t]*(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?\n)??(?:[ \t]*\1[^\n]*(?=\n|$)|(?![\s\S]))|^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*|`[^`\n]+`/gm;
+const LABELS = new Set("a b c d x linkedin twitter post posts draft drafts option options comment comments reply replies response responses wording first text image answer answers for the to on your new send or here is are it".split(" "));
+const HOLE = "\u0000";
+const MIN_WORDS = 3;
+
+const wordsIn = (text: string): Word[] => [...text.matchAll(WORD)].map((m) => ({ text: m[0].normalize("NFKC").toLowerCase(), start: m.index, end: m.index + m[0].length }));
+
+const isWord = (char: string | undefined) => !!char && /[\p{L}\p{N}]/u.test(char);
+
+function headingLevel(line: string): number {
+  const text = line.trim();
+  const atx = /^(#{1,6})\s/.exec(text);
+  if (atx) return atx[1].length;
+  if (/^(?:[-*+]\s+|\d+[.)]\s+)?(\*\*|__)[^*_]+\1:?$/.test(text)) return 7;
+  return /:$/.test(text) ? 8 : 0;
+}
+
+export function withoutCardText(reply: string, cards: Card[]): { text: string; used: string[] } {
+  const words = wordsIn(reply);
+  if (!words.length || !cards.length) return { text: reply, used: [] };
+  const blocks: Block[] = [...reply.matchAll(BLOCKS)].map((m) => ({ start: m.index, end: m.index + m[0].length, inline: !m[1] && !/^[ \t]*>/.test(m[0]) }));
+  const blockOf = words.map((w) => blocks.findIndex((b) => w.start >= b.start && w.end <= b.end));
+  const names = new Set([...LABELS, ...cards.flatMap((c) => wordsIn(c.to).map((w) => w.text))]);
+  const isLabel = (list: Word[]) => list.every((w) => names.has(w.text) || /^\d+$/.test(w.text));
+  const at = new Map<string, number[]>();
+  words.forEach((w, i) => at.set(w.text, [...(at.get(w.text) ?? []), i]));
+
+  const covered = new Map<number, string>();
+  const holes: { start: number; end: number }[] = [];
+  const used = new Set<string>();
+
+  const plainRange = (text: string, form: Word[], from: number, to: number) => {
+    let start = words[from].start;
+    let end = words[to].end;
+    const head = text.slice(0, form[0].start);
+    const tail = text.slice(form[form.length - 1].end);
+    if (head && reply.slice(0, start).endsWith(head)) start -= head.length;
+    if (tail && reply.startsWith(tail, end)) end += tail.length;
+    while (/[*_"“'(]/.test(reply[start - 1] ?? "") && /[*_"”')]/.test(reply[end] ?? "")) {
+      start--;
+      end++;
+    }
+    const before = reply.slice(0, start).split("\n").pop()!.trimEnd();
+    const after = reply.slice(end).split("\n")[0].replace(/^[.,?!;:…]+/, "").trimStart();
+    return isWord([...before].pop()) || isWord([...after][0]) ? null : { start, end };
+  };
+
+  const texts = cards.flatMap((c) => [c.text, c.rewritten_from, c.first_comment, c.hold_back, c.media, c.about, c.why, c.warning, c.best_time, ...c.options].map((text) => ({ path: c.path, text: text.trim(), form: wordsIn(text.trim()) })));
+  for (const { path, text, form } of texts.filter((t) => t.form.length).sort((a, b) => b.form.length - a.form.length)) {
+    for (const from of at.get(form[0].text) ?? []) {
+      const to = from + form.length - 1;
+      if (to >= words.length || form.some((w, i) => words[from + i].text !== w.text || covered.has(from + i))) continue;
+      const block = blockOf[from];
+      if (form.some((_, i) => blockOf[from + i] !== block)) continue;
+      if (form.length < MIN_WORDS && (block < 0 || blocks[block].inline)) continue;
+      if (block < 0) {
+        const range = plainRange(text, form, from, to);
+        if (!range) continue;
+        holes.push(range);
+        used.add(path);
+      }
+      form.forEach((_, i) => covered.set(from + i, path));
+    }
+  }
+  blocks.forEach((b, n) => {
+    const inside = words.flatMap((_, i) => (blockOf[i] === n ? [i] : []));
+    const found = inside.filter((i) => covered.has(i));
+    if (!found.length || !isLabel(inside.filter((i) => !covered.has(i)).map((i) => words[i]))) return;
+    holes.push(b);
+    found.forEach((i) => used.add(covered.get(i)!));
+  });
+  if (!holes.length) return { text: reply, used: [] };
+
+  let marked = reply;
+  for (const h of holes.sort((a, b) => b.start - a.start)) marked = marked.slice(0, h.start) + HOLE + marked.slice(h.end);
+  const links = cards.map((c) => c.target).filter(Boolean);
+  const bare = (line: string) => links.reduce((text, url) => text.split(url).join(""), line).split(HOLE).join("");
+  const labelled = (line: string) => isLabel(wordsIn(bare(line)));
+  const lines: (string | null)[] = marked.split("\n").map((line) => (!line.includes(HOLE) ? line : labelled(line) ? null : line.split(HOLE).join("").replace(/(\S) {2,}/g, "$1 ").trimEnd()));
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    const level = line === null ? 0 : headingLevel(line);
+    if (!level || !labelled(line!)) continue;
+    let next = i + 1;
+    let gone = false;
+    while (next < lines.length && !lines[next]?.trim()) gone = lines[next++] === null || gone;
+    const below = next < lines.length ? headingLevel(lines[next]!) : 1;
+    if (gone && (level >= 7 || (below > 0 && below <= level))) lines[i] = null;
+  }
+  return { text: lines.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim(), used: [...used] };
+}
