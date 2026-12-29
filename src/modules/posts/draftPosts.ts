@@ -8,7 +8,7 @@ import { createNote } from "@/modules/jobs/noteBody";
 import { errorText } from "@/modules/observatory/errorText";
 import { numbers, numbersText, readLessons, rejectedText } from "./lessons";
 import { EMPTY_POST, postNote, postSlug, type Platform, type Post } from "./model";
-import { activityText, draftInput, parseDrafts, unknownNumbers } from "./postsAi";
+import { activityText, draftInput, parseDrafts, sentText, unknownNumbers } from "./postsAi";
 import { readRules } from "./rules";
 import { lessonsPath, readGuides } from "./usePosts";
 
@@ -52,7 +52,7 @@ export async function draftPosts({ count, ai, platform, idea, posts, paths, fold
   const drafts = parseDrafts(reply, platform, count);
   const used = [...paths];
   for (const d of drafts) {
-    const fields = { ...EMPTY_POST, platform, idea: d.idea, opening: d.opening, drafted_by: "assistant", check: unknownNumbers(d.text, `${facts}\n${idea}`) };
+    const fields = { ...EMPTY_POST, platform, idea: d.idea, opening: d.opening, media: d.media, first_comment: d.first_comment, drafted_by: "assistant", check: unknownNumbers(sentText(d), `${facts}\n${idea}`) };
     used.push(await createNote(folder, postSlug(fields, d.text, today), postNote(fields, d.text), used));
   }
   return drafts.length;

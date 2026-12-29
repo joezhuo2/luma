@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { splitNote } from "@/lib/frontmatter";
-import { composeUrl, editPost, EMPTY_POST, heavyEdit, needsResults, parseCount, postFrom, postLength, postNote, postSlug, type Post } from "./model";
+import { composeUrl, editPost, EMPTY_POST, heavyEdit, mediaOf, needsResults, parseCount, postFrom, postLength, postNote, postSlug, repairNote, reword, wordings, type Post } from "./model";
 import { nextCheck, postAlerts } from "./queue";
 
 const NOW = new Date(2026, 11, 26, 14, 0);
@@ -25,6 +25,40 @@ describe("post notes", () => {
   it("ignores other notes and broken frontmatter", () => {
     expect(postFrom("a.md", "---\ntype: post-lessons\n---\n")).toBeNull();
     expect(postFrom("a.md", "---\ntype: [\n---\n")).toBeNull();
+  });
+
+  it("keeps quotes, line breaks and Unicode in every new field", () => {
+    const tricky = 'He said: "it\'s 3× faster" # really\n\n- 東京 🎉\n---\nend: yes';
+    const fields = { ...EMPTY_POST, media: "none, the text is stronger alone", first_comment: tricky, best_time: "12:30", hold_back: tricky, hold_until: "4 pm", why: tricky, warning: "'quoted'", options: [tricky, "- two: \"b\""] };
+    expect(postFrom("Posts/a.md", postNote(fields, "Hi"))).toEqual({ ...fields, path: "Posts/a.md", text: "Hi", date: "" });
+  });
+
+  it("tells none from a note that does not say", () => {
+    const old = postFrom("a.md", "---\ntype: post\nmedia: A chart\n---\nHi\n")!;
+    expect(old).toMatchObject({ first_comment: "", best_time: "", hold_back: "", why: "", warning: "", options: [] });
+    expect(mediaOf("")).toBeNull();
+    expect(mediaOf(old.media)).toEqual({ none: false, text: "A chart" });
+    expect(mediaOf("none, the text is stronger alone")).toEqual({ none: true, text: "the text is stronger alone" });
+    expect(mediaOf("None of the charts, a photo of the desk")?.none).toBe(false);
+    expect(postFrom("a.md", "---\ntype: post\nfirst_comment: none\nwarning: none\noptions: none\n---\nHi")).toMatchObject({ first_comment: "none", warning: "", options: [] });
+  });
+
+  it("reads and repairs frontmatter an AI wrote without escaping", () => {
+    const raw = '---\ntype: post\nstatus: draft\nseries: engine\nmedia: "Open the "cache" page: 10 seconds"\nfirst_comment: charts: https://example.com\n  second line\noptions:\n  - one: "a" b: c\n  - two\n---\nMy text\n';
+    const wanted = { status: "draft", media: 'Open the "cache" page: 10 seconds', first_comment: "charts: https://example.com\nsecond line", options: ['one: "a" b: c', "two"], text: "My text" };
+    expect(postFrom("a.md", raw)).toMatchObject(wanted);
+    const fixed = repairNote(raw)!;
+    expect(splitNote(fixed).data.series).toBe("engine");
+    expect(postFrom("a.md", fixed)).toMatchObject(wanted);
+    expect(repairNote(fixed)).toBeNull();
+  });
+
+  it("keeps every wording and the recommended one first", () => {
+    const answer = { text: "one", options: ["two"] };
+    const all = wordings(answer);
+    expect(all).toEqual(["one", "two"]);
+    expect(wordings({ text: "two", options: all })).toEqual(["one", "two"]);
+    expect(reword({ text: "two", options: all }, "three")).toEqual(["one", "three"]);
   });
 
   it.each([["215", 215], ["1.2k", 1200], ["1,204", 1204], ["3M", 3_000_000], ["", null], ["-4", null], ["many", null]])("reads %s views", (text, value) => expect(parseCount(text)).toBe(value));
