@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
-const { ensureSidecar, sidecarLost } = await import("./sidecarNative");
+const { ensureSidecar, sidecarLost, sidecarUsed, wakeSidecar } = await import("./sidecarNative");
 
 beforeEach(() => {
   invoke.mockReset();
@@ -24,6 +24,24 @@ describe("ensureSidecar", () => {
     await expect(ensureSidecar()).rejects.toBe("did not start in time");
     await ensureSidecar();
     expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again after a rest long enough for the sidecar to leave", async () => {
+    vi.useFakeTimers();
+    invoke.mockResolvedValue(undefined);
+    await ensureSidecar();
+    sidecarUsed(true);
+    wakeSidecar();
+    expect(invoke).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(46_000);
+    wakeSidecar();
+    await ensureSidecar();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    sidecarUsed(false);
+    vi.advanceTimersByTime(600_000);
+    await ensureSidecar();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 
   it("asks again once a request lost the connection", async () => {
