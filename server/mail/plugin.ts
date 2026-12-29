@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { ServerResponse } from "node:http";
+import path from "node:path";
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as MailError } from "../calendar/errors";
@@ -64,7 +65,7 @@ export function createMailMiddleware(
     provider: AI_CHOICES.includes(config.aiProvider as AiChoice) ? (config.aiProvider as AiChoice) : "claude",
     model: config.aiModel?.trim(),
     apiKey: config.aiApiKey?.trim(),
-  });
+  }, path.join(rootDir, "mail-ai.json"));
   const pendingStates = new Map<string, { provider: MailProvider; verifier?: string; expiry: number }>();
 
   const configured: Record<MailProvider, boolean> = {

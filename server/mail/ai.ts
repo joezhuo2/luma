@@ -1,5 +1,7 @@
+import { rm } from "node:fs/promises";
 import { chat } from "../ai/chat";
 import type { AiChoice, AiConfig } from "../ai/config";
+import { loadJson, writeAtomic } from "../files";
 import type { JobStatus, MailAiStatus, MailCategory, MailExtras } from "./types";
 
 const BATCH = 20;
@@ -61,8 +63,11 @@ export interface MailAiSettings {
   apiKey?: string;
 }
 
-export function createMailAi(shared: AiConfig, settings: MailAiSettings = {}) {
+const isVerdicts = (value: unknown): value is Record<string, AiVerdict> => !!value && typeof value === "object" && !Array.isArray(value);
+
+export function createMailAi(shared: AiConfig, settings: MailAiSettings = {}, file?: string) {
   const cache = new Map<string, AiVerdict>();
+  let loading: Promise<void> | undefined;
   let provider: AiChoice = settings.provider ?? "claude";
   let model = settings.model || "";
   let apiKey = settings.apiKey || undefined;
@@ -74,6 +79,13 @@ export function createMailAi(shared: AiConfig, settings: MailAiSettings = {}) {
     if (next.model !== undefined) model = next.model;
     if (next.apiKey !== undefined) apiKey = next.apiKey || undefined;
     cache.clear();
+    loading = file ? rm(file, { force: true }).catch(() => undefined) : undefined;
+  }
+
+  async function load() {
+    if (!file) return;
+    const kept = await loadJson(file, isVerdicts).catch(() => undefined);
+    if (kept?.state === "ok") for (const [id, verdict] of Object.entries(kept.value)) cache.set(id, verdict);
   }
 
   async function classifyBatch(items: AiInput[]): Promise<void> {
@@ -101,10 +113,15 @@ export function createMailAi(shared: AiConfig, settings: MailAiSettings = {}) {
 
   async function classify(items: AiInput[]): Promise<Map<string, AiVerdict>> {
     if (configured()) {
+      await (loading ??= load());
       const pending = items.filter((item) => !cache.has(item.id)).slice(0, MAX_ITEMS);
       const batches = [];
       for (let i = 0; i < pending.length; i += BATCH) batches.push(classifyBatch(pending.slice(i, i + BATCH)));
       await Promise.all(batches);
+      if (file && pending.some((item) => cache.has(item.id))) {
+        const kept = items.flatMap((item) => (cache.has(item.id) ? [[item.id, cache.get(item.id)]] : []));
+        await writeAtomic(file, JSON.stringify(Object.fromEntries(kept))).catch((err) => console.error("[mail] could not save the AI's answers:", err instanceof Error ? err.message : String(err)));
+      }
     }
     const out = new Map<string, AiVerdict>();
     for (const item of items) {
