@@ -25,7 +25,7 @@ function bestCard(seen: SeenReel, open: Reel[], found: Found[]): Reel | null {
   const said = words(caption);
   const fits = open.flatMap((reel) => {
     const files = filesOf(reel, found);
-    const seconds = reel.seconds ?? files?.seconds ?? null;
+    const seconds = files?.seconds ?? reel.seconds;
     if (!reel.video || seconds === null || seen.seconds == null || Math.floor(seconds) !== Math.floor(seen.seconds)) return [];
     const same = reel.text && reel.text.trim().toLowerCase() === caption.trim();
     if (!same && ![reel.project, reel.keyword].some((w) => w && said.has(w.toLowerCase()))) return [];
@@ -50,7 +50,7 @@ function projectIn(caption: string, reels: Reel[], found: Found[]): string {
   return names.length === 1 ? names[0] : "";
 }
 
-export function planReels(reels: Reel[], found: Found[], seen: SeenReel[], now: string): ReelPlan {
+export function planReels(reels: Reel[], found: Found[], seen: SeenReel[], now: string, sure = true): ReelPlan {
   const plan: ReelPlan = { edits: [], adds: [] };
   const byCode = new Map(reels.flatMap((r) => (codeIn(r.url) ? [[codeIn(r.url), r] as const] : [])));
   const open = reels.filter((r) => !r.url && r.status !== "idea" && r.status !== "dropped");
@@ -61,11 +61,13 @@ export function planReels(reels: Reel[], found: Found[], seen: SeenReel[], now: 
     if (!reel) {
       const caption = (s.text ?? "").trim();
       const posted_at = reelAt(s.id);
+      const unread = s.text == null && s.seconds == null;
+      if (!sure || (unread && open.some((r) => r.video && r.date.slice(0, 10) <= posted_at.slice(0, 10)))) continue;
       plan.adds.push({ fields: { ...EMPTY_REEL, ...facts, project: projectIn(caption, reels, found), status: "posted", url: reelUrl(s.code), posted_at, seconds: s.seconds ?? null, read_at: now }, caption });
       continue;
     }
     if (!known) open.splice(open.indexOf(reel), 1);
-    const fields: Partial<ReelFields> = { ...facts, status: "posted", url: known ? reel.url : reelUrl(s.code), posted_at: reel.posted_at || reelAt(s.id) };
+    const fields: Partial<ReelFields> = { ...facts, status: "posted", url: known ? reel.url : reelUrl(s.code), posted_at: reel.posted_at || reelAt(s.id), seconds: (known ? reel.seconds : filesOf(reel, found)?.seconds) ?? reel.seconds ?? s.seconds ?? null };
     const caption = !reel.text && s.text ? s.text.trim() : undefined;
     if (differs(reel, fields) || caption) plan.edits.push({ reel, fields: { ...fields, read_at: now }, caption });
   }

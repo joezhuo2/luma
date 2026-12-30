@@ -15,7 +15,8 @@ import { readGuides, useLearner } from "../usePosts";
 import { readReelComments, reelCommentsPath, type ReelComment } from "./comments";
 import { inspirationPath, readInspiration, type Inspiration } from "./inspiration";
 import { MIN_REELS, ratedReels, reelLearnInput, reelLessonsNote, reelLessonsPath } from "./lessons";
-import { reelFrom, type Reel } from "./model";
+import { insideFolder, reelFrom, type Reel } from "./model";
+import { reelSettings } from "./settings";
 
 type Listed = Pick<VaultNote, "path" | "mtime" | "frontmatter">;
 
@@ -26,7 +27,8 @@ export async function readReel(path: string): Promise<Reel | null> {
   const raw = (await readNoteOrNull(path))?.content;
   if (!raw) return null;
   const fixed = repairNote(raw);
-  return reelFrom(path, fixed ? (await changeNote(path, (now) => (now && repairNote(now)) ?? now ?? fixed)).after : raw);
+  const reel = reelFrom(path, fixed ? (await changeNote(path, (now) => (now && repairNote(now)) ?? now ?? fixed)).after : raw);
+  return reel && { ...reel, video: insideFolder(reel.video, reelSettings.get().dir) };
 }
 
 export async function loadReels(notes: Listed[]): Promise<Reel[]> {

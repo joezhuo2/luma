@@ -58,12 +58,15 @@ export function todaySteps(folder: string, sync: () => Promise<{ problems: strin
   return film ? [choose, finish] : [choose];
 }
 
-const LOOKS = /https?:\/\/|\b(comments?|commented|repl(?:y|ies|ied)|answers?|insights?|chrome|browser|search|find|ideas?)\b/i;
+const PAGES = /https?:\/\/|\b(insights?|chrome|browser|search|find)\b/i;
+const LOOKS = /\b(comments?|commented|repl(?:y|ies|ied)|answers?|ideas?)\b/i;
+const NEW_IDEAS = /\b(new|more|other|different|another|some|few)\b[^.!?]*\bideas?\b/i;
 const MAKES = /\b(make|render|film|shoot|record|cut|trim|shorten|voice|music|cover|captions?|opening|redo|fix|finish|louder|quieter|faster|slower)\b/i;
 
 export function modeFor(said: string, before: ReelMode | undefined, film: boolean): ReelMode {
-  if (!film || LOOKS.test(said)) return "look";
-  return MAKES.test(said) || before === "make" ? "make" : "look";
+  if (!film || PAGES.test(said) || NEW_IDEAS.test(said)) return "look";
+  if (MAKES.test(said) && !/^\s*(?:any|are|did|do|does|how|what|which|who|why)\b/i.test(said)) return "make";
+  return before === "make" && !LOOKS.test(said) ? "make" : "look";
 }
 
 export function followSteps(folder: string, before: AskChat, said: string): NextStep[] {
@@ -72,7 +75,7 @@ export function followSteps(folder: string, before: AskChat, said: string): Next
       const film = canFilm();
       const mode = modeFor(said, before.mode, film);
       const fresh = before.mode !== mode || !before.turns.length;
-      if (mode === "look" && LOOKS.test(said)) {
+      if (mode === "look" && (PAGES.test(said) || LOOKS.test(said))) {
         say("Opening Chrome…");
         await showChrome();
       }

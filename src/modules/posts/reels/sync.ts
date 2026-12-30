@@ -1,6 +1,7 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
 import { createNote, localNow } from "@/modules/jobs/noteBody";
+import { signalChat } from "../chatStore";
 import { syncProgress } from "../syncProgress";
 import { mergeReelComments, readReelComments, reelCommentsNote, reelCommentsPath } from "./comments";
 import { addNewFiles, scanReels, type Found } from "./files";
@@ -81,11 +82,13 @@ async function sync(folder: string): Promise<ReelSync> {
   const { dir, name } = reelSettings.get();
   const result: ReelSync = { changes: [], added: 0, updated: 0, comments: 0, problems: [] };
   let found: Found[] = [];
+  let sure = true;
   if (dir) {
     try {
       found = await scanReels(dir);
-      result.added += await addNewFiles(folder, found);
+      if (signalChat.running() !== "run") result.added += await addNewFiles(folder, found);
     } catch (err) {
+      sure = false;
       result.problems.push(`Reels folder: ${reason(err)}`);
     }
   }
@@ -104,7 +107,7 @@ async function sync(folder: string): Promise<ReelSync> {
   const notes = await fetchVaultNotes();
   const paths = notes.map((n) => n.path);
   const now = new Date();
-  const { edits, adds } = planReels(await loadReels(notes), found, page.posts, localNow(now));
+  const { edits, adds } = planReels(await loadReels(notes), found, page.posts, localNow(now), sure);
   let failed = 0;
   for (const { reel, fields, caption } of edits) {
     try {

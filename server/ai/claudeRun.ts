@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
@@ -233,9 +233,18 @@ interface CliRun {
   env?: Record<string, string>;
 }
 
+function stopTree(child: ChildProcess) {
+  if (process.platform !== "win32" || !child.pid) return void child.kill();
+  spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => child.kill());
+}
+
 export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
   if (!bin) throw new AiError(NOT_INSTALLED);
-  const child = spawn(bin, input.args, { cwd: input.dir, env: { ...claudeEnv(), ...input.env } as NodeJS.ProcessEnv, windowsHide: true, timeout: input.timeout ?? TIMEOUT, signal });
+  const child = spawn(bin, input.args, { cwd: input.dir, env: { ...claudeEnv(), ...input.env } as NodeJS.ProcessEnv, windowsHide: true });
+  const stop = () => stopTree(child);
+  const late = setTimeout(stop, input.timeout ?? TIMEOUT);
+  signal.addEventListener("abort", stop, { once: true });
+  if (signal.aborted) stop();
   const writing = new Map<string, string>();
   let answer: string | null = null;
   let failed = "";
@@ -290,6 +299,8 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
     child.stdin.end(`${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: input.text }, ...imageBlocks(input.vault, input.images)] } })}\n`);
   });
 
+  clearTimeout(late);
+  signal.removeEventListener("abort", stop);
   if (signal.aborted) throw new AiError("Stopped");
   if (/no conversation found/i.test(said + failed)) throw new AiError(input.tooOld);
   if (failed) throw new AiError(failed);

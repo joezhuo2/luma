@@ -215,6 +215,7 @@ export const missingPrompt = (f: ReelFacts, reel: Reel) =>
 const film = (f: ReelFacts, dir: string) => `You can run programs and write files on this computer. You have no browser and no web page here.
 
 - Follow ${reelRoutinePath(f.folder)}: it names the work folder and the skill. Use the video-machine skill for all of it. When your skill list does not have it, make nothing, leave the note an idea, and tell the user to run: ${INSTALL}.
+- Before you record or render, write video into the note of the reel, as the path its finished file will have, and leave its status idea. Luna then knows whose file it is, also when you are stopped halfway.
 - The reels folder is ${dir}. Put the finished files in <project>/<short-name>/ there: reel.mp4, cover.jpg, and for the two other openings opening-2.mp4 with opening-2.jpg and opening-3.mp4 with opening-3.jpg. An opening is the whole reel with other first three seconds. Never change or delete a file of another reel.
 - Before you say it is done, look at frames of every file, and check the length, the sound and that no private thing is visible.
 - Never post, upload or push anything. Close every program you started, and no other one.

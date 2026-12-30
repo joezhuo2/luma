@@ -23,11 +23,11 @@ const FIELDS = [
 
 type Form = Record<(typeof FIELDS)[number]["key"], string>;
 
-export function ReelEditor({ reel, onSave, onClose }: { reel: Reel; onSave: (fields: Partial<ReelFields>, caption: string) => Promise<boolean>; onClose: () => void }) {
+export function ReelEditor({ reel, onSave, onClose }: { reel: Reel; onSave: (fields: Partial<ReelFields>, caption?: string) => Promise<boolean>; onClose: () => void }) {
   const id = useId();
   const [edits, setEdits] = useStored<Partial<Form>>(`luna-posts-reel:${reel.path}`, {});
   const [saving, setSaving] = useState(false);
-  const shown = FIELDS.filter((f) => f.key !== "plan" || !reel.video);
+  const shown = FIELDS.filter((f) => f.key !== "plan" || reel.status === "idea");
   const close = () => {
     setEdits(null);
     onClose();
@@ -40,7 +40,7 @@ export function ReelEditor({ reel, onSave, onClose }: { reel: Reel; onSave: (fie
         e.preventDefault();
         const { text, ...fields } = edits;
         setSaving(true);
-        const saved = await onSave(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()])), text ?? reel.text);
+        const saved = await onSave(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()])), text);
         setSaving(false);
         if (saved) close();
       }}

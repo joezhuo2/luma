@@ -68,8 +68,8 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
                 <MorphButton icon={Copy} done={Check} label="Copy the caption" doneLabel="Copied" onPress={() => actions.copy(reel.text)} />
               </Later>
             )}
-            {!reel.video && reel.plan && <PostText text={reel.plan} small />}
-            {reel.video && found && !files && (
+            {reel.status === "idea" && reel.plan && <PostText text={reel.plan} small />}
+            {reel.video && reel.status !== "idea" && found && !files && (
               <Line icon={AlertTriangle} warn>
                 {reel.video} is not in your reels folder any more.
               </Line>

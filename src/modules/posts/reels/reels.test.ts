@@ -67,8 +67,21 @@ describe("matching a posted reel to its card", () => {
     expect(plan.adds[0].fields).toMatchObject({ status: "posted", project: "halo", views: 120 });
   });
 
+  it("adds nothing it cannot be sure about", () => {
+    const at = { id: String(BigInt(new Date("2026-12-30T12:00:00").getTime() - 1314220021721) << 23n), text: null, seconds: null };
+    expect(planReels(cards, files, [seen(at)], "2026-12-30T13:00").adds).toEqual([]);
+    expect(planReels([], [], [seen(at)], "2026-12-30T13:00").adds).toHaveLength(1);
+    expect(planReels([], [], [seen()], "2026-12-30T13:00", false).adds).toEqual([]);
+  });
+
+  it("uses the length of the file as it is now", () => {
+    const cut = [found({ seconds: 11.4 })];
+    const [edit] = planReels([cards[0]], cut, [seen({ seconds: 11.01 })], "2026-12-30T10:00").edits;
+    expect(edit.fields).toMatchObject({ status: "posted", seconds: 11.4 });
+  });
+
   it("updates a known one only when something changed", () => {
-    const known = reel({ url: "https://www.instagram.com/reel/DEAbc_-1234/", status: "posted", posted_at: "2026-12-28T18:00", text: "Mine", views: 120, likes: 4, comments: 0 });
+    const known = reel({ url: "https://www.instagram.com/reel/DEAbc_-1234/", status: "posted", posted_at: "2026-12-28T18:00", text: "Mine", views: 120, likes: 4, comments: 0, seconds: 13.2 });
     expect(planReels([known], [], [seen()], "2026-12-30T10:00").edits).toEqual([]);
     const [edit] = planReels([known], [], [seen({ views: 130 })], "2026-12-30T10:00").edits;
     expect(edit.fields).toMatchObject({ views: 130, read_at: "2026-12-30T10:00" });
@@ -139,6 +152,9 @@ describe("runs", () => {
   it("films only when it may, and never when pages have to be read", () => {
     expect(modeFor("make 1 and 3", "look", true)).toBe("make");
     expect(modeFor("make 1 and 3", "look", false)).toBe("look");
+    expect(modeFor("make ideas 1 and 3", "look", true)).toBe("make");
+    expect(modeFor("make 3 new ideas", "make", true)).toBe("look");
+    expect(modeFor("any comments on the cover?", "make", true)).toBe("look");
     expect(modeFor("a bit darker", "make", true)).toBe("make");
     expect(modeFor("make one like https://www.instagram.com/reel/abcde/", "make", true)).toBe("look");
     expect(modeFor("how did they do?", undefined, true)).toBe("look");

@@ -118,7 +118,7 @@ export default function PostsPage() {
       const [changes, problems] = [[...(posts?.changes ?? []), ...(reels?.changes ?? [])], [...(posts?.problems ?? []), ...(reels?.problems ?? [])]];
       const { added = 0, updated = 0, comments = 0, replies = 0, signedOut = [] } = posts ?? {};
       if (reels) void studio.reload();
-      if (reels && (reels.added || reels.updated)) studio.learning.touch();
+      if (reels && (reels.added || reels.updated) && signalChat.running() !== "run") studio.learning.touch();
       if (problems.length) toast.error("Not everything was synced", { description: problems.join(" ") });
       if (changes.length) {
         undoable(changes, "Synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`, replies && `${replies} ${replies === 1 ? "reply" : "replies"} to answer`, reels?.added && `${reels.added} new ${reels.added === 1 ? "reel" : "reels"}`, reels?.updated && `${reels.updated} ${reels.updated === 1 ? "reel" : "reels"} updated`, reels?.comments && `${reels.comments} new on your reels`].filter(Boolean).join(", "));

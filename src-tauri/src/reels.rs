@@ -109,6 +109,10 @@ fn plan(dir: &Path) -> (String, String, String) {
   (hook, word, said.join(" ").chars().take(MOST_WORDS).collect())
 }
 
+fn changed_at(file: &Path) -> u64 {
+  file.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64)
+}
+
 fn found_in(root: &Path, dir: &Path, files: &[PathBuf], out: &mut Vec<Found>) {
   let mut videos: Vec<&PathBuf> = files.iter().filter(|f| has_ext(f, &VIDEOS)).collect();
   videos.sort();
@@ -117,7 +121,7 @@ fn found_in(root: &Path, dir: &Path, files: &[PathBuf], out: &mut Vec<Found>) {
   let parent = relative(root, dir).split('/').next().unwrap_or_default().to_string();
   let of = |main: &Path, name: String, openings: Vec<Opening>| {
     let (hook, word, text) = plan(dir);
-    let changed = main.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64);
+    let changed = openings.iter().flat_map(|o| [Some(&o.video), o.cover.as_ref()]).flatten().map(|f| changed_at(&root.join(f))).max().unwrap_or(0);
     Found { project: if parent == name { String::new() } else { parent.clone() }, name, openings, seconds: seconds(main), changed, hook, word, text }
   };
   if let Some(main) = videos.iter().find(|v| stem(v) == "reel") {

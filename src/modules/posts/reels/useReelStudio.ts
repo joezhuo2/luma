@@ -61,8 +61,13 @@ export function useReelStudio({ folder, ready, active, notes, sync }: { folder: 
   };
   const job = { folder, onRan: reload, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) }) };
   const start = async (said: string, steps: NextStep[]) => {
-    if (running) return toast("The chat is busy", { description: "Wait for it to finish, or stop it there." });
-    if (await signalChat.reels(job, said, steps)) toast.success("The Signal is done", { description: said });
+    if (running) {
+      toast("The chat is busy", { description: "Wait for it to finish, or stop it there." });
+      return false;
+    }
+    const done = await signalChat.reels(job, said, steps);
+    if (done) toast.success("The Signal is done", { description: said });
+    return done;
   };
 
   const fresh = useMemo(() => (files.data && !loading ? newFiles(files.data, reels).length : 0), [files.data, reels, loading]);
@@ -173,7 +178,9 @@ const saved = await changeNote(reelCommentsPath(folder), (raw) => editReelCommen
       const count = draftCount.get();
       const idea = signalChat.get().draft.trim();
       if (!running) signalChat.setDraft("");
-      void start(idea ? `Draft ${count} reel ideas about: ${idea}` : `Draft ${count} reel ideas`, lookSteps(folder, (f) => ideasPrompt(f, count, idea)));
+      void start(idea ? `Draft ${count} reel ideas about: ${idea}` : `Draft ${count} reel ideas`, lookSteps(folder, (f) => ideasPrompt(f, count, idea))).then((done) => {
+        if (!done && !signalChat.get().draft) signalChat.setDraft(idea);
+      });
     },
     fromRelease: (release: string) => void start(`Reel ideas for ${release}`, lookSteps(folder, (f) => releasePrompt(f, release), false)),
     study: async (urls: string[]) => {
