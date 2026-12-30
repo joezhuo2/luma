@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.12] - 2026-12-29 - The Voyage and The Signal get the same tabs as the other pages, and every tooltip is Luna's own.
+
+### Fixed
+
+- **The tabs in The Voyage and The Signal** slide like the ones in The Engine, The Horizon and The Vault, and no longer turn into a scroll box. When they do not fit on one line, they wrap.
+- **Every hover tooltip uses Luna's style**, such as the one on a card's description. In private mode, hovering over hidden text no longer shows it.
+
 ## [v0.23.11] - 2026-12-29 - Moods run from 1 to 10, with a year of them around a moon.
 
 ### Added
