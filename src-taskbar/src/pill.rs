@@ -154,7 +154,17 @@ fn luna(a: &App) -> Show {
 
 pub fn pick(a: &App) -> Show {
   if let Some(files) = a.dropping {
-    return show("drop", '\u{E7B8}', if files { "Drop to keep in Stash" } else { "Drop to keep the text" }, "or open a tab first", Act::None);
+    let (icon, text, detail) = match (&a.drop_on, files) {
+      (Some(Act::Tab(Tab::Convert)), true) => ('\u{E8AB}', "Drop to convert", ""),
+      (Some(Act::Tab(Tab::Agents)), true) => ('\u{E99A}', "Drop to add to the chat", ""),
+      (Some(Act::NoteAttach), true) => ('\u{E70B}', "Drop to attach to the note", ""),
+      (Some(Act::App(_)), true) => ('\u{E8E5}', "Drop to open with this app", ""),
+      (Some(Act::BinOpen), true) => ('\u{E74D}', "Drop to move to the Recycle Bin", ""),
+      (Some(Act::TerminalOpen), true) => ('\u{E756}', "Drop to open in Luna Terminal", ""),
+      (_, true) => ('\u{E7B8}', "Drop to keep in Stash", "or open a tab first"),
+      (_, false) => ('\u{E7B8}', "Drop to keep the text", "or open a tab first"),
+    };
+    return show("drop", icon, text, detail, Act::None);
   }
   if let Some(m) = a.moments.iter().rev().find(|m| m.key == "volume" || m.key.starts_with("talk") || m.key.starts_with("code:")) {
     return moment(m);

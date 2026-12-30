@@ -271,6 +271,7 @@ pub struct App {
   pub sending: HashSet<String>,
   pub talk: (u32, bool, isize),
   pub dropping: Option<bool>,
+  pub drop_on: Option<Act>,
   pub drag_pin: Option<(String, f32)>,
   pub carried: Option<Carried>,
   pub clicked: String,
@@ -323,7 +324,7 @@ impl App {
       luna_up: false, nova_up: false, luna: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
       chats: vec![], nova_limits: vec![], own_limits: Ok(vec![]), picked_session: None, answers: HashMap::new(), shown_quiz: false,
-      moments: vec![], seen: HashSet::new(), calls: HashMap::new(), sending: HashSet::new(), talk: (0, false, 0), dropping: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
+      moments: vec![], seen: HashSet::new(), calls: HashMap::new(), sending: HashSet::new(), talk: (0, false, 0), dropping: None, drop_on: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
     };
     a.remembered();
     a.read_limits();
