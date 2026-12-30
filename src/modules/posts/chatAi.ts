@@ -13,7 +13,7 @@ import { CHAT_RULE, cardLabel, withoutCardText } from "./cards";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
-import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, str, unknownNumbers, VOICE } from "./postsAi";
+import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, SKILL_RULE, str, unknownNumbers, VOICE } from "./postsAi";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
 import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
@@ -120,7 +120,7 @@ export function studioText(s: Studio): string {
 const CODE_RULES = [
   "What you can do before you answer:",
   "- Read the notes of the user's vault, which is your folder, and the project folders you were given. Read pages in Chrome: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. You cannot click, type or scroll there. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
-  "- Before you write a post, use the skill for writing as the user, and for LinkedIn also the skill for writing LinkedIn posts, when your skill list has them. Do not ask what a skill tells you to ask, and leave out its hooks list and reminders.",
+  `- ${SKILL_RULE}`,
   `- When the user asks about new comments, replies, mentions or notifications, or whom to answer: ${NOTIFICATIONS} Save each answer with "reply" when the person is in <replies>, else with "comment".`,
   "- Only your last message is shown, so write the whole answer and the block there, after your last tool.",
 ];
