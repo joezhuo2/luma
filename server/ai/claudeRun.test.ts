@@ -24,11 +24,11 @@ vi.mock("node:child_process", () => {
   return { ...mock, default: mock };
 });
 
-import { parseRunInput, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
+import { parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
 
 const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
 const session = "11111111-2222-4333-8444-555555555555";
-const input = { dir, folder: "career/posts", text: "Run", session, resume: false };
+const input = { dir, folder: "career/posts", text: "Run", session, resume: false, projects: [] as string[] };
 const run = async (resume = false) => {
   const events: RunEvent[] = [];
   await runClaude({ ...input, resume }, (e) => events.push(e), new AbortController().signal, "claude");
@@ -55,6 +55,27 @@ describe("claude run", () => {
       expect(permissions.deny).toContain(`mcp__claude-in-chrome__${tool}`);
       expect(permissions.allow).not.toContain(`mcp__claude-in-chrome__${tool}`);
     }
+  });
+
+  it("reads only the Markdown of the project folders, and names their files", async () => {
+    expect(readRule("C:\\Projects\\app\\")).toBe("Read(//c/Projects/app/**/*.md)");
+    expect(readRule("\\\\wsl.localhost\\Ubuntu\\home\\me")).toBe("Read(//wsl.localhost/Ubuntu/home/me/**/*.md)");
+    expect(readRule("/home/me")).toBe("Read(//home/me/**/*.md)");
+    for (const bad of ["C:\\", "/home", "\\\\wsl.localhost\\Ubuntu", "C:\\a\\..\\b", "C:\\a*", "C:\\a)b"]) expect(readRule(bad)).toBeNull();
+
+    const app = path.join(dir, "app");
+    mkdirSync(path.join(app, "docs"), { recursive: true });
+    for (const f of ["CHANGELOG.md", ".env", "docs/results.md"]) writeFileSync(path.join(app, f), "x");
+    const gone = path.join(dir, "gone");
+    expect(await projectRules([app, gone])).toContain(`- ${app}: CHANGELOG.md, docs/results.md\n- ${gone}: could not be opened`);
+    expect(parseRunInput({ ...input, projects: [app] }).projects).toEqual([app]);
+    for (const projects of [["app"], [3], "x", Array(21).fill(app)]) expect(() => parseRunInput({ ...input, projects })).toThrow();
+
+    const events: RunEvent[] = [];
+    cli.lines = [{ type: "result", is_error: false, result: "ok" }];
+    await runClaude({ ...input, projects: [app] }, (e) => events.push(e), new AbortController().signal, "claude");
+    expect(cli.args.find((a) => a.startsWith("--append-system-prompt="))).toContain("docs/results.md");
+    expect(cli.args.find((a) => a.startsWith("--settings="))).toContain(readRule(app)!);
   });
 
   it("reports steps, saved notes and the last message", async () => {

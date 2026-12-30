@@ -67,6 +67,7 @@ import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
 import { SKILL_MODELS, skillChoice, useSkillChoice } from "@/modules/jobs/skill";
+import { ProjectFolders } from "@/modules/posts/ProjectFolders";
 import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
 import { RuleNumberInput } from "@/modules/trades/RuleNumberInput";
 
@@ -1479,6 +1480,9 @@ export default function SettingsPage() {
           <Section id="signal" icon={RadioTower} title="The Signal">
             <Row title="Drafts at a time" description="How many posts Draft a bunch writes, up to 10.">
               <NumberInput value={drafts} min={1} max={MAX_DRAFTS} unit="posts" label="Drafts at a time" onCommit={draftCount.set} />
+            </Row>
+            <Row title="Project folders" description="Run today may read the Markdown files in them, such as a changelog or results, and change nothing. For WSL, paste the \\wsl.localhost path.">
+              <ProjectFolders />
             </Row>
           </Section>
         )}

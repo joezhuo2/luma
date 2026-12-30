@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Project folders in Settings > The Signal.** Run today and its chat can read the Markdown files in the folders you list, such as a changelog or results, WSL folders included. They cannot change them or read any other file there.
+
 ## [v0.23.12] - 2026-12-29 - The Voyage and The Signal get the same tabs as the other pages, and every tooltip is Luna's own.
 
 ### Fixed

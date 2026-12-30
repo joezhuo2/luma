@@ -149,6 +149,7 @@ export interface ClaudeRunInput {
   text: string;
   session: string;
   resume: boolean;
+  projects: string[];
 }
 
 export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };
