@@ -5,7 +5,7 @@ import path from "node:path";
 import { claudeEnv, findClaude, NOT_INSTALLED, SIGNED_OUT } from "./claudeCode";
 import { AiError } from "./errors";
 
-const MODES = ["run", "draft", "chat"] as const;
+const MODES = ["run", "draft", "chat", "look", "make"] as const;
 type Mode = (typeof MODES)[number];
 
 export interface RunInput {
@@ -18,11 +18,14 @@ export interface RunInput {
   mode: Mode;
   model: string;
   images: string[];
+  reels: string;
 }
 
 export type RunEvent = { type: "step" | "text"; text: string } | { type: "file"; path: string } | { type: "done"; text: string };
 
 const TIMEOUT = 60 * 60 * 1000;
+const MAKE_TIMEOUT = 4 * TIMEOUT;
+const MAKE_ENV = { BASH_DEFAULT_TIMEOUT_MS: "600000", BASH_MAX_TIMEOUT_MS: String(TIMEOUT) };
 const MAX_TEXT = 250_000;
 const MAX_IMAGES = 10;
 const MAX_IMAGE = 8 * 1024 * 1024;
@@ -31,13 +34,14 @@ export const MODEL = /^([a-z][\w.[\]-]{0,79})?$/i;
 const MAX_PROJECTS = 20;
 const MAX_NOTES = 40;
 const ROUTINE_FILE = "_routine.md";
+const REEL_ROUTINE_FILE = "_reel-routine.md";
 export const CHROME = "mcp__claude-in-chrome__";
 export const LOOK = ["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"];
 const ACT = ["computer", "browser_batch", "form_input", "javascript_tool", "file_upload", "upload_image", "gif_creator"];
 const TOO_OLD = "This run can't go on any more. Press Run today to start a new one.";
 
 export function parseRunInput(body: unknown): RunInput {
-  const { dir, folder, text, session, resume, projects = [], mode = "run", model = "", images } = (body ?? {}) as Record<string, unknown>;
+  const { dir, folder, text, session, resume, projects = [], mode = "run", model = "", images, reels = "" } = (body ?? {}) as Record<string, unknown>;
   if (typeof dir !== "string" || !path.isAbsolute(dir) || !existsSync(dir) || !statSync(dir).isDirectory()) throw new AiError("Your vault folder could not be found");
   if (typeof folder !== "string" || !folder || path.isAbsolute(folder) || /[\\:]/.test(folder) || folder.split("/").some((p) => !p || p.startsWith("."))) throw new AiError("Your posts folder could not be found");
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
@@ -47,7 +51,9 @@ export function parseRunInput(body: unknown): RunInput {
   if (typeof model !== "string" || !MODEL.test(model)) throw new AiError("That model name can't be used. Change it in Settings, The assistant");
   const bad: unknown = projects.find((p) => typeof p !== "string" || !path.isAbsolute(p) || !readRule(p));
   if (bad !== undefined) throw new AiError(`${String(bad).slice(0, 200)} can't be used as a project folder. Change it in Settings, The Signal`);
-  return { dir, folder, text, session, resume: resume === true, projects: projects as string[], mode: mode as Mode, model, images: parseImages(images) };
+  if (typeof reels !== "string" || (reels && (!path.isAbsolute(reels) || !folderRule(reels) || !existsSync(reels)))) throw new AiError("Your reels folder could not be found. Change it in Settings, The Signal");
+  if (mode === "make" && !reels) throw new AiError("Pick a reels folder in Settings, The Signal first");
+  return { dir, folder, text, session, resume: resume === true, projects: projects as string[], mode: mode as Mode, model, images: parseImages(images), reels };
 }
 
 export function parseImages(images: unknown): string[] {
@@ -65,13 +71,18 @@ function imageBlocks(vault: string, images: string[]) {
   });
 }
 
-export function readRule(dir: string): string | null {
+function folderRule(dir: string): string | null {
   const at = dir.replace(/\\/g, "/").replace(/\/+$/, "");
   const share = at.startsWith("//");
   const full = share ? at : at.replace(/^([a-z]):/i, (_, drive: string) => `/${drive.toLowerCase()}`).replace(/^\//, "//");
   const parts = full.split("/").filter(Boolean);
   if (parts.length < (share ? 3 : 2) || parts.includes("..") || /[()[\]{}*?!\n]/.test(full)) return null;
-  return `Read(${full}/**/*.md)`;
+  return `${full}/**`;
+}
+
+export function readRule(dir: string): string | null {
+  const rule = folderRule(dir);
+  return rule && `Read(${rule}/*.md)`;
 }
 
 async function notesIn(dir: string): Promise<string> {
@@ -97,15 +108,15 @@ const quoted = (at: string) => ["", '"', "'"].map((quote) => `Bash(gh api ${quot
 export const GITHUB = [...["users/", "repos/", "user/repos"].flatMap(quoted), "Bash(gh api user)"];
 export const GITHUB_WRITES = ["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input", "--hostname"].map((flag) => `Bash(gh api * ${flag}*)`);
 
-export function runSettings(folder: string, routine: string, projects: string[] = []) {
+export function runSettings(folder: string, routine: string, projects: string[] = [], reels = "") {
   const named = [...new Set([...routine.matchAll(/`([^`\n]+\.md)`/g)].map((m) => m[1]!))].filter((p) => !/[\\:*?()]|YYYY/.test(p) && !p.split("/").some((part) => !part || part.startsWith(".")));
   const home = named.filter((p) => p.startsWith("~/"));
   const vault = named.filter((p) => p.includes("/") && !p.startsWith("~"));
   return {
     disableAllHooks: true,
     permissions: {
-      allow: ["Skill", ...GITHUB, `Edit(${folder}/**)`, ...vault.map((p) => `Edit(${p})`), ...home.map((p) => `Read(${p})`), ...projects.flatMap((p) => readRule(p) ?? []), ...LOOK.map((t) => CHROME + t)],
-      deny: [...GITHUB_WRITES, `Edit(${folder}/${ROUTINE_FILE})`, `Edit(${folder}/_chats/**)`, ...ACT.map((t) => CHROME + t)],
+      allow: ["Skill", ...GITHUB, `Edit(${folder}/**)`, ...vault.map((p) => `Edit(${p})`), ...home.map((p) => `Read(${p})`), ...projects.flatMap((p) => readRule(p) ?? []), ...(reels ? [`Read(${folderRule(reels)})`] : []), ...LOOK.map((t) => CHROME + t)],
+      deny: [...GITHUB_WRITES, `Edit(${folder}/${ROUTINE_FILE})`, `Edit(${folder}/${REEL_ROUTINE_FILE})`, `Edit(${folder}/_chats/**)`, ...ACT.map((t) => CHROME + t)],
     },
   };
 }
@@ -115,6 +126,22 @@ export const readSettings = (projects: string[]) => ({
   permissions: {
     allow: ["Skill", ...GITHUB, ...projects.flatMap((p) => readRule(p) ?? []), ...LOOK.map((t) => CHROME + t)],
     deny: [...GITHUB_WRITES, ...ACT.map((t) => CHROME + t)],
+  },
+});
+
+const PUBLISHING = ["git push*", "gh *", "npm publish*", "npx vercel*", "vercel *"];
+
+export const makeSettings = (folder: string) => ({
+  disableAllHooks: true,
+  permissions: {
+    allow: ["Skill", "Read", "Glob", "Grep", "Edit", "Write", "Bash", "PowerShell"],
+    deny: [
+      ...["Bash", "PowerShell"].flatMap((shell) => PUBLISHING.map((command) => `${shell}(${command})`)),
+      ...[ROUTINE_FILE, REEL_ROUTINE_FILE, "_chats/**"].map((file) => `Edit(${folder}/${file})`),
+      ...["Read", "Edit"].flatMap((tool) => ["~/.ssh/**", "~/.claude/.credentials.json"].map((file) => `${tool}(${file})`)),
+      "WebFetch",
+      "WebSearch",
+    ],
   },
 });
 
@@ -150,7 +177,10 @@ export function stepOf(name: string, input: Record<string, unknown>): string {
     return host ? `Opening ${host}…` : "Opening a page…";
   }
   if (name.startsWith(CHROME)) return "Looking in Chrome…";
-  if (name === "Bash") return "Checking GitHub…";
+  if (name === "Bash" || name === "PowerShell") {
+    const about = typeof input.description === "string" ? input.description.replace(/\s+/g, " ").trim() : "";
+    return /^gh /.test(typeof input.command === "string" ? input.command : "gh ") || !about ? "Checking GitHub…" : `${about.slice(0, 80)}…`;
+  }
   if (name === "Skill") return "Reading a skill…";
   if (name === "Write" || name === "Edit") return "Writing it into your notes…";
   if (name === "Read" || name === "Glob" || name === "Grep") return "Reading your notes…";
@@ -178,12 +208,16 @@ interface Line {
 export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
   const more = [...(input.projects.length ? [`--append-system-prompt=${await projectRules(input.projects)}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const cli = { dir: input.dir, text: input.text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };
-  if (input.mode !== "run") {
+  if (input.mode === "make") {
+    const args = runArgs(input, makeSettings(input.folder), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
+    return runCli({ ...cli, args, timeout: MAKE_TIMEOUT, env: MAKE_ENV }, write, signal, bin);
+  }
+  if (input.mode === "draft" || input.mode === "chat") {
     const args = runArgs({ session: input.session, resume: false }, readSettings(input.projects), { tools: "Read,Glob,Grep,Skill,Bash", chrome: input.mode === "chat", more: [...more, "--no-session-persistence"] });
     return runCli({ ...cli, args }, write, signal, bin);
   }
-  const routine = path.join(input.dir, input.folder, ROUTINE_FILE);
-  const settings = runSettings(input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "", input.projects);
+  const routine = path.join(input.dir, input.folder, input.mode === "look" ? REEL_ROUTINE_FILE : ROUTINE_FILE);
+  const settings = runSettings(input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "", input.projects, input.reels);
   await runCli({ ...cli, args: runArgs(input, settings, { more }) }, write, signal, bin);
 }
 
@@ -195,11 +229,13 @@ interface CliRun {
   args: string[];
   step: typeof stepOf;
   tooOld: string;
+  timeout?: number;
+  env?: Record<string, string>;
 }
 
 export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
   if (!bin) throw new AiError(NOT_INSTALLED);
-  const child = spawn(bin, input.args, { cwd: input.dir, env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
+  const child = spawn(bin, input.args, { cwd: input.dir, env: { ...claudeEnv(), ...input.env } as NodeJS.ProcessEnv, windowsHide: true, timeout: input.timeout ?? TIMEOUT, signal });
   const writing = new Map<string, string>();
   let answer: string | null = null;
   let failed = "";

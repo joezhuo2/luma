@@ -24,11 +24,11 @@ vi.mock("node:child_process", () => {
   return { ...mock, default: mock };
 });
 
-import { parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
+import { makeSettings, parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
 
 const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
 const session = "11111111-2222-4333-8444-555555555555";
-const input = { dir, folder: "career/posts", text: "Run", session, resume: false, projects: [] as string[], mode: "run" as const, model: "", images: [] as string[] };
+const input = { dir, folder: "career/posts", text: "Run", session, resume: false, projects: [] as string[], mode: "run" as const, model: "", images: [] as string[], reels: "" };
 const run = async (resume = false) => {
   const events: RunEvent[] = [];
   await runClaude({ ...input, resume }, (e) => events.push(e), new AbortController().signal, "claude");
@@ -45,6 +45,26 @@ describe("claude run", () => {
   it("refuses folders and sessions that are not plain", () => {
     expect(parseRunInput(input)).toEqual(input);
     for (const bad of [{ dir: "vault" }, { dir: path.join(dir, "gone") }, { folder: "../x" }, { folder: "a\\b" }, { folder: "" }, { folder: ".obsidian" }, { session: "--help" }, { text: " " }]) expect(() => parseRunInput({ ...input, ...bad })).toThrow();
+  });
+
+  it("gives a shell only without web pages, and pages only without a shell", async () => {
+    expect(() => parseRunInput({ ...input, mode: "make" })).toThrow("Pick a reels folder");
+    expect(() => parseRunInput({ ...input, mode: "make", reels: "reels" })).toThrow("reels folder could not be found");
+    cli.lines = [{ type: "result", result: "Done" }];
+    const go = async (mode: "look" | "make") => {
+      await runClaude({ ...input, mode, reels: dir }, () => undefined, new AbortController().signal, "claude");
+      const settings = JSON.parse(cli.args.find((a) => a.startsWith("--settings="))!.slice(11)) as { permissions: { allow: string[]; deny: string[] } };
+      return { ...settings.permissions, chrome: cli.args.includes("--chrome") };
+    };
+    const look = await go("look");
+    expect(look.chrome).toBe(true);
+    expect(look.allow.some((a) => a === "Bash" || a === "PowerShell")).toBe(false);
+    expect(look.allow.some((a) => a.startsWith("Read(//") && a.endsWith("/**)"))).toBe(true);
+    const make = await go("make");
+    expect(make.chrome).toBe(false);
+    expect(make.allow).toContain("Bash");
+    expect(make.allow.some((a) => a.includes("claude-in-chrome"))).toBe(false);
+    expect(makeSettings("Posts").permissions.deny).toEqual(expect.arrayContaining(["Bash(git push*)", "PowerShell(gh *)", "WebFetch", "Edit(Posts/_reel-routine.md)"]));
   });
 
   it("lets Claude look at pages and write only the notes the routine names", () => {
