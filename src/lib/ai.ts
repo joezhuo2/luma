@@ -73,8 +73,10 @@ const post = <T,>(url: string, body: unknown) =>
 
 const STATUS_KEY = ["ai", "status"];
 
+export const fetchAiStatus = () => request<AiStatus>("/api/ai/status");
+
 export function useAiStatus(enabled = true) {
-  return useQuery({ queryKey: STATUS_KEY, queryFn: () => request<AiStatus>("/api/ai/status"), enabled });
+  return useQuery({ queryKey: STATUS_KEY, queryFn: fetchAiStatus, enabled });
 }
 
 export interface PlanAccount {
@@ -150,6 +152,9 @@ export interface ClaudeRunInput {
   session: string;
   resume: boolean;
   projects: string[];
+  mode?: "run" | "draft" | "chat";
+  model?: string;
+  images?: string[];
 }
 
 export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };

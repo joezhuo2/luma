@@ -80,7 +80,7 @@ export function cleanChat(v: unknown): AskChat | null {
 const transcript = (turns: AskTurn[]) =>
   turns
     .map((t) => {
-      if (t.role === "user") return `## You\n\n${t.text}`;
+      if (t.role === "user") return `## You\n\n${[t.text, ...(t.images ?? []).map((i) => `![[${i}]]`)].join("\n\n")}`;
       const { text, cited } = t.sources ? parseCitations(t.text, t.sources) : { text: t.text, cited: [] };
       return `## AI\n\n${text}${cited.length ? `\n\n${cited.map((s, i) => `- [${i + 1}] ${s.label}`).join("\n")}` : ""}`;
     })

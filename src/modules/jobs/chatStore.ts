@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { cleanImages, ONLY_IMAGES } from "@/lib/chatImages";
 import { isDesktop } from "@/lib/platform";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, VOYAGE_CHATS, type AskChat } from "@/modules/observatory/askChats";
@@ -13,6 +14,7 @@ import { cardKey, cardName, changedCards } from "./tracker";
 const DRAFT_KEY = "luna-jobs-chat-draft";
 const QUOTE_KEY = "luna-jobs-chat-quote";
 const LAST_KEY = "luna-jobs-chat-last";
+const IMAGES_KEY = "luna-jobs-chat-images";
 const PAINT_MS = 60;
 const MAX_LINKS = 30;
 const STOPPED = "This stopped before it was done. Ask it to go on, or start again.";
@@ -30,6 +32,7 @@ interface ChatState {
   live: LiveReply | null;
   draft: string;
   quote: string;
+  images: string[];
   focus: number;
 }
 
@@ -41,7 +44,7 @@ export interface ChatJob {
 
 const fresh = (): AskChat => ({ ...newChat(VOYAGE_CHATS), session: crypto.randomUUID() });
 
-let state: ChatState = { chat: fresh(), live: null, draft: readStored(DRAFT_KEY, ""), quote: readStored(QUOTE_KEY, ""), focus: 0 };
+let state: ChatState = { chat: fresh(), live: null, draft: readStored(DRAFT_KEY, ""), quote: readStored(QUOTE_KEY, ""), images: cleanImages(readStored<unknown>(IMAGES_KEY, [])), focus: 0 };
 let stop: AbortController | null = null;
 const listeners = new Set<() => void>();
 const open = new Map<string, AskChat>();
@@ -51,6 +54,7 @@ const set = (patch: Partial<ChatState>) => {
   state = { ...state, ...patch };
   if (patch.draft !== undefined) writeStored(DRAFT_KEY, patch.draft || null);
   if (patch.quote !== undefined) writeStored(QUOTE_KEY, patch.quote || null);
+  if (patch.images) writeStored(IMAGES_KEY, patch.images.length ? patch.images : null);
   listeners.forEach((l) => l());
 };
 
@@ -84,9 +88,9 @@ async function showChrome() {
   }
 }
 
-async function ask(job: ChatJob, before: AskChat, text: string, quote: string, restore: () => void) {
+async function ask(job: ChatJob, before: AskChat, text: string, quote: string, restore: () => void, images: string[] = []) {
   const session = before.session!;
-  const turns: AskTurn[] = [...before.turns, { role: "user", text: withQuote(quote, text) }];
+  const turns: AskTurn[] = [...before.turns, { role: "user", text: withQuote(quote, text), ...(images.length && { images }) }];
   const chat: AskChat = { ...before, turns, title: before.title || chatTitle(turns), used: Date.now() };
   const ctl = new AbortController();
   let [said, answer, step, began, timer] = ["", "", "Starting Claude…", false, 0];
@@ -121,7 +125,7 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
     }
     say("Thinking…");
     await streamSkill(
-      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, model: skillChoice.get().model, vault },
+      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, model: skillChoice.get().model, vault, images },
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;
@@ -163,11 +167,11 @@ export const voyageChat = {
   get: () => state,
   running: () => !!state.live,
   send: async (job: ChatJob) => {
-    const { draft, quote, chat } = state;
-    const text = draft.trim();
+    const { draft, quote, images, chat } = state;
+    const text = draft.trim() || (images.length ? ONLY_IMAGES : "");
     if (!text || state.live) return;
-    set({ draft: "", quote: "" });
-    await ask(job, chat, text, quote, () => !state.draft && state.chat.id === chat.id && set({ draft: text, quote }));
+    set({ draft: "", quote: "", images: [] });
+    await ask(job, chat, text, quote, () => !state.draft && !state.images.length && state.chat.id === chat.id && set({ draft, quote, images }), images);
   },
   /** Runs one of the buttons in a chat of its own. */
   run: async (job: ChatJob, command: string, title: string) => {
@@ -179,6 +183,7 @@ export const voyageChat = {
   },
   stop: () => stop?.abort(),
   setDraft: (draft: string) => set({ draft }),
+  setImages: (images: string[]) => set({ images }),
   attach: (quote: string) => set({ quote, focus: state.focus + 1 }),
   detach: () => set({ quote: "" }),
   /** Puts a command in front of what is in the box, or swaps the one already there. */

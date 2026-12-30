@@ -1,3 +1,4 @@
+import { cleanImages } from "@/lib/chatImages";
 import type { AskSource, AskTurn } from "./aiAsk";
 import type { AiImage } from "./aiImages";
 import { cleanCapture, uid, type Capture } from "./marks";
@@ -19,7 +20,7 @@ const sourceOf = (s: unknown): AskSource[] =>
 
 export const turnOf = (t: unknown): AskTurn[] =>
   isObj(t) && (t.role === "user" || t.role === "assistant") && str(t.text)
-    ? [{ role: t.role, text: t.text as string, ...(str(t.thinking) && { thinking: t.thinking as string }), ...(t.truncated === true && { truncated: true }), ...(Array.isArray(t.sources) && { sources: t.sources.flatMap(sourceOf) }) }]
+    ? [{ role: t.role, text: t.text as string, ...(str(t.thinking) && { thinking: t.thinking as string }), ...(t.truncated === true && { truncated: true }), ...(Array.isArray(t.sources) && { sources: t.sources.flatMap(sourceOf) }), ...(cleanImages(t.images).length && { images: cleanImages(t.images) }) }]
     : [];
 
 const imageOf = (v: unknown): AiImage | undefined =>

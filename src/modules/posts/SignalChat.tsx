@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Check, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
+import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
 import { Markdown } from "@/components/Markdown";
 import { MicButton } from "@/components/MicButton";
 import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssistantAi } from "@/lib/assistantSettings";
+import { ONLY_IMAGES, useChatImages } from "@/lib/chatImages";
 import { stickBottom } from "@/lib/stickBottom";
 import { AssistantHint, SectionTitle } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
@@ -77,7 +79,8 @@ function Turn({ turn, made, ...refs }: RefProps & { turn: AskTurn; made: string 
     return (
       <div className="ml-auto w-fit max-w-[85%] space-y-2 rounded-lg bg-primary/10 px-3 py-2 text-sm">
         {quote && <blockquote className="line-clamp-3 whitespace-pre-wrap break-words border-l-2 border-primary/60 pl-2 text-xs text-muted-foreground">{quote}</blockquote>}
-        <p className="whitespace-pre-wrap break-words">{text}</p>
+        {!!turn.images?.length && <ChatImages paths={turn.images} />}
+        {!(turn.images?.length && text === ONLY_IMAGES) && <p className="whitespace-pre-wrap break-words">{text}</p>}
       </div>
     );
   }
@@ -114,7 +117,7 @@ function Live({ live }: { live: LiveReply }) {
       )}
       {(live.saving || live.writing || !live.text) && (
         <p role="status" className="text-shimmer text-xs">
-          {live.saving ? "Writing it into your lists…" : live.writing ? "Writing the cards…" : (live.step ?? (live.thinking ? "Thinking…" : "Reading your posts…"))}
+          {live.saving ? "Writing it into your lists…" : live.writing ? "Writing the cards…" : (live.step ?? live.doing ?? (live.thinking ? "Thinking…" : "Reading your posts…"))}
         </p>
       )}
     </div>
@@ -132,12 +135,13 @@ interface Props extends RefProps {
 export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs }: Props) {
   const ai = useAssistantAi("signal");
   const client = useQueryClient();
-  const { chat, live, draft, quote, focus } = useSignalChat();
+  const { chat, live, draft, quote, images, focus } = useSignalChat();
   const [past, setPast] = useState(false);
   const card = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [stick] = useState(() => stickBottom());
+  const pics = useChatImages(folder, signalChat);
   const answering = live?.chat === chat.id ? live : null;
   const { id, turns } = chat;
   const canAsk = !!ai || !!chat.session;
@@ -185,11 +189,12 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
   }, [focus, seenFocus]);
 
   const send = () => {
-    if (canAsk) void signalChat.send({ ai, folder, guides, platform, onApplied, onRan, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) }) });
+    if (canAsk && !pics.saving) void signalChat.send({ ai, folder, guides, platform, onApplied, onRan, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) }) });
   };
 
   return (
-    <section ref={card} aria-label="Chat about your posts" className="glass-card space-y-3 p-5">
+    <section ref={card} aria-label="Chat about your posts" className="glass-card relative space-y-3 p-5" {...pics.drop}>
+      <DropHint over={pics.over} />
       <div className="flex min-h-8 items-center justify-between gap-2">
         <SectionTitle>Chat</SectionTitle>
         <div className="flex items-center gap-2">
@@ -230,6 +235,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
           </button>
         </div>
       )}
+      {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
       <form
         className="flex items-end gap-2"
         onSubmit={(e) => {
@@ -245,6 +251,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
           value={draft}
           placeholder={quote ? "Ask about this" : turns.length ? "Ask a follow-up" : "Ask how your posts did, or for new posts, comments and responses"}
           onChange={(e) => signalChat.setDraft(e.target.value)}
+          onPaste={pics.onPaste}
           onKeyDown={(e) => {
             if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
             e.preventDefault();
@@ -252,11 +259,12 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
           }}
           className="min-h-[60px] flex-1 resize-none"
         />
+        <AttachButton picker={pics.picker} saving={pics.saving} onFiles={(files) => void pics.add(files)} />
         <MicButton onText={(said) => signalChat.setDraft([signalChat.get().draft.trim(), said.trim()].filter(Boolean).join(" "))} />
         {live ? (
           <IconButton icon={Square} label="Stop the answer" onClick={signalChat.stop} />
         ) : (
-          <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!canAsk || !draft.trim()} />
+          <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!canAsk || pics.saving || (!draft.trim() && !images.length)} />
         )}
       </form>
       {!canAsk && <AssistantHint what="The chat needs an AI." />}

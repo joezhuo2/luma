@@ -28,7 +28,7 @@ import { parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, 
 
 const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
 const session = "11111111-2222-4333-8444-555555555555";
-const input = { dir, folder: "career/posts", text: "Run", session, resume: false, projects: [] as string[] };
+const input = { dir, folder: "career/posts", text: "Run", session, resume: false, projects: [] as string[], mode: "run" as const, model: "", images: [] as string[] };
 const run = async (resume = false) => {
   const events: RunEvent[] = [];
   await runClaude({ ...input, resume }, (e) => events.push(e), new AbortController().signal, "claude");
@@ -100,7 +100,7 @@ describe("claude run", () => {
     ]);
     expect(cli.cwd).toBe(dir);
     expect(cli.args).toEqual(expect.arrayContaining(["-p", "--chrome", "--permission-mode=dontAsk", `--session-id=${session}`]));
-    expect(cli.args.find((a) => a.startsWith("--tools="))).not.toMatch(/Bash|ToolSearch/);
+    expect(cli.args.find((a) => a.startsWith("--tools="))).not.toMatch(/ToolSearch/);
     expect(JSON.parse(cli.stdin).message.content[0].text).toBe("Run");
   });
 
@@ -115,6 +115,36 @@ describe("claude run", () => {
     await expect(run()).rejects.toThrow("closed before it was done");
     cli.lines = [{ type: "result", is_error: true, result: "You've hit your limit" }];
     await expect(run()).rejects.toThrow("hit your limit");
+  });
+
+  it("drafts without Chrome, without changing notes and without keeping the session", async () => {
+    const app = path.join(dir, "app");
+    cli.lines = [{ type: "result", is_error: false, result: "[]" }];
+    await runClaude({ ...input, projects: [app], mode: "draft" }, () => undefined, new AbortController().signal, "claude");
+    expect(cli.args).toContain("--tools=Read,Glob,Grep,Skill,Bash");
+    expect(cli.args).toContain("--no-session-persistence");
+    expect(cli.args).not.toContain("--chrome");
+    const { permissions } = JSON.parse(cli.args.find((a) => a.startsWith("--settings="))!.slice(11));
+    expect(permissions.allow).toEqual(expect.arrayContaining(["Skill", readRule(app), "Bash(gh api repos/*)"]));
+    expect(permissions.allow.join()).not.toMatch(/Edit|Write/);
+    expect(permissions.deny).toContain("Bash(gh api * -X*)");
+    await runClaude({ ...input, mode: "chat", model: "opus" }, () => undefined, new AbortController().signal, "claude");
+    expect(cli.args).toEqual(expect.arrayContaining(["--chrome", "--model=opus", "--tools=Read,Glob,Grep,Skill,Bash"]));
+  });
+
+  it("sends attached images, and only those of a chat", async () => {
+    mkdirSync(path.join(dir, "career/posts/_chats/images"), { recursive: true });
+    writeFileSync(path.join(dir, "career/posts/_chats/images/a1.png"), "png");
+    const images = ["career/posts/_chats/images/a1.png", "career/posts/_chats/images/gone.jpg"];
+    expect(parseRunInput({ ...input, images }).images).toEqual(images);
+    for (const bad of ["C:/a/_chats/images/a.png", "../_chats/images/a.png", "/_chats/images/a.png", "_chats/images/a.md", "me/a.png", 3]) expect(() => parseRunInput({ ...input, images: [bad] })).toThrow("can't be used");
+    expect(() => parseRunInput({ ...input, images: Array(11).fill(images[0]) })).toThrow("up to 10");
+    cli.lines = [{ type: "result", is_error: false, result: "ok" }];
+    await runClaude({ ...input, images }, () => undefined, new AbortController().signal, "claude");
+    expect(JSON.parse(cli.stdin).message.content.slice(1)).toEqual([
+      { type: "image", source: { type: "base64", media_type: "image/png", data: Buffer.from("png").toString("base64") } },
+      { type: "text", text: "(An attached image is gone or too large.)" },
+    ]);
   });
 
   it("names each step", () => {

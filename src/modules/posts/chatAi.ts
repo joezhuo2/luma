@@ -1,19 +1,21 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { fetchGithubActivity } from "@/lib/activity";
-import { parseJsonReply, type AiMessage, type AskAiInput } from "@/lib/ai";
+import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai";
+import { MAX_IMAGES } from "@/lib/chatImages";
 import type { AssistantAi } from "@/lib/assistantSettings";
 import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBody";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
+import { imagePart, type AiImage } from "@/modules/observatory/aiImages";
 import { CHAT_RULE, cardLabel, withoutCardText } from "./cards";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
-import { activityText, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, str, unknownNumbers, VOICE } from "./postsAi";
+import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, str, unknownNumbers, VOICE } from "./postsAi";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
-import { PRIORITIES_FILE } from "./routine";
+import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
 import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
 
@@ -115,7 +117,15 @@ export function studioText(s: Studio): string {
     .join("\n\n");
 }
 
-export const chatSystem = (platform: Platform, now: Date) =>
+const CODE_RULES = [
+  "What you can do before you answer:",
+  "- Read the notes of the user's vault, which is your folder, and the project folders you were given. Read pages in Chrome: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. You cannot click, type or scroll there. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
+  "- Before you write a post, use the skill for writing as the user, and for LinkedIn also the skill for writing LinkedIn posts, when your skill list has them. Do not ask what a skill tells you to ask, and leave out its hooks list and reminders.",
+  `- When the user asks about new comments, replies, mentions or notifications, or whom to answer: ${NOTIFICATIONS} Save each answer with "reply" when the person is in <replies>, else with "comment".`,
+  "- Only your last message is shown, so write the whole answer and the block there, after your last tool.",
+];
+
+export const chatSystem = (platform: Platform, now: Date, code = false) =>
   [
     "You are the chat inside The Signal, the user's own studio for X and LinkedIn posts. You answer questions about how their posts, comments and replies did, and you write posts, comments and responses with them.",
     DATA_RULE,
@@ -123,8 +133,12 @@ export const chatSystem = (platform: Platform, now: Date) =>
     "How to answer:",
     "- Short and direct, in plain words. Use the real numbers and name the post you mean. Say so when the numbers are too few to tell.",
     "- <posts> are published, <drafts> are not, <replies> are people waiting for an answer, <comments> are what the user wrote under other people's posts, <facts> is their work of the last 7 days.",
+    ...(code ? CODE_RULES : []),
     "Rules for everything you write for them:",
-    "- Claim only what <facts>, their posts or the user in this chat says. Never invent a number, a result, a reason or a feeling. When something is missing, ask.",
+    code
+      ? "- Claim only what <facts>, their posts, the user in this chat, or a note, page or repository you read says. Never invent a number, a result, a reason or a feeling. When something is missing, look it up, and ask only for what the user alone can know."
+      : "- Claim only what <facts>, their posts or the user in this chat says. Never invent a number, a result, a reason or a feeling. When something is missing, ask.",
+    ...(code ? [`- ${CHECK_RULE} A number the user gave you may stay when no source has it.`] : []),
     `- ${VOICE}`,
     "- The first line of a post has to work alone.",
     `- X posts, comments and responses: aim for under ${POST_LIMIT.x} characters. LinkedIn posts: 400 to 1300 characters with blank lines between short paragraphs. LinkedIn comments: under 600.`,
@@ -139,6 +153,7 @@ export const chatSystem = (platform: Platform, now: Date) =>
     '- {"do": "comment", "platform", "to": who, "link": link to their post when known, "about": what they wrote, "text", "options"?, "why"?, "warning"?} saves a comment on someone else\'s post.',
     '- {"do": "edit", "id": id from <drafts>, "text"?, "status"?: "draft", "queued" or "dropped", "scheduled"?: "YYYY-MM-DDTHH:MM", and any other field above that its kind has} changes a saved draft. queued needs a time that is still ahead, and only posts can be queued. options is only for comments and responses, and media, first_comment, best_time, hold_back and hold_until only for posts. text is always the whole new text.',
     '- {"do": "rule", "text": one short sentence} offers a rule for every later draft. Offer it when the user corrects your writing in a way that should last, and never for a one-off wish.',
+    ...(code ? [`- Every item that has a text with numbers in it also takes ${CHECKED_SHAPE}. List only numbers you really found at their source today.`] : []),
     "Use the block only when the user asked for something to be written or changed, or when you offer a rule. Never say something is posted.",
     CHAT_RULE,
   ].join("\n");
@@ -151,10 +166,10 @@ const COMMENT_EXTRAS = ["why", "warning"] as const;
 type Extras = Partial<Pick<PostFields, (typeof POST_EXTRAS)[number] | "options">>;
 
 export type ChatAction =
-  | { do: "post"; platform: Platform; idea: string; opening: Opening; text: string; extras?: Extras }
-  | { do: "comment"; platform: Platform; to: string; link: string; about: string; text: string; extras?: Extras }
-  | { do: "reply"; id: string; text: string; extras?: Extras }
-  | { do: "edit"; id: string; text: string; extras?: Extras; status: "draft" | "queued" | "dropped" | null; scheduled: string }
+  | { do: "post"; platform: Platform; idea: string; opening: Opening; text: string; extras?: Extras; checked?: string }
+  | { do: "comment"; platform: Platform; to: string; link: string; about: string; text: string; extras?: Extras; checked?: string }
+  | { do: "reply"; id: string; text: string; extras?: Extras; checked?: string }
+  | { do: "edit"; id: string; text: string; extras?: Extras; checked?: string; status: "draft" | "queued" | "dropped" | null; scheduled: string }
   | { do: "rule"; text: string };
 
 /** What to show, and the block of changes when it has started. */
@@ -164,12 +179,13 @@ export function splitReply(text: string): { shown: string; block: string | null 
   return { shown: text.replace(/`{1,3}(?:l(?:u(?:m)?)?)?$/, ""), block: null };
 }
 
-function extrasOf(a: Record<string, unknown>, kind: "post" | "comment" | "any"): { extras?: Extras } {
+function extrasOf(a: Record<string, unknown>, kind: "post" | "comment" | "any"): { extras?: Extras; checked?: string } {
   const names = kind === "comment" ? COMMENT_EXTRAS : POST_EXTRAS;
   const extras: Extras = Object.fromEntries(names.flatMap((k) => (extra(a[k]) ? [[k, extra(a[k])]] : [])));
   const options = kind !== "post" && Array.isArray(a.options) ? a.options.map(extra).filter(Boolean).slice(0, 5) : [];
   if (options.length) extras.options = options;
-  return Object.keys(extras).length ? { extras } : {};
+  const checked = checkedNumbers(a.checked);
+  return { ...(Object.keys(extras).length && { extras }), ...(checked && { checked }) };
 }
 
 function extrasFor(kind: Post["kind"], all: Extras = {}): { extras: Extras; left: boolean } {
@@ -244,7 +260,7 @@ export async function draftRefs(folder: string, paths: Iterable<string>): Promis
 export async function applyActions(actions: ChatAction[], s: Studio, said: string, now: Date): Promise<Applied> {
   const done: Applied = { changes: [], refs: [], problems: [] };
   const paths = [...s.paths];
-  const known = `${studioText(s)}\n${said}`;
+  let known = "";
   const add = async (fields: PostFields, text: string, slug: string) => {
     const after = postNote(fields, text);
     const path = await createNote(s.folder, slug, after, paths);
@@ -257,7 +273,9 @@ export async function applyActions(actions: ChatAction[], s: Studio, said: strin
     done.refs.push({ key: post.path, code: "edit", label: `${label}: ${cardLabel({ ...post, text: text || post.text })}` });
   };
   const today = toLocalDateStr(now);
+  const facts = `${studioText(s)}\n${said}`;
   for (const a of actions) {
+    known = `${facts}\n${(a.do !== "rule" && a.checked) || ""}`;
     try {
       if (a.do === "rule") done.refs.push({ key: a.text, code: "rule", label: a.text });
       else if (a.do === "post") {
@@ -321,12 +339,35 @@ export const answerFields = (reply: Reply, check: string[] = [], by = "assistant
 
 const saved = (refs: AskSource[]) => refs.map((r) => (r.code === "rule" ? `[Offered as a rule: ${r.label}]` : `[Saved as ${noteId(r.key)}. ${r.label}]`)).join("\n");
 
-export function chatInput(ai: AssistantAi, s: Studio, turns: AskTurn[], platform: Platform, now: Date): AskAiInput {
+const lastTurns = (turns: AskTurn[]) => {
   const kept = turns.slice(-MAX_TURNS);
   while (kept[0]?.role === "assistant") kept.shift();
-  const messages: AiMessage[] = kept.map((t) => ({ role: t.role, content: [t.text, t.sources?.length ? saved(t.sources) : ""].filter(Boolean).join("\n\n") || "Done." }));
-  messages[0] = { role: "user", content: `${studioText(s)}\n\nThe user says:\n${messages[0]!.content as string}` };
+  return kept;
+};
+
+const turnText = (t: AskTurn) => [t.text, t.sources?.length ? saved(t.sources) : ""].filter(Boolean).join("\n\n") || "Done.";
+
+/** The newest images of a chat, oldest first. */
+export const chatPictures = (turns: AskTurn[]) => lastTurns(turns).flatMap((t) => t.images ?? []).slice(-MAX_IMAGES);
+
+export function chatInput(ai: AssistantAi, s: Studio, turns: AskTurn[], platform: Platform, now: Date, pictures: Record<string, AiImage> = {}): AskAiInput {
+  const messages: AiMessage[] = lastTurns(turns).map((t, i) => {
+    const text = i ? turnText(t) : `${studioText(s)}\n\nThe user says:\n${turnText(t)}`;
+    const shown = (t.images ?? []).flatMap((path): AiContentPart[] => (pictures[path] ? [imagePart(pictures[path])] : []));
+    return { role: t.role, content: shown.length ? [{ type: "text", text }, ...shown] : text };
+  });
   return { ...ai, system: chatSystem(platform, now), messages, maxTokens: 8000 };
+}
+
+export function chatRunPrompt(s: Studio, turns: AskTurn[], platform: Platform, now: Date): string {
+  const kept = lastTurns(turns);
+  const pictures = chatPictures(turns);
+  const line = (t: AskTurn) => {
+    const at = (t.images ?? []).flatMap((path) => (pictures.includes(path) ? [`image ${pictures.indexOf(path) + 1}`] : []));
+    return `${turnText(t)}${at.length ? `\n[Attached: ${at.join(", ")}]` : ""}`;
+  };
+  const before = kept.slice(0, -1).map((t) => `${t.role === "user" ? "The user" : "You"}:\n${line(t)}`);
+  return [chatSystem(platform, now, true), studioText(s), before.length ? `The chat so far:\n\n${before.join("\n\n")}` : "", `The user says now:\n${line(kept[kept.length - 1]!)}`].filter(Boolean).join("\n\n");
 }
 
 export function answersInput(ai: AssistantAi, s: Studio, replies: Reply[], platform: Platform): AskAiInput {
@@ -337,7 +378,7 @@ export function answersInput(ai: AssistantAi, s: Studio, replies: Reply[], platf
     "- Claim only what <facts> or the user's own posts say. Never invent a number, a result or a reason. When you do not know, say what you would check or ask back.",
     `- ${VOICE} No hashtags. Under ${platform === "x" ? POST_LIMIT.x : 600} characters.`,
     "- Follow <rules>.",
-    'Reply with JSON only: an array of {"id": id from <replies>, "text": string, "options": string[], "why": string, "warning": string}. text is the wording you recommend, options holds one other whole wording that says something different, why is one short sentence on why it is worth answering, and warning is what to check before sending, or empty. Leave a person out when the comment is spam or needs no answer.',
+    `Reply with JSON only: an array of {"id": id from <replies>, "text": string, "options": string[], "why": string, "warning": string, ${CHECKED_SHAPE}}. text is the wording you recommend, options holds one other whole wording that says something different, why is one short sentence on why it is worth answering, and warning is what to check before sending, or empty. Leave a person out when the comment is spam or needs no answer.`,
   ].join("\n");
   const parts = [
     wrap("replies", replies.map((r) => replyText(r, s)).join("\n\n"), 24_000),

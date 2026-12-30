@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { CHROME, LOOK, runArgs, runCli, SESSION, stepOf, type RunEvent } from "./claudeRun";
+import { CHROME, GITHUB, GITHUB_WRITES, LOOK, MODEL, parseImages, runArgs, runCli, SESSION, stepOf, type RunEvent } from "./claudeRun";
 import { AiError } from "./errors";
 
 const MARK = ".claude/commands/search.md";
@@ -84,15 +84,16 @@ export interface SkillRun {
   resume: boolean;
   model: string;
   vault: string;
+  images: string[];
 }
 
 export function parseSkillRun(body: unknown): SkillRun {
-  const { dir, text, session, resume, model, vault } = obj(body);
+  const { dir, text, session, resume, model, vault, images } = obj(body);
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
   if (typeof session !== "string" || !SESSION.test(session)) throw new AiError("That chat is not known");
-  if (model !== undefined && (typeof model !== "string" || !/^([a-z][\w.[\]-]{0,79})?$/i.test(model))) throw new AiError("That model name can't be used. Change it in Settings, The Voyage");
+  if (model !== undefined && (typeof model !== "string" || !MODEL.test(model))) throw new AiError("That model name can't be used. Change it in Settings, The Voyage");
   const known = typeof vault === "string" && path.isAbsolute(vault) && existsSync(vault) && statSync(vault).isDirectory();
-  return { dir: skillFolder(dir), text, session, resume: resume === true, model: (model as string | undefined) ?? "", vault: known ? (vault as string) : "" };
+  return { dir: skillFolder(dir), text, session, resume: resume === true, model: (model as string | undefined) ?? "", vault: known ? (vault as string) : "", images: known ? parseImages(images) : [] };
 }
 
 export const skillSettings = () => ({
@@ -105,12 +106,12 @@ export const skillSettings = () => ({
       "WebSearch",
       "Edit(me/**)",
       ...RUNS.map((run) => `Bash(${run} *)`),
-      ...["users", "repos"].flatMap((at) => [`Bash(gh api ${at}/*)`, `Bash(gh api "${at}/*)`]),
+      ...GITHUB,
       ...[...LOOK, ...FILL].map((t) => CHROME + t),
     ],
     deny: [
       ...["me/tracker.csv.luna-tmp", "tools/**", ".claude/**", "CLAUDE.md"].map((p) => `Edit(${p})`),
-      ...["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"].map((flag) => `Bash(gh api * ${flag}*)`),
+      ...GITHUB_WRITES,
       ...NEVER.map((t) => CHROME + t),
     ],
   },
@@ -149,5 +150,5 @@ export function skillStep(name: string, input: Record<string, unknown>): string 
 export function runSkill(input: SkillRun, write: (e: RunEvent) => void, signal: AbortSignal, bin?: string | null): Promise<void> {
   const more = [`--append-system-prompt=${skillRules(input.vault)}`, ...(input.vault ? [`--add-dir=${input.vault}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const args = runArgs(input, skillSettings(), { sources: "user,project", tools: "Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch,Skill,Agent", more });
-  return runCli({ dir: input.dir, text: input.text, args, step: skillStep, tooOld: TOO_OLD }, write, signal, bin);
+  return runCli({ dir: input.dir, text: input.text, vault: input.vault, images: input.images, args, step: skillStep, tooOld: TOO_OLD }, write, signal, bin);
 }
