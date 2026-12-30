@@ -76,6 +76,7 @@ src/
 │   │   ├── FocusPie.tsx        # The Orbit's focus-by-task donut chart and legend
 │   │   ├── OrbitAutoExport.tsx # Writes each ready review to the vault when auto-export is on
 │   │   ├── OrbitReadyNotifier.tsx # Toast (and native notification) when a review becomes ready
+│   │   ├── MoodYear.tsx        # The year of moods, a dot per day around a moon (places in yearRing.ts)
 │   │   ├── MoodCard.tsx        # The Orbit's mood against habits-done and focus-time correlation card
 │   │   ├── HabitsToday.tsx     # The Today card's habit chips and week/month grid
 │   │   └── HabitManager.tsx    # Add, rename, recolour, reorder and remove habits

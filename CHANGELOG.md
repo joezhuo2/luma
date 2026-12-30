@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.11] - 2026-12-29 - Moods run from 1 to 10, with a year of them around a moon.
+
+### Added
+
+- **A year of moods in The Orbit.** Pick Yearly, or **See the year** on the Mood card. Every logged day is a dot in the colour of its mood, from dark plum to moonlight, in twelve months around a moon. Point at a day to read its mood, tags and note.
+- The Log box understands a mood as a number, such as "mood 7" or "7/10".
+
+### Changed
+
+- **Mood is a bar from 1 to 10** that you drag or click, in Today, the day's draft and the taskbar's Orbit card. Notes with the old words still count: Rough is 2, Low 4, Okay 6, Good 8 and Great 10. The notes themselves are not rewritten.
+- The averages on the Mood and Sleep cards are now out of 10.
+
 ## [v0.23.10] - 2026-12-29 - The Voyage finds jobs, tailors your resume and fills in applications from a chat.
 
 ### Added
