@@ -123,7 +123,7 @@ export function Applications({ cards, profile, tab, onTab, query, onQuery, searc
   const seen = new Map<string, number>();
   return (
     <section ref={box} aria-label="Applications" className="space-y-3">
-      <PillTabs<VoyageTab> even label="Applications" pillId="voyage-tab-pill" value={tab} onChange={onTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))} />
+      <PillTabs<VoyageTab> even label="Applications" value={tab} onChange={onTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))} />
       <div key={tab} role="tabpanel" aria-label={label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col gap-3 p-4">
         {tab !== "profile" && cards.length > 0 && (
           <div className="relative">

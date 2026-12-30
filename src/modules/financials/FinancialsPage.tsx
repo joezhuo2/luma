@@ -505,7 +505,6 @@ export default function FinancialsPage() {
               radio
               className="flex-nowrap shrink-0"
               label="Currency"
-              pillId="vault-currency-pill"
               value={view}
               onChange={setView}
               items={[
