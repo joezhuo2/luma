@@ -14,6 +14,8 @@ import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
 import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, SKILL_RULE, str, unknownNumbers, VOICE } from "./postsAi";
+import { reelLabel, reelsHome } from "./reels/model";
+import { readReel } from "./reels/useReels";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
 import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
@@ -232,7 +234,7 @@ export interface Applied {
   problems: string[];
 }
 
-const draftRef = (path: string, p: PostFields, text: string): AskSource => ({ key: path, code: p.kind, label: cardLabel({ ...p, text }) });
+export const draftRef = (path: string, p: PostFields, text: string): AskSource => ({ key: path, code: p.kind, label: cardLabel({ ...p, text }) });
 
 async function readCard(path: string): Promise<Post | null> {
   const raw = (await readNoteOrNull(path))?.content;
@@ -254,7 +256,8 @@ export async function settled(text: string, sources: AskSource[], earlier: strin
 
 export async function draftRefs(folder: string, paths: Iterable<string>): Promise<AskSource[]> {
   const drafts = [...paths].filter((p) => p.startsWith(`${folder}/`) && !p.split("/").pop()!.startsWith("_"));
-  return (await readCards(drafts)).map((p) => draftRef(p.path, p, p.text));
+  const [cards, reels] = await Promise.all([readCards(drafts), Promise.all(drafts.filter((p) => p.startsWith(`${reelsHome(folder)}/`)).map((p) => readReel(p).catch(() => null)))]);
+  return [...cards.map((p) => draftRef(p.path, p, p.text)), ...reels.flatMap((r) => (r ? [{ key: r.path, code: "reel", label: reelLabel(r) }] : []))];
 }
 
 export async function applyActions(actions: ChatAction[], s: Studio, said: string, now: Date): Promise<Applied> {

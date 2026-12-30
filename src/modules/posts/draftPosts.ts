@@ -5,7 +5,9 @@ import type { AssistantAi } from "@/lib/assistantSettings";
 import { readNoteOrNull } from "@/lib/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote } from "@/modules/jobs/noteBody";
+import type { AskSource } from "@/modules/observatory/aiAsk";
 import { errorText } from "@/modules/observatory/errorText";
+import { draftRef } from "./chatAi";
 import { numbers, numbersText, readLessons, rejectedText } from "./lessons";
 import { EMPTY_POST, postNote, postSlug, type Platform, type Post } from "./model";
 import { activityText, draftInput, draftRunPrompt, parseDrafts, sentText, unknownNumbers, type DraftSources } from "./postsAi";
@@ -22,9 +24,10 @@ export interface DraftRequest {
   paths: string[];
   folder: string;
   guides: string[];
+  signal?: AbortSignal;
 }
 
-export async function draftPosts({ count, ai, platform, idea, posts, paths, folder, guides }: DraftRequest): Promise<number> {
+export async function draftPosts({ count, ai, platform, idea, posts, paths, folder, guides, signal }: DraftRequest): Promise<AskSource[]> {
   const today = toLocalDateStr();
   const viaCode = await onClaudeCode(ai);
   const activity = await fetchGithubActivity(addDays(today, -6), today).catch((err) => {
@@ -49,12 +52,16 @@ export async function draftPosts({ count, ai, platform, idea, posts, paths, fold
     worst: stats.worst,
     notes: viaCode ? [] : await readGuides(guides),
   };
-  const reply = viaCode ? await askInVault({ mode: "draft", folder, text: draftRunPrompt(sources, folder, guides) }) : await askAi(draftInput(ai, sources));
+  const reply = viaCode ? await askInVault({ mode: "draft", folder, text: draftRunPrompt(sources, folder, guides), signal }) : await askAi(draftInput(ai, sources));
+  signal?.throwIfAborted();
   const drafts = parseDrafts(reply, platform, count);
   const used = [...paths];
+  const refs: AskSource[] = [];
   for (const d of drafts) {
     const fields = { ...EMPTY_POST, platform, idea: d.idea, opening: d.opening, media: d.media, first_comment: d.first_comment, why: d.why, drafted_by: "assistant", check: unknownNumbers(sentText(d), `${facts}\n${idea}\n${d.checked}`) };
-    used.push(await createNote(folder, postSlug(fields, d.text, today), postNote(fields, d.text), used));
+    const path = await createNote(folder, postSlug(fields, d.text, today), postNote(fields, d.text), used);
+    used.push(path);
+    refs.push(draftRef(path, fields, d.text));
   }
-  return drafts.length;
+  return refs;
 }

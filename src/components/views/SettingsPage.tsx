@@ -68,6 +68,8 @@ import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
 import { SKILL_MODELS, skillChoice, useSkillChoice } from "@/modules/jobs/skill";
 import { ProjectFolders } from "@/modules/posts/ProjectFolders";
+import { InstagramName, ReelsFolder } from "@/modules/posts/reels/ReelSetup";
+import { reelSettings, useReelSettings } from "@/modules/posts/reels/settings";
 import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
 import { RuleNumberInput } from "@/modules/trades/RuleNumberInput";
 
@@ -906,6 +908,7 @@ export default function SettingsPage() {
   const vault = useVaultSettings();
   const assistant = useAssistantSettings();
   const drafts = useDraftCount();
+  const reels = useReelSettings();
   const skill = useSkillChoice();
   const { uninstalled } = useInstalledModules();
   const has = (id: TabId) => !uninstalled.includes(id);
@@ -1478,11 +1481,20 @@ export default function SettingsPage() {
 
         {has("posts") && (
           <Section id="signal" icon={RadioTower} title="The Signal">
-            <Row title="Drafts at a time" description="How many posts Draft a bunch writes, up to 10.">
+            <Row title="Drafts at a time" description="How many posts or reel ideas the Draft button writes, up to 10.">
               <NumberInput value={drafts} min={1} max={MAX_DRAFTS} unit="posts" label="Drafts at a time" onCommit={draftCount.set} />
             </Row>
             <Row title="Project folders" description="Run today may read the Markdown files in them, such as a changelog or results, and change nothing. For WSL, paste the \\wsl.localhost path.">
               <ProjectFolders />
+            </Row>
+            <Row title="Reels folder" description="Every video in it becomes a card on the Instagram side, with its cover. Finished reels are saved there.">
+              <ReelsFolder />
+            </Row>
+            <Row title="Instagram name" description="Sync reads the public page of this account: views, likes, comments and captions.">
+              <InstagramName />
+            </Row>
+            <Row title="Let Claude film and render" description="Making a reel lets Claude run programs and change files on this computer without asking each time. It cannot post, push or open web pages while it does.">
+              <Switch aria-label="Let Claude film and render" checked={reels.film} onCheckedChange={(film) => reelSettings.set({ film })} />
             </Row>
           </Section>
         )}

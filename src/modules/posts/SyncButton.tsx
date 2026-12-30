@@ -11,7 +11,7 @@ export function SyncButton({ busy, onSync }: { busy: boolean; onSync: () => void
   const { posts, comments, replies, part } = useSyncExternalStore(syncProgress.subscribe, syncProgress.get);
   const text = part >= 1 ? "Saving" : !posts && !comments && !replies ? "Opening your pages" : [posts && many(posts, "post"), comments && many(comments, "comment"), replies && many(replies, "reply", "replies")].filter(Boolean).join(", ");
   return (
-    <GlassTip label={busy ? "Syncing" : "Sync posts and comments"} hint={busy ? "You can keep working" : "Reads your own X and LinkedIn pages, and the replies to you"}>
+    <GlassTip label={busy ? "Syncing" : "Sync posts and comments"} hint={busy ? "You can keep working" : "Reads your own X, LinkedIn and Instagram pages, the replies to you, and new GitHub stars"}>
       <Button
         type="button"
         variant="outline"

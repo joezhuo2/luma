@@ -1,0 +1,148 @@
+import { fetchVaultNotes } from "@/hooks/useVault";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
+import { createNote, localNow } from "@/modules/jobs/noteBody";
+import { syncProgress } from "../syncProgress";
+import { mergeReelComments, readReelComments, reelCommentsNote, reelCommentsPath } from "./comments";
+import { addNewFiles, scanReels, type Found } from "./files";
+import { planReels, type SeenReel } from "./match";
+import { editReel, INSTAGRAM, reelNote, reelSlug, reelsHome, type Reel } from "./model";
+import { reelSettings } from "./settings";
+import { readStars, repoFor, repoNames, starsAround } from "./stars";
+import { loadReels } from "./useReels";
+
+interface ReadReels {
+  state: "done" | "signed-out" | "changed";
+  posts: SeenReel[];
+}
+
+export interface ReelSync {
+  changes: NoteChange[];
+  added: number;
+  updated: number;
+  comments: number;
+  problems: string[];
+}
+
+const DAY = 86_400_000;
+const STARS_FOR_DAYS = 9;
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+async function readInstagram(name: string): Promise<ReadReels> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const { listen } = await import("@tauri-apps/api/event");
+  const stop = await listen<{ platform: string; found: number }>("posts-progress", ({ payload }) => payload.platform === INSTAGRAM && syncProgress.found(INSTAGRAM, "posts", payload.found));
+  let found = 0;
+  try {
+    const page = await invoke<ReadReels>("reels_read", { name });
+    found = page.posts.length;
+    return page;
+  } finally {
+    stop();
+    syncProgress.finish(INSTAGRAM, "posts", found);
+  }
+}
+
+const wantsStars = (r: Reel, now: Date) => {
+  const age = (now.getTime() - new Date(r.posted_at).getTime()) / DAY;
+  return r.status === "posted" && !!r.posted_at && (r.stars_week === null || age < STARS_FOR_DAYS);
+};
+
+async function addStars(reels: Reel[], now: Date, result: ReelSync) {
+  const due = reels.filter((r) => (r.project || r.repo) && wantsStars(r, now));
+  if (!due.length) return;
+  const names = due.some((r) => !r.repo) ? await repoNames() : [];
+  const withRepo = due.flatMap((r) => {
+    const repo = r.repo || repoFor(r.project, names);
+    return repo ? [{ r, repo }] : [];
+  });
+  const stars = await readStars([...new Set(withRepo.map((x) => x.repo))]);
+  for (const { r, repo } of withRepo) {
+    const at = stars.get(repo.toLowerCase());
+    const gained = at && starsAround(r.posted_at, at, now);
+    if (!gained || (gained.stars_day === r.stars_day && gained.stars_week === r.stars_week && gained.stars_usual === r.stars_usual)) continue;
+    result.changes.push(await changeNote(r.path, (raw) => editReel(raw, { ...gained, repo })));
+  }
+}
+
+function joined(changes: NoteChange[]): NoteChange[] {
+  const all = new Map<string, NoteChange>();
+  for (const c of changes) all.set(c.path, { ...c, before: all.has(c.path) ? all.get(c.path)!.before : c.before });
+  return [...all.values()];
+}
+
+let going: Promise<ReelSync> | null = null;
+
+export const syncReels = (folder: string): Promise<ReelSync> =>
+  (going ??= sync(folder).finally(() => {
+    going = null;
+  }));
+
+async function sync(folder: string): Promise<ReelSync> {
+  const { dir, name } = reelSettings.get();
+  const result: ReelSync = { changes: [], added: 0, updated: 0, comments: 0, problems: [] };
+  let found: Found[] = [];
+  if (dir) {
+    try {
+      found = await scanReels(dir);
+      result.added += await addNewFiles(folder, found);
+    } catch (err) {
+      result.problems.push(`Reels folder: ${reason(err)}`);
+    }
+  }
+  if (!name) return result;
+  let page: ReadReels;
+  try {
+    page = await readInstagram(name);
+  } catch (err) {
+    result.problems.push(`Instagram: ${reason(err)}`);
+    return result;
+  }
+  if (page.state !== "done" || !page.posts.length) {
+    result.problems.push(page.state === "signed-out" ? "Instagram wants a sign-in. Open Instagram in The Portal, sign in, then sync again." : `Instagram: Luna found no reels on the page of @${name}.`);
+    return result;
+  }
+  const notes = await fetchVaultNotes();
+  const paths = notes.map((n) => n.path);
+  const now = new Date();
+  const { edits, adds } = planReels(await loadReels(notes), found, page.posts, localNow(now));
+  let failed = 0;
+  for (const { reel, fields, caption } of edits) {
+    try {
+      result.changes.push(await changeNote(reel.path, (raw) => editReel(raw, fields, caption)));
+      result.updated++;
+    } catch {
+      failed++;
+    }
+  }
+  for (const { fields, caption } of adds) {
+    try {
+      const after = reelNote(fields, caption);
+      const path = await createNote(reelsHome(folder), reelSlug({ ...fields, text: caption }, fields.posted_at.slice(0, 10)), after, paths);
+      paths.push(path);
+      result.changes.push({ path, before: null, after });
+      result.added++;
+    } catch {
+      failed++;
+    }
+  }
+  if (failed) result.problems.push(`Instagram: ${failed} ${failed === 1 ? "reel" : "reels"} could not be saved to your vault.`);
+  const said = page.posts.flatMap((p) => (p.said?.length ? [{ reel: p.code, said: p.said }] : []));
+  if (said.length) {
+    try {
+      const path = reelCommentsPath(folder);
+      const { added, changed } = mergeReelComments(readReelComments((await readNoteOrNull(path))?.content ?? null), said);
+      if (changed) result.changes.push(await changeNote(path, (raw) => reelCommentsNote(raw, mergeReelComments(readReelComments(raw), said).list)));
+      result.comments = added;
+    } catch (err) {
+      result.problems.push(`The comments on your reels could not be saved. ${reason(err)}`);
+    }
+  }
+  try {
+    await addStars(await loadReels(await fetchVaultNotes()), now, result);
+  } catch (err) {
+    result.problems.push(`GitHub stars: ${reason(err)}`);
+  }
+  result.changes = joined(result.changes);
+  return result;
+}
+
