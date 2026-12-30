@@ -30,7 +30,7 @@ export function SectionTitle({ children, id }: { children: ReactNode; id?: strin
   );
 }
 
-export function AssistantHint({ what }: { what: string }) {
+function SettingsHint({ what, section, link }: { what: string; section: string; link: string }) {
   const navigate = useContext(NoteNavigateContext);
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -39,16 +39,19 @@ export function AssistantHint({ what }: { what: string }) {
       <button
         type="button"
         onClick={() => {
-          appUi.setSettingsSection("assistant");
+          appUi.setSettingsSection(section);
           navigate?.("settings");
         }}
         className="rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
       >
-        {NO_ASSISTANT}
+        {link}
       </button>
     </p>
   );
 }
+
+export const AssistantHint = ({ what }: { what: string }) => <SettingsHint what={what} section="assistant" link={NO_ASSISTANT} />;
+export const SkillHint = () => <SettingsHint what="The chat needs an ai-job-application folder." section="voyage" link="Pick it in Settings, The Voyage" />;
 
 export function VaultProblem({ error, what }: { error: unknown; what: string }) {
   const client = useQueryClient();

@@ -1,0 +1,153 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
+import { CHROME, LOOK, runArgs, runCli, SESSION, stepOf, type RunEvent } from "./claudeRun";
+import { AiError } from "./errors";
+
+const MARK = ".claude/commands/search.md";
+const FILES = { tracker: "me/tracker.csv", preferences: "me/preferences.md", companies: "me/companies.json", profile: "me/profile.md" } as const;
+const WRITABLE = ["tracker", "preferences", "companies"] as const;
+type Writable = (typeof WRITABLE)[number];
+const MAX_TEXT = 60_000;
+const MAX_FILE = 8 * 1024 * 1024;
+const FILL = ["computer", "browser_batch", "form_input", "file_upload"];
+const NEVER = ["javascript_tool", "upload_image", "gif_creator"];
+const RUNS = ["node tools/fetch-jobs.mjs", "node tools/cache.mjs", "tectonic", "tools/tectonic/tectonic.exe", "./tools/tectonic/tectonic.exe", "tools/tectonic/tectonic", "./tools/tectonic/tectonic"];
+const TOO_OLD = "This chat can't go on any more. Start a new one.";
+
+export const NO_SKILL = "Pick your ai-job-application folder in Settings, The Voyage";
+
+export function skillFolder(dir: unknown, home = homedir()): string {
+  const picked = typeof dir === "string" ? dir.trim() : "";
+  const folder = picked || path.join(home, "Documents", "ai-job-application");
+  if (picked && !path.isAbsolute(picked)) throw new AiError("Enter the whole path of the folder", 400);
+  if (!existsSync(path.join(folder, MARK))) throw new AiError(picked ? "That folder has no ai-job-application in it. Pick the one that holds .claude and me" : NO_SKILL, 404);
+  return path.resolve(folder);
+}
+
+const obj = (body: unknown) => (body ?? {}) as Record<string, unknown>;
+const textOf = (file: string) => (existsSync(file) ? readFileSync(file, "utf-8") : "");
+const stamp = (now = new Date()) => now.toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
+
+function put(file: string, content: string | Buffer) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const draft = `${file}.luna-tmp`;
+  writeFileSync(draft, content);
+  renameSync(draft, file);
+}
+
+export function readSkill(body: unknown, home?: string) {
+  const dir = skillFolder(obj(body).dir, home);
+  const at = (name: keyof typeof FILES) => textOf(path.join(dir, FILES[name]));
+  return { dir, tracker: at("tracker"), preferences: at("preferences"), companies: at("companies"), profile: at("profile"), resume: existsSync(path.join(dir, "me/resume.tex")) };
+}
+
+export function writeSkill(body: unknown): { ok: true } {
+  const { dir, file, text, before } = obj(body);
+  const folder = skillFolder(dir);
+  if (!WRITABLE.includes(file as Writable) || typeof text !== "string" || typeof before !== "string" || text.length > MAX_FILE) throw new AiError("That file can't be changed here", 400);
+  const target = path.join(folder, FILES[file as Writable]);
+  if (textOf(target) !== before) throw new AiError("The file changed in the meantime. Try again.", 409);
+  put(target, text);
+  return { ok: true };
+}
+
+export function importResume(body: unknown): { path: string; ready: boolean } {
+  const { dir, name, data } = obj(body);
+  const folder = skillFolder(dir);
+  const kind = typeof name === "string" ? path.extname(name).toLowerCase() : "";
+  if ((kind !== ".tex" && kind !== ".pdf") || typeof data !== "string") throw new AiError("Pick a .tex or .pdf resume", 400);
+  const bytes = Buffer.from(data, "base64");
+  if (!bytes.length || bytes.length > MAX_FILE) throw new AiError("The resume is empty or over 8 MB", 400);
+  const text = kind === ".tex" ? bytes.toString("utf-8") : "";
+  if (kind === ".pdf" ? !bytes.subarray(0, 1024).includes("%PDF-") : !text.includes("\\begin{document}")) throw new AiError(`This is not a readable ${kind} file`, 400);
+  const at = stamp();
+  const master = path.join(folder, "me/resume.tex");
+  const kept = path.join(folder, `me/backups/resume-${at}.tex`);
+  if (existsSync(master)) {
+    mkdirSync(path.dirname(kept), { recursive: true });
+    copyFileSync(master, kept);
+  }
+  if (/^\s*%%BEGIN\b/m.test(text)) {
+    put(master, bytes);
+    return { path: "me/resume.tex", ready: true };
+  }
+  const saved = `me/resumes/imported-${at}${kind}`;
+  put(path.join(folder, saved), bytes);
+  return { path: saved, ready: false };
+}
+
+export interface SkillRun {
+  dir: string;
+  text: string;
+  session: string;
+  resume: boolean;
+  model: string;
+  vault: string;
+}
+
+export function parseSkillRun(body: unknown): SkillRun {
+  const { dir, text, session, resume, model, vault } = obj(body);
+  if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
+  if (typeof session !== "string" || !SESSION.test(session)) throw new AiError("That chat is not known");
+  if (model !== undefined && (typeof model !== "string" || !/^([a-z][\w.[\]-]{0,79})?$/i.test(model))) throw new AiError("That model name can't be used. Change it in Settings, The Voyage");
+  const known = typeof vault === "string" && path.isAbsolute(vault) && existsSync(vault) && statSync(vault).isDirectory();
+  return { dir: skillFolder(dir), text, session, resume: resume === true, model: (model as string | undefined) ?? "", vault: known ? (vault as string) : "" };
+}
+
+export const skillSettings = () => ({
+  disableAllHooks: true,
+  permissions: {
+    allow: [
+      "Skill",
+      "Agent",
+      "WebFetch",
+      "WebSearch",
+      "Edit(me/**)",
+      ...RUNS.map((run) => `Bash(${run} *)`),
+      ...["users", "repos"].flatMap((at) => [`Bash(gh api ${at}/*)`, `Bash(gh api "${at}/*)`]),
+      ...[...LOOK, ...FILL].map((t) => CHROME + t),
+    ],
+    deny: [
+      ...["me/tracker.csv.luna-tmp", "tools/**", ".claude/**", "CLAUDE.md"].map((p) => `Edit(${p})`),
+      ...["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"].map((flag) => `Bash(gh api * ${flag}*)`),
+      ...NEVER.map((t) => CHROME + t),
+    ],
+  },
+});
+
+export const skillRules = (vault: string) =>
+  [
+    "You run inside The Voyage, a page of the Luna app. The user sees only your last message, as Markdown in a chat. Nobody can answer while you work: finish what you can, then ask in that last message, and the user's next message is the answer.",
+    "Keep the last message short, at most 8 lines, even where a command asks for a table or a full report. Luna puts a link to the card of every posting you added or changed under your message, and the card shows its score, state, date and `notes`. So never list or table postings, and never repeat what a card shows: put the biggest gap or the reason for a score in `notes`, in one short sentence. Say only the result, what is blank or needs a look, and the question you have. The answers you wrote for a form are in the open form and in `answers.md`; do not repeat them.",
+    "Never submit an application, even when a command says to or the user approves one. Fill in the form, leave it open in Chrome, set the row to `prepared`, and tell the user to check it and press submit. Never press a button that sends, applies or finishes, such as Submit, Send, Apply now or Easy Apply, and never press Enter in a form. When the user says they submitted one, set its row to `submitted`.",
+    "When a tool is refused, go on without it and say what was left out.",
+    "Keep the header line and column order of me/tracker.csv. Luna reads it, and may change `status`, `furthest_round` and `date` in it from the user's mail, so read it again before you change it.",
+    "When the user tells you something about themselves, save it as the profile rules say, even when they ask nothing.",
+    vault && `The user's notes are in ${vault}, for reading only. When you sync the profile, after GitHub and LinkedIn also search them for projects, jobs, awards and results the profile lacks, and tag those \`told\`. Skip its Photos, Observatory and Daily folders. Never copy anything private that a resume would not use.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+export function skillStep(name: string, input: Record<string, unknown>): string {
+  if (name === "WebFetch") return "Reading a page…";
+  if (name === "WebSearch") return "Searching the web…";
+  if (name === "Agent" || name === "Task") return "Handing out a part of the work…";
+  if (name === "Bash") {
+    const run = String(input.command ?? "");
+    if (run.includes("fetch-jobs")) return "Collecting postings…";
+    if (run.includes("cache.mjs")) return "Checking which postings are new…";
+    if (run.includes("tectonic")) return "Building the PDF…";
+    return run.includes("gh api") ? "Reading GitHub…" : "Running a tool…";
+  }
+  if (name === "Write" || name === "Edit") return "Saving to your job folder…";
+  if (name === "Read" || name === "Glob" || name === "Grep") return "Reading your job folder…";
+  if (name.startsWith(CHROME) && FILL.includes(name.slice(CHROME.length))) return "Working in Chrome…";
+  return stepOf(name, input);
+}
+
+export function runSkill(input: SkillRun, write: (e: RunEvent) => void, signal: AbortSignal, bin?: string | null): Promise<void> {
+  const more = [`--append-system-prompt=${skillRules(input.vault)}`, ...(input.vault ? [`--add-dir=${input.vault}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
+  const args = runArgs(input, skillSettings(), { sources: "user,project", tools: "Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch,Skill,Agent", more });
+  return runCli({ dir: input.dir, text: input.text, args, step: skillStep, tooOld: TOO_OLD }, write, signal, bin);
+}

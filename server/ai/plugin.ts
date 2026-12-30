@@ -7,6 +7,7 @@ import { MAIN, PLANS, type Plan } from "./accounts";
 import { claudeLogin } from "./claudeCode";
 import { parseRunInput, runClaude } from "./claudeRun";
 import { AiError, type AiConfig } from "./config";
+import { importResume, parseSkillRun, readSkill, runSkill, writeSkill } from "./jobSkill";
 import { planLogin } from "./planCli";
 
 const ROUTE_PREFIX = "/api/ai";
@@ -122,6 +123,19 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
           const input = parseRunInput(await readJsonBody(req, MAX_CHAT_BYTES));
           await stream(res, (write, signal) => runClaude(input, write, signal));
           return;
+        }
+
+        if (route.startsWith("/skill/")) {
+          if (method !== "POST") throw new AiError("Use POST", 405);
+          const body = await readJsonBody(req, MAX_CHAT_BYTES);
+          if (route === "/skill/read") return void sendJson(res, 200, readSkill(body));
+          if (route === "/skill/write") return void sendJson(res, 200, writeSkill(body));
+          if (route === "/skill/resume") return void sendJson(res, 200, importResume(body));
+          if (route === "/skill/run") {
+            const input = parseSkillRun(body);
+            await stream(res, (write, signal) => runSkill(input, write, signal));
+            return;
+          }
         }
 
         throw new AiError(`Unknown route: ${url.pathname}`, 404);

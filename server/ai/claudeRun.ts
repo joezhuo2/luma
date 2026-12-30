@@ -17,8 +17,8 @@ export type RunEvent = { type: "step" | "text"; text: string } | { type: "file";
 const TIMEOUT = 60 * 60 * 1000;
 const MAX_TEXT = 60_000;
 const ROUTINE_FILE = "_routine.md";
-const CHROME = "mcp__claude-in-chrome__";
-const LOOK = ["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"];
+export const CHROME = "mcp__claude-in-chrome__";
+export const LOOK = ["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"];
 const ACT = ["computer", "browser_batch", "form_input", "javascript_tool", "file_upload", "upload_image", "gif_creator"];
 const TOO_OLD = "This run can't go on any more. Press Run today to start a new one.";
 
@@ -27,7 +27,7 @@ export function parseRunInput(body: unknown): RunInput {
   if (typeof dir !== "string" || !path.isAbsolute(dir) || !existsSync(dir) || !statSync(dir).isDirectory()) throw new AiError("Your vault folder could not be found");
   if (typeof folder !== "string" || !folder || path.isAbsolute(folder) || /[\\:]/.test(folder) || folder.split("/").some((p) => !p || p.startsWith("."))) throw new AiError("Your posts folder could not be found");
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
-  if (typeof session !== "string" || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(session)) throw new AiError("That run is not known");
+  if (typeof session !== "string" || !SESSION.test(session)) throw new AiError("That run is not known");
   return { dir, folder, text, session, resume: resume === true };
 }
 
@@ -44,7 +44,15 @@ export function runSettings(folder: string, routine: string) {
   };
 }
 
-export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown): string[] => [
+export const SESSION = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
+
+interface RunOptions {
+  sources?: string;
+  tools?: string;
+  more?: string[];
+}
+
+export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill", more = [] }: RunOptions = {}): string[] => [
   "-p",
   "--chrome",
   "--input-format=stream-json",
@@ -52,10 +60,11 @@ export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume"
   "--include-partial-messages",
   "--verbose",
   "--strict-mcp-config",
-  "--setting-sources=user",
+  `--setting-sources=${sources}`,
   `--settings=${JSON.stringify(settings)}`,
   "--permission-mode=dontAsk",
-  "--tools=Read,Glob,Grep,Edit,Write,Skill",
+  `--tools=${tools}`,
+  ...more,
   resume ? `--resume=${session}` : `--session-id=${session}`,
 ];
 
@@ -90,10 +99,22 @@ interface Line {
 }
 
 export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
-  if (!bin) throw new AiError(NOT_INSTALLED);
   const routine = path.join(input.dir, input.folder, ROUTINE_FILE);
   const settings = runSettings(input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "");
-  const child = spawn(bin, runArgs(input, settings), { cwd: input.dir, env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
+  await runCli({ dir: input.dir, text: input.text, args: runArgs(input, settings), step: stepOf, tooOld: TOO_OLD }, write, signal, bin);
+}
+
+interface CliRun {
+  dir: string;
+  text: string;
+  args: string[];
+  step: typeof stepOf;
+  tooOld: string;
+}
+
+export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
+  if (!bin) throw new AiError(NOT_INSTALLED);
+  const child = spawn(bin, input.args, { cwd: input.dir, env: claudeEnv() as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
   const writing = new Map<string, string>();
   let answer: string | null = null;
   let failed = "";
@@ -113,7 +134,7 @@ export async function runClaude(input: RunInput, write: (e: RunEvent) => void, s
       if (d.error === "authentication_failed") signedOut = true;
       for (const b of blocks) {
         if (b.type !== "tool_use" || !b.name) continue;
-        write({ type: "step", text: stepOf(b.name, b.input ?? {}) });
+        write({ type: "step", text: input.step(b.name, b.input ?? {}) });
         const file = b.input?.file_path;
         if ((b.name === "Write" || b.name === "Edit") && b.id && typeof file === "string") writing.set(b.id, path.relative(input.dir, path.resolve(input.dir, file)).replaceAll("\\", "/"));
       }
@@ -149,7 +170,7 @@ export async function runClaude(input: RunInput, write: (e: RunEvent) => void, s
   });
 
   if (signal.aborted) throw new AiError("Stopped");
-  if (/no conversation found/i.test(said + failed)) throw new AiError(TOO_OLD);
+  if (/no conversation found/i.test(said + failed)) throw new AiError(input.tooOld);
   if (failed) throw new AiError(failed);
   if (answer === null) throw new AiError("Claude Code closed before it was done. Update it with `claude update` and try again.");
   write({ type: "done", text: answer });

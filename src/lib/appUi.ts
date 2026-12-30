@@ -33,6 +33,8 @@ export interface AppUiState {
   openEvent: { id: string; calendarId: string; date: string } | null;
   /** Requests that Settings unfold, scroll to and flash this section. */
   settingsSection: string | null;
+  /** Requests that the Courier search all mail for this. */
+  mailSearch: string | null;
   /** Requests that the Observatory open a course tab, topic, Review or the inbox. */
   observatoryTarget: ObservatoryTarget | null;
 }
@@ -52,6 +54,7 @@ const initialState: AppUiState = {
   newEventSlot: null,
   openEvent: null,
   settingsSection: null,
+  mailSearch: null,
   observatoryTarget: null,
 };
 
@@ -87,6 +90,7 @@ export const appUi = {
   setNewEventSlot: (slot: AppUiState["newEventSlot"]) => set("newEventSlot", slot),
   setOpenEvent: (target: AppUiState["openEvent"]) => set("openEvent", target),
   setSettingsSection: (id: string | null) => set("settingsSection", id),
+  setMailSearch: (text: string | null) => set("mailSearch", text),
   setObservatoryTarget: (target: ObservatoryTarget | null) => set("observatoryTarget", target),
 
   /** Back to nothing open. AppProvider calls it on sign-out. */

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.10] - 2026-12-29 - The Voyage finds jobs, tailors your resume and fills in applications from a chat.
+
+### Added
+
+- **The Voyage runs your [ai-job-application](https://github.com/joezhuo2/ai-job-application) folder.** Search, Apply, Sync profile and Clear cache are buttons at the top of the page. They run on your Claude plan through your own Claude Code, and Chrome opens when a run needs it.
+- **A chat at the top of The Voyage**, with past chats and new chats like The Signal's. Type a command with a keyword, paste a posting, or tell it something about you. Score, Tailor resume and Apply type their command for you. Answers are short and link to the cards they made.
+- **Luna never submits an application.** It fills in the form and leaves it open for you to check and send.
+- **Tabs for Found, Prepared, Applied, Interviews, Offers, Rejected, Skipped and Profile.** Each application can open its posting, find its emails, change its state and be asked about in the chat.
+- **Import resume** takes a .tex or .pdf as your new master resume and keeps the old one.
+- **Job search settings** for the lowest score, batch size, LinkedIn search, cover letters, target roles, scoring points, form answers and company job boards.
+- **Settings > The Voyage** picks the job folder and the Claude model.
+
+### Changed
+
+- The tracker in the job folder and your application notes stay in step. What you sent gets a note, and a state you change in one place changes in the other.
+- **Job emails now move postings in the tracker too**, by rules and without an AI. A posting that was found or prepared becomes applied when its confirmation arrives.
+
 ## [v0.23.9] - 2026-12-29 - A lighter Luna in the tray, Wi-Fi details in the taskbar, and complete draft cards in The Signal.
 
 ### Added

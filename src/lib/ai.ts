@@ -155,7 +155,7 @@ export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | 
 
 export const streamRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal) => streamEvents("/api/ai/run", input, onEvent, signal);
 
-async function streamEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, signal?: AbortSignal): Promise<void> {
+export async function streamEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, signal?: AbortSignal): Promise<void> {
   const res = await apiResponse(
     url,
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal },

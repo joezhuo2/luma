@@ -19,7 +19,9 @@ import { openLink, useOpenNote } from "@/modules/jobs/ui";
 import { useStored } from "@/modules/jobs/stored";
 import { useNoteActions } from "@/modules/jobs/useNoteActions";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
+import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
+import { chatsKey } from "@/modules/observatory/PastChats";
 import { AnswerCard, ReplyCard } from "./AnswerCard";
 import { answerTo, type Applied } from "./chatAi";
 import { signalChat, useSignalRunning } from "./chatStore";
@@ -112,7 +114,7 @@ export default function PostsPage() {
   const client = useQueryClient();
   const running = useSignalRunning();
   const runToday = () => {
-    if (!running) void signalChat.run({ folder, sync: () => (syncing ? syncPosts(folder) : sync.mutateAsync()), onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
+    if (!running) void signalChat.run({ folder, sync: () => (syncing ? syncPosts(folder) : sync.mutateAsync()), onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) }) });
   };
 
   const saveRules = async (rules: string[]) => {
