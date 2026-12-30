@@ -25,6 +25,11 @@ pub fn explorer(target: &str) -> bool {
   shown.is_ok() || !just_handed(target) && std::process::Command::new(windows_file("explorer.exe")).arg(target).spawn().is_ok()
 }
 
+pub fn point_at(file: &str) -> bool {
+  use std::os::windows::process::CommandExt;
+  std::process::Command::new(windows_file("explorer.exe")).raw_arg(format!("/select,\"{file}\"")).spawn().is_ok()
+}
+
 fn just_handed(target: &str) -> bool {
   let at = crate::config::cache_dir().join("files-handed.txt");
   let fresh = std::fs::metadata(&at).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e.as_secs() < 5));

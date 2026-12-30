@@ -137,8 +137,9 @@ pub fn main() {
     }
     "--pack" => pack::child(),
     "" | "--open" => ipc::open(&ipc::rest_of(&ipc::line(), "--open")) as i32,
+    "--show" => ipc::show(&ipc::rest_of(&ipc::line(), "--show")) as i32,
     _ => {
-      eprintln!("Use --open <folder>, --restore or --quit");
+      eprintln!("Use --open <folder>, --show <file>, --restore or --quit");
       2
     }
   };
