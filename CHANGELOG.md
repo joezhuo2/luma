@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.16] - 2026-12-30 - The Signal makes and tracks Instagram reels.
+
+### Added
+
+- **Instagram in The Signal.** A third side next to X and LinkedIn for short videos of your projects. Point it at a folder and every video becomes a card with its cover, caption, pinned comment, alt text and whatever else that reel needs. Buttons show the video and the cover in Luna Files.
+- **Run today for reels.** Claude looks at your numbers, picks one idea or says to skip, then films and finishes the reel with three openings to choose from. It asks once before it may run programs on your computer, and it never posts.
+- **Draft reel ideas**, some original and some copying a format that already works. Pick the ones you like and only those get made.
+- **Sync reads Instagram too:** views, likes, comments and who commented, plus the new GitHub stars around each reel.
+- **Lessons, results, comments and inspiration for reels.** What works, what fails and what to try next, answers for people who commented, and links to reels worth learning from.
+- **Remix a reel, reuse it on X and LinkedIn, or start one from a new release.**
+- **Luna Files opens at a file** with `--show`, and marks it.
+
+### Changed
+
+- **Draft a bunch is now a button** at the top of The Signal. It takes the idea from the chat box, and the request and the links to the drafts go into the chat.
+
 ## [v0.23.15] - 2026-12-30 - Run today in The Signal uses your writing skills.
 
 ### Fixed

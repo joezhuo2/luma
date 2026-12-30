@@ -101,6 +101,7 @@ src/
 │   │   └── FinanceCharts.tsx   # Cash flow, spending donut and savings trend as plain SVG
 │   ├── jobs/                   # The Voyage: chat, job folder tracker and settings, application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
 │   ├── posts/                  # The Signal: post notes, drafts, chat, replies, queue and reminder, results and lessons
+│   │   └── reels/              # The Instagram side: reel notes, files, sync, stars, comments, prompts, runs and cards
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
@@ -229,7 +230,8 @@ src-tauri/
 │   ├── chrome.rs               # Opens Chrome with the Claude extension for The Signal's Run today
 │   ├── claude_talk.rs          # Reads the messages about posts in Claude sessions for The Signal's rules import
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
-│   ├── portal/reader.rs        # Reads the user's own X and LinkedIn posts and comments for The Signal (read_x.js, read_linkedin.js)
+│   ├── portal/reader.rs        # Reads the user's own X, LinkedIn and Instagram pages for The Signal (read_x.js, read_linkedin.js, read_instagram.js)
+│   ├── reels.rs                # Lists and reads the videos and covers in The Signal's reels folder
 │   ├── portal/webview2.rs      # WebView2 page capture, tab-shortcut forwarding, memory level for Portal apps
 │   ├── files.rs                # Keeps Luna Files ready while its switch is on, and gives folders back if it fails
 │   ├── taskbar/                # Starts and stops the taskbar, the local link to it, Claude Code hook listener, stock quotes
