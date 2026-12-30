@@ -791,6 +791,11 @@ impl Host {
           }
         }
       }
+      Slide::Mood => {
+        if let Some(o) = a.today_data.orbit.as_mut().filter(|_| a.luna_up) {
+          o.mood = Some(views::luna::mood_at(v));
+        }
+      }
     }
     self.all_dirty();
   }
@@ -798,6 +803,9 @@ impl Host {
   fn slid(&mut self, s: Slide) {
     if let (Slide::Seek, Some(p)) = (s, &self.a.playing) {
       let _ = self.a.work.media.send(media::Ask::Seek(p.at));
+    }
+    if let (Slide::Mood, true, Some(mood)) = (s, self.a.luna_up, self.a.today_data.orbit.as_ref().and_then(|o| o.mood)) {
+      self.a.act(Act::Luna(serde_json::json!({ "type": "mood", "value": mood })));
     }
   }
 
@@ -1022,7 +1030,8 @@ impl Host {
         let m = &self.panes[i].memory;
         let hit = m.focus.as_ref().and_then(|k| m.hits.iter().find(|h| h.key == *k)).and_then(|h| h.slide.map(|s| (s, h.role)));
         if let Some((s, Role::Slider(v))) = hit {
-          self.set_slide(s, (v as f32 / 100.0 + if key == VK_LEFT { -0.05 } else { 0.05 }).clamp(0.0, 1.0));
+          let by = if s == Slide::Mood { 0.1 } else { 0.05 };
+          self.set_slide(s, (v as f32 / 100.0 + if key == VK_LEFT { -by } else { by }).clamp(0.0, 1.0));
           self.slid(s);
         }
       }
