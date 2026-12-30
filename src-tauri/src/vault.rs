@@ -462,7 +462,7 @@ const TRASH: &str = ".trash";
 
 /// Move a note, PDF or folder into `<root>/.trash`, picking a free name.
 pub fn trash_path(root: &Path, raw: &str) -> Result<MoveResult, VaultError> {
-  let rel = normalize_movable(raw)?;
+  let rel = normalize_movable(raw).or_else(|err| normalize_binary(raw).map_err(|_| err))?;
   let from_abs = join_inside(root, &rel)?;
   let fail = |err: io::Error| VaultError::from_io(&err, &rel);
   if fs::symlink_metadata(&from_abs).is_err() {

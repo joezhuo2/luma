@@ -1,5 +1,6 @@
 use super::super::act::{tip, Cmd, Do, Field};
 use super::super::app::{App, Shift};
+use super::super::model::Tab;
 use super::super::paths;
 use super::super::place::Place;
 use super::super::search::Ask as Find;
@@ -79,18 +80,24 @@ pub fn title(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   let win = &a.wins[w];
   let dim = if win.front { 1.0 } else { 0.6 };
   caption(u, r, win.max, dim, [act(Do::Minimize), act(Do::Maximize), act(Do::Close)]);
-  let on = win.book.on;
+  let mut tabs: Vec<&Tab> = win.book.tabs.iter().collect();
+  let coming = win.incoming.and_then(|c| Some((c, a.wins.iter().flat_map(|x| &x.book.tabs).find(|t| t.id == c.tab)?)));
+  let on = coming.map_or(win.book.on, |c| c.0.at.min(tabs.len()));
+  if let Some((_, t)) = coming {
+    tabs.insert(on, t);
+  }
   let s = Strip {
-    ids: win.book.tabs.iter().map(|t| t.id).collect(),
-    names: win.book.tabs.iter().map(|t| t.name()).collect(),
-    glyphs: win.book.tabs.iter().enumerate().map(|(i, t)| if t.panes.len() > 1 { '\u{E90C}' } else { t.panes[0].place.glyph(i == on) }).collect(),
+    ids: tabs.iter().map(|t| t.id).collect(),
+    names: tabs.iter().map(|t| t.name()).collect(),
+    glyphs: tabs.iter().enumerate().map(|(i, t)| if t.panes.len() > 1 { '\u{E90C}' } else { t.panes[0].place.glyph(i == on) }).collect(),
     on,
-    carried: if let Some(Shift::Tab(x)) = win.shift { Some(x) } else { None },
+    carried: if let Some(Shift::Tab(x)) = win.shift { Some(x) } else { coming.map(|c| c.0.x) },
     dim,
     keep: KEEP,
     shut: &tip(Cmd::CloseTab),
   };
-  let x = strip(u, r, &s, |i| TabActs { go: act(Do::Tab(i)), shut: act(Do::CloseTab(i)), menu: act(Do::TabMenu(i)) });
+  let to = |i: usize, d: fn(usize) -> Do| if coming.is_some() && i == on { Act::None } else { act(d(i - (coming.is_some() && i > on) as usize)) };
+  let x = strip(u, r, &s, |i| TabActs { go: to(i, Do::Tab), shut: to(i, Do::CloseTab), menu: to(i, Do::TabMenu) });
   u.button("tab-new", rect(x, r.y + S8, BUTTON, BUTTON), b('\u{E710}', &tip(Cmd::NewTab)), act(Do::Run(Cmd::NewTab)));
   u.button("tab-sets", rect(x + BUTTON + S4, r.y + S8, BUTTON, BUTTON), b('\u{E70D}', "Saved tabs"), act(Do::Sets));
 }
@@ -105,6 +112,18 @@ fn slots(wide: f32, n: usize, on: usize, keep: f32) -> (f32, f32, f32) {
 pub fn slot_at(x: f32, wide: f32, n: usize, on: usize, keep: f32) -> usize {
   let (each, _, first) = slots(wide, n, on, keep);
   ((x - S8 + first) / each).round().clamp(0.0, n.saturating_sub(1) as f32) as usize
+}
+
+pub fn land(x: f32, grab: f32, wide: f32, n: usize, on: usize) -> (f32, usize) {
+  let x = x - grab.min(slots(wide, n + 1, on, KEEP).0 - S4);
+  (x, slot_at(x, wide, n + 1, on, KEEP))
+}
+
+#[test]
+fn a_tab_from_another_window_lands_anywhere_in_the_strip() {
+  let at = |x: f32| land(x, 30.0, 1080.0, 2, 0).1;
+  assert_eq!([at(0.0), at(140.0), at(160.0), at(400.0), at(2000.0)], [0, 0, 1, 2, 2]);
+  assert_eq!(land(300.0, 200.0, 420.0, 5, 0).0, 264.0);
 }
 
 #[test]

@@ -686,6 +686,18 @@ fn a_task_is_ticked_once_and_comes_back_when_luna_says_no() {
 }
 
 #[test]
+fn the_pill_says_where_a_dragged_file_goes() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = App::new(Work::quiet(), dir.path().join("a"), dir.path().join("b"));
+  a.dropping = Some(true);
+  assert_eq!(crate::pill::pick(&a).text, "Drop to keep in Stash");
+  a.drop_on = Some(Act::Tab(crate::act::Tab::Convert));
+  assert_eq!(crate::pill::pick(&a).text, "Drop to convert");
+  a.dropping = Some(false);
+  assert_eq!(crate::pill::pick(&a).text, "Drop to keep the text");
+}
+
+#[test]
 fn a_broken_rule_is_told_once_even_after_a_restart() {
   let dir = tempfile::tempdir().unwrap();
   let start = || App::new(Work::quiet(), dir.path().join("a"), dir.path().join("b"));

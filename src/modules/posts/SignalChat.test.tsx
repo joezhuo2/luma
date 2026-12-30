@@ -6,9 +6,12 @@ import { assistantSettings } from "@/lib/assistantSettings";
 import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
-const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn() }));
+const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, trash: vi.fn(async () => ({ path: "" })) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run }));
+vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription } }) }));
+vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
+vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
 vi.mock("./routine", async (original) => ({ ...(await original<typeof import("./routine")>()), openChrome: fake.chrome, readyRoutine: async () => null, vaultFolder: async () => "C:\\vault" }));
 vi.mock("./analysis", async (original) => ({ ...(await original<typeof import("./analysis")>()), readyAnalysis: fake.analysis }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({
@@ -71,6 +74,10 @@ beforeEach(() => {
   signalChat.start();
   signalChat.setDraft("");
   signalChat.detach();
+  signalChat.setImages([]);
+  fake.subscription = false;
+  URL.createObjectURL = () => "blob:x";
+  URL.revokeObjectURL = () => undefined;
 });
 
 it("answers, links to what it saved, offers a rule and keeps the chat", async () => {
@@ -244,4 +251,59 @@ it("holds a draft back while it is written, and keeps it out of the saved reply"
   await waitFor(() => expect(signalChat.running()).toBeNull());
   expect(signalChat.get().chat.turns[1]).toMatchObject({ text: "Skip LinkedIn today.", sources: [{ key: "Posts/a.md" }] });
   expect(screen.queryByText("Writing the cards…")).toBeNull();
+});
+
+type CodeRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => Promise<void>;
+const IMAGE = "Posts/_chats/images/a1.png";
+
+it("answers through Claude Code on a Claude plan, and opens Chrome to look for replies", async () => {
+  fake.subscription = true;
+  applyActions.mockResolvedValue({ changes: [], problems: [], refs: [{ key: "Posts/r.md", code: "comment", label: "LinkedIn response to Ann" }] });
+  const run = vi.fn<CodeRun>(async (_, onEvent) => {
+    onEvent({ type: "text", text: "Let me look" });
+    onEvent({ type: "step", text: "Looking in Chrome…" });
+    onEvent({ type: "done", text: 'Ann is waiting.\n```luna\n[{"do":"comment","platform":"linkedin","to":"Ann","text":"7.21 ms","checked":[{"number":"7.21","source":"results.md"}]}]\n```' });
+  });
+  fake.run.mockImplementation(run);
+  render();
+  ask("Check the new comments and draft responses");
+  await waitFor(() => expect(applyActions).toHaveBeenCalled());
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
+  expect(screen.getByText("Ann is waiting.")).toBeInTheDocument();
+  expect(screen.queryByText("Let me look")).toBeNull();
+  expect(fake.chrome).toHaveBeenCalledTimes(1);
+  expect(fake.stream).not.toHaveBeenCalled();
+  const input = run.mock.calls[0]![0];
+  expect(input).toMatchObject({ mode: "chat", folder: "Posts", dir: "C:\\vault", images: [] });
+  expect(input.text).toContain("linkedin.com/notifications");
+  expect(applyActions.mock.calls[0]![0]).toMatchObject([{ do: "comment", to: "Ann", checked: "7.21" }]);
+});
+
+it("does not open Chrome for a plain question", async () => {
+  fake.subscription = true;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
+  render();
+  ask("Write a post about Nova");
+  expect(await screen.findByText("Fine")).toBeInTheDocument();
+  expect(fake.chrome).not.toHaveBeenCalled();
+});
+
+it("sends attached images, shows them in the chat, enlarges them, and gives them back when it fails", async () => {
+  reply(async () => Promise.reject(new Error("offline")));
+  signalChat.setImages([IMAGE, "Posts/_chats/images/b2.jpg"]);
+  render();
+  fireEvent.click(screen.getByRole("button", { name: "Remove image 2" }));
+  await waitFor(() => expect(fake.trash).toHaveBeenCalledWith("Posts/_chats/images/b2.jpg"));
+  fireEvent.click(screen.getByRole("button", { name: "Send to the chat" }));
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
+  expect(signalChat.get()).toMatchObject({ images: [IMAGE], draft: "" });
+  reply(async (_, onEvent) => onEvent({ type: "text", text: "A chart" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send to the chat" }));
+  expect(await screen.findByText("A chart")).toBeInTheDocument();
+  expect((fake.stream.mock.calls[1]![0] as AskAiInput).messages[0]!.content).toMatchObject([{ type: "text" }, { type: "image", data: "AAAA" }]);
+  expect(signalChat.get().images).toEqual([]);
+  expect(signalChat.get().chat.turns[0]!.images).toEqual([IMAGE]);
+  expect(screen.queryByRole("button", { name: /Remove image/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Enlarge image 1" }));
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
 });

@@ -330,22 +330,27 @@ impl Book {
   }
 
   pub fn add(&mut self, t: Tab) {
-    let at = if self.tabs.is_empty() { 0 } else { self.on + 1 };
-    self.tabs.insert(at, t);
-    self.on = at;
+    self.put(self.on + 1, t);
   }
 
-  pub fn close(&mut self, i: usize) {
-    if i >= self.tabs.len() {
-      return;
-    }
-    let t = self.tabs.remove(i);
-    self.closed.push((i, t.kept()));
-    let extra = self.closed.len().saturating_sub(CLOSED);
-    self.closed.drain(..extra);
+  pub fn put(&mut self, at: usize, t: Tab) {
+    self.on = at.min(self.tabs.len());
+    self.tabs.insert(self.on, t);
+  }
+
+  pub fn take(&mut self, i: usize) -> Option<Tab> {
+    let t = (i < self.tabs.len()).then(|| self.tabs.remove(i))?;
     if self.on > i || self.on >= self.tabs.len() {
       self.on = self.on.saturating_sub(1);
     }
+    Some(t)
+  }
+
+  pub fn close(&mut self, i: usize) {
+    let Some(t) = self.take(i) else { return };
+    self.closed.push((i, t.kept()));
+    let extra = self.closed.len().saturating_sub(CLOSED);
+    self.closed.drain(..extra);
   }
 
   pub fn move_tab(&mut self, from: usize, to: usize) {
@@ -441,6 +446,10 @@ mod tests {
     assert_eq!((all(&b), b.on, b.closed[0].0), ("ab".into(), 0, 0));
     b.on = 1;
     b.close(1);
+    assert_eq!((all(&b), b.on), ("a".into(), 0));
+    let t = b.take(0).unwrap();
+    assert!(b.tabs.is_empty() && b.take(0).is_none() && b.closed.len() == 2);
+    b.put(9, t);
     assert_eq!((all(&b), b.on), ("a".into(), 0));
   }
 

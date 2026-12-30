@@ -5,6 +5,9 @@ import path from "node:path";
 import { claudeEnv, findClaude, NOT_INSTALLED, SIGNED_OUT } from "./claudeCode";
 import { AiError } from "./errors";
 
+const MODES = ["run", "draft", "chat"] as const;
+type Mode = (typeof MODES)[number];
+
 export interface RunInput {
   dir: string;
   folder: string;
@@ -12,12 +15,19 @@ export interface RunInput {
   session: string;
   resume: boolean;
   projects: string[];
+  mode: Mode;
+  model: string;
+  images: string[];
 }
 
 export type RunEvent = { type: "step" | "text"; text: string } | { type: "file"; path: string } | { type: "done"; text: string };
 
 const TIMEOUT = 60 * 60 * 1000;
-const MAX_TEXT = 60_000;
+const MAX_TEXT = 250_000;
+const MAX_IMAGES = 10;
+const MAX_IMAGE = 8 * 1024 * 1024;
+const IMAGE = /^(?:[^\\:*?"<>|/]+\/)*_chats\/images\/[\w-]+\.(png|jpg)$/;
+export const MODEL = /^([a-z][\w.[\]-]{0,79})?$/i;
 const MAX_PROJECTS = 20;
 const MAX_NOTES = 40;
 const ROUTINE_FILE = "_routine.md";
@@ -27,15 +37,32 @@ const ACT = ["computer", "browser_batch", "form_input", "javascript_tool", "file
 const TOO_OLD = "This run can't go on any more. Press Run today to start a new one.";
 
 export function parseRunInput(body: unknown): RunInput {
-  const { dir, folder, text, session, resume, projects = [] } = (body ?? {}) as Record<string, unknown>;
+  const { dir, folder, text, session, resume, projects = [], mode = "run", model = "", images } = (body ?? {}) as Record<string, unknown>;
   if (typeof dir !== "string" || !path.isAbsolute(dir) || !existsSync(dir) || !statSync(dir).isDirectory()) throw new AiError("Your vault folder could not be found");
   if (typeof folder !== "string" || !folder || path.isAbsolute(folder) || /[\\:]/.test(folder) || folder.split("/").some((p) => !p || p.startsWith("."))) throw new AiError("Your posts folder could not be found");
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
   if (typeof session !== "string" || !SESSION.test(session)) throw new AiError("That run is not known");
   if (!Array.isArray(projects) || projects.length > MAX_PROJECTS) throw new AiError("There are too many project folders. Remove some in Settings, The Signal");
+  if (!MODES.includes(mode as Mode)) throw new AiError("That run is not known");
+  if (typeof model !== "string" || !MODEL.test(model)) throw new AiError("That model name can't be used. Change it in Settings, The assistant");
   const bad: unknown = projects.find((p) => typeof p !== "string" || !path.isAbsolute(p) || !readRule(p));
   if (bad !== undefined) throw new AiError(`${String(bad).slice(0, 200)} can't be used as a project folder. Change it in Settings, The Signal`);
-  return { dir, folder, text, session, resume: resume === true, projects: projects as string[] };
+  return { dir, folder, text, session, resume: resume === true, projects: projects as string[], mode: mode as Mode, model, images: parseImages(images) };
+}
+
+export function parseImages(images: unknown): string[] {
+  if (images === undefined) return [];
+  if (!Array.isArray(images) || images.length > MAX_IMAGES) throw new AiError(`Attach up to ${MAX_IMAGES} images`);
+  if (images.some((i) => typeof i !== "string" || !IMAGE.test(i) || i.split("/").some((part) => /^\.+$/.test(part)))) throw new AiError("An attached image can't be used. Remove it and attach it again");
+  return images as string[];
+}
+
+function imageBlocks(vault: string, images: string[]) {
+  return images.map((image) => {
+    const file = path.join(vault, image);
+    if (!existsSync(file) || statSync(file).size > MAX_IMAGE) return { type: "text", text: "(An attached image is gone or too large.)" };
+    return { type: "image", source: { type: "base64", media_type: image.endsWith(".png") ? "image/png" : "image/jpeg", data: readFileSync(file).toString("base64") } };
+  });
 }
 
 export function readRule(dir: string): string | null {
@@ -66,6 +93,10 @@ export async function projectRules(projects: string[]): Promise<string> {
   ].join("\n");
 }
 
+const quoted = (at: string) => ["", '"', "'"].map((quote) => `Bash(gh api ${quote}${at}*)`);
+export const GITHUB = [...["users/", "repos/", "user/repos"].flatMap(quoted), "Bash(gh api user)"];
+export const GITHUB_WRITES = ["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input", "--hostname"].map((flag) => `Bash(gh api * ${flag}*)`);
+
 export function runSettings(folder: string, routine: string, projects: string[] = []) {
   const named = [...new Set([...routine.matchAll(/`([^`\n]+\.md)`/g)].map((m) => m[1]!))].filter((p) => !/[\\:*?()]|YYYY/.test(p) && !p.split("/").some((part) => !part || part.startsWith(".")));
   const home = named.filter((p) => p.startsWith("~/"));
@@ -73,23 +104,32 @@ export function runSettings(folder: string, routine: string, projects: string[] 
   return {
     disableAllHooks: true,
     permissions: {
-      allow: ["Skill", `Edit(${folder}/**)`, ...vault.map((p) => `Edit(${p})`), ...home.map((p) => `Read(${p})`), ...projects.flatMap((p) => readRule(p) ?? []), ...LOOK.map((t) => CHROME + t)],
-      deny: [`Edit(${folder}/${ROUTINE_FILE})`, `Edit(${folder}/_chats/**)`, ...ACT.map((t) => CHROME + t)],
+      allow: ["Skill", ...GITHUB, `Edit(${folder}/**)`, ...vault.map((p) => `Edit(${p})`), ...home.map((p) => `Read(${p})`), ...projects.flatMap((p) => readRule(p) ?? []), ...LOOK.map((t) => CHROME + t)],
+      deny: [...GITHUB_WRITES, `Edit(${folder}/${ROUTINE_FILE})`, `Edit(${folder}/_chats/**)`, ...ACT.map((t) => CHROME + t)],
     },
   };
 }
+
+export const readSettings = (projects: string[]) => ({
+  disableAllHooks: true,
+  permissions: {
+    allow: ["Skill", ...GITHUB, ...projects.flatMap((p) => readRule(p) ?? []), ...LOOK.map((t) => CHROME + t)],
+    deny: [...GITHUB_WRITES, ...ACT.map((t) => CHROME + t)],
+  },
+});
 
 export const SESSION = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 
 interface RunOptions {
   sources?: string;
   tools?: string;
+  chrome?: boolean;
   more?: string[];
 }
 
-export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill", more = [] }: RunOptions = {}): string[] => [
+export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill,Bash", chrome = true, more = [] }: RunOptions = {}): string[] => [
   "-p",
-  "--chrome",
+  ...(chrome ? ["--chrome"] : []),
   "--input-format=stream-json",
   "--output-format=stream-json",
   "--include-partial-messages",
@@ -110,6 +150,8 @@ export function stepOf(name: string, input: Record<string, unknown>): string {
     return host ? `Opening ${host}…` : "Opening a page…";
   }
   if (name.startsWith(CHROME)) return "Looking in Chrome…";
+  if (name === "Bash") return "Checking GitHub…";
+  if (name === "Skill") return "Reading a skill…";
   if (name === "Write" || name === "Edit") return "Writing it into your notes…";
   if (name === "Read" || name === "Glob" || name === "Grep") return "Reading your notes…";
   return "Thinking…";
@@ -134,15 +176,22 @@ interface Line {
 }
 
 export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
+  const more = [...(input.projects.length ? [`--append-system-prompt=${await projectRules(input.projects)}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
+  const cli = { dir: input.dir, text: input.text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };
+  if (input.mode !== "run") {
+    const args = runArgs({ session: input.session, resume: false }, readSettings(input.projects), { tools: "Read,Glob,Grep,Skill,Bash", chrome: input.mode === "chat", more: [...more, "--no-session-persistence"] });
+    return runCli({ ...cli, args }, write, signal, bin);
+  }
   const routine = path.join(input.dir, input.folder, ROUTINE_FILE);
   const settings = runSettings(input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "", input.projects);
-  const more = input.projects.length ? [`--append-system-prompt=${await projectRules(input.projects)}`] : [];
-  await runCli({ dir: input.dir, text: input.text, args: runArgs(input, settings, { more }), step: stepOf, tooOld: TOO_OLD }, write, signal, bin);
+  await runCli({ ...cli, args: runArgs(input, settings, { more }) }, write, signal, bin);
 }
 
 interface CliRun {
   dir: string;
   text: string;
+  vault: string;
+  images: string[];
   args: string[];
   step: typeof stepOf;
   tooOld: string;
@@ -202,7 +251,7 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
       if (buffer.trim()) line(buffer);
       resolve();
     });
-    child.stdin.end(`${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: input.text }] } })}\n`);
+    child.stdin.end(`${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: input.text }, ...imageBlocks(input.vault, input.images)] } })}\n`);
   });
 
   if (signal.aborted) throw new AiError("Stopped");

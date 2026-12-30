@@ -90,8 +90,12 @@ impl App {
   }
 
   pub fn lend(&mut self, w: usize, then: Then) {
+    self.lend_these(w, then, insides(self.wins[w].book.pane()));
+  }
+
+  pub fn lend_these(&mut self, w: usize, then: Then, picks: Vec<String>) {
     let p = self.wins[w].book.pane();
-    let (picks, key) = (insides(p), (p.id, p.gen));
+    let key = (p.id, p.gen);
     let Some(file) = p.place.archive().map(Path::to_path_buf).filter(|_| !picks.is_empty()) else { return };
     let nested = matches!(then, Then::Open) && picks.iter().any(|n| kind(Path::new(n)).is_some());
     if nested {

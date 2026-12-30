@@ -47,7 +47,7 @@ describe("job skill folder", () => {
   });
 
   it("starts Claude with checked input, never lets it change its own tools and tells it not to submit", () => {
-    const input = { dir, text: "/search rust", session, resume: false, model: "haiku", vault: home };
+    const input = { dir, text: "/search rust", session, resume: false, model: "haiku", vault: home, images: [] };
     expect(parseSkillRun(input)).toEqual(input);
     expect(parseSkillRun({ ...input, vault: "gone", model: "" })).toMatchObject({ vault: "", model: "" });
     for (const bad of [{ session: "x" }, { text: " " }, { model: "--help" }, { model: "a b" }, { dir: home }]) expect(() => parseSkillRun({ ...input, ...bad })).toThrow();

@@ -10,7 +10,9 @@ import type { AnswerActions } from "./AnswerCard";
 import { answerFields, answersInput, answerTo, applyActions, parseAnswers, readStudio } from "./chatAi";
 import { signalChat } from "./chatStore";
 import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, reword, wordings, type Platform, type Post } from "./model";
+import { CHECK_RULE } from "./postsAi";
 import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
+import { askInVault, onClaudeCode } from "./viaClaude";
 
 const ANSWERING = ["posts", "answers"];
 export const MAX_AT_ONCE = 20;
@@ -36,7 +38,11 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
       run("Could not draft the responses", async () => {
         const studio = await readStudio(folder, guides);
         const now = waiting.filter((r) => !answerTo(r, studio.answers));
-        const actions = parseAnswers(await askAi(answersInput(ai, studio, now, platform)), now);
+        const input = answersInput(ai, studio, now, platform);
+        const reply = (await onClaudeCode(ai))
+          ? await askInVault({ mode: "draft", folder, text: `${input.system}\n${CHECK_RULE}\n\n${input.messages[0]!.content as string}` })
+          : await askAi(input);
+        const actions = parseAnswers(reply, now);
         if (!actions.length) throw new Error("The AI had no response to suggest. Write one yourself, or ask in the chat.");
         return applyActions(actions, studio, "", new Date());
       }),

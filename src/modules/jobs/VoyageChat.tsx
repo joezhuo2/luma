@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Briefcase, ClipboardCheck, FileText, Gauge, History, Send, SquarePen, Square, X, type LucideIcon } from "lucide-react";
+import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
 import { Markdown } from "@/components/Markdown";
 import { MicButton } from "@/components/MicButton";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
+import { ONLY_IMAGES, useChatImages } from "@/lib/chatImages";
 import { stickBottom } from "@/lib/stickBottom";
 import type { AskTurn } from "@/modules/observatory/aiAsk";
 import { listChats, loadChat, VOYAGE_CHATS } from "@/modules/observatory/askChats";
@@ -30,7 +32,8 @@ function Turn({ turn, onOpen }: { turn: AskTurn; onOpen: (key: string) => void }
     return (
       <div className="ml-auto w-fit max-w-[85%] space-y-2 rounded-lg bg-primary/10 px-3 py-2 text-sm">
         {quote && <blockquote className="line-clamp-3 whitespace-pre-wrap break-words border-l-2 border-primary/60 pl-2 text-xs text-muted-foreground">{quote}</blockquote>}
-        <p className="whitespace-pre-wrap break-words">{text}</p>
+        {!!turn.images?.length && <ChatImages paths={turn.images} />}
+        {!(turn.images?.length && text === ONLY_IMAGES) && <p className="whitespace-pre-wrap break-words">{text}</p>}
       </div>
     );
   }
@@ -58,12 +61,13 @@ function Turn({ turn, onOpen }: { turn: AskTurn; onOpen: (key: string) => void }
 
 export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: string; ready: boolean; setup: ReactNode; onRan: () => Promise<unknown>; onOpen: (key: string) => void }) {
   const client = useQueryClient();
-  const { chat, live, draft, quote, focus } = useVoyageChat();
+  const { chat, live, draft, quote, images, focus } = useVoyageChat();
   const [past, setPast] = useState(false);
   const card = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [stick] = useState(() => stickBottom());
+  const pics = useChatImages(folder, voyageChat);
   const answering = live?.chat === chat.id ? live : null;
   const { id, turns } = chat;
 
@@ -105,11 +109,12 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
   }, [focus, seenFocus]);
 
   const send = () => {
-    if (ready) void voyageChat.send({ folder, onRan, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(VOYAGE_CHATS, folder) }) });
+    if (ready && !pics.saving) void voyageChat.send({ folder, onRan, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(VOYAGE_CHATS, folder) }) });
   };
 
   return (
-    <section ref={card} aria-label="Chat about your job hunt" className="glass-card space-y-3 p-5">
+    <section ref={card} aria-label="Chat about your job hunt" className="glass-card relative space-y-3 p-5" {...pics.drop}>
+      <DropHint over={pics.over} />
       <div className="flex min-h-8 items-center justify-between gap-2">
         <SectionTitle>Chat</SectionTitle>
         <div className="flex items-center gap-2">
@@ -165,6 +170,7 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
           </button>
         </div>
       )}
+      {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
       <form
         className="space-y-2"
         onSubmit={(e) => {
@@ -181,6 +187,7 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
             value={draft}
             placeholder={quote ? "Ask about this posting" : turns.length ? "Ask a follow-up" : "Ask, paste a posting, type /search with a keyword, or tell it something about you"}
             onChange={(e) => voyageChat.setDraft(e.target.value)}
+            onPaste={pics.onPaste}
             onKeyDown={(e) => {
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
               e.preventDefault();
@@ -188,8 +195,9 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
             }}
             className="max-h-60 min-h-[60px] flex-1 resize-none"
           />
+          <AttachButton picker={pics.picker} saving={pics.saving} onFiles={(files) => void pics.add(files)} />
           <MicButton onText={(said) => voyageChat.setDraft([voyageChat.get().draft.trim(), said.trim()].filter(Boolean).join(" "))} />
-          {live ? <IconButton icon={Square} label="Stop" onClick={voyageChat.stop} /> : <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!ready || !draft.trim()} />}
+          {live ? <IconButton icon={Square} label="Stop" onClick={voyageChat.stop} /> : <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!ready || pics.saving || (!draft.trim() && !images.length)} />}
         </div>
         <div className="flex flex-wrap gap-2">
           {TYPED.map(({ command, label, icon: Icon }) => (

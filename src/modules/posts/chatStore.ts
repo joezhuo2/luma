@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { streamAi, streamRun } from "@/lib/ai";
 import type { AssistantAi } from "@/lib/assistantSettings";
+import { cleanImages, loadImage, ONLY_IMAGES } from "@/lib/chatImages";
+import { isDesktop } from "@/lib/platform";
 import { readStored, writeStored } from "@/modules/jobs/stored";
 import type { AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modules/observatory/askChats";
@@ -9,15 +11,18 @@ import { errorText } from "@/modules/observatory/errorText";
 import { splitQuote, withQuote } from "@/modules/observatory/quote";
 import { readyAnalysis } from "./analysis";
 import { withoutCardText } from "./cards";
-import { applyActions, cardKeys, chatInput, draftRefs, parseActions, readCards, readStudio, recentWork, settled, splitReply, type Applied } from "./chatAi";
+import { applyActions, cardKeys, chatInput, chatPictures, chatRunPrompt, draftRefs, parseActions, readCards, readStudio, recentWork, settled, splitReply, type Applied } from "./chatAi";
 import type { Platform, Post } from "./model";
 import { followUp, openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
 import { projectFolders } from "./settings";
 import type { SyncResult } from "./syncPosts";
+import { askInVault, onClaudeCode } from "./viaClaude";
 
 const DRAFT_KEY = "luna-posts-chat-draft";
 const QUOTE_KEY = "luna-posts-chat-quote";
 const LAST_KEY = "luna-posts-chat-last";
+const IMAGES_KEY = "luna-posts-chat-images";
+const USES_CHROME = /https?:\/\/|\b(notifications?|comments|commented|repl(?:y|ies|ied)|respond\w*|responses?|answer\w*|mention(?:s|ed)?|waiting|chrome|browser)\b/i;
 const PAINT_MS = 60;
 const STOPPED = "This stopped before it was done. Ask it to go on, or press Run today to start again.";
 
@@ -28,6 +33,7 @@ export interface LiveReply {
   saving: boolean;
   writing: boolean;
   step?: string;
+  doing?: string;
 }
 
 interface ChatState {
@@ -35,6 +41,7 @@ interface ChatState {
   live: LiveReply | null;
   draft: string;
   quote: string;
+  images: string[];
   focus: number;
 }
 
@@ -57,15 +64,17 @@ export interface ChatJob extends RunJob {
 
 const fresh = () => newChat(SIGNAL_CHATS);
 
-let state: ChatState = { chat: fresh(), live: null, draft: readStored(DRAFT_KEY, ""), quote: readStored(QUOTE_KEY, ""), focus: 0 };
+let state: ChatState = { chat: fresh(), live: null, draft: readStored(DRAFT_KEY, ""), quote: readStored(QUOTE_KEY, ""), images: cleanImages(readStored<unknown>(IMAGES_KEY, [])), focus: 0 };
 let stop: AbortController | null = null;
 const listeners = new Set<() => void>();
 const open = new Map<string, AskChat>();
+const inChrome = new Set<string>();
 
 const set = (patch: Partial<ChatState>) => {
   state = { ...state, ...patch };
   if (patch.draft !== undefined) writeStored(DRAFT_KEY, patch.draft || null);
   if (patch.quote !== undefined) writeStored(QUOTE_KEY, patch.quote || null);
+  if (patch.images) writeStored(IMAGES_KEY, patch.images.length ? patch.images : null);
   listeners.forEach((l) => l());
 };
 
@@ -84,8 +93,8 @@ const visible = (said: string, cards: Post[]) => {
   return { text, writing: held };
 };
 
-async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (step: (text: string) => void) => Promise<string>, onFailed: () => void) {
-  const asked: AskTurn[] = [...before.turns, { role: "user", text: said }];
+async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (step: (text: string) => void) => Promise<string>, onFailed: () => void, images: string[] = []) {
+  const asked: AskTurn[] = [...before.turns, { role: "user", text: said, ...(images.length && { images }) }];
   const chat: AskChat = { ...before, turns: asked, title: before.title || chatTitle(asked), used: Date.now() };
   const ctl = new AbortController();
   const files = new Set<string>();
@@ -125,7 +134,7 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
     const ask = await Promise.race([prompt(say), stopped]);
     say("Thinking…");
     await streamRun(
-      { dir, folder: job.folder, text: ask, session: chat.session!, resume: before.turns.length > 0, projects: projectFolders.get() },
+      { dir, folder: job.folder, text: ask, session: chat.session!, resume: before.turns.length > 0, projects: projectFolders.get(), images },
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;
@@ -162,6 +171,12 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
   }
 }
 
+const showChrome = () =>
+  openChrome().then(
+    (ready) => void (ready || toast.warning("Claude in Chrome did not answer", { description: "Check that the Claude extension is on and signed in. This goes on with your notes." })),
+    (err: unknown) => void toast.error("Could not open Chrome", { description: errorText(err) }),
+  );
+
 async function run(job: TodayJob) {
   if (state.live) return;
   const now = new Date();
@@ -171,11 +186,7 @@ async function run(job: TodayJob) {
     const made = await readyRoutine(job.folder);
     if (made) toast("The steps are in a note you can change", { description: made });
     step("Syncing your posts and comments…");
-    const chrome = openChrome().then(
-      (ready) => void (ready || toast.warning("Claude in Chrome did not answer", { description: "Check that the Claude extension is on and signed in. The run goes on with your notes." })),
-      (err: unknown) => void toast.error("Could not open Chrome", { description: errorText(err) }),
-    );
-    const [work, result] = await Promise.all([recentWork(), job.sync().catch(() => null), chrome]);
+    const [work, result] = await Promise.all([recentWork(), job.sync().catch(() => null), showChrome()]);
     step("Looking for what is new…");
     return runPrompt(job.folder, work, now, { result, items: await readyAnalysis(job.folder) });
   };
@@ -183,26 +194,33 @@ async function run(job: TodayJob) {
   if (done) toast.success("Today's run is ready in The Signal");
 }
 
+const giveBack = (draft: string, quote: string, images: string[]) => {
+  if (!state.draft && !state.images.length) set({ draft, quote, images });
+};
+
+const aborted = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new DOMException("Stopped", "AbortError")), { once: true }));
+
 async function send(job: ChatJob) {
-  const ask = state.draft.trim();
+  const { quote, images } = state;
+  const ask = state.draft.trim() || (images.length ? ONLY_IMAGES : "");
   if (!ask || state.live) return;
-  const { quote } = state;
+  const typed = state.draft;
   const before = state.chat;
   if (before.session) {
     const said = withQuote(quote, ask);
-    set({ draft: "", quote: "" });
-    await askClaude(job, before, said, async () => followUp(job.folder, said), () => !state.draft && state.chat.id === before.id && set({ draft: ask, quote }));
+    set({ draft: "", quote: "", images: [] });
+    await askClaude(job, before, said, async () => followUp(job.folder, said), () => state.chat.id === before.id && giveBack(typed, quote, images), images);
     return;
   }
   const { ai } = job;
   if (!ai) return;
-  const asked: AskTurn[] = [...before.turns, { role: "user", text: withQuote(quote, ask) }];
+  const asked: AskTurn[] = [...before.turns, { role: "user", text: withQuote(quote, ask), ...(images.length && { images }) }];
   const chat: AskChat = { ...before, turns: asked, title: before.title || chatTitle(asked), used: Date.now() };
   const ctl = new AbortController();
-  let [text, thinking, truncated, timer] = ["", "", false, 0];
+  let [text, thinking, doing, truncated, timer] = ["", "", "", false, 0];
   const earlier = earlierCards(before.turns);
   let cards: Post[] = [];
-  const live = (saving = false) => set({ live: { chat: chat.id, ...visible(splitReply(text).shown, cards), thinking, saving: saving || splitReply(text).block !== null } });
+  const live = (saving = false) => set({ live: { chat: chat.id, ...visible(splitReply(text).shown, cards), thinking, saving: saving || splitReply(text).block !== null, ...(doing && { doing }) } });
   const finish = async (turn: AskTurn) => {
     const done = await settled(turn.text, turn.sources ?? [], earlier);
     const now = open.get(chat.id) ?? chat;
@@ -213,26 +231,54 @@ async function send(job: ChatJob) {
   stop = ctl;
   keep(chat);
   writeStored(LAST_KEY, chat.id);
-  set({ draft: "", quote: "" });
+  set({ draft: "", quote: "", images: [] });
   live();
   void save(job.folder, chat, job.onSaved);
   try {
     const [studio, known] = await Promise.all([readStudio(job.folder, job.guides), readCards(earlier)]);
     cards = known;
     if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError");
-    await streamAi(
-      chatInput(ai, studio, asked, job.platform, new Date()),
-      (e) => {
-        if (e.type === "text") text += e.text;
-        else if (e.type === "thinking") thinking += e.text;
-        else if (e.type === "done") truncated = e.truncated;
-        timer ||= window.setTimeout(() => {
-          timer = 0;
-          live();
-        }, PAINT_MS);
-      },
-      ctl.signal,
-    );
+    const paint = () => {
+      timer ||= window.setTimeout(() => {
+        timer = 0;
+        live();
+      }, PAINT_MS);
+    };
+    if (await onClaudeCode(ai)) {
+      if (isDesktop() && (inChrome.has(chat.id) || USES_CHROME.test(ask))) {
+        doing = "Opening Chrome…";
+        live();
+        await Promise.race([showChrome(), aborted(ctl.signal)]);
+        inChrome.add(chat.id);
+      }
+      doing = "Thinking…";
+      live();
+      const answer = await askInVault({
+        mode: "chat",
+        folder: job.folder,
+        text: chatRunPrompt(studio, asked, job.platform, new Date()),
+        images: chatPictures(asked),
+        onEvent: (e) => {
+          if (e.type === "text") text += e.text;
+          else if (e.type === "step") [text, doing] = ["", e.text];
+          paint();
+        },
+        signal: ctl.signal,
+      });
+      text = answer || text;
+    } else {
+      const pictures = Object.fromEntries(await Promise.all(chatPictures(asked).map(async (path) => [path, await loadImage(path)] as const)));
+      await streamAi(
+        chatInput(ai, studio, asked, job.platform, new Date(), pictures),
+        (e) => {
+          if (e.type === "text") text += e.text;
+          else if (e.type === "thinking") thinking += e.text;
+          else if (e.type === "done") truncated = e.truncated;
+          paint();
+        },
+        ctl.signal,
+      );
+    }
     window.clearTimeout(timer);
     const { shown, block } = splitReply(text);
     if (!shown.trim() && block === null) throw new Error("The AI reply was empty");
@@ -257,7 +303,7 @@ async function send(job: ChatJob) {
     else {
       keep({ ...(open.get(chat.id) ?? chat), turns: before.turns });
       if (before.turns.length) void save(job.folder, { ...chat, turns: before.turns }, job.onSaved);
-      if (!state.draft && state.chat.id === chat.id) set({ draft: ask, quote });
+      if (state.chat.id === chat.id) giveBack(typed, quote, images);
       if (!ctl.signal.aborted) toast.error("Could not ask the AI", { description: errorText(err) });
     }
   } finally {
@@ -278,6 +324,7 @@ export const signalChat = {
   running: () => (state.live ? (state.live.step ? "run" : "chat") : null),
   stop: () => stop?.abort(),
   setDraft: (draft: string) => set({ draft }),
+  setImages: (images: string[]) => set({ images }),
   attach: (quote: string) => set({ quote, focus: state.focus + 1 }),
   detach: () => set({ quote: "" }),
   lastId: () => readStored<string | null>(LAST_KEY, null),
@@ -295,7 +342,7 @@ export const signalChat = {
     if (chat.session) return keepShown({ ...chat, turns: [...chat.turns, { role: "assistant", text: STOPPED }] });
     const { quote, text } = splitQuote(last.text);
     keepShown({ ...chat, turns: chat.turns.slice(0, -1) });
-    if (!state.draft) set({ draft: text, quote });
+    giveBack(text === ONLY_IMAGES ? "" : text, quote, last.images ?? []);
   },
   patch: (folder: string, chat: AskChat, fields: Partial<AskChat>, onSaved: () => void) => {
     const next = { ...(open.get(chat.id) ?? chat), ...fields };

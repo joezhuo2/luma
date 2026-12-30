@@ -1083,7 +1083,12 @@ impl Host {
     match d {
       drops::Drop::Over(x, y, files) => {
         let at = (x / k, y / k);
-        self.a.dropping = Some(files);
+        let on = self.drop_on(i, at);
+        if self.a.dropping != Some(files) || self.a.drop_on != on {
+          self.a.dropping = Some(files);
+          self.a.drop_on = on;
+          self.all_dirty();
+        }
         let p = &mut self.panes[i];
         p.memory.mouse = Some(at);
         p.dirty = true;
@@ -1115,17 +1120,22 @@ impl Host {
   }
 
   fn dropped(&mut self, at: (f32, f32), i: usize, files: Vec<String>, text: String) {
-    let hit = self.panes[i].under(at).map(|h| (h.key.clone(), h.act.clone()));
+    let on = self.drop_on(i, at);
+    if let Some((k, a)) = self.panes[i].under(at).map(|h| (h.key.clone(), h.act.clone())) {
+      if k == "bar/convert" && !files.is_empty() && !self.a.is_open(Panel::Home) {
+        self.do_act(a, &k);
+      }
+    }
+    self.a.dropped(on, files, text);
+    self.all_dirty();
+  }
+
+  fn drop_on(&self, i: usize, at: (f32, f32)) -> Option<Act> {
     let home = self.a.is_open(Panel::Home);
-    let on = match hit {
+    match self.panes[i].under(at).map(|h| (h.key.clone(), h.act.clone())) {
       Some((k, a @ Act::App(_))) if k.starts_with("bar/app:") => Some(a),
       Some((_, a @ (Act::BinOpen | Act::TerminalOpen))) => Some(a),
-      Some((k, a)) if k == "bar/convert" => {
-        if !home && !files.is_empty() {
-          self.do_act(a, &k);
-        }
-        Some(Act::Tab(Tab::Convert))
-      }
+      Some((k, _)) if k == "bar/convert" => Some(Act::Tab(Tab::Convert)),
       Some((_, a @ Act::Tab(_))) if home => Some(a),
       Some((k, _)) if home && !k.starts_with("bar/") => match self.a.tab {
         Tab::Convert => Some(Act::Tab(Tab::Convert)),
@@ -1134,9 +1144,7 @@ impl Host {
         _ => None,
       },
       _ => None,
-    };
-    self.a.dropped(on, files, text);
-    self.all_dirty();
+    }
   }
 
   fn event(&mut self, e: Ev) {
