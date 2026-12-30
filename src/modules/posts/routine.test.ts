@@ -29,6 +29,13 @@ describe("routine", () => {
     expect(postFrom("Posts/2026-12-26-b.md", examples(prompt)[1])).toMatchObject({ kind: "comment", status: "draft", to: "@name", about: "What they wrote, on one line", options: ["The other wording, whole"] });
   });
 
+  it("sends every run and follow-up to the writing skills first", () => {
+    for (const prompt of [runPrompt("Posts", "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp("Posts", "Why?")]) {
+      expect(prompt).toContain("Before you write or change the text of any post, comment or response, load the writing skills with the Skill tool");
+      expect(prompt).toContain("the second line");
+    }
+  });
+
   it("puts Luna's card rules above the user's own routine, in a run and in every follow-up", () => {
     for (const prompt of [runPrompt("Posts", "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp("Posts", "Why?")]) {
       expect(prompt).toContain("They win wherever the routine note");
