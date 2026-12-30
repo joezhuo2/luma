@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.13] - 2026-12-30 - The Signal can read your project folders.
+
 ### Added
 
 - **Project folders in Settings > The Signal.** Run today and its chat can read the Markdown files in the folders you list, such as a changelog or results, WSL folders included. They cannot change them or read any other file there.
