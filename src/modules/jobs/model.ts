@@ -155,16 +155,3 @@ export function needText({ job, kind, at }: Need, now: Date): string {
   if (kind === "next") return `${job.next || "Next step"}${at < today ? `, ${daysSince(at, today)}d late` : ", today"}`;
   return `No reply in ${daysSince(at, today)} days`;
 }
-
-export function groupJobs(jobs: Job[], query: string): { status: JobStatus; jobs: Job[] }[] {
-  const words = norm(query).split(" ").filter(Boolean);
-  const hits = jobs.filter((j) => {
-    const text = norm(`${j.company} ${j.role} ${j.contact} ${j.next} ${j.source} ${JOB_LABEL[j.status]}`);
-    return words.every((w) => text.includes(w));
-  });
-  const recent = (j: Job) => j.last_contact || j.applied;
-  return JOB_STATUSES.map((status) => ({
-    status,
-    jobs: hits.filter((j) => j.status === status).sort((a, b) => recent(b).localeCompare(recent(a)) || a.company.localeCompare(b.company)),
-  })).filter((g) => g.jobs.length > 0);
-}

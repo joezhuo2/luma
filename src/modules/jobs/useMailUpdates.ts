@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { changeNote, type NoteChange } from "@/lib/noteFiles";
 import { errorText } from "@/modules/observatory/errorText";
-import { fieldsFromMail, mailLog, moveFields, type MailSuggestion } from "./fromMail";
-import { editJob, jobNote, jobSlug } from "./model";
+import { fieldsFromMail, fieldsFromRow, isRow, mailLog, moveFields, type MailSuggestion } from "./fromMail";
+import { editJob, jobNote, jobSlug, type Job } from "./model";
 import { addLog, createNote, localNow } from "./noteBody";
 import type { NoteActions } from "./useNoteActions";
 
@@ -11,9 +11,9 @@ const taken = new Set<string>();
 
 export const mailBody = (s: MailSuggestion, applied: string) => addLog("", mailLog(s.item), applied, localNow(new Date(s.item.receivedAt)).slice(11));
 
-async function apply(s: MailSuggestion, folder: string, paths: Iterable<string>): Promise<NoteChange> {
-  if (s.jobs.length) return changeNote(s.jobs[0].path, (raw) => editJob(raw, { fields: moveFields(s), log: mailLog(s.item) }));
-  const fields = fieldsFromMail(s);
+export async function applyMail(s: MailSuggestion, job: Job | undefined, folder: string, paths: Iterable<string>): Promise<NoteChange> {
+  if (job && !isRow(job)) return changeNote(job.path, (raw) => editJob(raw, { fields: moveFields(s), log: mailLog(s.item) }));
+  const fields = job ? fieldsFromRow(s, job) : fieldsFromMail(s);
   const after = jobNote(fields, mailBody(s, fields.applied));
   return { path: await createNote(folder, jobSlug(fields), after, paths), before: null, after };
 }
@@ -35,7 +35,7 @@ export function useMailUpdates({ found, folder, paths, onHandled, actions }: { f
       let failed: unknown;
       for (const from of next) {
         try {
-          done.push({ change: await apply(from, folder, paths), from });
+          done.push({ change: await applyMail(from, from.jobs[0], folder, paths), from });
         } catch (err) {
           failed ??= err;
         }

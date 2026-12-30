@@ -5,7 +5,7 @@ import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -66,6 +66,7 @@ import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledger
 import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/vaultSettings";
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
+import { SKILL_MODELS, skillChoice, useSkillChoice } from "@/modules/jobs/skill";
 import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
 import { RuleNumberInput } from "@/modules/trades/RuleNumberInput";
 
@@ -87,6 +88,7 @@ const FLASH_MS = 1600;
 
 const SECTION_ICONS: Record<string, React.ElementType> = {
   signal: RadioTower,
+  voyage: Compass,
   shortcuts: Keyboard,
   keymap: Keyboard,
   modules: Package,
@@ -903,6 +905,7 @@ export default function SettingsPage() {
   const vault = useVaultSettings();
   const assistant = useAssistantSettings();
   const drafts = useDraftCount();
+  const skill = useSkillChoice();
   const { uninstalled } = useInstalledModules();
   const has = (id: TabId) => !uninstalled.includes(id);
 
@@ -1457,6 +1460,17 @@ export default function SettingsPage() {
             </Row>
             <Row title="AI model" description="Blank uses the provider's default model from the AI section.">
               <AiModelInput provider={vault.aiProvider} value={vault.aiModel} onCommit={vaultSettings.setAiModel} label="Vault AI model" />
+            </Row>
+          </Section>
+        )}
+
+        {has("jobs") && (
+          <Section id="voyage" icon={Compass} title="The Voyage">
+            <Row title="Job folder" description="The ai-job-application folder on this computer. The Voyage runs its commands and shows its tracker. Blank uses ai-job-application in your Documents.">
+              <CommitInput value={skill.dir} onCommit={(dir) => skillChoice.set({ dir: dir.replace(/^"|"$/g, "") })} label="Job folder" placeholder="Documents\ai-job-application" />
+            </Row>
+            <Row title="Claude model" description="Writes the answers in The Voyage's chat on your Claude plan. Emails move applications by rules, without a model.">
+              <ThemedSelect aria-label="Claude model for The Voyage" className="w-40" value={skill.model} options={SKILL_MODELS} onChange={(model) => skillChoice.set({ model })} />
             </Row>
           </Section>
         )}

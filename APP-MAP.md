@@ -239,12 +239,16 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page | Header, add, import, layout | `src/modules/jobs/JobsPage.tsx` | `JobsPage` |
+| Page | Header with icon buttons: Search, Apply, Sync profile, Clear cache, Import resume, Job search settings, Import CSV; Add application | `src/modules/jobs/JobsPage.tsx` | `JobsPage` |
+| Chat card | Past chats, new chat, messages with links to cards, the attached posting, Score, Tailor resume and Apply under the box | `src/modules/jobs/VoyageChat.tsx` (state: `chatStore.ts`, runs: `server/ai/jobSkill.ts`, past chats: `src/modules/observatory/PastChats.tsx`) | `VoyageChat` |
 | Needs you | Due follow-ups, replies and calls | `src/modules/jobs/NeedsYou.tsx` | file |
 | Which role is this about? | Job mails that fit several roles; the rest update by themselves | `src/modules/jobs/MailSuggestions.tsx`, `useMailUpdates.ts` | file |
-| Tracker | Groups by status, search | `src/modules/jobs/JobTracker.tsx` | file |
+| Tabs and cards | Found, Prepared, Applied, Interviews, Offers, Rejected, Skipped, Profile; search; per card: open posting, find in emails, update state, ask | `src/modules/jobs/Applications.tsx` (tracker file: `tracker.ts`, kept in step with notes: `useTrackerSync.ts`) | `Applications` |
+| Update state popup | State, date, furthest round, note | `src/modules/jobs/StateDialog.tsx` | file |
+| Job search settings | The job folder's preferences and companies | `src/modules/jobs/SkillSettings.tsx` (`preferences.ts`) | file |
 | Application | Contact, log, prep, after-call box | `src/modules/jobs/JobDetail.tsx`, `Prep.tsx`, `Debrief.tsx` | file |
 | Dialogs | Add or edit, CSV import | `src/modules/jobs/JobDialog.tsx`, `ImportDialog.tsx` | file |
+| Settings | Job folder, Claude model | `src/components/views/SettingsPage.tsx` (section `voyage`) | `skill.ts` |
 
 ## 8b. The Signal (posts)
 

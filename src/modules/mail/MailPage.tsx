@@ -1,10 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useState, type ElementType, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ElementType, type ReactNode } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AnimatePresence, m } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { appUi, useAppUi } from "@/lib/appUi";
 import { isUnreadMail, mailRead, useMailReadAt } from "@/lib/mailRead";
 import { useAppActions, useTaskCategories } from "@/contexts/AppContext";
 import { AlertTriangle, Briefcase, CheckCheck, ChevronDown, ExternalLink, ListPlus, Mail, Package, RefreshCw, Receipt, Search, ShieldAlert, X } from "lucide-react";
@@ -332,7 +333,15 @@ function Dashboard({ status }: { status: MailStatus }) {
   }, [items, jobFollowUps]);
   const refresh = useRefreshMailDigest(status.accounts);
   const messages = useMailMessages(status.accounts);
-  const [query, setQuery] = useState("");
+  const wanted = useAppUi((s) => s.mailSearch);
+  const [query, setQuery] = useState(wanted ?? "");
+  const searchBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (wanted === null) return;
+    setQuery(wanted);
+    appUi.setMailSearch(null);
+    searchBox.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [wanted]);
   const deferredQuery = useDeferredValue(query).trim().toLowerCase();
   const readAt = useMailReadAt();
   const hasUnread = useMemo(() => [...(items ?? []), ...(messages.data?.items ?? [])].some((m) => isUnreadMail(m, readAt)), [items, messages.data, readAt]);
@@ -518,7 +527,7 @@ function Dashboard({ status }: { status: MailStatus }) {
           <Card title="Security alerts" icon={ShieldAlert} days={days} rows={security.map((s) => row(s))} />
         </div>
       )}
-      <div className="relative">
+      <div ref={searchBox} className="relative scroll-mt-4">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           type="search"

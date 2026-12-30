@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { splitNote } from "@/lib/frontmatter";
-import { changedFields, editJob, EMPTY_JOB, groupJobs, jobFrom, jobNote, jobSlug, needOf, needs, toStatus, type Job } from "./model";
+import { changedFields, editJob, EMPTY_JOB, jobFrom, jobNote, jobSlug, needOf, needs, toStatus, type Job } from "./model";
 import { demote, plain, section, setSection, timeOf } from "./noteBody";
 
 const NOW = new Date(2026, 11, 26, 14, 5);
@@ -110,11 +110,4 @@ describe("needs you", () => {
     const list = needs([job({ path: "1", waiting_on: "them", last_contact: "2026-12-10" }), job({ path: "2", waiting_on: "them", last_contact: "2026-12-01" }), job({ path: "3", call_at: "2026-12-27T10:00" })], NOW);
     expect(list.map((n) => n.job.path)).toEqual(["3", "2", "1"]);
   });
-});
-
-it("searches every word over company, role and status", () => {
-  const jobs = [job({ path: "1", role: "Rust Engineer" }), job({ path: "2", company: "Beta", status: "closed" })];
-  expect(groupJobs(jobs, "acme rust").map((g) => [g.status, g.jobs.length])).toEqual([["applied", 1]]);
-  expect(groupJobs(jobs, "closed")[0].jobs[0].company).toBe("Beta");
-  expect(groupJobs(jobs, "nothing")).toEqual([]);
 });
