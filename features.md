@@ -320,9 +320,16 @@ A trade journal built from your Wealthsimple order emails.
 
 - One note per application in your vault (`career/jobs`, or `Jobs`), with status, contact, dates, who owes a reply, a log and prep.
 - **Needs you** comes first: no answer for 7 days, a next step due, a reply you owe, a call coming up or one to write down.
-- Tracker grouped by status with counts and search. Add, edit, open in The Archive, or delete with Undo (desktop app).
+- **The chat** at the top runs an [ai-job-application](https://github.com/joezhuo2/ai-job-application) folder through your own Claude Code, on your Claude plan (`server/ai/jobSkill.ts`). Ask, paste a posting, type a command with a keyword (`/search embedded`), or tell it something about you to save in your profile. **Score**, **Tailor resume** and **Apply** under the box type their command. Past chats and new chats work as in The Signal. Answers are short, and link to the cards of the postings they added or changed.
+- **Search**, **Apply**, **Sync profile** and **Clear cache** are buttons in the header, each in a chat of its own. Chrome with the Claude extension opens first when a run needs it. **Apply** tailors resumes and fills in the forms, then leaves them open: Luna is told never to submit one. Claude can change only the folder's `me/`, and reads your vault to sync the profile.
+- **Import resume** takes a .tex or .pdf. A .tex with the skill's `%%BEGIN` marks replaces the master at once; Claude rewrites anything else into that layout. The old master is kept in `me/backups`.
+- **Job search settings** change the folder's `me/preferences.md` and `me/companies.json`: lowest score, batch size, how long seen postings are remembered, LinkedIn search, cover letters, targets, deal-breakers, scoring points, form answers and company job boards.
+- Tabs by state: Found, Prepared, Applied, Interviews, Offers, Rejected (with no reply), Skipped, and your Profile, with counts and search. They show the folder's `me/tracker.csv` together with your notes. Each card opens the posting, finds its emails in The Courier, updates its state, and asks about it in the chat.
+- The tracker and the notes stay in step: a posting you applied to gets a note, and the side that changed last wins. Without a job folder the page works from the notes alone.
+- **Settings → The Voyage** picks the folder (by default `Documents/ai-job-application`) and the Claude model.
+- Add, edit, open in The Archive, or delete with Undo (desktop app). Deleting one marks it as skipped in the tracker.
 - **Import CSV** previews what it will add, never adds the same company and role twice, and keeps your own newer edits. Skipped rows stay out unless you ask for them.
-- Job mails in The Courier update this page when you open it: a new company is added, and a status moves on, with one Undo for the lot. Unsure mails are left out, a company you deleted is not added again, and Luna asks only when a mail could be about several roles.
+- Job mails in The Courier update this page when you open it: a new company is added, a found or prepared posting becomes applied, and a status moves on, with one Undo for the lot. This uses rules, not an AI. Unsure mails are left out, a company you deleted is not added again, and Luna asks only when a mail could be about several roles.
 - **Prep** writes call notes from the application, its mails and vault notes about the company, and saves them in the note.
 - After a call, type or say what happened. The AI turns it into bullets, a next step and a date to check before saving; without an AI it is logged as written.
 - Keys: `N` adds an application, `/` searches.

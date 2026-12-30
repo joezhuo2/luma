@@ -98,7 +98,7 @@ src/
 │   │   ├── bankImport.ts       # Bank transactions and balances into The Vault, matched to what is already there
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
 │   │   └── FinanceCharts.tsx   # Cash flow, spending donut and savings trend as plain SVG
-│   ├── jobs/                   # The Voyage: application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
+│   ├── jobs/                   # The Voyage: chat, job folder tracker and settings, application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
 │   ├── posts/                  # The Signal: post notes, drafts, chat, replies, queue and reminder, results and lessons
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
