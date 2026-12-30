@@ -32,6 +32,7 @@ export function GlassTip({
   colors,
   side = "top",
   detail,
+  open,
   children,
 }: {
   label: string;
@@ -41,11 +42,12 @@ export function GlassTip({
   tone?: GlassTipTone;
   colors?: [string, string];
   side?: "top" | "bottom" | "left" | "right";
+  open?: boolean;
   children: ReactNode;
 }) {
   const style = colors ? ({ "--tip-a": colors[0], "--tip-b": colors[1] } as CSSProperties) : undefined;
   return (
-    <Tooltip delayDuration={250}>
+    <Tooltip delayDuration={250} open={open}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipPortal>
         <TooltipContent side={side} sideOffset={8} collisionPadding={8} className={`glass-tooltip ${TONE_CLASS[tone]}`} style={style}>

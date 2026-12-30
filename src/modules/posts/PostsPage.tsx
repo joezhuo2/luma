@@ -318,7 +318,7 @@ export default function PostsPage() {
         </div>
         {ready && (
           <div className="flex flex-wrap items-center gap-2">
-            <PillTabs<Platform> radio label="Platform" pillId="signal-platform-pill" value={platform} onChange={setPlatform} items={PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p], count: due(p) }))} />
+            <PillTabs<Platform> radio label="Platform" value={platform} onChange={setPlatform} items={PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p], count: due(p) }))} />
             {isDesktop() && (
               <IconButton
                 icon={running === "run" ? Loader2 : Play}
@@ -379,7 +379,7 @@ export default function PostsPage() {
             </section>
           )}
           <section aria-label="Posts" className="space-y-3">
-            <PillTabs<Tab> even label="Posts" pillId="signal-tab-pill" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
+            <PillTabs<Tab> even label="Posts" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
             <div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col p-4">
               {tab === "replies" && unanswered.length > 0 && (
                 <div className="mb-3 flex items-center justify-end">
