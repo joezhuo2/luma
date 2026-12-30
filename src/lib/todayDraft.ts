@@ -1,5 +1,5 @@
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { mergeToday, type TodayEntry } from "@/lib/dailyNote";
+import { mergeToday, toMood, type TodayEntry } from "@/lib/dailyNote";
 
 const KEY = "luna-orbit-today-drafts";
 const KEEP_DAYS = 14;
@@ -14,7 +14,9 @@ export type TodayDrafts = Record<string, TodayDraft>;
 export function readDrafts(): TodayDrafts {
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const drafts: TodayDrafts = parsed && typeof parsed === "object" ? parsed : {};
+    for (const draft of Object.values(drafts)) if (draft?.entry) draft.entry.mood = toMood(draft.entry.mood);
+    return drafts;
   } catch {
     return {};
   }

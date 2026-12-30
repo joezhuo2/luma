@@ -7,7 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import { REVIEW_KINDS, type ReviewKind } from "@/lib/orbitReview";
-import { DEFAULT_MOOD_LABELS, MOODS, MOOD_TAGS, type Mood } from "@/lib/dailyNote";
+import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS, type MoodWord } from "@/lib/dailyNote";
 
 const AUTO_EXPORT_KEY = "luna-orbit-auto-export";
 const SEEN_KEY = "luna-orbit-seen";
@@ -37,7 +37,7 @@ export interface OrbitState {
   /** The Weekly/Monthly/Yearly switch, remembered. */
   view: ReviewKind;
   landing: OrbitLanding;
-  moodLabels: Record<Mood, string>;
+  moodLabels: Record<MoodWord, string>;
   moodTags: string[];
   /** Saves an unsaved Today entry to its daily note once its day is over. */
   autoSaveDaily: boolean;
@@ -70,11 +70,11 @@ function readByKind(key: string): ByKind {
   }
 }
 
-function readMoodLabels(): Record<Mood, string> {
+function readMoodLabels(): Record<MoodWord, string> {
   try {
     const parsed = JSON.parse(read(MOOD_LABELS_KEY) ?? "{}");
     const out = { ...DEFAULT_MOOD_LABELS };
-    for (const mood of MOODS) if (typeof parsed?.[mood] === "string" && parsed[mood].trim()) out[mood] = parsed[mood];
+    for (const mood of MOOD_WORDS) if (typeof parsed?.[mood] === "string" && parsed[mood].trim()) out[mood] = parsed[mood];
     return out;
   } catch {
     return { ...DEFAULT_MOOD_LABELS };
@@ -154,7 +154,7 @@ export const orbitStore = {
     set({ ...state, view });
   },
 
-  setMoodLabels(moodLabels: Record<Mood, string>) {
+  setMoodLabels(moodLabels: Record<MoodWord, string>) {
     write(MOOD_LABELS_KEY, JSON.stringify(moodLabels));
     set({ ...state, moodLabels });
   },

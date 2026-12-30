@@ -4,7 +4,7 @@ import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useTrades } from "@/hooks/useTrades";
 import { useIsInstalled } from "@/lib/installedModules";
 import { mailWasConnected } from "@/lib/mail";
-import { correlate, moodScore, pairDays, type Correlation } from "@/lib/moodCorrelation";
+import { correlate, pairDays, type Correlation } from "@/lib/moodCorrelation";
 import { dayOfInstant, formatClockTime, formatMinutes, formatMoney, type Review } from "@/lib/orbitReview";
 import { usesSidecar } from "@/lib/platform";
 import { estimateSlept, formatSlept, sleepStats, type Slept } from "@/lib/sleep";
@@ -47,7 +47,7 @@ function Link({ title, c, format, hidden }: { title: string; c: Correlation; for
 export function SleepCard({ review }: { review: Review }) {
   const yearly = review.period.kind === "yearly";
   const times = usePcTimes(!yearly);
-  const { entries, loading, failed } = useDayEntries(review);
+  const { entries, loading, failed } = useDayEntries(review, !yearly);
   const trading = useIsInstalled("trades");
   const trades = useTrades(trading && !yearly && (!usesSidecar() || mailWasConnected())).data;
 
@@ -59,7 +59,7 @@ export function SleepCard({ review }: { review: Review }) {
       if (slept) nights.set(day, slept);
     }
     const hours = [...nights].map(([day, s]) => ({ day, value: s.hours }));
-    const moods = new Map([...entries].flatMap(([day, e]) => (e.mood ? [[day, moodScore(e.mood)] as const] : [])));
+    const moods = new Map([...entries].flatMap(([day, e]) => (e.mood ? [[day, e.mood] as const] : [])));
     const minutes = new Map(review.focusByDay.map((d) => [d.day, d.minutes]));
     const pnl = new Map<string, number>();
     if (trades) {
@@ -128,7 +128,7 @@ export function SleepCard({ review }: { review: Review }) {
             format={(n) => (n ? formatMinutes(n) : "Not known")}
           />
           <ul className="mt-3 space-y-2">
-            <Link title="Sleep and mood" c={mood} format={(n) => `${n.toFixed(1)} of 5`} />
+            <Link title="Sleep and mood" c={mood} format={(n) => `${n.toFixed(1)} of 10`} />
             {result && <Link title="Sleep and trading result" c={result} format={(n) => `${formatMoney(n)} USD`} hidden />}
             <Link title="Sleep and focus" c={focus} format={formatMinutes} />
           </ul>

@@ -22,9 +22,14 @@ describe("planByRules", () => {
   it("reads spoken text, amounts and a stated mood", () => {
     expect(planByRules("Read 12. I'm feeling good. Remind me to call mom tomorrow at 5pm.", ctx).items).toEqual([
       { kind: "habit", id: "h2", name: "read", amount: 12, detail: "12" },
-      { kind: "mood", mood: "good", tags: [], detail: "" },
+      { kind: "mood", mood: 8, tags: [], detail: "" },
       { kind: "task", title: "call mom", day: "2026-12-27", time: "17:00" },
     ]);
+  });
+
+  it("reads a mood given as a number", () => {
+    for (const text of ["mood 7", "feeling 7/10", "Mood: 7/10"]) expect(planByRules(text, ctx).items).toEqual([{ kind: "mood", mood: 7, tags: [], detail: "" }]);
+    expect(planByRules("7", ctx).items[0].kind).toBe("note");
   });
 
   it("keeps a plain thought whole, commas and all", () => {

@@ -2378,6 +2378,116 @@
     box-shadow: 0 0 12px hsl(var(--orbit-cyan) / 0.25);
   }
 
+  .orbit-mood-bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 2px;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 7rem;
+    max-width: 24rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .orbit-mood-bar[aria-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .orbit-mood-step {
+    height: 0.5rem;
+    background: hsl(var(--orbit-ice) / 0.12);
+    transition: background-color 150ms, height 150ms;
+  }
+
+  .orbit-mood-step:first-child {
+    border-radius: 999px 0 0 999px;
+  }
+
+  .orbit-mood-step:nth-child(10) {
+    border-radius: 0 999px 999px 0;
+  }
+
+  .orbit-mood-bar:not([aria-disabled]):hover .orbit-mood-step {
+    height: 0.65rem;
+  }
+
+  .orbit-mood-moon {
+    position: absolute;
+    top: 50%;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 999px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 35%, #fffaf0, #fcf3df 55%, #d9cfbb);
+    box-shadow: 0 0 10px hsl(42 80% 92% / 0.45);
+    pointer-events: none;
+    transition: left 150ms ease-out, box-shadow 150ms;
+  }
+
+  .orbit-mood-bar:active .orbit-mood-moon {
+    box-shadow: 0 0 16px hsl(42 80% 92% / 0.75);
+  }
+
+  .orbit-year {
+    position: relative;
+    width: 100%;
+    max-width: 38rem;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    border-radius: 1rem;
+  }
+
+  .orbit-year circle[data-day] {
+    stroke: transparent;
+    stroke-width: 6;
+    pointer-events: all;
+  }
+
+  .orbit-year-none {
+    fill: hsl(var(--orbit-ice) / 0.22);
+  }
+
+  .orbit-year-ahead {
+    fill: hsl(var(--orbit-ice) / 0.08);
+  }
+
+  .orbit-year-ring {
+    fill: none;
+    stroke: hsl(var(--orbit-ice));
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+
+  .orbit-year-month {
+    fill: hsl(var(--muted-foreground));
+    font-size: 13px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .orbit-year-middle {
+    position: absolute;
+    inset: 30%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    overflow: hidden;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .orbit-year-moon {
+    transition: fill 200ms;
+    pointer-events: none;
+  }
+
   .orbit-textarea {
     width: 100%;
     resize: vertical;

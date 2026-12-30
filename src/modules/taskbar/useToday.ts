@@ -12,7 +12,7 @@ import { createVaultNote, fetchRawNote, saveVaultNote, useVaultNotes, useVaultSt
 import { useWeather, weatherAlerts } from "@/hooks/useWeather";
 import { appUi } from "@/lib/appUi";
 import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
-import { MOODS, dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/dailyNote";
+import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/dailyNote";
 import { fetchInbox, fetchRepos } from "@/lib/github";
 import { isActiveOn } from "@/lib/habits";
 import { installedModuleList, installedModules, useInstalledModules } from "@/lib/installedModules";
@@ -137,7 +137,6 @@ export function useToday(on: boolean): Today {
     staleTime: 30_000,
   });
   const mood = hasDaily && daily.data ? parseToday(daily.data.content).mood : null;
-  const moodValue = mood ? MOODS.indexOf(mood) + 1 : null;
 
   const trades = useTrades(has("trades") && (!usesSidecar() || mailWasConnected())).data;
   const ledger = useLedgerSettings();
@@ -172,7 +171,7 @@ export function useToday(on: boolean): Today {
             weather: has("weather") ? weatherData : null,
             github: github.data && isDesktop() ? githubPart(github.data) : null,
             events: eventsPart(events ?? [], tasks ?? [], now),
-            orbit: orbitOn && habits ? orbitPart(habits.habits.filter((h) => isActiveOn(h, today)), habits.checks, moodValue, today) : null,
+            orbit: orbitOn && habits ? orbitPart(habits.habits.filter((h) => isActiveOn(h, today)), habits.checks, mood, today) : null,
             ledger: has("trades") && trades ? ledgerPart(trades.events, trades.fx, now, ledger, readAt) : null,
             mail: mailOn && digest ? mailPart(digest.items, now, mailReadAt) : [],
             money: has("financials") && finance ? moneyPart(finance.accounts, transactions, categories, now, { period: cardPeriod, cadPerUsd }) : null,
@@ -188,7 +187,7 @@ export function useToday(on: boolean): Today {
             repos: repos?.slice(0, LIMITS.repos) ?? [],
           }
         : null,
-    [on, has, now, today, weatherData, github.data, repos, events, tasks, orbitOn, habits, moodValue, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, cardPeriod, cadPerUsd, study, calendarOn, loadingEvents, settings, archiveOn, notes],
+    [on, has, now, today, weatherData, github.data, repos, events, tasks, orbitOn, habits, mood, trades, ledger, readAt, mailReadAt, mailOn, digest, finance, transactions, categories, cardPeriod, cadPerUsd, study, calendarOn, loadingEvents, settings, archiveOn, notes],
   );
 
   const signature = useMemo(() => (built ? `${Math.floor(now / 3_600_000)}${JSON.stringify(built)}` : ""), [built, now]);
@@ -202,8 +201,8 @@ export function useToday(on: boolean): Today {
 const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 async function saveMood(value: number) {
-  const mood = MOODS[value - 1];
-  if (!mood) throw new Error("Pick a mood from 1 to 5");
+  const mood = toMood(value);
+  if (!mood) throw new Error("Pick a mood from 1 to 10");
   const day = toLocalDateStr();
   const paths = (await listNotesNative()).map((n) => n.path);
   const path = dailyNotePath(pickDailyFolder(paths), day);

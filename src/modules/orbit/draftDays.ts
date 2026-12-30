@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { Mood } from "@/lib/dailyNote";
+import { toMood, type Mood } from "@/lib/dailyNote";
 import type { Slept } from "@/lib/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
@@ -59,7 +59,11 @@ function load(): DraftState {
       since: dayString(saved.since),
       done: Array.isArray(saved.done) ? saved.done.filter((d) => dayString(d)) : [],
       announced: dayString(saved.announced),
-      drafts: Object.fromEntries(Object.entries(saved.drafts ?? {}).filter(([day, d]) => dayString(day) && isDraft(d))),
+      drafts: Object.fromEntries(
+        Object.entries(saved.drafts ?? {})
+          .filter(([day, d]) => dayString(day) && isDraft(d))
+          .map(([day, d]) => [day, d.mood === undefined ? d : { ...d, mood: toMood(d.mood) }]),
+      ),
     };
   } catch {
     return DEFAULTS;
