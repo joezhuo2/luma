@@ -167,11 +167,13 @@ export const stillUnknown = (post: Pick<Post, "text" | "check"> & Partial<Pick<P
   return post.check.filter((n) => inText.has(n));
 };
 
+export const LEARN_REPLY = 'Reply with JSON only: {"works": string[], "fails": string[], "next": string[]}. Up to 5 items each, one sentence per item, naming the evidence. next holds things to test.';
+
 const LEARN_SYSTEM = [
   "You study how the user's posts did and write short lessons for the next drafts.",
   DATA_RULE,
   "The samples are small: treat patterns as hints, and say so with counts. Compare posts on the same platform. Learn from what failed, what was dropped and how drafts were rewritten. Keep earlier lessons that still hold, remove the ones the numbers now contradict. Do not repeat what <rules> already says; say so when the numbers go against one of them.",
-  'Reply with JSON only: {"works": string[], "fails": string[], "next": string[]}. Up to 5 items each, one sentence per item, naming the evidence. next holds things to test.',
+  LEARN_REPLY,
 ].join("\n");
 
 export function learnInput(ai: AssistantAi, s: { posts: Rated[]; numbers: string; rejected: string; lessons: string; rules: string[]; notes: { path: string; text: string }[] }): AskAiInput {

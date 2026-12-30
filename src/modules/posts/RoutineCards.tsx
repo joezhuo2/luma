@@ -52,8 +52,8 @@ interface Props {
   onOpen: (path: string) => void;
 }
 
-export const LastRun = ({ folder, onOpen }: Props) => (
-  <NotePanel path={`${folder}/${LOG_FILE}`} open="Open the log" empty="No run yet. Press Run today and what it decided shows here." onOpen={onOpen}>
+export const LastRun = ({ folder, onOpen, file = LOG_FILE }: Props & { file?: string }) => (
+  <NotePanel path={`${folder}/${file}`} open="Open the log" empty="No run yet. Press Run today and what it decided shows here." onOpen={onOpen}>
     {(raw) => {
       const run = latestRun(raw);
       return run && { detail: formatDay(run.day), text: run.text || "Nothing was written down." };

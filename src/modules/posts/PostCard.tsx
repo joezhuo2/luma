@@ -23,33 +23,40 @@ export interface PostActions extends DetailActions {
   ask: (post: Post) => void;
 }
 
-const COUNTS = ["views", "likes", "comments"] as const;
-type CountForm = Record<(typeof COUNTS)[number], string>;
+interface CountProps<K extends string> {
+  id: string;
+  title: string;
+  keys: readonly K[];
+  values: Record<K, number | null>;
+  read: (key: K, text: string) => number | null;
+  onSave: (values: Record<K, number | null>) => Promise<boolean>;
+}
 
-export function ResultFields({ post, onSave }: { post: Post; onSave: PostActions["results"] }) {
-  const [edits, setEdits] = useStored<Partial<CountForm>>(`luna-posts-results:${post.path}`, {});
+export function CountFields<K extends string>({ id, title, keys, values, read, onSave }: CountProps<K>) {
+  const [edits, setEdits] = useStored<Partial<Record<K, string>>>(`luna-posts-results:${id}`, {});
   const [wrong, setWrong] = useState(false);
-  const form = Object.fromEntries(COUNTS.map((k) => [k, edits[k] ?? (post[k] === null ? "" : String(post[k]))])) as CountForm;
-  const changed = COUNTS.some((k) => edits[k] !== undefined && edits[k] !== (post[k] === null ? "" : String(post[k])));
+  const saved = (k: K) => (values[k] === null ? "" : String(values[k]));
+  const form = Object.fromEntries(keys.map((k) => [k, edits[k] ?? saved(k)])) as Record<K, string>;
+  const changed = keys.some((k) => edits[k] !== undefined && edits[k] !== saved(k));
 
   const save = async () => {
     if (!changed) return setEdits(null);
-    const values = { views: parseCount(form.views), likes: parseCount(form.likes), comments: parseCount(form.comments) };
-    const bad = COUNTS.some((k) => form[k].trim() !== "" && values[k] === null);
+    const next = Object.fromEntries(keys.map((k) => [k, read(k, form[k])])) as Record<K, number | null>;
+    const bad = keys.some((k) => form[k].trim() !== "" && next[k] === null);
     setWrong(bad);
-    if (!bad && (await onSave(post, values))) setEdits(null);
+    if (!bad && (await onSave(next))) setEdits(null);
   };
 
   return (
     <div
       role="group"
-      aria-label={`Results of ${firstLine(post.text, 40)}`}
-      className="flex shrink-0 flex-wrap items-center gap-1.5"
+      aria-label={`Results of ${title}`}
+      className="flex min-w-0 flex-wrap items-center gap-1.5"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) void save();
       }}
     >
-      {COUNTS.map((key) => (
+      {keys.map((key) => (
         <Input
           key={key}
           inputMode="decimal"
@@ -68,6 +75,12 @@ export function ResultFields({ post, onSave }: { post: Post; onSave: PostActions
     </div>
   );
 }
+
+const COUNTS = ["views", "likes", "comments"] as const;
+
+export const ResultFields = ({ post, onSave }: { post: Post; onSave: PostActions["results"] }) => (
+  <CountFields id={post.path} title={firstLine(post.text, 40)} keys={COUNTS} values={post} read={(_, text) => parseCount(text)} onSave={(values) => onSave(post, values)} />
+);
 
 export function PostCard({ post, actions, editing, onEdit, now, sent = false, spot = false }: { spot?: boolean; sent?: boolean; post: Post; actions: PostActions; editing: EditPart | null; onEdit: (path: string | null) => void; now: Date }) {
   const openPart = (path: string) =>

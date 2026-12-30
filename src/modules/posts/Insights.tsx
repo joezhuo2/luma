@@ -12,7 +12,7 @@ import { PanelBody } from "./RoutineCards";
 
 const DIGITS = new Intl.NumberFormat("en-US");
 
-function Table({ title, rows }: { title: string; rows: Group[] }) {
+export function Table({ title, rows, unit = "Posts" }: { title: string; rows: Group[]; unit?: string }) {
   return (
     <table className="w-full text-sm">
       <thead>
@@ -21,7 +21,7 @@ function Table({ title, rows }: { title: string; rows: Group[] }) {
             {title}
           </th>
           <th scope="col" className="py-1.5 pr-3 text-right font-medium">
-            Posts
+            {unit}
           </th>
           <th scope="col" className="py-1.5 text-right font-medium">
             Median views
@@ -80,11 +80,11 @@ export function Results({ posts }: { posts: Post[] }) {
   );
 }
 
-export function Lessons({ rules, learned, updated, rated, busy, error, onOpen }: { rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
+export function Lessons({ rules, learned, updated, rated, busy, error, onOpen, need = MIN_RATED, unit = "post" }: { need?: number; unit?: string; rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
   const ai = useAssistantAi("signal");
   return (
     <PanelBody
-      detail={busy ? "Learning from your posts..." : updated ? `Updated ${formatDay(updated)}. Every new draft reads this.` : "Written by itself from your results, drops and rewrites"}
+      detail={busy ? `Learning from your ${unit}s...` : updated ? `Updated ${formatDay(updated)}. Every new draft reads this.` : "Written by itself from your results, drops and rewrites"}
       open={updated || rules.length > 0 ? "Open the lessons note" : undefined}
       onOpen={onOpen}
     >
@@ -105,7 +105,7 @@ export function Lessons({ rules, learned, updated, rated, busy, error, onOpen }:
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {rated < MIN_RATED ? `Add views to ${MIN_RATED - rated} more ${MIN_RATED - rated === 1 ? "post" : "posts"} and patterns start to show.` : updated ? "The numbers are in the lessons note." : "The first lessons are written in under a minute."}
+          {rated < need ? `Add views to ${need - rated} more ${need - rated === 1 ? unit : `${unit}s`} and patterns start to show.` : updated ? "The numbers are in the lessons note." : "The first lessons are written in under a minute."}
         </p>
       )}
       {!ai && <AssistantHint what="An AI can turn the numbers into advice." />}
