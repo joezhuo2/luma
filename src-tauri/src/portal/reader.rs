@@ -277,7 +277,7 @@ mod tests {
     let json = r#"{"state":"done","posts":[{"id":"4063109997211665083","code":"DhjEQPjI8K7","views":181,"likes":4,"comments":0,"text":"hi","seconds":13.01,"with":[],"said":[{"id":"18137163508838600","from":"@a","text":"HALO","at":1798672413,"answered":false},{"id":"x","from":"@b","text":"","at":0,"answered":false}]},{"id":"4063109997211665084","code":"../x","views":1,"likes":1,"comments":1}]}"#;
     let page: ReadReels = page_from(json).unwrap();
     assert_eq!((page.posts.len(), page.posts[0].views, page.posts[0].said.as_ref().unwrap().len()), (1, Some(181), 1));
-    assert!(is_name("crystalfluxdev") && is_name("a.b_1"));
+    assert!(is_name("somename") && is_name("a.b_1"));
     assert!(["", "a/b", "a\"b", "a b", "\\n"].iter().all(|n| !is_name(n)));
   }
 
