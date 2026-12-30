@@ -1,24 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Check, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
 import { MicButton } from "@/components/MicButton";
-import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
-import { LazyList } from "@/components/ui/lazy-list";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { stickBottom } from "@/lib/stickBottom";
-import { undoToast } from "@/lib/undo";
 import { AssistantHint, SectionTitle } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
-import { deleteChat, listChats, loadChat, SIGNAL_CHATS, type AskChat, type ChatHead } from "@/modules/observatory/askChats";
-import { ChatRow } from "@/modules/observatory/ChatRow";
-import { errorText } from "@/modules/observatory/errorText";
+import { listChats, loadChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
+import { chatsKey, PastChats } from "@/modules/observatory/PastChats";
 import { splitQuote } from "@/modules/observatory/quote";
 import { cardLabel, withoutCardText } from "./cards";
 import type { Applied } from "./chatAi";
@@ -127,62 +121,6 @@ function Live({ live }: { live: LiveReply }) {
   );
 }
 
-function Past({ folder, shown, onClose }: { folder: string; shown: string; onClose: () => void }) {
-  const client = useQueryClient();
-  const [search, setSearch] = useState("");
-  const { data: heads, isLoading, error } = useQuery({ queryKey: ["signal-chats", folder], queryFn: () => listChats(folder, SIGNAL_CHATS) });
-  const relist = () => client.invalidateQueries({ queryKey: ["signal-chats", folder] });
-  const read = async (head: ChatHead): Promise<AskChat> => {
-    const found = signalChat.cached(head.id) ?? (await loadChat(folder, SIGNAL_CHATS, head));
-    if (!found) throw new Error("The saved chat could not be read");
-    return found;
-  };
-  const tryTo = (failed: string, work: () => Promise<unknown>) => void work().catch((err: unknown) => toast.error(failed, { description: errorText(err) }));
-  const change = (head: ChatHead, fields: Partial<AskChat>) => tryTo("Could not update the chat", async () => signalChat.patch(folder, await read(head), fields, () => void relist()));
-  const remove = (head: ChatHead) =>
-    tryTo("Could not delete the chat", async () => {
-      const undo = await deleteChat(head);
-      signalChat.forget(head.id);
-      await relist();
-      undoToast(`Deleted ${head.title}`, () => tryTo("Could not restore the chat", () => undo().then(relist)));
-    });
-  const query = search.trim().toLowerCase();
-  const found = (heads ?? []).filter((h) => !query || h.title.toLowerCase().includes(query) || h.text.includes(query));
-  return (
-    <div className="space-y-2 rounded-lg border border-border/50 bg-background/20 p-3">
-      <Input autoFocus className="h-8 text-xs" aria-label="Search chats" placeholder="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} />
-      {isLoading ? (
-        <SkeletonLines count={3} />
-      ) : error ? (
-        <p role="alert" className="text-xs text-destructive">Your chats could not be read. {errorText(error)}</p>
-      ) : found.length ? (
-        <LazyList
-          key={query}
-          className="max-h-60 space-y-1"
-          rows={found.map((h) => (
-            <ChatRow
-              key={h.id}
-              head={h}
-              active={h.id === shown}
-              onOpen={() =>
-                tryTo("Could not open the chat", async () => {
-                  signalChat.show(await read(h));
-                  onClose();
-                })
-              }
-              onRename={(title) => change(h, { title })}
-              onPin={() => change(h, { pinned: !h.pinned })}
-              onDelete={() => remove(h)}
-            />
-          ))}
-        />
-      ) : (
-        <p className="text-xs text-muted-foreground">{query ? "No chat has that in it." : "No saved chats yet."}</p>
-      )}
-    </div>
-  );
-}
-
 interface Props extends RefProps {
   folder: string;
   guides: string[];
@@ -218,7 +156,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
     if (known) return signalChat.show(known);
     let gone = false;
     client
-      .fetchQuery({ queryKey: ["signal-chats", folder], queryFn: () => listChats(folder, SIGNAL_CHATS) })
+      .fetchQuery({ queryKey: chatsKey(SIGNAL_CHATS, folder), queryFn: () => listChats(folder, SIGNAL_CHATS) })
       .then(async (heads) => {
         const head = heads.find((h) => h.id === last);
         const saved = head && (await loadChat(folder, SIGNAL_CHATS, head));
@@ -247,7 +185,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
   }, [focus, seenFocus]);
 
   const send = () => {
-    if (canAsk) void signalChat.send({ ai, folder, guides, platform, onApplied, onRan, onSaved: () => void client.invalidateQueries({ queryKey: ["signal-chats", folder] }) });
+    if (canAsk) void signalChat.send({ ai, folder, guides, platform, onApplied, onRan, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) }) });
   };
 
   return (
@@ -272,7 +210,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
       <AnimatePresence initial={false}>
         {past && (
           <m.div key="past" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={EASE} className="overflow-hidden">
-            <Past folder={folder} shown={id} onClose={() => setPast(false)} />
+            <PastChats folder={folder} scope={SIGNAL_CHATS} store={signalChat} shown={id} onClose={() => setPast(false)} />
           </m.div>
         )}
       </AnimatePresence>

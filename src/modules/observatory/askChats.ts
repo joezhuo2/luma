@@ -29,6 +29,7 @@ export interface ChatHead { id: string; title: string; pinned: boolean; used: nu
 
 export const ALL_TOPICS = "_all";
 export const SIGNAL_CHATS = "_signal";
+export const VOYAGE_CHATS = "_voyage";
 const KEY = "luna-observatory-ask-chats";
 const TYPE = "observatory-chat";
 const MAX_CHARS = 2_500_000;
@@ -105,7 +106,7 @@ export function parseChat(raw: string): AskChat | null {
   }
 }
 
-export const chatDir = (folder: string, scope: string) => (scope === ALL_TOPICS || scope === SIGNAL_CHATS ? `${folder}/_chats` : `${folder}/${scope}/chats`);
+export const chatDir = (folder: string, scope: string) => (scope === ALL_TOPICS || scope === SIGNAL_CHATS || scope === VOYAGE_CHATS ? `${folder}/_chats` : `${folder}/${scope}/chats`);
 
 function readApp(): AskChat[] {
   try {
