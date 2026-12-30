@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.15] - 2026-12-30 - Run today in The Signal uses your writing skills.
+
 ### Fixed
 
 - **Run today and Draft responses in The Signal use your writing skills.** They load them before they write any post, comment or response, as the chat and Draft a bunch already did, and follow them for the hook, the second line and the flow (#301).
