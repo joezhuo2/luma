@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { correlate, describeCorrelation, moodScore, pairDays, pearson } from "./moodCorrelation";
+import { correlate, describeCorrelation, pairDays, pearson } from "./moodCorrelation";
 
 const pairs = (moods: number[], values: number[]) =>
   pairDays(
@@ -8,11 +8,6 @@ const pairs = (moods: number[], values: number[]) =>
   );
 
 describe("moodCorrelation", () => {
-  it("scores moods 1 to 5", () => {
-    expect(moodScore("rough")).toBe(1);
-    expect(moodScore("great")).toBe(5);
-  });
-
   it("computes pearson", () => {
     expect(pearson([1, 2, 3], [2, 4, 6])).toBeCloseTo(1);
     expect(pearson([1, 2, 3], [6, 4, 2])).toBeCloseTo(-1);

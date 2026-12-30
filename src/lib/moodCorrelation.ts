@@ -1,5 +1,3 @@
-import { MOODS, type Mood } from "@/lib/dailyNote";
-
 export const MIN_PAIRED_DAYS = 5;
 
 export interface DayPair {
@@ -15,8 +13,6 @@ export interface Correlation {
   lowMood: number | null;
   highMood: number | null;
 }
-
-export const moodScore = (mood: Mood): number => MOODS.indexOf(mood) + 1;
 
 export function pearson(xs: number[], ys: number[]): number | null {
   const n = xs.length;

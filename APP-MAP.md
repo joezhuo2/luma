@@ -101,7 +101,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
-| Mood buttons, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `SleptFields.tsx` | same names |
+| Mood bar and tags, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `MoodBar.tsx`, `SleptFields.tsx` | same names |
+| Year of moods | The first card of the yearly review: a dot per day around a moon, colours in `moodScale.ts` | `src/modules/orbit/MoodYear.tsx`, places in `yearRing.ts` | `MoodYear` |
 | Finished, Sleep and energy | Review cards | `src/modules/orbit/FinishedCard.tsx`, `SleepCard.tsx` | same names |
 | Self-ticking choice | Lightning button in the habit editor | `src/modules/orbit/AutoPicker.tsx` | `AutoPicker` |
 

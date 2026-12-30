@@ -1,7 +1,8 @@
-import { MOODS, type Mood } from "@/lib/dailyNote";
+import type { Mood } from "@/lib/dailyNote";
 import { useOrbitStore } from "@/lib/orbitStore";
+import { MoodBar } from "@/modules/orbit/MoodBar";
 
-/** The mood buttons and tags, for today or for the day being written up. */
+/** The mood bar and tags, for today or for the day being written up. */
 export function MoodPicker({
   mood,
   tags = [],
@@ -15,25 +16,10 @@ export function MoodPicker({
   onTags: (tags: string[]) => void;
   disabled?: boolean;
 }) {
-  const { moodLabels, moodTags } = useOrbitStore();
+  const { moodTags } = useOrbitStore();
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Mood">
-        <span className="text-xs text-muted-foreground mr-1">Mood</span>
-        {MOODS.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mood === m}
-            onClick={() => onMood(mood === m ? null : m)}
-            className={`orbit-chip ${mood === m ? "orbit-chip-on" : ""}`}
-            disabled={disabled}
-          >
-            {moodLabels[m]}
-          </button>
-        ))}
-      </div>
+      <MoodBar mood={mood} onMood={onMood} disabled={disabled} />
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Mood tags">
         <span className="text-xs text-muted-foreground mr-1">Tags</span>
         {[...new Set([...moodTags, ...tags])].map((tag) => {

@@ -50,7 +50,7 @@ describe("DayDraftCard", () => {
     const text = await screen.findByDisplayValue("- Finished 1 task: Laundry");
     expect(files["Daily/2026-12-25.md"]).not.toContain("luna:day");
     fireEvent.change(text, { target: { value: "Did the laundry." } });
-    fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Mood" }), { key: "End" });
     fireEvent.click(screen.getByRole("button", { name: "tired" }));
     fireEvent.change(screen.getByPlaceholderText("Anything your apps could not see"), { target: { value: "Saw Sam" } });
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
@@ -58,7 +58,7 @@ describe("DayDraftCard", () => {
     await waitFor(() => expect(dayDrafts.getState().done).toEqual(["2026-12-25"]));
     const note = files["Daily/2026-12-25.md"];
     expect(note).toContain("Typed in Obsidian");
-    expect(note).toContain("**Focus:** Rest\n**Mood:** good\n**Mood tags:** tired");
+    expect(note).toContain("**Focus:** Rest\n**Mood:** 10/10\n**Mood tags:** tired");
     expect(note).toContain("## The day\n\nDid the laundry.\n\n**Notes:** Saw Sam");
   });
 

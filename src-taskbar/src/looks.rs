@@ -85,7 +85,7 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
     "mail": [{ "id": "m1", "title": name("Interview with Acme"), "detail": "Reply by Friday", "kind": "interview", "at": now, "unread": true }],
     "money": { "currency": "CAD", "period": "Past 7 days", "flow": (0..7).map(|i| json!({ "day": format!("Dec {}", 20 + i), "income": if i == 2 { 640.0 } else { 0.0 }, "spent": (i * 53 % 170) as f64 })).collect::<Vec<_>>(), "spending": [{ "name": name("Food"), "value": 212.4, "color": "#f97316" }, { "name": "Transport", "value": 96.0, "color": "#6366f1" }, { "name": "Fun", "value": 41.5, "color": "#ec4899" }], "cards": [{ "name": name("Visa"), "amount": 412.2, "due": day(2) }], "budgets": [{ "name": name("Food"), "used": 0.84 }, { "name": "Fun", "used": 1.1 }] },
     "study": { "exam": { "name": name("MATH 119 final"), "at": day(3) }, "due": 12, "quiz": { "id": "q", "front": "What does the chain rule say?", "back": "d/dx f(g(x)) = f'(g(x)) g'(x)" } },
-    "orbit": { "mood": 4, "habits": [{ "id": "h1", "name": name("Read"), "done": true, "streak": 6 }, { "id": "h2", "name": "Gym", "done": false, "streak": 0 }] },
+    "orbit": { "mood": 7, "habits": [{ "id": "h1", "name": name("Read"), "done": true, "streak": 6 }, { "id": "h2", "name": "Gym", "done": false, "streak": 0 }] },
     "gap": { "until": now + 5_400_000, "task": { "id": "t", "title": name("Finish the lab"), "minutes": 45 } }
   }));
   a.notes = (0..4).map(|i| sys::notes::Note { id: i, app: "x".into(), app_name: "Discord".into(), title: name("Alex"), body: name("are you coming tonight?"), at: a.now - 60 * i as i64 }).collect();

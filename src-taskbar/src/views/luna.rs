@@ -6,7 +6,7 @@ use crate::data::*;
 use crate::when;
 use serde_json::json;
 
-const MOODS: [&str; 5] = ["Awful", "Bad", "Okay", "Good", "Great"];
+const MOOD_INK: [u32; 10] = [0x653862, 0x6f4588, 0x7657af, 0x786fca, 0x7d89d9, 0x85a2e6, 0x92bbed, 0xa7d2ee, 0xcfe4ec, 0xfef3de];
 
 pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let d = &a.today_data;
@@ -259,15 +259,17 @@ fn study(u: &mut Ui, a: &App, c: &mut Col, s: &Study) {
   }
 }
 
+pub fn mood_at(v: f32) -> i64 {
+  ((v * 10.0).round() as i64).clamp(1, 10)
+}
+
 fn orbit(u: &mut Ui, a: &App, c: &mut Col, o: &Orbit) {
   let at = c.take(ROW);
   u.text("Mood", at.left(60.0), BODY, u.t.text);
-  let cells = at.after(72.0).columns(5, S8);
-  for (i, name) in MOODS.iter().enumerate() {
-    let on = o.mood == Some(i as i64 + 1);
-    let s = words(name).kind(if on { Kind::Main } else { Kind::Soft }).when(a.luna_up);
-    u.button(&format!("mood{i}"), cells[i].boxed(cells[i].w, BUTTON), s, Act::Luna(json!({ "type": "mood", "value": i + 1 })));
-  }
+  let mood = o.mood.unwrap_or(0).clamp(0, 10);
+  let ink = if a.luna_up { crate::theme::hex(MOOD_INK[(mood as usize).saturating_sub(1)]) } else { u.t.soft.fade(0.4) };
+  u.slider_in("mood", at.after(60.0).before(52.0), mood as f32 / 10.0, &if mood > 0 { format!("Mood, {mood} of 10") } else { "Mood, not set".into() }, Slide::Mood, ink);
+  u.text(&if mood > 0 { format!("{mood}/10") } else { "Not set".into() }, at, SMALL.end(), u.t.soft);
   for (i, h) in o.habits.iter().take(12).enumerate() {
     let at = c.take(ROW);
     let more = if h.streak > 1 { format!("{} days in a row", h.streak) } else { String::new() };
@@ -430,5 +432,19 @@ fn trades(u: &mut Ui, a: &App, c: &mut Col, l: &Ledger) {
   if !fills_today(a, l).is_empty() {
     section(u, c, "Fills");
     fills(u, a, c, l, 20);
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::mood_at;
+
+  #[test]
+  fn the_mood_bar_gives_whole_steps_from_1_to_10() {
+    assert_eq!([0.0, 0.04, 0.16, 0.5, 0.96, 1.0].map(mood_at), [1, 1, 2, 5, 10, 10]);
+    for n in 1..10 {
+      let at = n as f32 / 10.0;
+      assert_eq!((mood_at(at), mood_at(at + 0.1), mood_at(at - 0.1)), (n, n + 1, (n - 1).max(1)));
+    }
   }
 }

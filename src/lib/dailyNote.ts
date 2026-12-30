@@ -10,10 +10,24 @@ import { upsertFrontmatterTags } from "@/lib/vaultCore";
 import { renameMarks } from "@/lib/legacy";
 import { formatSlept, parseSlept, type Slept } from "@/lib/sleep";
 
-export const MOODS = ["rough", "low", "okay", "good", "great"] as const;
-export type Mood = (typeof MOODS)[number];
+export const MOOD_MAX = 10;
+export const MOOD_WORDS = ["rough", "low", "okay", "good", "great"] as const;
+export type MoodWord = (typeof MOOD_WORDS)[number];
+/** A whole number from 1 to 10. */
+export type Mood = number;
 
-export const DEFAULT_MOOD_LABELS: Record<Mood, string> = { rough: "Rough", low: "Low", okay: "Okay", good: "Good", great: "Great" };
+/** Reads "7" and "7/10", and the five words older notes hold as 2, 4, 6, 8 and 10. */
+export function toMood(value: unknown): Mood | null {
+  const text = String(value ?? "").trim().toLowerCase();
+  const word = MOOD_WORDS.findIndex((w) => w === text);
+  if (word >= 0) return (word + 1) * 2;
+  const mood = Number(text.match(/^(\d{1,2})(?:\s*\/\s*10)?$/)?.[1]);
+  return mood >= 1 && mood <= MOOD_MAX ? mood : null;
+}
+
+export const moodWord = (mood: Mood): MoodWord => MOOD_WORDS[Math.ceil(mood / 2) - 1];
+
+export const DEFAULT_MOOD_LABELS: Record<MoodWord, string> = { rough: "Rough", low: "Low", okay: "Okay", good: "Good", great: "Great" };
 
 export const MOOD_TAGS = [
   "tired", "rested", "stressed", "anxious", "overwhelmed", "calm", "focused", "motivated",
@@ -73,7 +87,7 @@ const oneLine = (text: string) => text.replace(/\s*\r?\n\s*/g, " ").trim();
 function renderBlock({ focus, mood, reflection, moodTags, moodNote, tradingNotes, habitNotes, slept }: TodayEntry): string {
   const lines = [OPEN];
   if (oneLine(focus)) lines.push(`**Focus:** ${oneLine(focus)}`);
-  if (mood) lines.push(`**Mood:** ${mood}`);
+  if (mood) lines.push(`**Mood:** ${mood}/${MOOD_MAX}`);
   if (moodTags?.length) lines.push(`**Mood tags:** ${moodTags.join(", ")}`);
   if (oneLine(moodNote ?? "")) lines.push(`**Mood note:** ${oneLine(moodNote ?? "")}`);
   if (slept) lines.push(`**Slept:** ${formatSlept(slept)}`);
@@ -108,13 +122,12 @@ export function parseToday(raw: string): TodayEntry {
   const habitNotes: Record<string, string> = {};
   for (const m of block.matchAll(HABIT_NOTE_RE)) if (m[2].trim()) habitNotes[m[1].trim()] = m[2].trim();
   const field = (name: string) => block.match(new RegExp(`^\\*\\*${name}:\\*\\*[ \\t]*(.*)$`, "m"))?.[1].trim() ?? "";
-  const mood = field("Mood") as Mood;
   const moodTags = field("Mood tags").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
   const moodNote = field("Mood note");
   const slept = parseSlept(field("Slept"));
   return {
     focus: field("Focus"),
-    mood: MOODS.includes(mood) ? mood : null,
+    mood: toMood(field("Mood")),
     reflection: field("Reflection"),
     ...(moodTags.length ? { moodTags } : {}),
     ...(moodNote ? { moodNote } : {}),

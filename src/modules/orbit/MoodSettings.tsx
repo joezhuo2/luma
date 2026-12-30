@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, RotateCcw, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DEFAULT_MOOD_LABELS, MOODS, MOOD_TAGS } from "@/lib/dailyNote";
+import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS } from "@/lib/dailyNote";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 
 const TAG_MAX = 24;
@@ -23,7 +23,7 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
         <DialogHeader>
           <DialogTitle className="text-foreground text-lg">Moods and tags</DialogTitle>
           <DialogDescription className="text-xs">
-            Rename the five moods, lowest to highest, and choose the tags offered in Today. Saved on this device.
+            Each name covers two steps of the 1 to 10 scale. Rename them, and choose the tags offered in Today. Saved on this device.
           </DialogDescription>
         </DialogHeader>
 
@@ -34,15 +34,15 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
-          {MOODS.map((mood, i) => (
+          {MOOD_WORDS.map((mood, i) => (
             <label key={mood} className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground w-4 tabular-nums">{i + 1}</span>
+              <span className="text-xs text-muted-foreground w-8 shrink-0 tabular-nums">{i * 2 + 1}–{i * 2 + 2}</span>
               <input
                 value={moodLabels[mood]}
                 onChange={(e) => orbitStore.setMoodLabels({ ...moodLabels, [mood]: e.target.value })}
                 onBlur={(e) => !e.target.value.trim() && orbitStore.setMoodLabels({ ...moodLabels, [mood]: DEFAULT_MOOD_LABELS[mood] })}
                 maxLength={TAG_MAX}
-                aria-label={`Mood ${i + 1} name`}
+                aria-label={`Name for moods ${i * 2 + 1} and ${i * 2 + 2}`}
                 className="orbit-textarea flex-1"
               />
             </label>

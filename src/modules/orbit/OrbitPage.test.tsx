@@ -36,6 +36,7 @@ vi.mock("@/lib/appActivity", async (importOriginal) => ({
 // The Today and Mood cards read the vault; not under test here.
 vi.mock("@/modules/orbit/TodayCard", () => ({ TodayCard: () => null }));
 vi.mock("@/modules/orbit/MoodCard", () => ({ MoodCard: () => null }));
+vi.mock("@/modules/orbit/MoodYear", () => ({ MoodYear: () => null }));
 vi.mock("@/modules/orbit/SleepCard", () => ({ SleepCard: () => null }));
 vi.mock("@/modules/orbit/FinishedCard", () => ({ FinishedCard: () => null }));
 vi.mock("@/modules/orbit/DayDraftCard", () => ({ DayDraftCard: () => null }));

@@ -6,6 +6,11 @@ const draft = (path: string) => ({ path, entry: { focus: path, mood: null, refle
 describe("todayDraft", () => {
   beforeEach(() => localStorage.clear());
 
+  it("reads a mood saved as a word", () => {
+    localStorage.setItem("luna-orbit-today-drafts", JSON.stringify({ "2026-11-21": { path: "a", entry: { focus: "", mood: "good", reflection: "" } }, "2026-11-22": null }));
+    expect(readDrafts()["2026-11-21"].entry.mood).toBe(8);
+  });
+
   it("keeps one draft per day, clears it, and drops ones older than two weeks", () => {
     const now = new Date("2026-11-22T12:00:00Z");
     writeDraft("2026-11-01", draft("old"), new Date("2026-11-01T12:00:00Z"));

@@ -84,6 +84,7 @@ pub enum Slide {
   AppVolume(u32),
   Brightness(usize),
   Zoom,
+  Mood,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -294,13 +295,17 @@ impl<'a, 'c> Ui<'a, 'c> {
   }
 
   pub fn slider(&mut self, k: &str, r: Rect, value: f32, name: &str, what: Slide) {
+    self.slider_in(k, r, value, name, what, self.t.accent);
+  }
+
+  pub fn slider_in(&mut self, k: &str, r: Rect, value: f32, name: &str, what: Slide, ink: Color) {
     let value = value.clamp(0.0, 1.0);
     let v = self.spring(&format!("{k}~v"), value, QUICK).clamp(0.0, 1.0);
     let hot = self.hot(k) || self.m.down.as_ref() == Some(&self.key(k));
     let grow = self.spring(&format!("{k}~g"), if hot { 1.0 } else { 0.0 }, QUICK);
     let bar = rect(r.x, r.y + r.h / 2.0 - 3.0 - grow, r.w, 6.0 + grow * 2.0);
     self.c.fill(bar, 4.0, self.t.press);
-    self.c.fill(bar.left((bar.w * v).max(bar.h)), 4.0, self.t.accent);
+    self.c.fill(bar.left((bar.w * v).max(bar.h)), 4.0, ink);
     self.c.dot((r.x + (r.w * v).min(r.w - 6.0).max(6.0), r.y + r.h / 2.0), 6.0 + grow, self.t.text);
     if self.m.show_focus && self.m.focus.as_ref() == Some(&self.key(k)) {
       self.c.outline(r.pad2(-4.0, 0.0), 8.0, 2.0, self.t.accent);

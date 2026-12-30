@@ -71,14 +71,14 @@ describe("writeDay", () => {
 
 describe("mergeDay", () => {
   it("adds its section and replaces it later without touching other text", () => {
-    const note = mergeToday("# Mine\n\nkeep $& this\n", { focus: "Ship", mood: "good", reflection: "" });
+    const note = mergeToday("# Mine\n\nkeep $& this\n", { focus: "Ship", mood: 8, reflection: "" });
     const once = mergeDay(note, "First draft", "met Sam");
     expect(once.startsWith(note.trimEnd())).toBe(true);
     expect(once).toContain("## The day\n\nFirst draft\n\n**Notes:** met Sam\n<!-- /luna:day -->");
     const edited = `${once}\nTyped below\n`;
     const twice = mergeDay(edited, "Second $1 draft");
     expect(twice).toBe(edited.replace("First draft\n\n**Notes:** met Sam", () => "Second $1 draft"));
-    expect(parseToday(twice)).toMatchObject({ focus: "Ship", mood: "good" });
+    expect(parseToday(twice)).toMatchObject({ focus: "Ship", mood: 8 });
   });
 
   it("writes nothing for an empty draft and cannot be broken by a marker in the text", () => {

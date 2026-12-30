@@ -35,6 +35,7 @@ import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { FocusBars, FocusMonthBars, MoneyBars, TaskOrbit } from "@/modules/orbit/OrbitCharts";
 import { FocusPie } from "@/modules/orbit/FocusPie";
 import { MoodCard } from "@/modules/orbit/MoodCard";
+import { MoodYear } from "@/modules/orbit/MoodYear";
 import { DayDraftCard } from "@/modules/orbit/DayDraftCard";
 import { FinishedCard } from "@/modules/orbit/FinishedCard";
 import { SleepCard } from "@/modules/orbit/SleepCard";
@@ -747,7 +748,9 @@ export default function OrbitPage() {
   const timer = useRef<number>();
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  const [toMoods, setToMoods] = useState(false);
   const go = (next: Target) => {
+    setToMoods(false);
     if (next.kind === target.kind && next.offset === target.offset) return;
     if (next.kind !== target.kind) orbitStore.setView(next.kind);
     if (next.kind === "yearly") setYearlyWanted(true);
@@ -891,13 +894,22 @@ export default function OrbitPage() {
               </p>
             )}
             <div className="grid gap-4 md:grid-cols-3">
+              {review.period.kind === "yearly" && <MoodYear key={review.period.key} review={review} showOnMount={toMoods} />}
               <TasksCard review={review} />
               <FocusCard review={review} />
               <FinishedCard key={`${review.period.kind}-${review.period.key}`} review={review} />
               <MoneyCard review={review} />
               <TrendsCard review={review} />
               {review.insights.length > 0 && <InsightsCard review={review} />}
-              <MoodCard review={review} />
+              {review.period.kind !== "yearly" && (
+                <MoodCard
+                  review={review}
+                  onYear={() => {
+                    go({ kind: "yearly", offset: offsets.yearly });
+                    setToMoods(true);
+                  }}
+                />
+              )}
               <SleepCard review={review} />
               {studyInstalled && <StudyCard review={review} />}
               <VaultCard review={review} unavailable={vaultUnavailable} />
