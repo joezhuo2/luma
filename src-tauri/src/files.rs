@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::taskbar::{ask, change_in, enabled, link, load_from, native, open_link};
 
@@ -232,6 +233,16 @@ pub async fn files_open(app: AppHandle) -> Result<(), String> {
   let program = program()?;
   listen(&app);
   Command::new(program).arg("--open").spawn().map(|_| ()).map_err(|e| format!("Luna Files could not start: {e}"))
+}
+
+pub fn show(app: &AppHandle, file: &Path) -> Result<(), String> {
+  if let Ok(program) = program() {
+    listen(app);
+    if Command::new(program).arg("--show").arg(file).spawn().is_ok() {
+      return Ok(());
+    }
+  }
+  app.opener().reveal_item_in_dir(file).map_err(|e| format!("The folder could not be opened: {e}"))
 }
 
 #[cfg(test)]

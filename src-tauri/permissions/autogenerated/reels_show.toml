@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reels-show"
+description = "Enables the reels_show command without any pre-configured scope."
+commands.allow = ["reels_show"]
+
+[[permission]]
+identifier = "deny-reels-show"
+description = "Denies the reels_show command without any pre-configured scope."
+commands.deny = ["reels_show"]
