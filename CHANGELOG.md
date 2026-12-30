@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.23.14] - 2026-12-30 - The Signal writes from your notes, looks for replies itself and takes images.
+
+### Added
+
+- **Images in the chats of The Signal and The Voyage.** Paste a screenshot, drop pictures on the card or pick them, up to 10 in one message. They show above the message box and in the chat, also after a restart. Click one to enlarge it, step through the others with the arrow keys, or show it in its folder.
+- **Drag a tab into another Luna Files window** to move it there, and **drag a folder out of the path** at the top as if it were the folder itself.
+
+### Changed
+
+- **The Signal drafts from what it knows about you.** With the Claude subscription on, Draft posts, Draft responses and the chat run in your own Claude Code: they use your writing skills, search your vault and project folders for facts, and follow your rules, lessons and preferences. A draft with blanks to fill in is never saved; it says which facts are missing instead.
+- **The Signal checks numbers itself**, in your notes, your project folders or your repositories on GitHub, and corrects or leaves out what it cannot find.
+- **The Signal's chat and Run today look for unanswered replies in Chrome**, on your X and LinkedIn notifications, answers to your own comments included.
+
+### Fixed
+
+- The taskbar's pill names the place a dragged file goes to, such as the converter, instead of always Stash.
+
 ## [v0.23.13] - 2026-12-30 - The Signal can read your project folders.
 
 ### Added

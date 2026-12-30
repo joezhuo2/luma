@@ -241,7 +241,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Page | Header with icon buttons: Search, Apply, Sync profile, Clear cache, Import resume, Job search settings, Import CSV; Add application | `src/modules/jobs/JobsPage.tsx` | `JobsPage` |
-| Chat card | Past chats, new chat, messages with links to cards, the attached posting, Score, Tailor resume and Apply under the box | `src/modules/jobs/VoyageChat.tsx` (state: `chatStore.ts`, runs: `server/ai/jobSkill.ts`, past chats: `src/modules/observatory/PastChats.tsx`) | `VoyageChat` |
+| Chat card | Past chats, new chat, messages with links to cards, the attached posting, attached images, Score, Tailor resume and Apply under the box | `src/modules/jobs/VoyageChat.tsx` (images: `src/components/ChatImages.tsx`, state: `chatStore.ts`, runs: `server/ai/jobSkill.ts`, past chats: `src/modules/observatory/PastChats.tsx`) | `VoyageChat` |
 | Needs you | Due follow-ups, replies and calls | `src/modules/jobs/NeedsYou.tsx` | file |
 | Which role is this about? | Job mails that fit several roles; the rest update by themselves | `src/modules/jobs/MailSuggestions.tsx`, `useMailUpdates.ts` | file |
 | Tabs and cards | Found, Prepared, Applied, Interviews, Offers, Rejected, Skipped, Profile; search; per card: open posting, find in emails, update state, ask | `src/modules/jobs/Applications.tsx` (tracker file: `tracker.ts`, kept in step with notes: `useTrackerSync.ts`) | `Applications` |
@@ -258,7 +258,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Page | Header with the X / LinkedIn switch (filters everything but Last run, Priorities and Lessons) and icon-only Run today, Sync, Import rules and Write a post; one row of even tabs (by status, then Comments, Replies, Dropped, Last run, Priorities, Results, Lessons) over a panel of one fixed height that scrolls | `src/modules/posts/PostsPage.tsx` | `PostsPage` |
 | Sync button | Widens while it runs and shows how many posts, comments and replies it found | `src/modules/posts/SyncButton.tsx` (counts: `syncProgress.ts`) | `SyncButton` |
 | Comments tab | Comments you posted, newest first, with a link | `src/modules/posts/CommentCard.tsx` (note: `comments.ts`) | `CommentCard` |
-| Chat card | Past chats, messages without the text their cards show, today's run with its steps, links to the cards of each answer, rule offers, the attached post; sits above Draft a bunch | `src/modules/posts/SignalChat.tsx` (state: `chatStore.ts`, prompt and changes: `chatAi.ts`, card rules, link names and the text filter: `cards.ts`, Run today: `routine.ts`, `analysis.ts` and `server/ai/claudeRun.ts`, rows: `src/modules/observatory/ChatRow.tsx`) | `SignalChat`, `Turn`, `Saved`, `Past` |
+| Chat card | Past chats, messages without the text their cards show, today's run with its steps, links to the cards of each answer, rule offers, the attached post, attached images; sits above Draft a bunch | `src/modules/posts/SignalChat.tsx` (images: `src/components/ChatImages.tsx`, Claude Code: `viaClaude.ts`, state: `chatStore.ts`, prompt and changes: `chatAi.ts`, card rules, link names and the text filter: `cards.ts`, Run today: `routine.ts`, `analysis.ts` and `server/ai/claudeRun.ts`, rows: `src/modules/observatory/ChatRow.tsx`) | `SignalChat`, `Turn`, `Saved`, `Past` |
 | Replies tab | Who commented on your posts, with a drafted response under each (copy, and after Send or a copy, Mark as posted and Not posted yet); Draft responses button | `src/modules/posts/AnswerCard.tsx` (note: `replies.ts`, actions: `useAnswers.ts`) | `ReplyCard` |
 | Drafted comments | At the top of the Comments tab, and under Dropped: who, their post, why, every wording, warnings, link; a posted one shows when opened from the chat | `src/modules/posts/AnswerCard.tsx`, `CardDetails.tsx`, `TextEditor.tsx` | `AnswerCard`, `Wordings` |
 | Sign in to sync | Which site needs a sign-in, after a sync | `src/modules/posts/SignInToSync.tsx` | file |
@@ -469,8 +469,8 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 
 | Region | What it shows | File | Function |
 |---|---|---|---|
-| Tabs, saved tabs button, window buttons | Drag to reorder | `views/chrome.rs` | `title`, `tab` |
-| Back, forward, up, address, search, filter, preview, Jump, split, view | Parts to click, or text with suggestions | `views/chrome.rs` | `tools` |
+| Tabs, saved tabs button, window buttons | Drag to reorder, or onto another window's tabs to move the tab there | `views/chrome.rs` | `title`, `tab`, `land` |
+| Back, forward, up, address, search, filter, preview, Jump, split, view | Parts to click or drag, or text with suggestions | `views/chrome.rs` | `tools` |
 | Sidebar | Pinned, Cloud, Drives, Linux, Tags, Recent, folder tree, and the preview row of a folder being pinned | `views/side.rs` | `draw`, `drive`, `kids`, `gap` |
 | File list | Details, grid, groups, loading, empty, failed and no permission | `views/list.rs` | `draw`, `item`, `picture` |
 | Status line, messages, copy progress | Undo and Try as administrator sit in the message | `views/bottom.rs` | `status`, `notes` |
