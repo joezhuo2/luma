@@ -13,6 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const OPEN: usize = 0x4c46_0001;
 pub const ADOPT: usize = 0x4c46_0002;
+pub const SHOW: usize = 0x4c46_0003;
 const STARTING: Duration = Duration::from_secs(10);
 const ANSWER: u32 = 4000;
 const NEW_WINDOW: [&str; 2] = ["{52205fd8-5dfb-447d-801a-d0b52f2e83e1}", "{f874310e-b6b7-47dc-bc84-b9e6b38f5903}"];
@@ -87,7 +88,7 @@ pub fn send(w: HWND, what: usize, text: &str) -> bool {
 
 pub fn received(l: LPARAM) -> Option<(usize, String)> {
   let c = unsafe { (l.0 as *const COPYDATASTRUCT).as_ref()? };
-  if !matches!(c.dwData, OPEN | ADOPT) || c.cbData > 128 << 10 {
+  if !matches!(c.dwData, OPEN | ADOPT | SHOW) || c.cbData > 128 << 10 {
     return None;
   }
   let text = if c.cbData == 0 { String::new() } else { String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(c.lpData as *const u16, c.cbData as usize / 2) }) };
@@ -107,6 +108,15 @@ fn started() -> bool {
     std::thread::sleep(Duration::from_millis(10));
   }
   false
+}
+
+pub fn show(file: &str) -> u32 {
+  crate::sys::com_ui();
+  let shown = |w: Option<HWND>| w.is_some_and(|w| send(w, SHOW, file));
+  if shown(host()) || started() && shown(host()) {
+    return 0;
+  }
+  !hand::point_at(file) as u32
 }
 
 pub fn open(arg: &str) -> u32 {

@@ -1,4 +1,5 @@
-import { PLATFORMS, type Platform } from "./model";
+import { PLATFORMS } from "./model";
+import type { Site } from "./reels/model";
 
 export type SyncPart = "posts" | "comments" | "replies";
 
@@ -9,16 +10,17 @@ export interface SyncProgress {
   part: number;
 }
 
-const STEPS = PLATFORMS.length * 3;
+export const POST_STEPS = PLATFORMS.length * 3;
 const NONE: SyncProgress = { posts: 0, comments: 0, replies: 0, part: 0 };
 const listeners = new Set<() => void>();
 const seen = new Map<string, { what: SyncPart; found: number; done: boolean }>();
 let now = NONE;
+let steps = POST_STEPS;
 
 const tell = () => {
-  const steps = [...seen.values()];
-  const sum = (what: SyncPart) => steps.reduce((n, s) => n + (s.what === what ? s.found : 0), 0);
-  now = { posts: sum("posts"), comments: sum("comments"), replies: sum("replies"), part: steps.filter((s) => s.done).length / STEPS };
+  const parts = [...seen.values()];
+  const sum = (what: SyncPart) => parts.reduce((n, s) => n + (s.what === what ? s.found : 0), 0);
+  now = { posts: sum("posts"), comments: sum("comments"), replies: sum("replies"), part: parts.filter((s) => s.done).length / steps };
   listeners.forEach((l) => l());
 };
 
@@ -28,16 +30,17 @@ export const syncProgress = {
     return () => void listeners.delete(listener);
   },
   get: () => now,
-  start: () => {
+  start: (count = POST_STEPS) => {
+    steps = count;
     seen.clear();
     tell();
   },
-  found: (platform: Platform, what: SyncPart, found: number) => {
+  found: (platform: Site, what: SyncPart, found: number) => {
     if (seen.get(`${platform} ${what}`)?.done) return;
     seen.set(`${platform} ${what}`, { what, found, done: false });
     tell();
   },
-  finish: (platform: Platform, what: SyncPart, found: number) => {
+  finish: (platform: Site, what: SyncPart, found: number) => {
     seen.set(`${platform} ${what}`, { what, found, done: true });
     tell();
   },

@@ -152,9 +152,10 @@ export interface ClaudeRunInput {
   session: string;
   resume: boolean;
   projects: string[];
-  mode?: "run" | "draft" | "chat";
+  mode?: "run" | "draft" | "chat" | "look" | "make";
   model?: string;
   images?: string[];
+  reels?: string;
 }
 
 export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };

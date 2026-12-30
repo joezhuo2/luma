@@ -21,7 +21,7 @@ export function PostText({ text, small = false }: { text: string; small?: boolea
   );
 }
 
-function Line({ icon: Icon, warn = false, children }: { icon: LucideIcon; warn?: boolean; children: ReactNode }) {
+export function Line({ icon: Icon, warn = false, children }: { icon: LucideIcon; warn?: boolean; children: ReactNode }) {
   return (
     <p className={`flex items-start gap-1.5 text-xs ${warn ? "text-amber-400" : "text-muted-foreground"}`}>
       <Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -52,7 +52,7 @@ export function Warnings({ post }: { post: Post }) {
   );
 }
 
-function Later({ icon: Icon, title, text, editor, children }: { icon: LucideIcon; title: string; text?: string; editor?: ReactNode; children?: ReactNode }) {
+export function Later({ icon: Icon, title, text, editor, children }: { icon: LucideIcon; title: string; text?: string; editor?: ReactNode; children?: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-2 border-l-2 border-border pl-3">
       <div className="flex min-h-8 items-center justify-between gap-2">

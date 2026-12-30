@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
-import { Check, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
+import { Check, Clapperboard, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
 import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
 import { Markdown } from "@/components/Markdown";
 import { MicButton } from "@/components/MicButton";
 import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssistantAi } from "@/lib/assistantSettings";
+import { isDesktop } from "@/lib/platform";
 import { ONLY_IMAGES, useChatImages } from "@/lib/chatImages";
 import { stickBottom } from "@/lib/stickBottom";
 import { AssistantHint, SectionTitle } from "@/modules/jobs/shared";
@@ -19,12 +20,13 @@ import { splitQuote } from "@/modules/observatory/quote";
 import { cardLabel, withoutCardText } from "./cards";
 import type { Applied } from "./chatAi";
 import { signalChat, useSignalChat, type LiveReply } from "./chatStore";
-import type { Platform, Post } from "./model";
+import type { Post } from "./model";
+import { INSTAGRAM, type Site } from "./reels/model";
 import { newRules } from "./rules";
 
 const EASE = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const;
 const REF = "flex w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-background/20 px-3 py-2 text-left text-xs";
-const ICONS: Record<string, LucideIcon> = { post: StickyNote, comment: MessageSquareReply, edit: PencilLine };
+const ICONS: Record<string, LucideIcon> = { post: StickyNote, comment: MessageSquareReply, edit: PencilLine, reel: Clapperboard };
 
 interface RefProps {
   cards: Post[];
@@ -127,7 +129,7 @@ function Live({ live }: { live: LiveReply }) {
 interface Props extends RefProps {
   folder: string;
   guides: string[];
-  platform: Platform;
+  platform: Site;
   onApplied: (done: Applied) => Promise<void>;
   onRan: () => Promise<void>;
 }
@@ -144,7 +146,8 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
   const pics = useChatImages(folder, signalChat);
   const answering = live?.chat === chat.id ? live : null;
   const { id, turns } = chat;
-  const canAsk = !!ai || !!chat.session;
+  const onReels = platform === INSTAGRAM;
+  const canAsk = onReels ? isDesktop() : !!ai || (!!chat.session && !chat.site);
   const made = useMemo(() => {
     const paths = new Set<string>();
     return turns.map((t) => {
@@ -249,7 +252,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
           rows={2}
           maxLength={8000}
           value={draft}
-          placeholder={quote ? "Ask about this" : turns.length ? "Ask a follow-up" : "Ask how your posts did, or for new posts, comments and responses"}
+          placeholder={quote ? "Ask about this" : turns.length && !!chat.site === onReels ? "Ask a follow-up" : onReels ? "Ask how your reels did, or say which ideas to make" : "Ask how your posts did, or for new posts, comments and responses"}
           onChange={(e) => signalChat.setDraft(e.target.value)}
           onPaste={pics.onPaste}
           onKeyDown={(e) => {
@@ -267,7 +270,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
           <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!canAsk || pics.saving || (!draft.trim() && !images.length)} />
         )}
       </form>
-      {!canAsk && <AssistantHint what="The chat needs an AI." />}
+      {!canAsk && !onReels && <AssistantHint what="The chat needs an AI." />}
     </section>
   );
 }

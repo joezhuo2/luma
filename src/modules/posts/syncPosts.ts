@@ -40,7 +40,6 @@ async function readAll() {
       syncProgress.finish(platform, what, found);
     }
   };
-  syncProgress.start();
   const stop = await listen<{ platform: Platform; what: SyncPart; found: number }>("posts-progress", ({ payload }) => syncProgress.found(payload.platform, payload.what, payload.found));
   try {
     return await Promise.all(

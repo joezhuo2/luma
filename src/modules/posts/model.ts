@@ -125,11 +125,14 @@ export const toOpening = (value: unknown): Opening => {
 };
 
 export const COMMENT_TYPE = "post-comment";
+export const REEL_TYPE = "post-reel";
 
 const KEY = /^([A-Za-z_][\w -]*):(?:[ \t]+([\s\S]*))?$/;
 const LINK = /^([^:#\s][^:]*):[ \t]+(<?https?:\/\/[\s\S]*)$/i;
-const KNOWN = new Set(["type", ...Object.keys(EMPTY_POST)]);
-const PROSE = new Set(["about", "media", "first_comment", "best_time", "hold_back", "hold_until", "why", "warning", "options", "rewritten_from"]);
+const REEL_PROSE = ["hook", "based_on", "plan", "openings", "pinned_comment", "link_message", "alt_text"];
+const REEL_KEYS = ["project", "repo", "style", "video", "picked", "seconds", "keyword", "location", "collaborators", "ai_label", "shares", "saves", "watch", "stars_usual", "stars_day", "stars_week", "remix_of"];
+const KNOWN = new Set(["type", ...Object.keys(EMPTY_POST), ...REEL_PROSE, ...REEL_KEYS]);
+const PROSE = new Set([...REEL_PROSE, "about", "media", "first_comment", "best_time", "hold_back", "hold_until", "why", "warning", "options", "rewritten_from"]);
 
 const isText = (key: string, value: string) => /\s/.test(key) || /^<?https?:\/\//i.test(value) || (/[A-Z]/.test(key) && /^[^[{"'\d]\S*\s+\S/.test(value));
 
@@ -225,7 +228,7 @@ function restored(front: string, data: Record<string, unknown>): Record<string, 
   return changed ? next : null;
 }
 
-function readNote(raw: string): { data: Record<string, unknown>; body: string; broken: boolean } {
+export function readNote(raw: string): { data: Record<string, unknown>; body: string; broken: boolean } {
   const text = raw.replace(/\r\n?/g, "\n");
   const found = FRONTMATTER.exec(text);
   try {
@@ -249,7 +252,8 @@ function readNote(raw: string): { data: Record<string, unknown>; body: string; b
   return { data, body: text.slice(found[0].length), broken: true };
 }
 
-const isCard = (type: unknown) => type === "post" || type === COMMENT_TYPE;
+const isPost = (type: unknown) => type === "post" || type === COMMENT_TYPE;
+const isCard = (type: unknown) => isPost(type) || type === REEL_TYPE;
 
 export function repairNote(raw: string): string | null {
   try {
@@ -271,7 +275,7 @@ export function postFrom(path: string, raw: string): Post | null {
   } catch {
     return null;
   }
-  if (!isCard(data.type)) return null;
+  if (!isPost(data.type)) return null;
   const status = plain(data.status).split("\n")[0].trim() as PostStatus;
   const target = plain(data.target);
   const posted_at = timeOf(data.posted_at);

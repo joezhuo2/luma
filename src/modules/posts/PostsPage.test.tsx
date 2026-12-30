@@ -25,6 +25,17 @@ vi.mock("./usePosts", async (original) => {
     useLessons: () => ({ learned: "", updated: "", rules: readRules(vault.files.get("Posts/_lessons.md") ?? null), read: true }),
   };
 });
+vi.mock("./reels/useReels", async (original) => {
+  const { useQuery } = await import("@tanstack/react-query");
+  const { reelFrom } = await import("./reels/model");
+  return {
+    ...(await original<typeof import("./reels/useReels")>()),
+    useReels: () => {
+      const q = useQuery({ queryKey: ["vault", "reels"], queryFn: () => [...vault.files].flatMap(([path, raw]) => reelFrom(path, raw) ?? []) });
+      return { reels: q.data ?? [], guides: [], loading: q.isLoading, error: null };
+    },
+  };
+});
 vi.mock("@/lib/noteFiles", async (original) => ({
   ...(await original<typeof import("@/lib/noteFiles")>()),
   readNoteOrNull: async (path: string) => (vault.files.has(path) ? { content: vault.files.get(path), mtime: 1 } : null),
@@ -71,7 +82,7 @@ describe("The Signal", () => {
     vault.error = null;
     render();
     expect(await screen.findByText("Write your first post")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Draft 5 X posts" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Draft 5 X posts" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("sends a post by opening the composer, and only then offers Mark as posted", async () => {
@@ -148,6 +159,35 @@ describe("The Signal", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mark as posted" }));
     await waitFor(() => expect(vault.files.get("Posts/_replies.md")).toContain("from @ann · answered"));
     expect(await screen.findByText(/Nobody is waiting/)).toBeInTheDocument();
+  });
+
+  it("keeps reels on the Instagram side, and hides what a reel does not need", async () => {
+    vault.files.set("Posts/reels/a.md", '---\ntype: post-reel\nstatus: draft\nproject: halo\nhook: "Don\'t blink"\npinned_comment: Fair test?\nvideo: halo/a/reel.mp4\n---\nCaption here\n');
+    vault.files.set("Posts/reels/b.md", '---\ntype: post-reel\nstatus: posted\nhook: Old one\nurl: https://www.instagram.com/reel/DEAbc_-1234/\nposted_at: "2026-12-20T10:00"\nviews: 100\nseconds: 10\nwatch: 4\n---\n');
+    vault.files.set("Posts/_reel-comments.md", '---\ntype: reel-comments\ncomments:\n  - id: "1"\n    reel: DEAbc_-1234\n    from: "@ann"\n    at: "2026-12-21T10:00"\n    text: How fast?\n    state: open\n---\n');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render();
+    fireEvent.click(await screen.findByRole("radio", { name: /Instagram/ }));
+    expect(await screen.findByText("0 ideas, 1 ready, 1 posted")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Write a post" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Ready/ }));
+    expect(await screen.findByText("Don't blink")).toBeInTheDocument();
+    expect(screen.getByText("Fair test?")).toBeInTheDocument();
+    expect(screen.queryByText("Location")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Copy: Pinned comment" }));
+    expect(writeText).toHaveBeenCalledWith("Fair test?");
+
+    fireEvent.click(screen.getByRole("tab", { name: /Posted/ }));
+    expect(await screen.findByText("40% watched")).toBeInTheDocument();
+    const saves = within(screen.getByRole("group", { name: "Results of Old one" })).getByLabelText("saves");
+    fireEvent.change(saves, { target: { value: "7" } });
+    fireEvent.keyDown(saves, { key: "Enter" });
+    await waitFor(() => expect(splitNote(vault.files.get("Posts/reels/b.md")!).data.saves).toBe(7));
+
+    fireEvent.click(screen.getByRole("tab", { name: /Comments/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
+    await waitFor(() => expect(vault.files.get("Posts/_reel-comments.md")).toContain("skipped"));
   });
 
   it("asks for missing results and saves them on Enter", async () => {

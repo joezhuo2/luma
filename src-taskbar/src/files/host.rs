@@ -114,7 +114,11 @@ fn hwnd(id: isize) -> HWND {
 unsafe extern "system" fn main_proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> LRESULT {
   match m {
     WM_COPYDATA => {
-      let done = ipc::received(l).and_then(|(what, text)| with(|h| if what == ipc::OPEN { h.open_from(&text) } else { h.adopt(text.parse().ok()) }));
+      let done = ipc::received(l).and_then(|(what, text)| with(|h| match what {
+        ipc::OPEN => h.open_from(&text),
+        ipc::SHOW => h.show_from(&text),
+        _ => h.adopt(text.parse().ok()),
+      }));
       turn();
       return LRESULT(done.unwrap_or(false) as isize);
     }
@@ -427,6 +431,18 @@ impl Host {
     self.wants();
     self.frame();
     self.sheets.len() > had
+  }
+
+  fn show_from(&mut self, file: &str) -> bool {
+    let file = Path::new(file);
+    let (Some(dir), Some(name)) = (file.parent(), file.file_name()) else { return false };
+    if !self.open_from(&dir.to_string_lossy()) {
+      return false;
+    }
+    if let Some(w) = self.a.wins.last_mut() {
+      w.book.pane_mut().reveal = vec![name.to_string_lossy().into_owned()];
+    }
+    true
   }
 
   fn open_window(&mut self, k: KeptWindow) -> bool {

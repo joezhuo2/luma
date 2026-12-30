@@ -1,7 +1,8 @@
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use tauri::webview::{NewWindowResponse, WebviewBuilder};
 use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Runtime, Webview, WebviewUrl};
 
@@ -17,6 +18,9 @@ const SIGNED_OUT: &str = "signed-out";
 
 const READING: &str = "reading";
 const PROGRESS_EVENT: &str = "posts-progress";
+
+const INSTAGRAM: &str = "instagram";
+const MAX_SAID: usize = 500;
 
 const RESULT: &str = "(() => { const r = window.__lunaRead; return r ? { state: r.state, posts: r.state === 'reading' ? [] : r.posts, found: r.found } : null; })()";
 
@@ -45,6 +49,109 @@ pub struct ReadPage {
   found: u32,
 }
 
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct SaidOnReel {
+  id: String,
+  from: String,
+  text: String,
+  at: u64,
+  answered: bool,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct ReadReel {
+  id: String,
+  code: String,
+  views: Option<u64>,
+  likes: Option<u64>,
+  comments: Option<u64>,
+  #[serde(default)]
+  text: Option<String>,
+  #[serde(default)]
+  seconds: Option<f64>,
+  #[serde(default)]
+  location: Option<String>,
+  #[serde(default)]
+  with: Vec<String>,
+  #[serde(default)]
+  ai: Option<bool>,
+  #[serde(default)]
+  said: Option<Vec<SaidOnReel>>,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct ReadReels {
+  state: String,
+  posts: Vec<ReadReel>,
+  #[serde(default)]
+  found: u32,
+}
+
+trait Read: DeserializeOwned + Send + 'static {
+  fn state(&self) -> &str;
+  fn found(&self) -> u32;
+  fn checked(self) -> Self;
+}
+
+impl Read for ReadPage {
+  fn state(&self) -> &str {
+    &self.state
+  }
+
+  fn found(&self) -> u32 {
+    self.found
+  }
+
+  fn checked(mut self) -> Self {
+    self.posts.retain(|p| is_id(&p.id) && p.text.len() <= MAX_TEXT);
+    self.posts.truncate(MAX_POSTS);
+    for p in &mut self.posts {
+      p.to = p.to.take().filter(|t| t.len() <= MAX_NAME);
+      p.from = p.from.take().filter(|t| t.len() <= MAX_NAME);
+      p.parent = p.parent.take().filter(|t| is_parent(t));
+    }
+    self
+  }
+}
+
+impl Read for ReadReels {
+  fn state(&self) -> &str {
+    &self.state
+  }
+
+  fn found(&self) -> u32 {
+    self.found
+  }
+
+  fn checked(mut self) -> Self {
+    self.posts.retain(|p| is_id(&p.id) && is_code(&p.code) && p.text.as_ref().is_none_or(|t| t.len() <= MAX_TEXT));
+    self.posts.truncate(MAX_POSTS);
+    for p in &mut self.posts {
+      p.seconds = p.seconds.filter(|s| s.is_finite() && *s > 0.0);
+      p.location = p.location.take().filter(|t| t.len() <= MAX_NAME);
+      p.with.retain(|t| t.len() <= MAX_NAME);
+      p.with.truncate(20);
+      if let Some(said) = &mut p.said {
+        said.retain(|c| is_id(&c.id) && c.from.len() <= MAX_NAME && c.text.len() <= MAX_TEXT);
+        said.truncate(MAX_SAID);
+      }
+    }
+    self
+  }
+}
+
+fn is_id(id: &str) -> bool {
+  (10..=24).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn is_code(code: &str) -> bool {
+  (5..=40).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+}
+
+fn is_name(name: &str) -> bool {
+  (1..=30).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_'))
+}
+
 #[derive(Serialize, Clone)]
 struct Progress {
   platform: String,
@@ -67,34 +174,26 @@ fn is_parent(s: &str) -> bool {
 }
 
 /// The page is remote, so nothing it returns is trusted.
-fn page_from(json: &str) -> Option<ReadPage> {
+fn page_from<P: Read>(json: &str) -> Option<P> {
   if json.len() > MAX_JSON {
     return None;
   }
-  let mut page: ReadPage = serde_json::from_str::<Option<ReadPage>>(json).ok()??;
-  page.posts.retain(|p| (10..=24).contains(&p.id.len()) && p.id.bytes().all(|b| b.is_ascii_digit()) && p.text.len() <= MAX_TEXT);
-  page.posts.truncate(MAX_POSTS);
-  for p in &mut page.posts {
-    p.to = p.to.take().filter(|t| t.len() <= MAX_NAME);
-    p.from = p.from.take().filter(|t| t.len() <= MAX_NAME);
-    p.parent = p.parent.take().filter(|t| is_parent(t));
-  }
-  Some(page)
+  Some(serde_json::from_str::<Option<P>>(json).ok()??.checked())
 }
 
-fn wait<R: Runtime>(webview: &Webview<R>, tell: impl Fn(u32)) -> Result<ReadPage, String> {
+fn wait<P: Read, R: Runtime>(webview: &Webview<R>, tell: impl Fn(u32)) -> Result<P, String> {
   let end = Instant::now() + MAX_WAIT;
   let mut told = 0;
   while Instant::now() < end {
     std::thread::sleep(EVERY);
     let (tx, rx) = mpsc::channel();
     webview.eval_with_callback(RESULT, move |json| drop(tx.send(json))).map_err(|e| e.to_string())?;
-    if let Some(page) = rx.recv_timeout(EVERY * 5).ok().and_then(|json| page_from(&json)) {
-      if page.state != READING {
+    if let Some(page) = rx.recv_timeout(EVERY * 5).ok().and_then(|json| page_from::<P>(&json)) {
+      if page.state() != READING {
         return Ok(page);
       }
-      if page.found != told {
-        told = page.found;
+      if page.found() != told {
+        told = page.found();
         tell(told);
       }
     }
@@ -111,6 +210,25 @@ pub async fn posts_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, P
   if !dir.is_dir() {
     return Ok(ReadPage { state: SIGNED_OUT.into(), posts: vec![], found: 0 });
   }
+  read_in(&app, &state, dir, url, script, &platform, &what).await
+}
+
+#[tauri::command]
+pub async fn reels_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, PortalState>, name: String) -> Result<ReadReels, String> {
+  if !is_name(&name) {
+    return Err("That Instagram name can't be read. Check it in Settings, The Signal".into());
+  }
+  let url = format!("https://www.instagram.com/{name}/reels/");
+  let script = format!("window.__lunaName = \"{name}\";\n{}", include_str!("read_instagram.js"));
+  let open: Result<ReadReels, String> = read_in(&app, &state, data_dir(&app, "instagram-reader")?, &url, script.clone(), INSTAGRAM, "reels").await;
+  let signed_in = data_dir(&app, INSTAGRAM)?;
+  if open.as_ref().is_ok_and(|p| p.state == "done") || !signed_in.is_dir() {
+    return open;
+  }
+  read_in(&app, &state, signed_in, &url, script, INSTAGRAM, "reels").await
+}
+
+async fn read_in<P: Read, R: Runtime>(app: &AppHandle<R>, state: &PortalState, dir: PathBuf, url: &str, script: String, platform: &str, what: &str) -> Result<P, String> {
   let label = format!("reader-{platform}-{what}");
   let home = parse_home(url)?;
   let site = home.clone();
@@ -131,9 +249,9 @@ pub async fn posts_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, P
   };
   let page = webview.clone();
   let teller = app.clone();
-  let from = platform.clone();
-  let tell = move |found| drop(teller.emit_to(EventTarget::webview(MAIN), PROGRESS_EVENT, Progress { platform: from.clone(), what: what.clone(), found }));
-  let read = tauri::async_runtime::spawn_blocking(move || wait(&page, tell)).await.map_err(|e| e.to_string());
+  let (from, part) = (platform.to_string(), what.to_string());
+  let tell = move |found| drop(teller.emit_to(EventTarget::webview(MAIN), PROGRESS_EVENT, Progress { platform: from.clone(), what: part.clone(), found }));
+  let read = tauri::async_runtime::spawn_blocking(move || wait::<P, R>(&page, tell)).await.map_err(|e| e.to_string());
   if let Err(err) = webview.close() {
     log::warn!("[posts] could not close the {platform} page: {err}");
   }
@@ -155,14 +273,23 @@ mod tests {
   }
 
   #[test]
+  fn reels_are_checked_and_names_cannot_leave_the_script() {
+    let json = r#"{"state":"done","posts":[{"id":"4063109997211665083","code":"DhjEQPjI8K7","views":181,"likes":4,"comments":0,"text":"hi","seconds":13.01,"with":[],"said":[{"id":"18137163508838600","from":"@a","text":"HALO","at":1798672413,"answered":false},{"id":"x","from":"@b","text":"","at":0,"answered":false}]},{"id":"4063109997211665084","code":"../x","views":1,"likes":1,"comments":1}]}"#;
+    let page: ReadReels = page_from(json).unwrap();
+    assert_eq!((page.posts.len(), page.posts[0].views, page.posts[0].said.as_ref().unwrap().len()), (1, Some(181), 1));
+    assert!(is_name("somename") && is_name("a.b_1"));
+    assert!(["", "a/b", "a\"b", "a b", "\\n"].iter().all(|n| !is_name(n)));
+  }
+
+  #[test]
   fn what_the_page_returns_is_checked() {
-    assert_eq!(page_from("null"), None);
-    assert_eq!(page_from("{\"state\":1}"), None);
+    assert_eq!(page_from::<ReadPage>("null"), None);
+    assert_eq!(page_from::<ReadPage>("{\"state\":1}"), None);
     let long = "a".repeat(MAX_TEXT + 1);
     let json = format!(
       "{{\"state\":\"done\",\"posts\":[{{\"id\":\"1870000000000000000\",\"text\":\"Hi\",\"views\":12,\"likes\":null,\"comments\":0}},{{\"id\":\"../../etc/pw\",\"text\":\"\",\"views\":null,\"likes\":null,\"comments\":null}},{{\"id\":\"1870000000000000001\",\"text\":\"{long}\",\"views\":null,\"likes\":null,\"comments\":null}}]}}"
     );
-    let page = page_from(&json).unwrap();
+    let page: ReadPage = page_from(&json).unwrap();
     assert_eq!((page.state.as_str(), page.posts.len(), page.posts[0].views), ("done", 1, Some(12)));
     assert!(is_parent("status:2000000000000000000") && is_parent("activity:7400000000000000000") && !is_parent("activity:1/..") && !is_parent("share:7400000000000000000"));
   }

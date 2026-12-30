@@ -26,8 +26,7 @@ import { AnswerCard, ReplyCard } from "./AnswerCard";
 import { answerTo, type Applied } from "./chatAi";
 import { signalChat, useSignalRunning } from "./chatStore";
 import { CommentCard } from "./CommentCard";
-import { DraftBox } from "./DraftBox";
-import { draftPosts, type DraftRequest } from "./draftPosts";
+import { draftPosts } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
@@ -36,12 +35,19 @@ import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { postOf } from "./replies";
+import { INSTAGRAM, type Site } from "./reels/model";
+import { reelSettings } from "./reels/settings";
+import { ReelsPanel, type ReelTab } from "./reels/ReelsPanel";
+import { syncReels, type ReelSync } from "./reels/sync";
+import { useReelStudio } from "./reels/useReelStudio";
 import { LastRun, Priorities } from "./RoutineCards";
 import { addRules } from "./rules";
 import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
-import { syncPosts } from "./syncPosts";
+import { syncPosts, type SyncResult } from "./syncPosts";
+import { POST_STEPS, syncProgress } from "./syncProgress";
+import { useDraftCount } from "./settings";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 
@@ -49,7 +55,7 @@ type Info = "last-run" | "priorities" | "results" | "lessons";
 type Tab = PostStatus | "comments" | "replies" | Info;
 
 const TABS: { id: Tab; label: string; empty?: string }[] = [
-  { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, draft a bunch above, or write one yourself." },
+  { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, press Draft above, or write one yourself." },
   { id: "queued", label: "Queue", empty: "Nothing queued. Press Queue on a draft and give it a day and time." },
   { id: "posted", label: "Posted", empty: "Nothing posted yet. Send a draft and it lands here." },
   { id: "comments", label: "Comments", empty: "No comments yet. Sync brings in the ones you posted, and the chat can draft new ones." },
@@ -61,9 +67,9 @@ const TABS: { id: Tab; label: string; empty?: string }[] = [
   { id: "lessons", label: "Lessons" },
 ];
 
-const DRAFTING = ["posts", "draft"];
 const SYNCING = ["posts", "sync"];
 const SPOT_MS = 2500;
+const SITES: { id: Site; label: string }[] = [...PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p] })), { id: INSTAGRAM, label: "Instagram" }];
 const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
@@ -82,7 +88,11 @@ export default function PostsPage() {
   const { comments, loading: commentsLoading, error: commentsError } = useComments(folder, ready);
   const { replies, loading: repliesLoading, error: repliesError } = useReplies(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
-  const [platform, setPlatform] = useStored<Platform>("luna-posts-platform", "x");
+  const [site, setSite] = useStored<Site>("luna-posts-platform", "x");
+  const onReels = site === INSTAGRAM;
+  const platform: Platform = site === INSTAGRAM ? "x" : site;
+  const [reelTab, setReelTab] = useStored<ReelTab>("luna-posts-reel-tab", "idea");
+  const amount = useDraftCount();
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
   const [spot, setSpot] = useState<string | null>(null);
   const [wanted, setWanted] = useState<string | null>(null);
@@ -91,30 +101,51 @@ export default function PostsPage() {
   const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
   const [sent, setSent] = useStored<string[]>("luna-posts-sent", []);
   const [importing, setImporting] = useState(false);
-  const drafting = useIsMutating({ mutationKey: DRAFTING }) > 0;
-  const draft = useMutation({ mutationKey: DRAFTING, mutationFn: (request: DraftRequest) => run("Could not draft posts", () => draftPosts(request)) });
-
   const syncing = useIsMutating({ mutationKey: SYNCING }) > 0;
   const sync = useMutation({
     mutationKey: SYNCING,
-    mutationFn: () => run("Could not sync your posts", () => syncPosts(folder)),
+    mutationFn: (what: "all" | "posts" | "reels") =>
+      run("Could not sync", async (): Promise<{ posts: SyncResult | null; reels: ReelSync | null }> => {
+        const { name, dir } = reelSettings.get();
+        const [doPosts, doReels] = [what !== "reels", what !== "posts" && (what === "reels" || !!name || !!dir)];
+        syncProgress.start((doPosts ? POST_STEPS : 0) + (doReels && name ? 1 : 0));
+        const [posts, reels] = await Promise.all([doPosts ? syncPosts(folder) : null, doReels ? syncReels(folder) : null]);
+        return { posts, reels };
+      }),
     onSuccess: (done) => {
       if (!done) return;
-      const { changes, added, updated, comments, replies, signedOut, problems } = done;
+      const { posts, reels } = done;
+      const [changes, problems] = [[...(posts?.changes ?? []), ...(reels?.changes ?? [])], [...(posts?.problems ?? []), ...(reels?.problems ?? [])]];
+      const { added = 0, updated = 0, comments = 0, replies = 0, signedOut = [] } = posts ?? {};
+      if (reels) void studio.reload();
+      if (reels && (reels.added || reels.updated) && signalChat.running() !== "run") studio.learning.touch();
       if (problems.length) toast.error("Not everything was synced", { description: problems.join(" ") });
       if (changes.length) {
-        undoable(changes, "Posts synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`, replies && `${replies} ${replies === 1 ? "reply" : "replies"} to answer`].filter(Boolean).join(", "));
+        undoable(changes, "Synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`, replies && `${replies} ${replies === 1 ? "reply" : "replies"} to answer`, reels?.added && `${reels.added} new ${reels.added === 1 ? "reel" : "reels"}`, reels?.updated && `${reels.updated} ${reels.updated === 1 ? "reel" : "reels"} updated`, reels?.comments && `${reels.comments} new on your reels`].filter(Boolean).join(", "));
         if ((added || updated) && signalChat.running() !== "run") learning.touch();
-      } else if (!problems.length && !signedOut.length) toast.success("Your posts and comments are up to date");
+      } else if (!problems.length && !signedOut.length) toast.success(posts ? "Your posts and comments are up to date" : "Your reels are up to date");
     },
   });
-  const signedOut = sync.data?.signedOut ?? [];
+  const signedOut = sync.data?.posts?.signedOut ?? [];
 
   const navigate = useContext(NoteNavigateContext);
   const client = useQueryClient();
   const running = useSignalRunning();
+  const onSaved = () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) });
   const runToday = () => {
-    if (!running) void signalChat.run({ folder, sync: () => (syncing ? syncPosts(folder) : sync.mutateAsync()), onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) }) });
+    if (!running) void signalChat.run({ folder, sync: async () => (syncing ? syncPosts(folder) : ((await sync.mutateAsync("posts"))?.posts ?? null)), onRan: refresh, onSaved });
+  };
+  const draftBunch = () => {
+    if (running || !ai) return;
+    const idea = signalChat.get().draft.trim();
+    const name = `${amount} ${PLATFORM_LABEL[platform]} ${amount === 1 ? "post" : "posts"}`;
+    signalChat.setDraft("");
+    void signalChat
+      .draft({ folder, onRan: refresh, onSaved }, idea ? `Draft ${name} about: ${idea}` : `Draft ${name}`, `Drafting ${name}…`, (signal) => draftPosts({ count: amount, ai, platform, idea, posts, paths, folder, guides, signal }))
+      .then((done) => {
+        if (done) setTab("draft");
+        else if (!signalChat.get().draft) signalChat.setDraft(idea);
+      });
   };
 
   const saveRules = async (rules: string[]) => {
@@ -123,7 +154,17 @@ export default function PostsPage() {
     return !!saved;
   };
 
-  useShortcut("signal.new", () => setEditing("new"), ready);
+  useShortcut("signal.new", () => setEditing("new"), ready && !onReels);
+
+  const studio = useReelStudio({
+    folder,
+    ready,
+    active: onReels,
+    notes,
+    sync: async () => (syncing ? syncReels(folder) : ((await sync.mutateAsync("reels"))?.reels ?? null)),
+  });
+  const ofReels = (status: string) => studio.reels.filter((r) => r.status === status).length;
+  const reelsLine = studio.reels.length ? `${ofReels("idea")} ideas, ${ofReels("draft")} ready, ${ofReels("posted")} posted` : "No reels yet";
 
   const here = useMemo(() => posts.filter((p) => p.platform === platform), [posts, platform]);
   const rows = useMemo(() => byTab(here, tab), [here, tab]);
@@ -161,12 +202,19 @@ export default function PostsPage() {
     return found.status === "draft" && replies.some((r) => r.state === "open" && answerTo(r, answers)?.path === path) ? "replies" : "comments";
   };
   const show = (path: string) => {
+    const reel = studio.reels.find((r) => r.path === path);
+    if (reel) {
+      setSite(INSTAGRAM);
+      setReelTab(reel.status);
+      setSpot(path);
+      return;
+    }
     const found = [...posts, ...answers].find((p) => p.path === path);
     const place = placeOf(path);
     if (repliesLoading && found?.kind === "comment") return setWanted(path);
     const reply = place === "replies" ? replies.find((r) => r.url === found?.target) : undefined;
     if (!found || !place) return void toast("That draft is not in your vault any more", { description: path });
-    setPlatform(reply?.platform ?? found.platform);
+    setSite(reply?.platform ?? found.platform);
     setTab(place);
     setSpot(path);
     setFront(path);
@@ -196,20 +244,11 @@ export default function PostsPage() {
     undoable(changes, `${made} ${made === 1 ? "change" : "changes"} saved from the chat`);
   };
 
-  const write = async (count: number, idea: string) => {
-    if (!ai) return false;
-    const made = await draft.mutateAsync({ count, ai, platform, idea, posts, paths, folder, guides });
-    if (!made) return false;
-    toast.success(`${made} ${made === 1 ? "draft" : "drafts"} ready in The Signal`);
-    setTab("draft");
-    return true;
-  };
-
   const saveNew = async (form: PostForm, status: PostStatus) => {
     const fields = { ...EMPTY_POST, platform: form.platform, opening: form.opening, scheduled: form.scheduled, status };
     const path = await run("Could not save the post", () => createNote(folder, postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
     if (path) {
-      setPlatform(form.platform);
+      setSite(form.platform);
       setTab(status);
     }
     return !!path;
@@ -221,7 +260,7 @@ export default function PostsPage() {
       const fields = { platform: form.platform, opening: form.opening, scheduled: form.scheduled, status, ...(rewritten ? { rewritten_from: post.text } : {}) };
       const saved = await change(post.path, (raw) => editPost(raw, fields, form.text), status === "queued" ? `Queued for ${formatWhen(form.scheduled)}` : "Draft saved");
       if (saved && rewritten) learning.touch();
-      if (saved) setPlatform(form.platform);
+      if (saved) setSite(form.platform);
       return !!saved;
     },
     send: (post) => {
@@ -313,26 +352,36 @@ export default function PostsPage() {
         <div>
           <h1 className="text-lg font-semibold">The Signal</h1>
           <p className="text-xs text-muted-foreground">
-            {!ready ? "Your post studio" : here.length ? `${count("draft")} drafts, ${count("queued")} queued${dueNow ? `, ${dueNow} due now` : ""}, ${count("posted")} posted` : `Nothing written for ${PLATFORM_LABEL[platform]} yet`}
+            {!ready ? "Your post studio" : onReels ? reelsLine : here.length ? `${count("draft")} drafts, ${count("queued")} queued${dueNow ? `, ${dueNow} due now` : ""}, ${count("posted")} posted` : `Nothing written for ${PLATFORM_LABEL[platform]} yet`}
           </p>
         </div>
         {ready && (
           <div className="flex flex-wrap items-center gap-2">
-            <PillTabs<Platform> radio label="Platform" value={platform} onChange={setPlatform} items={PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p], count: due(p) }))} />
+            <PillTabs<Site> radio label="Platform" value={site} onChange={setSite} items={SITES.map((s) => ({ ...s, count: s.id === INSTAGRAM ? 0 : due(s.id) }))} />
             {isDesktop() && (
               <IconButton
                 icon={running === "run" ? Loader2 : Play}
                 spinning={running === "run"}
                 label={running === "run" ? "Claude is working in the chat" : "Run today"}
-                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : "Syncs your posts and comments, learns from what is new, then drafts for today or says to skip"}
+                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : onReels ? "Syncs your reels, picks the best idea for today and makes the finished reel, or says to skip" : "Syncs your posts and comments, learns from what is new, then drafts for today or says to skip"}
                 aria-disabled={!!running}
                 className={running === "chat" ? "opacity-50" : ""}
-                onClick={runToday}
+                onClick={() => (onReels ? !running && studio.runToday() : runToday())}
               />
             )}
-            {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate()} />}
-            <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />
-            <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />
+            {(!onReels || isDesktop()) && (
+              <IconButton
+                icon={Sparkles}
+                label={onReels ? `Draft ${amount} reel ${amount === 1 ? "idea" : "ideas"}` : `Draft ${amount} ${PLATFORM_LABEL[platform]} ${amount === 1 ? "post" : "posts"}`}
+                hint={running ? "Wait for the chat first" : onReels ? "Some original, some copying what works. Uses the idea you typed in the chat, then you pick what gets made." : ai ? "Uses the idea you typed in the chat, or your last 7 days on GitHub" : "Pick an AI in Settings, The assistant"}
+                aria-disabled={!!running || (!onReels && !ai)}
+                className={running || (!onReels && !ai) ? "opacity-50" : ""}
+                onClick={() => (onReels ? !running && studio.draft() : draftBunch())}
+              />
+            )}
+            {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate("all")} />}
+            {!onReels && <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />}
+            {!onReels && <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />}
           </div>
         )}
       </div>
@@ -351,14 +400,14 @@ export default function PostsPage() {
       ) : (
         <>
           {signedOut.length > 0 && !syncing && <SignInToSync platforms={signedOut} onClose={sync.reset} />}
-          {editing === "new" && (
+          {editing === "new" && !onReels && (
             <section aria-label="New post" className="glass-card p-5">
               <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
             </section>
           )}
-          <SignalChat cards={cardNotes} folder={folder} guides={guides} platform={platform} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />
-          <DraftBox platform={platform} busy={drafting} onDraft={write} />
-          {missing.length > 0 && (
+          <SignalChat cards={cardNotes} folder={folder} guides={guides} platform={site} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />
+          {onReels && <ReelsPanel studio={studio} folder={folder} tab={reelTab} onTab={setReelTab} spot={spot} />}
+          {!onReels && missing.length > 0 && (
             <section className="glass-card space-y-3 p-5">
               <SectionTitle>Add results · {missing.length}</SectionTitle>
               <LazyList
@@ -378,7 +427,7 @@ export default function PostsPage() {
               />
             </section>
           )}
-          <section aria-label="Posts" className="space-y-3">
+          {!onReels && <section aria-label="Posts" className="space-y-3">
             <PillTabs<Tab> even label="Posts" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
             <div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col p-4">
               {tab === "replies" && unanswered.length > 0 && (
@@ -417,7 +466,7 @@ export default function PostsPage() {
                 <p className="text-sm text-muted-foreground">{TABS.find((t) => t.id === tab)?.empty}</p>
               )}
             </div>
-          </section>
+          </section>}
         </>
       )}
       <AnimatePresence>

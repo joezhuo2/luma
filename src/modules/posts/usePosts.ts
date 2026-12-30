@@ -90,57 +90,61 @@ export function useLessons(folder: string, enabled: boolean) {
   return useMemo(() => ({ ...readLessons(query.data ?? null), rules: readRules(query.data ?? null), read: query.isSuccess }), [query.data, query.isSuccess]);
 }
 
-const DIRTY_KEY = "luna-posts-to-learn";
-const LAST_KEY = "luna-posts-learned-at";
 const SETTLE_OPEN_MS = 5000;
 const SETTLE_EDIT_MS = 30_000;
 
-export function useLearning({ posts, folder, guides, ready, onLearned }: { posts: Post[]; folder: string; guides: string[]; ready: boolean; onLearned: () => void }) {
-  const ai = useAssistantAi("signal");
-  const [pending, setPending] = useState<{ settle: number } | null>(() => (readStored(DIRTY_KEY, false) ? { settle: SETTLE_OPEN_MS } : null));
+export function useLearner(name: string, ready: boolean, learn: () => Promise<string | null>) {
+  const [dirtyKey, lastKey] = [`luna-${name}-to-learn`, `luna-${name}-learned-at`];
+  const [pending, setPending] = useState<{ settle: number } | null>(() => (readStored(dirtyKey, false) ? { settle: SETTLE_OPEN_MS } : null));
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  const latest = useRef({ posts, folder, guides, ai, onLearned });
-  latest.current = { posts, folder, guides, ai, onLearned };
+  const latest = useRef(learn);
+  latest.current = learn;
 
   const touch = () => {
-    writeStored(DIRTY_KEY, true);
+    writeStored(dirtyKey, true);
     setPending({ settle: SETTLE_EDIT_MS });
   };
 
   useEffect(() => {
     if (!pending || !ready) return;
-    const learn = async () => {
-      const { posts, folder, guides, ai, onLearned } = latest.current;
-      writeStored(LAST_KEY, Date.now());
-      writeStored(DIRTY_KEY, null);
+    const run = async () => {
+      writeStored(lastKey, Date.now());
+      writeStored(dirtyKey, null);
       setState({ busy: true, error: null });
-      let error: string | null = null;
-      try {
-        let learned: Lessons | null = null;
-        const rated = ratedPosts(posts);
-        const rejected = rejectedText(posts);
-        if (ai && (rated.length >= MIN_RATED || rejected)) {
-          try {
-            const before = (await readNoteOrNull(lessonsPath(folder)))?.content ?? null;
-            learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: readLessons(before).learned, rules: readRules(before), notes: await readGuides(guides) })));
-          } catch (err) {
-            error = errorText(err);
-          }
-        }
-        await changeNote(lessonsPath(folder), (raw) => lessonsNote(raw, posts, learned, toLocalDateStr()));
-      } catch (err) {
-        error = errorText(err);
-      }
-      if (error) writeStored(DIRTY_KEY, true);
+      const error = await latest.current().catch(errorText);
+      if (error) writeStored(dirtyKey, true);
       setState({ busy: false, error });
       setPending((now) => (now === pending ? null : now));
-      onLearned();
     };
-    const id = window.setTimeout(() => void learn(), learnDelay(readStored(LAST_KEY, 0), Date.now(), pending.settle));
+    const id = window.setTimeout(() => void run(), learnDelay(readStored(lastKey, 0), Date.now(), pending.settle));
     return () => window.clearTimeout(id);
-  }, [pending, ready]);
+  }, [pending, ready, dirtyKey, lastKey]);
 
   return { touch, ...state };
+}
+
+export function useLearning({ posts, folder, guides, ready, onLearned }: { posts: Post[]; folder: string; guides: string[]; ready: boolean; onLearned: () => void }) {
+  const ai = useAssistantAi("signal");
+  return useLearner("posts", ready, async () => {
+    let error: string | null = null;
+    try {
+      let learned: Lessons | null = null;
+      const rated = ratedPosts(posts);
+      const rejected = rejectedText(posts);
+      if (ai && (rated.length >= MIN_RATED || rejected)) {
+        try {
+          const before = (await readNoteOrNull(lessonsPath(folder)))?.content ?? null;
+          learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: readLessons(before).learned, rules: readRules(before), notes: await readGuides(guides) })));
+        } catch (err) {
+          error = errorText(err);
+        }
+      }
+      await changeNote(lessonsPath(folder), (raw) => lessonsNote(raw, posts, learned, toLocalDateStr()));
+    } finally {
+      onLearned();
+    }
+    return error;
+  });
 }
 
 export const queuedPosts = async () => (await loadPosts((await fetchVaultNotes()).filter((n) => isPostNote(n) && n.status === "queued"))).filter((p) => p.status === "queued");

@@ -340,13 +340,13 @@ A trade journal built from your Wealthsimple order emails.
 ## The Signal (post studio)
 
 - One note per post in your vault (`career/posts`, or `Posts`).
-- **X** and **LinkedIn** at the top switches the whole page between the two: drafts, queue, posted, comments, replies, results and what the AI writes for. A number shows posts due now.
+- **X**, **LinkedIn** and **Instagram** at the top switches the whole page: drafts, queue, posted, comments, replies, results and what the AI writes for. A number shows posts due now. Instagram has its own cards and tabs, see [Instagram reels](#instagram-reels).
 - The **Chat** card answers questions about your posts and writes with you. It reads your posts and numbers, drafts, comments, replies, rules, lessons, priorities and your last 7 days on GitHub. Ask it for posts, comments or responses and they land in the lists, linked under its answer; one press opens the card, also when it was dropped or posted. The chat itself holds only what is on no card, such as what to skip today and why, the look back and what failed to load. While it writes, card text is held back behind **Writing the cards…**, and anything that got no card shows at the end. It can also rewrite, queue or drop a draft. Every change has an Undo, and it never posts. With the Claude subscription on, it runs in your own Claude Code (`src/modules/posts/viaClaude.ts`, mode `chat` in `server/ai/claudeRun.ts`): it can read your vault, project folders, GitHub and pages in Chrome, and uses your writing skills. Ask about new comments or replies and it opens Chrome and reads your X and LinkedIn notifications. It changes no file itself.
 - **Images in the chat.** Paste, drop or pick up to 10 per message. Thumbnails show above the box and in the chat; a click enlarges one, the arrow keys step through the rest. They are kept in `_chats/images` in the posts folder (`src/components/ChatImages.tsx`, `src/lib/chatImages.ts`). The Voyage's chat has the same.
 - **Ask about this** on any post, comment or reply attaches it to your next question. When you correct its writing, it offers a rule you can save for all later drafts.
 - Chats are saved in `_chats` in your posts folder (or in the app, if Observatory chats are set to that). Past chats can be searched, pinned, renamed and deleted. An answer goes on when you leave the page.
 - **Project folders** (Settings → The Signal) lists folders outside the vault, WSL included, whose Markdown files Run today, the chat and the drafts may read for facts and news. It gets the names of the files in each folder and its `docs`, and nothing there can be changed.
-- **Draft a bunch** writes 5 drafts, or the number set in Settings → The Signal (1 to 10), from your last 7 days on GitHub, your idea, your lessons and your best and worst posts. With the Claude subscription on, Claude Code writes them: it follows your writing skills, reads your notes on posts, and looks up facts and numbers in the vault, the project folders and on GitHub. It uses Claude Code's own model unless The Signal has a model of its own in Settings → The assistant. Drafts with blanks are dropped, and numbers with no source are flagged.
+- **Draft** (the sparkles button at the top) writes 5 drafts, or the number set in Settings → The Signal (1 to 10), from your last 7 days on GitHub, the idea you typed in the chat box, your lessons and your best and worst posts. The request and the links to the new cards go into the chat. With the Claude subscription on, Claude Code writes them: it follows your writing skills, reads your notes on posts, and looks up facts and numbers in the vault, the project folders and on GitHub. It uses Claude Code's own model unless The Signal has a model of its own in Settings → The assistant. Drafts with blanks are dropped, and numbers with no source are flagged.
 - **Edit** changes the text, with a character count (280 on X, 3,000 on LinkedIn). **Queue** gives it a day and time. **Drop** keeps it under Dropped.
 - A **draft card** holds everything needed to post: the text, the image or recording to make (or that there is none), the first comment with its own copy and edit buttons, the best time, and an answer to hold back for later. A **comment or answer card** shows who it is for, a link to their post or profile, what they wrote, why it is worth answering, every wording with the recommended one first, and any warning. Notes from before this show only what they have.
 - **Send** copies the text and opens the X or LinkedIn composer, and **Mark as posted** then appears under the draft. Sync fills in the link later. Luna never posts for you.
@@ -363,6 +363,26 @@ A trade journal built from your Wealthsimple order emails.
 - Key: `N` writes a post.
 
 ---
+
+### Instagram reels
+
+Desktop app only for films, files and numbers. Each reel is one note in `reels` inside the posts folder, and Luna never posts one for you.
+
+- **Setup** asks for a **reels folder** and your **Instagram name** (also in Settings → The Signal). Every video in the folder becomes a card. A folder with a `reel.mp4` is one card, with `cover.jpg` as its cover and `opening-2.mp4`, `opening-3.mp4` and so on as its other openings.
+- A **reel card** plays the video, shows its cover, and has a button that shows each file in Luna Files. It holds the hook, caption, pinned comment, message with the link, location, collaborators, AI label, alt text and best time, with copy buttons. What a reel does not need stays blank and hidden.
+- **Openings.** Claude makes three first seconds for each reel. Pick the one to post on the card.
+- **Run today** syncs, looks at what the numbers say, picks one idea or says to skip, and then films, cuts and finishes it with the [video-machine](https://github.com/joezhuo2/skills) skill. It never posts.
+- **Draft reel ideas** writes ideas first: about half original, half copying a format that already works, one of yours or someone else's. Press **Make this reel** on one, or tell the chat which ones to make. Only those get rendered.
+- **Let Claude film and render** (Settings → The Signal, off by default) is asked for the first time. Filming needs programs, so Claude may then run them and change files on your computer without asking. Pages are read in one Claude session and programs run in another, and the second works from your notes. It has no browser and may not push or publish.
+- **Sync** also reads your public Instagram page without a sign-in: views, likes, comments, captions, location and who commented. If Instagram asks for a sign-in, it uses the one from The Portal. It matches a posted reel to its card by project, length and words, and makes a new card when it is not sure.
+- **Watch time, shares and saves** are not on the public page. Run today reads them from your insights in Chrome, or type them on the card.
+- **Stars.** Each posted reel shows the new stars of its project on GitHub in the first day and week, next to the usual number a day before it. It is a hint, not proof.
+- **Comments** marks who wrote the word for the link, with the message ready to copy, and drafts answers to the others.
+- **Remix** writes 3 ideas that keep what worked and change one thing. **Reuse on X and LinkedIn** drafts one post for each. **Write what is missing** fills in blank parts of a card.
+- **Inspiration** takes links to reels that did well. Claude reads each page, not its video, and writes what makes it work. Drafts copy from that list.
+- **Released, no reel yet** lists your GitHub releases of the last 7 days without a reel, one press away from ideas.
+- **Results** lists every reel with its numbers. **Lessons** (`_reel-lessons.md`) has what works, what fails and what to try next, updates itself at most once an hour, and also reads your vault notes on reels.
+- The steps are in `_reel-routine.md`, with the folder for recordings. Change them there. `_reel-log.md` has one entry per run.
 
 ## The Atmosphere (weather)
 

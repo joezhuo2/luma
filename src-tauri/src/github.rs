@@ -81,8 +81,41 @@ pub async fn github_activity(from: String, to: String) -> Result<serde_json::Val
   .map_err(|e| e.to_string())?
 }
 
+fn is_repo(repo: &str) -> bool {
+  let ok = |s: &str| !s.is_empty() && s.len() <= 100 && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+  repo.split_once('/').is_some_and(|(owner, name)| ok(owner) && ok(name))
+}
+
+#[tauri::command]
+pub async fn github_stars(repos: Vec<String>) -> Result<serde_json::Value, String> {
+  if repos.is_empty() || repos.len() > 20 || !repos.iter().all(|r| is_repo(r)) {
+    return Err("A repository must look like owner/name".into());
+  }
+  tauri::async_runtime::spawn_blocking(move || {
+    let parts: Vec<String> = repos
+      .iter()
+      .enumerate()
+      .map(|(i, repo)| {
+        let (owner, name) = repo.split_once('/').unwrap_or_default();
+        format!("r{i}:repository(owner:\"{owner}\",name:\"{name}\"){{nameWithOwner stargazers(last:100,orderBy:{{field:STARRED_AT,direction:ASC}}){{totalCount edges{{starredAt}}}}}}")
+      })
+      .collect();
+    gh(&["api", "graphql", "-f", &format!("query={{{}}}", parts.join(" "))])
+  })
+  .await
+  .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn only_plain_repository_names_reach_gh() {
+    assert!(super::is_repo("joezhuo2/LLM-Inference-Engine") && super::is_repo("a/b.c_d"));
+    for bad in ["halo", "a/b/c", "a/", "a/b\"){x}", "a/b c", ""] {
+      assert!(!super::is_repo(bad), "{bad}");
+    }
+  }
+
   #[test]
   fn only_plain_utc_instants_reach_gh() {
     assert!(super::is_instant("2026-12-26T05:00:00Z"));

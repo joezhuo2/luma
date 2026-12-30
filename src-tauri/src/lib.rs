@@ -16,6 +16,7 @@ mod hotkey;
 mod installer;
 mod legacy;
 mod portal;
+mod reels;
 mod settings;
 mod setup;
 mod sidecar;
@@ -132,6 +133,7 @@ pub fn run() {
       github::github_inbox,
       github::github_activity,
       github::github_repos,
+      github::github_stars,
       terminal::terminal_list,
       terminal::terminal_open,
       terminal::terminal_attach,
@@ -152,6 +154,10 @@ pub fn run() {
       portal::portal_unload,
       portal::portal_prune,
       portal::reader::posts_read,
+      portal::reader::reels_read,
+      reels::reels_scan,
+      reels::reels_file,
+      reels::reels_show,
       chrome::open_chrome,
       claude_talk::claude_projects,
       claude_talk::claude_talk,

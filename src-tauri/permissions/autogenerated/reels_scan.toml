@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reels-scan"
+description = "Enables the reels_scan command without any pre-configured scope."
+commands.allow = ["reels_scan"]
+
+[[permission]]
+identifier = "deny-reels-scan"
+description = "Denies the reels_scan command without any pre-configured scope."
+commands.deny = ["reels_scan"]
