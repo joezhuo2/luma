@@ -267,6 +267,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Post card and editor | Text, why, best time, image, first comment, held back answer, warnings, count, Edit, Queue, Send, Mark as posted (after Send), results | `src/modules/posts/PostCard.tsx`, `CardDetails.tsx`, `PostEditor.tsx`, `TextEditor.tsx` | file, `PostDetails` |
 | Last run and Priorities tabs | Newest day of the log, priorities note | `src/modules/posts/RoutineCards.tsx` | `LastRun`, `Priorities` |
 | Results and Lessons tabs | Medians, best and worst, your rules, lessons | `src/modules/posts/Insights.tsx` | `Results`, `Lessons` |
+| Settings | Drafts at a time, project folders Run today may read | `src/components/views/SettingsPage.tsx` (section `signal`), `src/modules/posts/ProjectFolders.tsx` | `ProjectFolders` |
 
 ## 9. The Atmosphere (weather)
 

@@ -12,6 +12,7 @@ import { withoutCardText } from "./cards";
 import { applyActions, cardKeys, chatInput, draftRefs, parseActions, readCards, readStudio, recentWork, settled, splitReply, type Applied } from "./chatAi";
 import type { Platform, Post } from "./model";
 import { followUp, openChrome, readyRoutine, runPrompt, vaultFolder } from "./routine";
+import { projectFolders } from "./settings";
 import type { SyncResult } from "./syncPosts";
 
 const DRAFT_KEY = "luna-posts-chat-draft";
@@ -124,7 +125,7 @@ async function askClaude(job: RunJob, before: AskChat, said: string, prompt: (st
     const ask = await Promise.race([prompt(say), stopped]);
     say("Thinking…");
     await streamRun(
-      { dir, folder: job.folder, text: ask, session: chat.session!, resume: before.turns.length > 0 },
+      { dir, folder: job.folder, text: ask, session: chat.session!, resume: before.turns.length > 0, projects: projectFolders.get() },
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;
