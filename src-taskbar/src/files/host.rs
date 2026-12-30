@@ -1,6 +1,6 @@
 use super::archive;
 use super::act::{self, Chord, Cmd, Do, Field};
-use super::app::{App, Band, Over, Shift, Want, Win};
+use super::app::{App, Band, Incoming, Over, Shift, Want, Win};
 use super::drag::{self, Hover, How};
 use super::flow::Step;
 use super::icons::Icons;
@@ -9,7 +9,7 @@ use super::look::{COLUMN_LEAST, COLUMN_MOST};
 use super::paths;
 use super::peek::Pull;
 use super::place::Place;
-use super::sheet::{key_of, Sheet};
+use super::sheet::{key_of, Sheet, PLACE};
 use super::store::{KeptWindow, SETTINGS};
 use super::views;
 use super::work::{self, Msg, Post};
@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
-use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromRect, ScreenToClient, ValidateRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, GetMonitorInfoW, MonitorFromRect, ScreenToClient, ValidateRect, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
 use windows::Win32::System::DataExchange::AddClipboardFormatListener;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::ProcessStatus::EmptyWorkingSet;
@@ -623,6 +623,15 @@ impl Host {
         }
         true
       }
+      Act::Files(Do::Go(path)) if p.key.starts_with("w/crumb") && p.key != "w/crumb-more" => {
+        let Some(files) = self.a.pull_crumb(w, path) else { return false };
+        self.pressed = None;
+        self.sheets[s].memory.down = None;
+        if !files.is_empty() {
+          self.drag_out = Some((id, files));
+        }
+        true
+      }
       Act::Files(Do::Tab(i)) => {
         let i = *i;
         self.a.act(w, Do::Tab(i), at);
@@ -676,8 +685,70 @@ impl Host {
     self.sheets[s].dirty = true;
   }
 
+  fn held_tab(&self, w: usize) -> Option<usize> {
+    let p = self.pressed.as_ref()?;
+    self.a.wins[w].book.tabs.iter().position(|t| p.key == format!("{PLACE}/tab{}", t.id))
+  }
+
+  fn landing(&self, w: usize, s: usize, at: (f32, f32), grab: f32) -> Option<(usize, Incoming)> {
+    let k = self.sheets[s].scale;
+    let mut p = POINT { x: (at.0 * k) as i32, y: (at.1 * k) as i32 };
+    let under = unsafe {
+      let _ = ClientToScreen(self.sheets[s].w, &mut p);
+      WindowFromPoint(p)
+    };
+    let (to, sheet) = self.at(under.0 as isize).filter(|t| t.0 != w && [w, t.0].iter().all(|i| self.a.wins[*i].over.is_none()))?;
+    let _ = unsafe { ScreenToClient(under, &mut p) };
+    let k = self.sheets[sheet].scale;
+    let title = views::areas(&self.a, to, self.sheets[sheet].area()).title;
+    let win = &self.a.wins[to];
+    let tab = self.a.wins[w].book.tabs[self.held_tab(w)?].id;
+    let (x, at) = views::chrome::land(p.x as f32 / k, grab, title.w, win.book.tabs.len(), win.incoming.map_or(win.book.on, |c| c.at));
+    title.has((p.x as f32 / k, p.y as f32 / k)).then_some((to, Incoming { tab, x, at }))
+  }
+
+  fn aim(&mut self, to: Option<(usize, Incoming)>) {
+    for w in 0..self.a.wins.len() {
+      let new = to.filter(|t| t.0 == w).map(|t| t.1);
+      if self.a.wins[w].incoming != new {
+        self.a.wins[w].incoming = new;
+        self.dirty(self.a.wins[w].id);
+      }
+    }
+  }
+
+  fn land_tab(&mut self, w: usize) {
+    let Some((to, c)) = self.a.wins.iter().enumerate().find_map(|(i, x)| Some((i, x.incoming?))) else { return };
+    let (old, new) = (self.a.wins[w].id, self.a.wins[to].id);
+    self.aim(None);
+    self.a.give_tab(w, c.tab, to, c.at);
+    let _ = unsafe { SetForegroundWindow(hwnd(new)) };
+    if self.a.wins[w].book.tabs.is_empty() {
+      self.shut(old);
+    }
+  }
+
+  fn drop_shift(&mut self, w: usize) {
+    if let (Some(Shift::Tab(_)), Some(now)) = (self.a.wins[w].shift, self.held_tab(w)) {
+      if let Some(Act::Files(Do::Tab(first))) = self.pressed.as_ref().map(|p| &p.act) {
+        self.a.wins[w].book.move_tab(now, *first);
+        self.a.changed();
+      }
+    }
+    self.a.wins[w].shift = None;
+    self.pressed = None;
+    self.aim(None);
+  }
+
   fn shifting(&mut self, w: usize, s: usize, at: (f32, f32)) {
     let from = self.pressed.as_ref().map_or((0.0, 0.0), |p| p.from);
+    if matches!(self.a.wins[w].shift, Some(Shift::Tab(_))) {
+      let to = self.landing(w, s, at, from.0);
+      self.aim(to);
+      if to.is_some() {
+        return;
+      }
+    }
     let area = views::areas(&self.a, w, self.sheets[s].area());
     let dirty = &mut self.sheets[s].dirty;
     *dirty = true;
@@ -884,7 +955,7 @@ impl Host {
       if matches!(g, Shift::Width(..) | Shift::Column(..)) {
         self.a.keep_look(w);
       }
-      return;
+      return self.land_tab(w);
     }
     if self.a.wins[w].band.take().is_some() {
       return;
@@ -943,6 +1014,11 @@ impl Host {
     let Some((w, s)) = self.at(id) else { return };
     self.awake(s);
     let key = VIRTUAL_KEY(c.key);
+    if key == VK_ESCAPE && matches!(self.a.wins[w].shift, Some(Shift::Tab(_))) {
+      self.drop_shift(w);
+      let _ = unsafe { ReleaseCapture() };
+      return;
+    }
     let typing = self.a.wins[w].typing;
     let over = self.a.wins[w].over.is_some();
     if typing.is_none() && self.peek_key(w, s, c) {
@@ -1281,10 +1357,10 @@ impl Host {
       Ev::Up(id, b) => self.on_up(id, b),
       Ev::Lost(id) => {
         if let Some((w, s)) = self.at(id) {
-          (self.a.wins[w].band, self.a.wins[w].shift) = (None, None);
+          self.a.wins[w].band = None;
           self.sheets[s].memory.down = None;
           self.sheets[s].dirty = true;
-          self.pressed = None;
+          self.drop_shift(w);
         }
       }
       Ev::Wheel(id, by) => self.on_wheel(id, by),
@@ -1340,24 +1416,28 @@ impl Host {
     }
   }
 
+  fn shut(&mut self, id: isize) {
+    let Some((w, s)) = self.at(id) else { return };
+    if self.pressed.as_ref().is_some_and(|p| p.id == id) {
+      self.drop_shift(w);
+    }
+    self.a.close(w);
+    let sheet = self.sheets.remove(s);
+    if self.sheets.is_empty() && archive::anything_lent() {
+      crate::sys::worker("sweep", || archive::sweep(archive::OLD, false));
+    }
+    self.rested = false;
+    unsafe {
+      let _ = windows::Win32::System::Ole::RevokeDragDrop(sheet.w);
+      let _ = DestroyWindow(sheet.w);
+    }
+  }
+
   fn wants(&mut self) {
     while !self.a.wants.is_empty() {
       match self.a.wants.remove(0) {
         Want::Window(k) => _ = self.open_window(k),
-        Want::Close(id) => {
-          if let Some((w, s)) = self.at(id) {
-            self.a.close(w);
-            let sheet = self.sheets.remove(s);
-            if self.sheets.is_empty() && archive::anything_lent() {
-              crate::sys::worker("sweep", || archive::sweep(archive::OLD, false));
-            }
-            self.rested = false;
-            unsafe {
-              let _ = windows::Win32::System::Ole::RevokeDragDrop(sheet.w);
-              let _ = DestroyWindow(sheet.w);
-            }
-          }
-        }
+        Want::Close(id) => self.shut(id),
         Want::Minimize(id) => _ = unsafe { ShowWindow(hwnd(id), SW_MINIMIZE) },
         Want::Maximize(id) => _ = unsafe { ShowWindow(hwnd(id), if IsZoomed(hwnd(id)).as_bool() { SW_RESTORE } else { SW_MAXIMIZE }) },
         Want::Front(id) => unsafe {
@@ -1450,7 +1530,7 @@ impl Host {
       let mut places = vec![];
       for s in &self.sheets {
         let mut at = POINT::default();
-        let _ = unsafe { windows::Win32::Graphics::Gdi::ClientToScreen(s.w, &mut at) };
+        let _ = unsafe { ClientToScreen(s.w, &mut at) };
         places.push((s.w, RECT { left: at.x, top: at.y, right: at.x + s.size.0 as i32, bottom: at.y + s.size.1 as i32 }, s.scale, &s.memory));
       }
       uia::keep(places.into_iter());
@@ -1581,7 +1661,10 @@ fn turn() -> Option<Duration> {
   let wait = with(Host::step).flatten();
   if let Some((id, files)) = with(|h| h.drag_out.take()).flatten() {
     drag::out(hwnd(id), &files);
-    with(|h| h.dirty(id));
+    with(|h| {
+      h.a.hold_again();
+      h.dirty(id);
+    });
     return Some(Duration::ZERO);
   }
   wait

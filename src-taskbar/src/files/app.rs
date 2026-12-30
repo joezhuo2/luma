@@ -122,12 +122,20 @@ pub struct Win {
   pub place: Option<[i32; 4]>,
   pub drop: Option<(Do, String)>,
   pub pinning: Option<Pinning>,
+  pub incoming: Option<Incoming>,
   pub letters: (String, Option<Instant>),
   pub into: Option<PathBuf>,
   pub title: Vec<u16>,
   pub low: bool,
   pub peek: Peek,
   pub everywhere: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Incoming {
+  pub tab: u64,
+  pub x: f32,
+  pub at: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -165,7 +173,7 @@ pub fn folders_name(folders: &[PathBuf]) -> String {
 
 impl Win {
   pub fn new(id: isize) -> Win {
-    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, pinning: None, letters: (String::new(), None), into: None, title: vec![], everywhere: false, low: false, peek: Peek::default() }
+    Win { id, book: Book::default(), over: None, note: None, fields: HashMap::new(), typing: None, rename: None, open: HashSet::new(), found: Found::default(), band: None, shift: None, max: false, front: true, place: None, drop: None, pinning: None, incoming: None, letters: (String::new(), None), into: None, title: vec![], everywhere: false, low: false, peek: Peek::default() }
   }
 
   pub fn text(&self, f: Field) -> &str {
@@ -753,6 +761,20 @@ impl App {
     self.changed();
   }
 
+  pub fn give_tab(&mut self, w: usize, id: u64, to: usize, at: usize) {
+    let Some(i) = self.wins[w].book.tabs.iter().position(|t| t.id == id).filter(|_| w != to) else { return };
+    self.leave_field(w);
+    self.leave_field(to);
+    if let Some(t) = self.wins[w].book.take(i) {
+      self.wins[to].book.put(at, t);
+    }
+    if self.wins[w].book.tabs.is_empty() {
+      let (old, new) = (self.wins[w].id, self.wins[to].id);
+      self.jobs.iter_mut().filter(|j| j.window == old).for_each(|j| j.window = new);
+    }
+    self.changed();
+  }
+
   fn target(&mut self, w: usize) -> PathBuf {
     let s = self.seen(w);
     let p = self.wins[w].book.pane();
@@ -1103,16 +1125,7 @@ impl App {
       _ => vec![],
     };
     if !moving.is_empty() {
-      let gone: HashSet<String> = moving.iter().map(|m| store::key(m)).collect();
-      self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| {
-        p.git.let_go(&moving);
-        if !matches!(p.place, Place::Search(_) | Place::Bin) && p.place.folder().ancestors().any(|a| gone.contains(&store::key(a))) {
-          if let Some(x) = p.watch.take() {
-            x.close();
-          }
-          p.stale = Some(Instant::now() + Duration::from_secs(3600));
-        }
-      }));
+      self.let_go(&moving);
     }
     self.peek_let_go_for(&job);
     let new = matches!(&job, Job::NewFolder(..)) || matches!(&job, Job::NewFile(.., what) if *what != fresh::What::Clip);
@@ -1123,6 +1136,41 @@ impl App {
         work::job(&self.post, id, job, j.hooks.clone());
       }
     }
+  }
+
+  pub fn let_go(&mut self, moving: &[PathBuf]) {
+    let gone: HashSet<String> = moving.iter().map(|m| store::key(m)).collect();
+    self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| {
+      p.git.let_go(moving);
+      if !matches!(p.place, Place::Search(_) | Place::Bin) && p.place.folder().ancestors().any(|a| gone.contains(&store::key(a))) {
+        if let Some(x) = p.watch.take() {
+          x.close();
+        }
+        p.stale = Some(Instant::now() + Duration::from_secs(3600));
+      }
+    }));
+  }
+
+  pub fn hold_again(&mut self) {
+    if self.jobs.is_empty() {
+      let soon = Instant::now() + SIDE;
+      self.wins.iter_mut().for_each(|w| w.book.every_mut(|p| p.stale = p.stale.map(|s| s.min(soon))));
+    }
+  }
+
+  pub fn pull_crumb(&mut self, w: usize, path: &Path) -> Option<Vec<PathBuf>> {
+    let place = &self.wins[w].book.pane().place;
+    let inner = place.archive().and_then(|f| path.strip_prefix(f).ok()).filter(|p| !p.as_os_str().is_empty());
+    if let Some(inner) = inner.map(|p| p.to_string_lossy().into_owned()) {
+      self.lend_these(w, Then::Drag, vec![inner]);
+      return Some(vec![]);
+    }
+    if !matches!(place, Place::Folder(_) | Place::Archive { .. }) || path.parent().is_none() {
+      return None;
+    }
+    let files = vec![path.to_path_buf()];
+    self.let_go(&files);
+    Some(files)
   }
 
   pub fn done(&mut self, id: u64, r: Report) {

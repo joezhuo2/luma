@@ -627,6 +627,24 @@ fn a_dragged_folder_finds_its_place_while_the_rows_make_room() {
 }
 
 #[test]
+fn a_tab_from_another_window_shows_where_it_will_land() {
+  use super::app::Incoming;
+  crate::sys::com_worker();
+  let gpu = Gpu::new().unwrap();
+  let mut s = state("details", 1.0);
+  s.a.wins.push(Win::new(2));
+  s.a.new_tab(1, "C:\\Work".into());
+  let (tab, own) = (s.a.wins[1].book.tab().id, s.a.wins[0].book.tabs.iter().map(|t| t.id).collect::<Vec<_>>());
+  s.a.wins[0].incoming = Some(Incoming { tab, x: 300.0, at: 1 });
+  s.frame(&gpu, Theme::new(true, false, hex(0x4f8cff)));
+  let of = |id: u64| s.s.memory.hits.iter().find(|h| h.key == format!("w/tab{id}")).unwrap();
+  let (first, new, last) = (of(own[0]), of(tab), of(own[1]));
+  assert_eq!((new.name.as_str(), new.at.x, new.act.clone()), ("Work", 300.0, crate::act::Act::None));
+  assert_eq!((first.act.clone(), last.act.clone()), (crate::act::Act::Files(Do::Tab(0)), crate::act::Act::Files(Do::Tab(1))));
+  assert!(last.at.x - first.at.x > first.at.w * 1.9);
+}
+
+#[test]
 fn pinned_folders_land_where_they_are_dropped() {
   let mut s = state("ground", 1.0);
   let p = |n: &str| PathBuf::from(format!("C:\\{n}"));

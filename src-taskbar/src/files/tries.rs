@@ -76,6 +76,10 @@ impl Try {
     self.settle();
   }
 
+  fn quiet_job(&mut self) {
+    self.until("the job", |a| a.jobs.is_empty());
+  }
+
   fn asked(&mut self) {
     self.until("the question", |a| matches!(a.wins[0].over, Some(Over::Clash { .. })));
   }
@@ -429,6 +433,12 @@ fn an_archive_opens_like_a_folder_and_comes_out_whole() {
   assert_eq!(fs::read_to_string(&files[0]).unwrap(), "deep");
   t.a.lend(0, super::inside::Then::Drag);
   assert!(t.a.jobs.is_empty() && matches!(t.a.wants.pop(), Some(Want::Drag(1, f)) if f == files));
+  let file = t.at("z.zip");
+  assert_eq!(t.a.pull_crumb(0, &file), Some(vec![file.clone()]));
+  assert_eq!(t.a.pull_crumb(0, &file.join("in")), Some(vec![]));
+  t.until("the folder's copy", |a| !a.wants.is_empty());
+  assert!(matches!(t.a.wants.pop(), Some(Want::Drag(1, f)) if f[0].join("deep.txt").exists()));
+  t.a.hold_again();
   t.a.run(0, Cmd::Up);
   t.settle();
   t.pick("more.zip");
@@ -452,6 +462,60 @@ fn an_archive_opens_like_a_folder_and_comes_out_whole() {
   t.quiet();
   assert!(t.at("a.zip").exists());
   super::archive::sweep(Duration::ZERO, false);
+}
+
+#[test]
+fn a_tab_moves_to_another_window_as_it_is() {
+  let mut t = Try::new(&[("a.txt", "a"), ("to/b.txt", "b")]);
+  let (here, to) = (t.at(""), t.at("to"));
+  t.a.wins.push(Win::new(2));
+  t.a.new_tab(1, here.clone());
+  t.a.new_tab(1, here);
+  t.pick("to");
+  t.a.run(0, Cmd::Open);
+  t.until("the way in", |a| a.wins[0].book.pane().place.folder().ends_with("to"));
+  t.settle();
+  t.pick("b.txt");
+  let id = t.a.wins[0].book.tab().id;
+  t.a.give_tab(0, id, 0, 0);
+  t.a.give_tab(0, id + 1000, 1, 0);
+  assert_eq!((t.a.wins[0].book.tabs.len(), t.a.wins[1].book.tabs.len()), (1, 2));
+  t.a.give_tab(0, id, 1, 1);
+  let b = &t.a.wins[1].book;
+  assert_eq!((b.tabs.len(), b.on, b.tab().id, b.pane().back.len(), b.pane().paths()), (3, 1, id, 1, vec![to.join("b.txt")]));
+  assert!(t.a.wins[0].book.tabs.is_empty() && t.a.wins[0].book.closed.is_empty());
+  t.a.close(0);
+  fs::write(to.join("later.txt"), "x").unwrap();
+  t.until("the new file", |a| a.wins[0].book.pane().list.find("later.txt").is_some());
+}
+
+#[test]
+fn a_part_of_the_address_is_dragged_like_its_folder() {
+  let mut t = Try::new(&[("up/in/a.txt", "a")]);
+  let (up, inside) = (t.at("up"), t.at("up/in"));
+  t.act(Do::Go(inside.clone()));
+  t.settle();
+  assert_eq!((t.a.pull_crumb(0, Path::new("C:\\")), t.a.pull_crumb(0, Path::new("\\\\srv\\share"))), (None, None));
+  assert_eq!(t.a.pull_crumb(0, &up), Some(vec![up.clone()]));
+  fs::rename(&up, t.at("other")).unwrap();
+  fs::rename(t.at("other"), &up).unwrap();
+  t.a.hold_again();
+  t.settle();
+  fs::write(inside.join("later.txt"), "x").unwrap();
+  t.until("the new file", |a| a.wins[0].book.pane().list.find("later.txt").is_some());
+  let to = t.at("to");
+  t.a.put(0, Some(Kind::Move), vec![up.clone()], to.clone());
+  t.quiet_job();
+  assert!(!up.exists() && to.join("up\\in\\a.txt").exists());
+  t.a.run(0, Cmd::Undo);
+  t.quiet_job();
+  assert!(up.exists());
+
+  let bin = PathBuf::from(super::bin::MARKER);
+  t.a.wins[0].book.pane_mut().place = super::place::Place::Bin;
+  assert_eq!(t.a.pull_crumb(0, &bin), None);
+  t.a.wins[0].book.pane_mut().place = super::place::Place::tag(3, "Green");
+  assert_eq!(t.a.pull_crumb(0, Path::new("tag:3")), None);
 }
 
 #[test]
