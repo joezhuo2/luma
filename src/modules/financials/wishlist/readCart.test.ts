@@ -29,6 +29,11 @@ it("reads the active items of an Amazon cart, not the ones saved for later", asy
   expect(cart.posts).toHaveLength(1);
 });
 
+it("reads a currency code written against the number", async () => {
+  const cart = await read("https://www.amazon.com/gp/cart/view.html", `<div data-name="Active Items">${row("B1", 'x=""').replace("</div>", '<span class="sc-product-price">CAD19.99</span></div>')}</div>`);
+  expect(cart.posts).toMatchObject([{ price: 19.99, currency: "CAD" }]);
+});
+
 it("tells an empty Amazon cart from a signed-out one", async () => {
   const empty = "<h2>Your Amazon Cart is empty</h2>";
   expect((await read("https://www.amazon.ca/gp/cart/view.html", empty)).state).toBe("done");

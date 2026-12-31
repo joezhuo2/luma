@@ -1,3 +1,5 @@
+import { AMAZON, tidyLink } from "../../src/lib/productLink";
+
 export type Availability = "in" | "out" | "preorder" | "limited";
 
 export interface ProductDetails {
@@ -48,7 +50,7 @@ export function parsePrice(value: unknown): number | null {
   if (mark >= 0) {
     const sign = digits[mark];
     const both = digits.includes(".") && digits.includes(",");
-    const grouped = !both && (digits.split(sign).length > 2 || (sign === "," && digits.length - mark === 4));
+    const grouped = !both && (digits.split(sign).length > 2 || /^[1-9]\d{0,2}[.,]\d{3}$/.test(digits));
     digits = grouped ? digits.replace(/[.,]/g, "") : `${digits.slice(0, mark).replace(/[.,]/g, "")}.${digits.slice(mark + 1)}`;
   }
   return parsePrice(Number(digits));
@@ -99,7 +101,7 @@ const typeIs = (node: Json, name: string) => list(node["@type"]).some((t) => typ
 
 function jsonBlocks(html: string): unknown[] {
   const blocks: unknown[] = [];
-  const lower = html.toLowerCase();
+  const lower = html.replace(/\u0130/g, "I").toLowerCase();
   for (let at = lower.indexOf("<script"); at >= 0; at = lower.indexOf("<script", at)) {
     const head = lower.indexOf(">", at);
     const end = head < 0 ? -1 : lower.indexOf("</script", head);
@@ -191,7 +193,7 @@ function attribute(tag: string, name: string): string | null {
 
 function metaTags(html: string): Map<string, string> {
   const tags = new Map<string, string>();
-  for (const [tag] of html.matchAll(/<(?:meta|link|span|div)\s[^>]{1,4000}>/gi)) {
+  for (const [tag] of html.matchAll(/<(?:meta|link|span|div)\s[^<>]{1,4000}>/gi)) {
     const meta = /^<meta/i.test(tag);
     const prop = attribute(tag, "itemprop");
     const key = (meta && (attribute(tag, "property") ?? attribute(tag, "name"))) || (prop && `item:${prop}`);
@@ -208,7 +210,7 @@ function fromMeta(html: string, page: URL): Found {
   const sale = parsePrice(first("product:sale_price:amount", "og:sale_price:amount"));
   const before = parsePrice(first("product:original_price:amount", "og:price:standard_amount", "product:retail_price:amount")) ?? (sale !== null ? usual : null);
   const price = sale ?? usual;
-  const title = /<title[^>]{0,200}>([^<]{1,2000})/i.exec(html)?.[1];
+  const title = /<title[^<>]{0,200}>([^<]{1,2000})/i.exec(html)?.[1];
   return {
     name: cleanText(first("og:title", "twitter:title")) ?? cleanText(title),
     image: imageUrl(first("og:image:secure_url", "og:image", "twitter:image"), page.href),
@@ -220,23 +222,44 @@ function fromMeta(html: string, page: URL): Found {
   };
 }
 
-const AMAZON = /(^|\.)amazon\.(com|ca|co\.uk|de|fr|it|es|nl|se|pl|ie|com\.au|com\.mx|com\.br|co\.jp|in|com\.be)$/;
-const AMAZON_ID = /\/(?:dp|gp\/product|gp\/aw\/d|d)\/([A-Z0-9]{10})(?=[/?]|$)/i;
 const PRICE_BOXES = ["corePriceDisplay_desktop_feature_div", "corePriceDisplay_mobile_feature_div", "corePrice_feature_div", "corePrice_desktop", "apex_desktop", "priceblock_ourprice", "priceblock_dealprice"];
 
-function after(html: string, id: string, length: number): string {
+function element(html: string, id: string, length: number): string {
   const at = html.search(new RegExp(`\\sid=["']${id}["']`));
-  return at < 0 ? "" : html.slice(html.indexOf(">", at) + 1, at + length);
+  const start = at < 0 ? -1 : html.indexOf(">", at);
+  if (start < 0) return "";
+  const open = html.lastIndexOf("<", at);
+  const tag = /^<([a-z][a-z\d]*)/i.exec(html.slice(open, open + 40))?.[1] ?? "div";
+  const rest = html.slice(start + 1, at + length);
+  let depth = 1;
+  for (const found of rest.matchAll(new RegExp(`<(script|style)\\b[\\s\\S]*?</\\1>|<!--[\\s\\S]*?-->|<(/?)${tag}\\b`, "gi"))) {
+    if (found[2] === undefined) continue;
+    depth += found[2] ? -1 : 1;
+    if (depth === 0) return rest.slice(0, found.index);
+  }
+  return rest;
 }
+
+const SIGNS: [RegExp, string][] = [
+  [/CDN\$|CA?\$/, "CAD"],
+  [/US\$/, "USD"],
+  [/AU?\$/, "AUD"],
+  [/MX\$/, "MXN"],
+  [/R\$/, "BRL"],
+  [/\u20ac/, "EUR"],
+  [/\u00a3/, "GBP"],
+  [/\u20b9/, "INR"],
+];
+const writtenCurrency = (text: string) => /(?:^|[\s\d])([A-Z]{3})(?=[\s\d]|$)/.exec(text)?.[1] ?? SIGNS.find(([sign]) => sign.test(text))?.[1] ?? null;
 
 function amazonPrices(html: string, home: string): Found {
   for (const id of PRICE_BOXES) {
-    const box = after(html, id, 12_000);
+    const box = element(html, id, 12_000);
     if (!box) continue;
     let price: number | null = null;
     let listPrice: number | null = null;
     let shown = "";
-    for (const part of box.split(/(?=<span[^>]{0,300}class=["'][^"']{0,200}\ba-price[\s"'])/i)) {
+    for (const part of box.split(/(?=<span[^<>]{0,300}class=["'][^"']{0,200}\ba-price[\s"'])/i)) {
       const tag = part.slice(0, part.indexOf(">") + 1);
       if (!/\ba-price[\s"']/i.test(tag)) continue;
       const text = cleanText(/class=["']a-offscreen["'][^>]{0,100}>([^<]{1,60})</i.exec(part)?.[1]) ?? "";
@@ -246,42 +269,33 @@ function amazonPrices(html: string, home: string): Found {
       if (/data-a-strike=["']true["']|a-text-price/i.test(tag)) listPrice ??= /pricePerUnit/i.test(tag) ? null : value;
       else if (price === null) {
         price = value;
-        shown = text;
+        shown = `${text} ${cleanText(/a-price-symbol["'][^<>]{0,100}>([^<]{1,20})/i.exec(part)?.[1]) ?? ""}`;
       }
     }
-    if (price === null && id.startsWith("priceblock")) price = parsePrice(cleanText(box.slice(0, 60)));
+    if (price === null && id.startsWith("priceblock")) {
+      shown = cleanText(box.slice(0, 60)) ?? "";
+      price = parsePrice(shown);
+    }
     if (price !== null) {
-      const code = currencyCode(/^([A-Z]{3})\b/.exec(shown)?.[1]) ?? (/^CDN\$/.test(shown) ? "CAD" : /^US\$/.test(shown) ? "USD" : home);
-      return { price, listPrice: listPrice !== null && listPrice > price ? listPrice : null, currency: code };
+      return { price, listPrice: listPrice !== null && listPrice > price ? listPrice : null, currency: writtenCurrency(shown) ?? home };
     }
   }
-  const data = /"priceAmount"\s*:\s*(\d{1,8}(?:\.\d{1,2})?)/.exec(after(html, "twisterPlusWWDesktop", 20_000));
+  const data = /"priceAmount"\s*:\s*(\d{1,8}(?:\.\d{1,2})?)/.exec(element(html, "twisterPlusWWDesktop", 20_000));
   return data ? { price: parsePrice(Number(data[1])), currency: home } : { price: null };
 }
 
 function fromAmazon(html: string, page: URL): Found {
   const home = countryCurrency(page.hostname) ?? "USD";
-  const stock = cleanText(after(html, "availability", 1500).replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")) ?? "";
-  const picture = /<img[^>]{0,3000}\sid=["']landingImage["'][^>]{0,3000}>/i.exec(html)?.[0] ?? "";
+  const stock = cleanText(element(html, "availability", 1500).replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")) ?? "";
+  const picture = /<img[^<>]{0,3000}\sid=["']landingImage["'][^<>]{0,3000}>/i.exec(html)?.[0] ?? "";
   const gone = /currently unavailable|out of stock|indisponible|derzeit nicht verf/i.test(stock);
   return {
-    name: cleanText(/\sid=["']productTitle["'][^>]{0,300}>([^<]{1,2000})</i.exec(html)?.[1]),
+    name: cleanText(/\sid=["']productTitle["'][^<>]{0,300}>([^<]{1,2000})/i.exec(html)?.[1]),
     image: imageUrl(attribute(picture, "data-old-hires") || attribute(picture, "src"), page.href),
     store: page.hostname.replace(/^(www|smile|m)\./, "").replace(/^a/, "A"),
     ...amazonPrices(html, home),
     availability: gone ? "out" : /only \d+ left/i.test(stock) ? "limited" : /pre-?order/i.test(stock) ? "preorder" : /in stock|usually ships|available/i.test(stock) ? "in" : null,
   };
-}
-
-const TRACKING = /^(utm_\w+|gclid|fbclid|msclkid|mc_[ce]id|igshid|srsltid|ref_)$/i;
-
-function tidyUrl(page: URL): string {
-  const url = new URL(page);
-  const id = AMAZON.test(url.hostname) && AMAZON_ID.exec(url.pathname)?.[1];
-  if (id) return `${url.origin}/dp/${id.toUpperCase()}`;
-  for (const key of [...url.searchParams.keys()]) if (TRACKING.test(key)) url.searchParams.delete(key);
-  url.hash = "";
-  return url.href;
 }
 
 export function isRobotPage(html: string): boolean {
@@ -297,7 +311,7 @@ export function readProduct(html: string, address: string): ProductDetails {
   const price = money?.price ?? null;
   const listPrice = money?.listPrice ?? sources.find((s) => s.listPrice != null && s.price === price)?.listPrice ?? null;
   return {
-    url: tidyUrl(page),
+    url: tidyLink(page),
     name: pick("name"),
     image: pick("image"),
     store: pick("store") ?? page.hostname.replace(/^www\./, ""),

@@ -11,6 +11,9 @@ describe("parsePrice", () => {
     ["1.299,99 €", 1299.99],
     ["1 299,50", 1299.5],
     ["1,299", 1299],
+    ["1.299 €", 1299],
+    ["0.299", 0.3],
+    ["1299.000000", 1299],
     ["12,5", 12.5],
     ["CHF 1'250.00", 1250],
     ["1.234.567", 1234567],
@@ -71,6 +74,19 @@ describe("schema.org pages", () => {
   });
 });
 
+it("keeps the price behind a letter that grows in lower case", () => {
+  const html = page(`<title>${"\u0130".repeat(50)}</title>${ld({ "@type": "Product", name: "Lamp", offers: { price: 40, priceCurrency: "TRY" } })}`);
+  expect(readProduct(html, link)).toMatchObject({ price: 40, currency: "TRY" });
+});
+
+it.each(["<div ", '<div content="', "<title", "<script", "<img ", ' id="landingImage"', ' id="productTitle">', ' id="availability"><div '])("reads 2 MB of %s without blocking", (piece) => {
+  const html = piece.repeat(Math.ceil(2_000_000 / piece.length));
+  const start = performance.now();
+  readProduct(html, link);
+  readProduct(html, "https://www.amazon.com/dp/B0ABCDEF12");
+  expect(performance.now() - start).toBeLessThan(3000);
+});
+
 describe("meta tags", () => {
   it("reads Open Graph with a sale price", () => {
     const html = page(
@@ -123,6 +139,25 @@ describe("Amazon", () => {
   it("gives no price for a page without a buy box, even with other prices on it", () => {
     const html = amazon(`${span("$5.00")}<div id="availability">Currently unavailable.</div>`);
     expect(readProduct(html, url)).toMatchObject({ name: "Headphones, black", price: null, availability: "out" });
+  });
+
+  it.each([
+    ["CAD21.47", "", "CAD"],
+    ["CAD 21.47", "", "CAD"],
+    ["21,47 EUR", "", "EUR"],
+    ["$21.47", "$", "USD"],
+    [" ", "CAD", "CAD"],
+    [" ", "CDN$", "CAD"],
+    [" ", "$", "USD"],
+  ])("reads the currency of '%s' with the sign '%s' on Amazon.com as %s", (text, sign, currency) => {
+    const html = amazon(box(`<span class="a-price"><span class="a-offscreen">${text}</span><span aria-hidden="true"><span class="a-price-symbol">${sign}</span><span class="a-price-whole">21<span class="a-price-decimal">.</span></span><span class="a-price-fraction">47</span></span></span>`));
+    expect(readProduct(html, "https://www.amazon.com/dp/B0ABCDEF12")).toMatchObject({ price: 21.47, currency });
+  });
+
+  it("stops at the end of an empty price box, past nested boxes and scripts", () => {
+    const html = amazon(`${box("<div><div></div></div><script>var a = '</div><div><div>';</script>")}<div id="availability">Currently unavailable.</div><div>${span("$5.00")}</div>`);
+    expect(readProduct(html, url)).toMatchObject({ price: null, availability: "out" });
+    expect(readProduct(amazon(box(`<div><div></div></div><div>${span("$7.00")}</div>`)), url).price).toBe(7);
   });
 
   it("knows the robot check", () => {

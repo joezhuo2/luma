@@ -23,7 +23,7 @@
     if (mark >= 0) {
       const sign = digits[mark];
       const both = digits.includes(".") && digits.includes(",");
-      const grouped = !both && (digits.split(sign).length > 2 || (sign === "," && digits.length - mark === 4));
+      const grouped = !both && (digits.split(sign).length > 2 || /^[1-9]\d{0,2}[.,]\d{3}$/.test(digits));
       digits = grouped ? digits.replace(/[.,]/g, "") : `${digits.slice(0, mark).replace(/[.,]/g, "")}.${digits.slice(mark + 1)}`;
     }
     const n = Number(digits);
@@ -47,7 +47,7 @@
     [/\.(de|fr|it|es|nl|ie|at|be|fi|pt)$/, "EUR"],
   ];
   const homeCurrency = () => COUNTRY.find(([end]) => end.test(location.hostname))?.[1] ?? null;
-  const written = (value) => code(/\b(CAD|USD|EUR|GBP|JPY|AUD|CHF|SEK|INR|MXN|BRL|PLN)\b/.exec(value)?.[1]) ?? (/CDN\$|CA\$/.test(value) ? "CAD" : /US\$/.test(value) ? "USD" : /\u20ac/.test(value) ? "EUR" : /\u00a3/.test(value) ? "GBP" : null);
+  const written = (value) => code(/(?<![A-Za-z])(CAD|USD|EUR|GBP|JPY|AUD|CHF|SEK|INR|MXN|BRL|PLN)(?![A-Za-z])/.exec(value)?.[1]) ?? (/CDN\$|CA\$/.test(value) ? "CAD" : /US\$/.test(value) ? "USD" : /\u20ac/.test(value) ? "EUR" : /\u00a3/.test(value) ? "GBP" : null);
 
   const isAmazon = /(^|\.)amazon\.[a-z.]+$/.test(location.hostname);
   const amazonOut = () => !!document.querySelector("#sc-empty-cart-login, [data-nav-ref='nav_ya_signin'], [data-nav-ref='nav_signin']");
