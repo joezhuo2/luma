@@ -2,7 +2,7 @@ import { Check, Eye, LayoutGrid, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { arrange, cardLayouts, COLS, useCardEditing, useCardLayout } from "@/lib/cardLayout";
+import { arrange, cardLayouts, COLS, isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
 import type { CardDef } from "./card";
 import { useColumns } from "./useColumns";
 
@@ -10,10 +10,10 @@ export function CardControls({ page, cards }: { page: string; cards: readonly Ca
   const layout = useCardLayout(page);
   const editing = useCardEditing(page);
   const narrow = useColumns() < COLS;
-  const hidden = cards.filter((c) => layout.hidden.includes(c.id));
+  const hidden = cards.filter((c) => isHidden(layout, c));
 
   const reset = () => {
-    cardLayouts.reset(page);
+    cardLayouts.reset(page, cards.map((c) => c.id));
     toast.success("Layout reset", { action: { label: "Undo", onClick: () => cardLayouts.set(page, layout) } });
   };
 
@@ -29,7 +29,7 @@ export function CardControls({ page, cards }: { page: string; cards: readonly Ca
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {hidden.map((c) => (
-                  <DropdownMenuItem key={c.id} className="gap-2" onSelect={() => cardLayouts.show(page, c.id, arrange(layout, cards))}>
+                  <DropdownMenuItem key={c.id} className="gap-2" onSelect={() => cardLayouts.show(page, c.id, arrange(layout, cards), c.defaultSize)}>
                     <Eye className="h-4 w-4" />
                     Show {c.label}
                   </DropdownMenuItem>

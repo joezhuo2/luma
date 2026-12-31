@@ -30,6 +30,7 @@ export interface CardSpec {
   id: string;
   defaultSize: CardSize;
   minSize?: CardSize;
+  startHidden?: boolean;
 }
 
 export type Placed = Record<string, CardRect>;
@@ -93,8 +94,11 @@ const fit = ({ x, y, w, h }: CardRect, { minSize = ONE }: Pick<CardSpec, "minSiz
   return { x: clamp(x, 0, COLS - wide), y: Math.max(0, y), w: wide, h: clamp(h, minSize.h, Math.max(MAX_H, minSize.h)) };
 };
 
+export const isHidden = (layout: CardLayout, { id, startHidden }: Pick<CardSpec, "id" | "startHidden">) =>
+  layout.hidden.includes(id) || (!!startHidden && !layout.cards[id] && !layout.waiting?.some((c) => c.id === id));
+
 export function arrange(layout: CardLayout, specs: readonly CardSpec[]): Placed {
-  const shown = specs.filter((s) => !layout.hidden.includes(s.id));
+  const shown = specs.filter((s) => !isHidden(layout, s));
   const known = shown.filter((s) => layout.cards[s.id]);
   const placed = settle(Object.fromEntries(known.map((s) => [s.id, fit(layout.cards[s.id], s)])));
   const missing = new Map(shown.filter((s) => !layout.cards[s.id]).map((s) => [s.id, { id: s.id, ...s.defaultSize }]));
@@ -212,10 +216,11 @@ export const cardLayouts = {
     const layout = this.get(page);
     this.set(page, { ...layout, cards: { ...layout.cards, ...placed }, hidden: [...layout.hidden.filter((h) => h !== id), id] });
   },
-  show(page: string, id: string, placed: Placed) {
+  show(page: string, id: string, placed: Placed, size?: CardSize) {
     const layout = this.get(page);
     const cards = { ...layout.cards, ...placed };
     if (cards[id]) cards[id] = pushDown(cards[id], Object.values(placed));
+    else if (size) cards[id] = { x: 0, y: bottomOf(placed), ...size };
     this.set(page, { ...layout, cards, hidden: layout.hidden.filter((h) => h !== id) });
   },
   forget(page: string, id: string) {
@@ -228,8 +233,11 @@ export const cardLayouts = {
     const layout = this.get(page);
     this.set(page, { ...layout, settings: { ...layout.settings, [id]: values } });
   },
-  reset(page: string) {
-    this.set(page, { ...EMPTY, settings: this.get(page).settings });
+  reset(page: string, ids: readonly string[]) {
+    const { cards, hidden, settings, waiting } = this.get(page);
+    const other = (id: string) => !ids.includes(id);
+    const kept = waiting?.filter((c) => other(c.id)) ?? [];
+    this.set(page, { cards: Object.fromEntries(Object.entries(cards).filter(([id]) => other(id))), hidden: hidden.filter(other), settings, ...(kept.length && { waiting: kept }) });
   },
   editing: () => editing,
   setEditing(page: string | null) {

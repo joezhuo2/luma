@@ -244,6 +244,16 @@ describe("CardGrid", () => {
     expect(saved()).toEqual({ cards: {}, hidden: [], settings: {} });
   });
 
+  it("puts a card's scroll position back after a move changes the order", () => {
+    view();
+    const list = tile("a").querySelector(".overflow-y-auto")!;
+    list.scrollTop = 50;
+    fireEvent.scroll(list);
+    list.scrollTop = 0;
+    act(() => cardLayouts.place("test", { a: { x: 0, y: 5, w: 1, h: 1 } }));
+    expect(list.scrollTop).toBe(50);
+  });
+
   it("changes a card's title, accent and own settings", async () => {
     view();
     edit();
