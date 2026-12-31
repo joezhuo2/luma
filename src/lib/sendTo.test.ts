@@ -32,7 +32,9 @@ describe("send to", () => {
     expect(draftFor("note", mail, TODAY).fields).toMatchObject({ path: "Your order total $24.50.md", text: expect.stringContaining("https://mail.example/1") });
     expect(draftFor("transaction", mail, TODAY).fields).toMatchObject({ amount: "24.5", type: "expense", date: "2026-12-29" });
     expect(draftFor("transaction", { ...mail, info: { ...mail.info, currency: "USD" } }, TODAY).fields).toMatchObject({ currency: "USD" });
-    expect(draftFor("wish", mail, TODAY).fields).toEqual({ name: mail.title, url: "https://mail.example/1" });
+    expect(draftFor("wish", mail, TODAY).fields).toEqual({ name: mail.title, url: "" });
+    expect(fits(mail)).toContain("wish");
+    expect(draftFor("transaction", { ...mail, info: { ...mail.info, amount: 14.9, currency: "EUR" } }, TODAY).fields).toMatchObject({ name: `${mail.title} (14.9 EUR)`, amount: "" });
     expect(draftFor("post", job, TODAY).fields).toEqual({ text: "Fern, Developer" });
     expect(draftFor("task", job, TODAY).source).toMatchObject({ kind: "job", id: "Jobs/fern.md" });
   });

@@ -50,6 +50,11 @@ vi.mock("@/lib/noteFiles", async (original) => ({
   },
 }));
 
+vi.mock("@/modules/jobs/noteBody", async (original) => ({
+  ...(await original<typeof import("@/modules/jobs/noteBody")>()),
+  createNote: async (folder: string, slug: string, body: string) => (vault.files.set(`${folder}/${slug}.md`, body), `${folder}/${slug}.md`),
+}));
+
 import { appUi } from "@/lib/appUi";
 import { cardLayouts } from "@/lib/cardLayout";
 import { draftFor } from "@/lib/sendTo";
@@ -84,6 +89,29 @@ describe("The Signal, opened from elsewhere", () => {
     act(() => appUi.setOpenItem({ kind: "post", id: "Posts/a.md", title: "Old idea" }));
     expect(await screen.findByText("Old idea")).toBeInTheDocument();
     expect(appUi.getState().openItem).toBeNull();
+  });
+
+  it("links a sent post after a restart, and never a post of your own", async () => {
+    const first = render();
+    await screen.findByText("The Signal");
+    act(() => appUi.setDraft(draftFor("post", { kind: "topic", id: "MATH101/limits", title: "Limits" })));
+    await screen.findByRole("region", { name: "New post" });
+    expect(appUi.getState().draft).toBeNull();
+    first.unmount();
+    render();
+    const again = await screen.findByRole("region", { name: "New post" });
+    fireEvent.click(within(again).getByRole("button", { name: /Save/ }));
+    await waitFor(() => expect(linkAdd).toHaveBeenCalledWith(expect.objectContaining({ kind: "post" }), expect.objectContaining({ kind: "topic", id: "MATH101/limits" })));
+
+    linkAdd.mockClear();
+    act(() => appUi.setDraft(draftFor("post", { kind: "topic", id: "MATH101/series", title: "Series" })));
+    await screen.findByDisplayValue("Series");
+    fireEvent.click(screen.getByRole("button", { name: "Write a post" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Post text" }), { target: { value: "My own" } });
+    const count = vault.files.size;
+    fireEvent.click(within(screen.getByRole("region", { name: "New post" })).getByRole("button", { name: /Save/ }));
+    await waitFor(() => expect(vault.files.size).toBe(count + 1));
+    expect(linkAdd).not.toHaveBeenCalled();
   });
 
   it("fills a new post from an item, keeps an unfinished one, and cancel leaves nothing", async () => {

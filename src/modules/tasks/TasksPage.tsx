@@ -43,6 +43,7 @@ import { SnoozeButton, SnoozeChip, UnsnoozeButton } from "./TaskSnooze";
 import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snooze";
 import { useChanged } from "@/hooks/useChanged";
 import { useDraft } from "@/hooks/useDraft";
+import { taskItem } from "@/lib/itemSources";
 import { PageHints } from "@/components/links/Hints";
 import { RelatedList } from "@/components/links/Related";
 import { leaveWhen, useOpened } from "@/lib/openItem";
@@ -686,7 +687,7 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
   const saving = useRef(false);
   const dirty = useChanged([form, repeat, estimate, notes, notePath, checklist, parentId]);
   const leave = leaveWhen(dirty, onClose);
-  const item = editingTask ? { kind: "task" as const, id: editingTask.id, title: editingTask.name } : null;
+  const item = editingTask ? taskItem(editingTask) : null;
   useOpened(item, leave);
   const submit = async () => {
     if (!form.name.trim() || saving.current) return;

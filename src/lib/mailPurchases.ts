@@ -19,7 +19,7 @@ const CURRENCIES: [string, RegExp][] = [
   ["JPY", /¥/],
 ];
 
-const currencyIn = (text: string | undefined) => CURRENCIES.find(([, re]) => re.test(text ?? ""))?.[0];
+export const currencyIn = (text: string | undefined) => CURRENCIES.find(([, re]) => re.test(text ?? ""))?.[0];
 const sameCurrency = (a?: string, b?: string) => !a || !b || a === b;
 const vaultCurrency = (code?: string): { currency?: Currency } => (code === "USD" || code === "CAD" ? { currency: code } : {});
 

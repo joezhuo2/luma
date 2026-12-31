@@ -678,6 +678,12 @@ function DayPanel({
 
 /* ── create / edit form ── */
 
+const firstInstanceId = (event: CalendarEvent, repeats: boolean) => {
+  if (!repeats || event.recurringEventId) return event.id;
+  const at = event.allDay ? event.startDate : new Date(event.startISO).toISOString().slice(0, 19) + "Z";
+  return `${event.id}_${at.replace(/[-:]/g, "")}`;
+};
+
 /**
  * The input that puts `event` back as it was before an edit, for Undo. The
  * repeat rule goes back only when the edit sent one; an instance does not
@@ -818,7 +824,7 @@ function EventForm({
         {
           onSuccess: ({ event }) => {
             toast.success("Event created");
-            if (event) linkSent({ id: event.id, title: form.summary, meta: { calendarId: event.calendarId, date: event.startDate } });
+            if (event) linkSent({ id: firstInstanceId(event, !!recurrence?.length), title: form.summary, meta: { calendarId: event.calendarId, date: event.startDate } });
             onClose();
           },
         },
@@ -1393,7 +1399,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     if (eventsQuery.isPending) return;
     appUi.setOpenEvent(null);
     if (eventsQuery.isError) return;
-    const event = events.find((e) => e.id === target.id);
+    const event = events.find((e) => e.id === target.id) ?? events.find((e) => e.recurringEventId && (target.id === e.recurringEventId || target.id.startsWith(`${e.recurringEventId}_`)));
     if (event) {
       openEdit(event);
     } else {

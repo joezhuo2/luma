@@ -9,6 +9,7 @@ import { useAppActions, useFinancialCategories, useTransactions, type Transactio
 import { RelatedList } from "@/components/links/Related";
 import { useChanged } from "@/hooks/useChanged";
 import { useDraft } from "@/hooks/useDraft";
+import { transactionItem } from "@/lib/itemSources";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
 import { attachmentPath } from "@/lib/attachments";
 import { categorise } from "@/lib/finance";
@@ -61,7 +62,7 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
   const saving = useRef(false);
   const dirty = useChanged(form);
   const leave = leaveWhen(dirty, onClose);
-  const item = editingTransaction ? { kind: "transaction" as const, id: editingTransaction.id, title: editingTransaction.name } : null;
+  const item = editingTransaction ? transactionItem(editingTransaction) : null;
   useOpened(item, leave);
   const submit = async () => {
     if (!valid || saving.current) return;

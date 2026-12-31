@@ -37,6 +37,8 @@ const Wrap = ({ children }: { children: ReactNode }) => (
   </QueryClientProvider>
 );
 
+Element.prototype.scrollIntoView = () => {};
+
 const job = { kind: "job" as const, id: "Jobs/fern.md", title: "Fern, Developer", info: { date: "2099-01-05", time: "14:00" } };
 
 beforeEach(() => {
@@ -56,6 +58,16 @@ describe("an event made from an item", () => {
     expect(add).not.toHaveBeenCalled();
     act(() => create.mock.calls[0][1].onSuccess({ event: { id: "e9", calendarId: "primary", startDate: "2099-01-05" } }));
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ kind: "event", id: "e9" }), expect.objectContaining({ kind: "job", id: "Jobs/fern.md" }));
+  });
+
+  it("links the first day of a repeating event", async () => {
+    act(() => sendTo("event", job));
+    await screen.findByPlaceholderText("Event title...");
+    fireEvent.click(screen.getByRole("combobox", { name: /repeat/i }));
+    fireEvent.click(await screen.findByRole("option", { name: /week/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Event" }));
+    act(() => create.mock.calls[0][1].onSuccess({ event: { id: "e9", calendarId: "primary", startDate: "2099-01-05", startISO: "2099-01-05T14:00:00-05:00", allDay: false, recurringEventId: null } }));
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ id: "e9_20990105T190000Z" }), expect.anything());
   });
 
   it("leaves nothing when closed, and the next new event is empty", async () => {

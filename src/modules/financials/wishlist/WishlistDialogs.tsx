@@ -12,6 +12,7 @@ import { useAppActions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
 import type { Currency } from "@/lib/fx";
 import { isInstalled } from "@/lib/installedModules";
+import { wishItem } from "@/lib/itemSources";
 import { leaveWhen, useOpened } from "@/lib/openItem";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
@@ -74,7 +75,7 @@ export function EditItemDialog({ item, onAdd, onClose }: { item: WishItem; onAdd
     forget();
     onClose();
   };
-  useOpened(onAdd ? null : { kind: "wish", id: item.id, title: item.name }, leaveWhen(dirty, onClose));
+  useOpened(onAdd ? null : wishItem(item), leaveWhen(dirty, onClose));
   const save = () => {
     if (!valid) return;
     const own = (["name", "image", "store"] as OwnField[]).filter((f) => edited(f) && form[f].trim());

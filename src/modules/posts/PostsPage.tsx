@@ -12,11 +12,11 @@ import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
-import { draftNow, useLinkSent } from "@/hooks/useDraft";
+import { draftNow } from "@/hooks/useDraft";
+import { useLinkActions } from "@/hooks/useItemLinks";
 import { appUi, useAppUi } from "@/lib/appUi";
-import { itemKey } from "@/lib/items";
+import { itemKey, type ItemRef } from "@/lib/items";
 import { useOpenRequest } from "@/lib/openItem";
-import type { DraftFor } from "@/lib/sendTo";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
@@ -67,6 +67,7 @@ import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies
 const SYNCING = ["posts", "sync"];
 const SPOT_MS = 2500;
 const SENT = "from ";
+const sourceKey = (editing: string) => editKey(`source ${editing}`);
 const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
@@ -253,22 +254,21 @@ export default function PostsPage() {
     ready && !studio.loading,
   );
 
-  const sentFrom = useRef<DraftFor<"post"> | null>(null);
-  const linkSent = useLinkSent();
+  const { add: addLink } = useLinkActions();
   const asked = useAppUi((s) => s.draft?.target === "post");
   useEffect(() => {
     const draft = asked && ready ? draftNow("post") : null;
     if (!draft) return;
     const from = `${SENT}${itemKey(draft.source)}`;
-    sentFrom.current = draft;
+    appUi.setDraft(null);
+    writeStored(sourceKey(from), draft.source);
     if (!readStored(editKey(from), null)) writeStored(editKey(from), { text: draft.fields.text });
     if (site === INSTAGRAM) setSite("x");
     setEditing(from);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, ready]);
   const closeNew = () => {
-    sentFrom.current = null;
-    if (draftNow("post")) appUi.setDraft(null);
+    if (editing) writeStored(sourceKey(editing), null);
     setEditing(null);
   };
 
@@ -282,7 +282,8 @@ export default function PostsPage() {
     const fields = { ...EMPTY_POST, platform: form.platform, opening: form.opening, scheduled: form.scheduled, status };
     const path = await run("Could not save the post", () => createNote(folder, postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
     if (path) {
-      linkSent(sentFrom.current, { id: path, title: firstLine(form.text) });
+      const source = editing && readStored<ItemRef | null>(sourceKey(editing), null);
+      if (source) void addLink({ kind: "post", id: path, title: firstLine(form.text) }, source);
       setSite(form.platform);
       setTab(status);
     }

@@ -1,15 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown, ExternalLink, ListPlus } from "lucide-react";
-import { toast } from "sonner";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
 import { mailItem } from "@/lib/itemSources";
 import { useOpened } from "@/lib/openItem";
 import { UnreadDot } from "@/components/ui/unread-dot";
-import { useAppActions, useTaskCategories } from "@/contexts/AppContext";
-import { mailTask, relativeDate, type MailItem } from "@/lib/mail";
+import { relativeDate, type MailItem } from "@/lib/mail";
 import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
-import { toLocalDateStr } from "@/lib/utils";
+import { sendTo } from "@/lib/sendTo";
 import { openMailLink, PANEL_ACTION } from "./courier";
 
 interface ItemRowProps {
@@ -29,12 +27,6 @@ export function ItemRow({ item, itemKey, detail, now, showAccount, title, note, 
   useOpened(open ? mailItem(item) : null);
   const readAt = useMailReadAt();
   const panelId = `mail-details-${item.id}`;
-  const { addTask } = useAppActions();
-  const categories = useTaskCategories();
-  const makeTask = async () => {
-    const task = mailTask(item, categories[0]?.id ?? "", toLocalDateStr());
-    if (await addTask(task)) toast.success("Task added to The Engine", { description: `${task.name} · due ${task.endDate}` });
-  };
   const details = [
     ...(title && !item.kept ? [{ label: "Email", value: item.subject || "(no subject)" }] : []),
     ...(item.details ?? []),
@@ -105,7 +97,7 @@ export function ItemRow({ item, itemKey, detail, now, showAccount, title, note, 
                 <a href={item.url} target="_blank" rel="noreferrer" onClick={(e) => openMailLink(e, item.url)} className={PANEL_ACTION}>
                   Open email <ExternalLink className="w-3 h-3" aria-hidden />
                 </a>
-                <button type="button" onClick={() => void makeTask()} className={PANEL_ACTION}>
+                <button type="button" onClick={() => sendTo("task", mailItem(item))} className={PANEL_ACTION}>
                   Make task <ListPlus className="w-3 h-3" aria-hidden />
                 </button>
                 {actions}

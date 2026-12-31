@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryEvents, dueLabel, jobFollowUpAlerts, jobPipeline, latestJobs, mailRecap, mailTask, mailSummary, newestFirst, relativeDate, sortBills, type MailItem } from "./mail";
+import { deliveryEvents, dueLabel, jobFollowUpAlerts, jobPipeline, latestJobs, mailRecap, mailSummary, newestFirst, relativeDate, sortBills, type MailItem } from "./mail";
 
 let n = 0;
 const item = (over: Partial<MailItem>): MailItem => ({
@@ -161,11 +161,3 @@ describe("mailRecap", () => {
   });
 });
 
-describe("mailTask", () => {
-  it("is due on the bill's date, or today when that has passed", () => {
-    const mail = { subject: " Hydro bill ", from: "Hydro", url: "https://mail.example/1", dueDate: "2026-11-20" };
-    expect(mailTask(mail, "c1", "2026-11-16")).toMatchObject({ name: "Hydro bill", startDate: "2026-11-16", endDate: "2026-11-20", categoryId: "c1", notes: "From Hydro\nhttps://mail.example/1" });
-    expect(mailTask({ ...mail, dueDate: "2026-11-01" }, "c1", "2026-11-16").endDate).toBe("2026-11-16");
-    expect(mailTask({ ...mail, subject: "", dueDate: undefined }, "c1", "2026-11-16").name).toBe("Email from Hydro");
-  });
-});

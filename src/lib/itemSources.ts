@@ -1,8 +1,9 @@
 import type { Task, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { amountLabel, money, type Recurring } from "@/lib/finance";
-import { itemKey, type Item, type ItemKind } from "@/lib/items";
+import { itemKey, type Item, type ItemInfo, type ItemKind } from "@/lib/items";
 import { formatDay, isDelivery, type MailDigest, type MailItem } from "@/lib/mail";
+import { currencyIn, parseAmount } from "@/lib/mailPurchases";
 import { subscriptions } from "@/lib/subscriptions";
 import { instrumentLabel, type TradeEvent, type TradesData } from "@/lib/trades";
 import { toLocalDateStr } from "@/lib/utils";
@@ -33,13 +34,13 @@ export const tradeTitle = (e: Pick<TradeEvent, "side" | "symbol" | "option" | "t
 
 export const tradeDay = ({ time }: Pick<TradeEvent, "time">) => (/T00:00:00(\.0+)?Z$/.test(time) ? time.slice(0, 10) : toLocalDateStr(new Date(time)));
 
-export const taskItems = once((tasks: Task[]) =>
-  tasks.map((t): Item => ({ kind: "task", id: t.id, title: t.name, fact: t.completed ? "Done" : t.someday ? "Someday" : `Due ${formatDay(t.endDate)}`, at: t.endDate, info: { date: t.endDate, time: t.startTime, end: t.endTime, text: t.notes } })),
-);
+export const taskItem = (t: Task): Item => ({ kind: "task", id: t.id, title: t.name, fact: t.completed ? "Done" : t.someday ? "Someday" : `Due ${formatDay(t.endDate)}`, at: t.endDate, info: { date: t.endDate, time: t.startTime, end: t.endTime, text: t.notes } });
 
-export const transactionItems = once((transactions: Transaction[]) =>
-  transactions.map((t): Item => ({ kind: "transaction", id: t.id, title: t.name, fact: amountLabel(t), at: t.date, info: { date: t.date, amount: t.amount } })),
-);
+export const taskItems = once((tasks: Task[]) => tasks.map(taskItem));
+
+export const transactionItem = (t: Transaction): Item => ({ kind: "transaction", id: t.id, title: t.name, fact: amountLabel(t), at: t.date, info: { date: t.date, amount: t.amount } });
+
+export const transactionItems = once((transactions: Transaction[]) => transactions.map(transactionItem));
 
 export const eventItem = (e: CalendarEvent): Item => ({
   kind: "event",
@@ -57,12 +58,7 @@ export const tradeItems = once((data: TradesData) =>
   data.events.map((e): Item => ({ kind: "trade", id: e.id, title: tradeTitle(e), fact: e.status === "filled" ? (e.price === undefined ? `${e.quantity}` : `${e.quantity} at ${money(e.price)}`) : e.status, at: e.time })),
 );
 
-const amountIn = (text: string | undefined) => {
-  const found = /\d[\d,]*(?:\.\d{1,2})?/.exec(text ?? "");
-  return found ? Number(found[0].replace(/,/g, "")) : undefined;
-};
-
-const usd = (text: string | undefined) => (/US\s?\$|\bUSD\b/i.test(text ?? "") ? ("USD" as const) : undefined);
+const amountIn = (text: string | undefined) => parseAmount(text) ?? undefined;
 
 const PAID: ReadonlySet<string> = new Set(["bill", "order", "subscription"]);
 
@@ -73,7 +69,7 @@ export const mailItem = (m: Pick<MailItem, "id" | "subject" | "from" | "received
   fact: m.from,
   at: m.receivedAt,
   meta: { url: m.url },
-  info: { date: m.dueDate, amount: amountIn(m.amount), currency: usd(m.amount), url: m.url, text: m.snippet, spend: PAID.has(m.category ?? "") },
+  info: { date: m.dueDate, amount: amountIn(m.amount), currency: currencyIn(m.amount), url: m.url, text: m.snippet, spend: PAID.has(m.category ?? "") },
 });
 
 export const mailItems = once((digest: MailDigest) => digest.items.map(mailItem));
@@ -82,16 +78,21 @@ export const subscriptionItems = (recurring: Recurring[], digest: MailDigest | u
   source([
     ...recurring.map((r): Item => ({ kind: "subscription", id: `rec:${r.id}`, title: r.name, fact: `${money(r.amount)}, next ${formatDay(r.nextDate)}`, at: r.nextDate, info: { date: r.nextDate, amount: r.amount } })),
     ...(digest ? subscriptions(digest.subscriptions, digest.items, today) : []).map(
-      (s): Item => ({ kind: "subscription", id: `mail:${s.key}`, title: s.service, fact: [s.price, s.next && `next ${formatDay(s.next)}`].filter(Boolean).join(", "), at: s.next ?? s.item.receivedAt, info: { date: s.next, amount: amountIn(s.price), currency: usd(s.price) } }),
+      (s): Item => ({ kind: "subscription", id: `mail:${s.key}`, title: s.service, fact: [s.price, s.next && `next ${formatDay(s.next)}`].filter(Boolean).join(", "), at: s.next ?? s.item.receivedAt, info: { date: s.next, amount: amountIn(s.price), currency: currencyIn(s.price) } }),
     ),
   ]);
 
-export const wishItems = once((items: WishItem[]) =>
-  items.map((w): Item => {
-    const point = lastPoint(w);
-    return { kind: "wish", id: w.id, title: w.name || w.store, fact: w.boughtAt ? "Bought" : point ? `${money(point.price)}${point.currency && point.currency !== "CAD" ? ` ${point.currency}` : ""}` : w.store, at: w.addedAt, info: { amount: point?.price, currency: usd(point?.currency ?? undefined), url: w.url ?? undefined, text: w.notes } };
-  }),
-);
+export const wishItem = (w: WishItem): Item => {
+  const point = lastPoint(w);
+  return { kind: "wish", id: w.id, title: w.name || w.store, fact: w.boughtAt ? "Bought" : point ? `${money(point.price)}${point.currency && point.currency !== "CAD" ? ` ${point.currency}` : ""}` : w.store, at: w.addedAt, info: { amount: point?.price, currency: point?.currency ?? undefined, url: w.url ?? undefined, text: w.notes } };
+};
+
+export const wishItems = once((items: WishItem[]) => items.map(wishItem));
+
+const jobDate = (j: Job): Pick<ItemInfo, "date" | "time"> => {
+  const day = j.call_at.slice(0, 10);
+  return day && (day >= toLocalDateStr() || !j.next_date) ? { date: day, time: j.call_at.slice(11, 16) } : { date: j.next_date };
+};
 
 export const jobItem = (j: Job): Item => ({
   kind: "job",
@@ -99,7 +100,7 @@ export const jobItem = (j: Job): Item => ({
   title: [j.company, j.role].filter(Boolean).join(", "),
   fact: j.status !== "closed" && j.call_at ? `Call ${formatWhen(j.call_at)}` : JOB_LABEL[j.status],
   at: j.call_at || j.last_contact || j.applied,
-  info: { date: j.call_at.slice(0, 10) || j.next_date, time: j.call_at.slice(11, 16), url: j.url, text: j.next },
+  info: { ...jobDate(j), url: j.url, text: j.next },
 });
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");

@@ -34,7 +34,7 @@ const FITS: Record<ItemKind, readonly SendTarget[]> = {
   event: ["task", "note", "ask"],
   transaction: ["task", "note", "ask"],
   trade: ["task", "note", "post", "ask"],
-  mail: ["task", "event", "note", "transaction", "ask"],
+  mail: ["task", "event", "note", "transaction", "wish", "ask"],
   note: ["task", "event", "post", "ask"],
   job: ["task", "event", "note", "ask"],
   post: ["task", "event", "ask"],
@@ -78,10 +78,13 @@ export function draftFor(target: DraftTarget, item: Item, today = toLocalDateStr
       return { target, source, fields: { summary: name, description: about(item), date, ...(time && { start: time, end: info.end && info.end > time ? info.end : hourAfter(time) }) } };
     case "note":
       return { target, source, fields: { text: [about(item), info.text].filter(Boolean).join("\n\n"), path: `${fileName(item.title)}.md` } };
-    case "transaction":
-      return { target, source, fields: { name, amount: info.amount ? String(info.amount) : "", type: "expense", currency: info.currency ?? "CAD", date: item.kind === "mail" && item.at ? toLocalDateStr(new Date(item.at)) : today } };
+    case "transaction": {
+      const currency = info.currency === "USD" ? "USD" : "CAD";
+      const foreign = !!info.amount && !!info.currency && info.currency !== currency;
+      return { target, source, fields: { name: foreign ? `${name} (${info.amount} ${info.currency})` : name, amount: info.amount && !foreign ? String(info.amount) : "", type: "expense", currency, date: item.kind === "mail" && item.at ? toLocalDateStr(new Date(item.at)) : today } };
+    }
     case "wish":
-      return { target, source, fields: { name, url: info.url ?? "" } };
+      return { target, source, fields: { name, url: item.kind === "mail" ? "" : (info.url ?? "") } };
     case "post":
       return { target, source, fields: { text: item.title } };
   }
@@ -89,11 +92,11 @@ export function draftFor(target: DraftTarget, item: Item, today = toLocalDateStr
 
 export const question = (item: Item) => `About the ${KINDS[item.kind].label.toLowerCase()} "${item.title}"${item.fact ? ` (${item.fact})` : ""}: `;
 
-export function sendTo(target: SendTarget, item: Item, leave?: () => boolean) {
-  if (leave && !leave()) return;
+export function sendTo(target: SendTarget, item: Item, leave?: () => boolean): boolean {
+  if (leave && !leave()) return false;
   if (target === "ask") {
     appUi.setOneBox({ mode: "ask", text: question(item) });
-    return;
+    return true;
   }
   const draft = draftFor(target, item);
   appUi.setDraft(draft);
@@ -123,4 +126,5 @@ export function sendTo(target: SendTarget, item: Item, leave?: () => boolean) {
     case "post":
       appUi.setGoTo("posts");
   }
+  return true;
 }
