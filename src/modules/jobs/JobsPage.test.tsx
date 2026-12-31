@@ -303,6 +303,20 @@ describe("The Voyage", () => {
     await waitFor(() => expect(screen.getByRole("tab", { name: /^Skipped/ })).toHaveAttribute("aria-selected", "true"));
   });
 
+  it("opens the tab of a posting the tracker holds as Found under Applied when it is added as applied", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,furthest_round,resume,notes\n2026-12-01,Acme,Dev,,web,80,found,,,\n", preferences: "", companies: "", profile: "", resume: true };
+    render();
+    expect(await screen.findByRole("tab", { name: /^Found/ })).toHaveTextContent("Found1");
+    fireEvent.click(screen.getByRole("button", { name: "Add application" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Company"), { target: { value: "Acme" } });
+    fireEvent.change(within(dialog).getByLabelText("Role"), { target: { value: "Dev" } });
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Status" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Applied" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Applied/ })).toHaveAttribute("aria-selected", "true"));
+  });
+
   it("points to Settings while no job folder is known", async () => {
     vault.files.set("career/note.md", "hello");
     render();
