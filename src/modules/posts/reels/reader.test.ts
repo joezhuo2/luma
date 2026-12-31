@@ -31,6 +31,12 @@ describe("the Instagram reader", () => {
     expect(posts[0].post).toBeNull();
   });
 
+  it("counts a reel as unread when its page answers without it", async () => {
+    const { posts } = await read([{ pk: "2", code: "REEL22", play_count: 5 }], { "/somename/reel/REEL22/": [{ login: true }] });
+    expect(posts[0]).not.toHaveProperty("text");
+    expect(posts[0]).not.toHaveProperty("seconds");
+  });
+
   it("keeps the caption of a post, takes the full entry of a reel, and skips covers from other hosts", async () => {
     const art = { image_versions2: { candidates: [{ width: 400, url: "https://elsewhere.example/a.jpg" }] } };
     const { posts, fetch } = await read(

@@ -85,6 +85,7 @@
     });
     const told = /on Instagram: "([\s\S]*)"\s*$/.exec(doc.querySelector('meta[property="og:title"]')?.content || "")?.[1];
     film ??= short;
+    if (!film && told === undefined) return false;
     if (film?.media_type !== undefined) reel.post = film.media_type === 1 || film.media_type === 8;
     reel.text = film?.caption?.text ?? told ?? "";
     reel.seconds = lengthOf(film?.video_dash_manifest);
@@ -93,7 +94,7 @@
     reel.ai = film ? !!film.ai_label_info : null;
     reel.said = [];
     say(comments, reel);
-    return !!film || told !== undefined;
+    return true;
   };
 
   const shrink = async (url) => {
