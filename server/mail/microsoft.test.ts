@@ -92,4 +92,23 @@ describe("microsoft", () => {
     expect(await read()).not.toHaveProperty("expired");
     expect(accountError(account, new Error("invalid_grant"))).toMatchObject({ expired: true });
   });
+
+  it("reads a limited text of each mail, sent as text or as HTML, without a wider scope", async () => {
+    const at = "2026-11-10T10:00:00Z";
+    const value = [
+      { id: "t", receivedDateTime: at, body: { contentType: "text", content: `Pro plan\r\n\r\n  Total   $20.00\r\n${"x".repeat(9000)}` } },
+      { id: "h", receivedDateTime: at, body: { contentType: "html", content: "<style>p{}</style><p>Pro plan</p><p>Total&nbsp;$20.00</p>" } },
+      { id: "n", receivedDateTime: at, bodyPreview: "only this" },
+    ];
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ access_token: "at" })).mockResolvedValueOnce(json({ value }));
+    vi.stubGlobal("fetch", fetchMock);
+    const account = { id: "1", provider: "microsoft" as const, email: "me@school.example", refreshToken: "rt" };
+    const [text, html, none] = await listOutlook(config, account, 0, async () => undefined);
+    expect(text.text).toMatch(/^Pro plan\nTotal \$20\.00\nx+$/);
+    expect(text.text).toHaveLength(4000);
+    expect(html.text).toBe("Pro plan\nTotal $20.00");
+    expect(none).toMatchObject({ snippet: "only this", text: undefined });
+    expect(String(fetchMock.mock.calls[1][0])).toContain("bodyPreview,body,webLink");
+    expect(new URLSearchParams(String(fetchMock.mock.calls[0][1].body)).get("scope")).toBe("offline_access Mail.Read User.Read");
+  });
 });

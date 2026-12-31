@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { CalendarError as MailError, LoginExpiredError } from "../calendar/errors";
+import { cleanText, htmlToText } from "./google";
 import type { FetchedMessage, MailConfig, StoredAccount } from "./types";
 
 const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
@@ -25,6 +26,7 @@ interface GraphMessage {
   from?: { emailAddress?: { name?: string; address?: string } } | null;
   receivedDateTime: string;
   bodyPreview?: string | null;
+  body?: { contentType?: string; content?: string | null } | null;
   webLink?: string | null;
 }
 
@@ -99,8 +101,13 @@ async function requestToken(config: MailConfig, grant: Record<string, string>): 
   return data as TokenResponse;
 }
 
+function messageText({ body }: GraphMessage): string | undefined {
+  const content = body?.content ?? "";
+  return cleanText(body?.contentType?.toLowerCase() === "html" ? htmlToText(content) : content) || undefined;
+}
+
 async function graphGet<T>(url: string, accessToken: string): Promise<T> {
-  const res = await request(url, { headers: { authorization: `Bearer ${accessToken}` } });
+  const res = await request(url, { headers: { authorization: `Bearer ${accessToken}`, prefer: 'outlook.body-content-type="text"' } });
   const data = (await readReply(res)) as T & { error?: { message?: string } };
   if (!res.ok) {
     throw new MailError(`Microsoft Graph: ${data.error?.message || `HTTP ${res.status}`}`, 502);
@@ -138,9 +145,9 @@ export async function listOutlook(
   }
 
   let url: string | undefined =
-    `${GRAPH}/me/messages?$select=id,subject,from,receivedDateTime,bodyPreview,webLink` +
+    `${GRAPH}/me/messages?$select=id,subject,from,receivedDateTime,bodyPreview,body,webLink` +
     `&$filter=${encodeURIComponent(`receivedDateTime ge ${new Date(since).toISOString()}`)}` +
-    `&$orderby=${encodeURIComponent("receivedDateTime desc")}&$top=100`;
+    `&$orderby=${encodeURIComponent("receivedDateTime desc")}&$top=50`;
   const messages: GraphMessage[] = [];
   while (url && messages.length < MAX_MESSAGES) {
     const page: { value?: GraphMessage[]; "@odata.nextLink"?: string } = await graphGet(url, tokens.access_token);
@@ -155,6 +162,7 @@ export async function listOutlook(
     fromAddress: m.from?.emailAddress?.address ?? "",
     subject: m.subject ?? "",
     snippet: m.bodyPreview ?? "",
+    text: messageText(m),
     receivedAt: new Date(m.receivedDateTime).toISOString(),
     url: m.webLink ?? "",
   }));

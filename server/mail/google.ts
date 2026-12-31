@@ -47,6 +47,10 @@ export function bodyText(payload: GmailPart | undefined): string {
   // some senders ship a "<body></body>" plus invisible padding as text/plain and keep the content in the HTML part
   const usable = plain !== undefined && plain.replace(/<[^>]*>|[\s\u034f\u200b-\u200d\ufeff]/g, "") !== "";
   const text = usable ? (plain as string) : htmlToText(find(payload, "text/html") ?? "");
+  return cleanText(text);
+}
+
+export function cleanText(text: string): string {
   return text
     .split(/\r?\n/)
     .map((line) => line.replace(/(?:[ \t\u00a0\u200b-\u200d]|\u034f)+/g, " ").trim())
