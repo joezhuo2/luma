@@ -322,8 +322,11 @@ export const presets = {
   update(id: string) {
     const before = byId(id);
     if (!before) return;
-    edit(id, (p) => ({ ...p, ...capture(), ...(p.look && { look: currentLook() }) }));
-    undoToast(`Updated “${before.name}”`, () => edit(id, (p) => ({ ...p, layouts: before.layouts, pins: before.pins, ...(p.look && before.look && { look: before.look }) })));
+    const saved = before.look ?? before.spareLook;
+    edit(id, ({ spareLook: _spareLook, ...p }) => ({ ...p, ...capture(), ...(p.look && { look: currentLook() }) }));
+    undoToast(`Updated “${before.name}”`, () =>
+      edit(id, (p) => ({ ...p, layouts: before.layouts, pins: before.pins, ...(saved && (p.look ? { look: saved } : { spareLook: saved })) })),
+    );
   },
 
   rename(id: string, name: string) {

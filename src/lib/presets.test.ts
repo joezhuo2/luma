@@ -313,6 +313,24 @@ describe("nothing gets lost", () => {
     expect(list()[0].look?.app.radius).toBe(4);
   });
 
+  it("takes the current look after an update made while the look was off, and Undo brings the old one back", () => {
+    look.set(null, { radius: 4 });
+    presets.saveAs("Sharp", true);
+    const { id } = list()[0];
+    presets.setLook(id, false);
+    look.set(null, { radius: 18 });
+    presets.update(id);
+    presets.setLook(id, true);
+    expect(list()[0].look?.app.radius).toBe(18);
+    undo();
+    expect(list()[0].look?.app.radius).toBe(4);
+    presets.setLook(id, false);
+    presets.update(id);
+    undo();
+    presets.setLook(id, true);
+    expect(list()[0].look?.app.radius).toBe(4);
+  });
+
   it("carries animations switched off with the look", () => {
     perfSettings.setSwitch("reduceTransitions", true);
     presets.saveAs("Still", true);

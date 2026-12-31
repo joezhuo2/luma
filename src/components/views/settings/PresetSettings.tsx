@@ -104,7 +104,10 @@ function PresetItem({ preset, active, first, last, full }: { preset: Preset; act
       <div className={cn("grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div ref={(el) => el && (el.inert = !open)} className="-mx-1 min-h-0 overflow-hidden px-1">
           <div className="pb-1 pt-3">
-            <Row title="Include the look" description="Takes the current colours, corners, glass, spacing, text size and animation speed along.">
+            <Row
+              title="Include the look"
+              description={`Uses the ${preset.look || preset.spareLook ? "saved" : "current"} colours, corners, glass, spacing, text size and animation speed.`}
+            >
               <Switch checked={!!preset.look} onCheckedChange={(on) => presets.setLook(id, on)} aria-label={`Include the look in ${name}`} />
             </Row>
             <Schedule preset={preset} />
