@@ -737,7 +737,7 @@ export const vaultNotes: (VaultNoteDetail & { raw: string })[] = [
 export const observatorySettings = { aiProvider: "claude", aiModel: "claude-sonnet-5-6", aiDraft: true, deepSkyProjects: true, deepSkyRandom: true };
 
 export const aiStatus: AiStatus = {
-  claude: { configured: true, hasKey: false, subscription: true, model: "claude-opus-5-6" },
+  claude: { configured: true, hasKey: false, subscription: true, browser: "never", model: "claude-opus-5-6" },
   codex: { configured: true, model: "" },
   gemini: { configured: true, model: "" },
   nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },

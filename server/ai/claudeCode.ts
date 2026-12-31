@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { browserArgs, browserPermissions, browserPrompt, hostPrompts, type BrowserEvent } from "./browser";
 import { AiError } from "./errors";
 
 export interface ClaudeLogin {
@@ -16,11 +17,13 @@ export interface ClaudeCodeInput {
   effort?: string;
   system?: string;
   content: unknown[];
+  browser?: { rule: "ask" | "always"; write: (e: BrowserEvent) => void };
 }
 
 type Env = Record<string, string | undefined>;
 
 const TIMEOUT = 10 * 60 * 1000;
+const BROWSER_TIMEOUT = 60 * 60 * 1000;
 const MAX_RUNNING = 2;
 export const NOT_INSTALLED = "Claude Code is not installed on this computer. Install it, then sign in from Settings → AI.";
 export const SIGNED_OUT = "Claude Code is signed out. Sign in again in Settings → AI.";
@@ -37,7 +40,7 @@ export function claudeEnv(env: Env = process.env): Env {
   return { ...Object.fromEntries(kept), CLAUDE_CODE_DISABLE_ATTACHMENTS: "1" };
 }
 
-export function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort">, systemFile: string): string[] {
+export function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort" | "browser">, systemFile: string): string[] {
   return [
     "-p",
     "--input-format=stream-json",
@@ -51,6 +54,7 @@ export function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort">, sys
     "--setting-sources=",
     "--tools=",
     `--system-prompt-file=${systemFile}`,
+    ...(input.browser ? [...browserArgs(input.browser.rule), `--settings=${JSON.stringify({ disableAllHooks: true, permissions: browserPermissions(input.browser.rule) })}`] : []),
     `--model=${input.model}`,
     ...(input.effort ? [`--effort=${input.effort}`] : []),
   ];
@@ -96,7 +100,8 @@ interface ClaudeLine {
 
 export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal, extra: Env = {}, bin = findClaude()): Promise<Response> {
   if (!bin) throw new AiError(NOT_INSTALLED);
-  const release = await takeSlot();
+  const { browser } = input;
+  const release = browser ? () => undefined : await takeSlot();
   let dir = "";
   const cleanUp = () => {
     release();
@@ -106,9 +111,10 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
     if (signal?.aborted) throw new AiError("Stopped");
     dir = await mkdtemp(path.join(tmpdir(), "luna-claude-"));
     const systemFile = path.join(dir, "system.txt");
-    await writeFile(systemFile, input.system || "Answer the user.", { mode: 0o600 });
+    await writeFile(systemFile, [input.system || "Answer the user.", browser && browserPrompt(browser.rule)].filter(Boolean).join("\n\n"), { mode: 0o600 });
 
-    const child = spawn(bin, claudeArgs(input, systemFile), { cwd: dir, env: { ...claudeEnv(), ...extra } as NodeJS.ProcessEnv, windowsHide: true, timeout: TIMEOUT, signal });
+    const child = spawn(bin, claudeArgs(input, systemFile), { cwd: dir, env: { ...claudeEnv(), ...extra } as NodeJS.ProcessEnv, windowsHide: true, timeout: browser ? BROWSER_TIMEOUT : TIMEOUT, signal });
+    const asks = browser ? hostPrompts(child.stdin, browser.rule === "always", browser.write) : null;
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -116,6 +122,7 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
         let answered = false;
         let ended = false;
         let signedOut = false;
+        let said = false;
         const send = (event: unknown) => !ended && controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n`));
         const fail = (message: string) => {
           answered = true;
@@ -128,14 +135,25 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
           } catch {
             return;
           }
-          if (d.type === "stream_event") send(d.event);
+          if (asks?.line(d)) return;
+          if (d.type === "stream_event") {
+            const event = (d.event ?? {}) as { type?: string; delta?: { type?: string } };
+            if (asks && said && event.type === "message_start") {
+              said = false;
+              send({ type: "content_block_delta", delta: { type: "text_delta", text: "\n\n" } });
+            }
+            if (event.delta?.type === "text_delta") said = true;
+            send(d.event);
+          }
           if (d.type === "assistant" && d.error === "authentication_failed") signedOut = true;
           if (d.type !== "result") return;
+          if (asks) child.stdin.end();
           if (d.is_error) fail(signedOut ? SIGNED_OUT : typeof d.result === "string" && d.result ? d.result.slice(0, 300) : "Claude Code gave no answer");
           answered = true;
         };
         const finish = () => {
           if (ended) return;
+          asks?.close();
           if (buffer.trim()) line(buffer);
           if (!answered) fail("Claude Code closed before it answered. Update it with `claude update` and try again.");
           ended = true;
@@ -158,7 +176,8 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
           finish();
           cleanUp();
         });
-        child.stdin.end(`${JSON.stringify({ type: "user", message: { role: "user", content: input.content } })}\n`);
+        child.stdin.write(`${JSON.stringify({ type: "user", message: { role: "user", content: input.content } })}\n`);
+        if (!asks) child.stdin.end();
       },
       cancel() {
         child.kill();

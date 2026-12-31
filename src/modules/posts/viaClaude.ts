@@ -10,13 +10,15 @@ interface Ask {
   images?: string[];
   onEvent?: (e: ClaudeRunEvent) => void;
   signal?: AbortSignal;
+  chat?: string;
+  once?: boolean;
 }
 
 export const onClaudeCode = async (ai: AssistantAi) => ai.provider === "claude" && (await fetchAiStatus().then((s) => s.claude.subscription, () => false));
 
 const ownModel = () => assistantSettings.getState().features.signal?.aiModel ?? "";
 
-export async function askInVault({ onEvent, signal, ...ask }: Ask): Promise<string> {
+export async function askInVault({ onEvent, signal, chat, ...ask }: Ask): Promise<string> {
   let answer = "";
   await streamRun(
     { ...ask, dir: await vaultFolder(), session: crypto.randomUUID(), resume: false, projects: projectFolders.get(), model: ownModel() },
@@ -25,6 +27,7 @@ export async function askInVault({ onEvent, signal, ...ask }: Ask): Promise<stri
       onEvent?.(e);
     },
     signal,
+    chat,
   );
   return answer;
 }

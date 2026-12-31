@@ -1,4 +1,5 @@
 import { createAccounts, type Accounts } from "./accounts";
+import { BROWSER_RULES, browserRule, type BrowserRule } from "./browser";
 import { AiError } from "./errors";
 import { removeEnvValue, upsertEnvValue } from "../calendar/envFile";
 
@@ -9,7 +10,7 @@ export type AiChoice = AiProvider | "none";
 export const AI_PROVIDERS: readonly AiProvider[] = ["claude", "codex", "gemini", "nim", "omniroute"];
 
 const ENV_NAMES = {
-  claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL", subscription: "AI_CLAUDE_SUBSCRIPTION" },
+  claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL", subscription: "AI_CLAUDE_SUBSCRIPTION", browser: "AI_CLAUDE_BROWSER" },
   codex: { model: "AI_CODEX_MODEL" },
   gemini: { model: "AI_GEMINI_MODEL" },
   nim: { apiKey: "NVIDIA_API_KEY", baseUrl: "NVIDIA_BASE_URL", model: "NVIDIA_MODEL" },
@@ -34,10 +35,11 @@ export interface ProviderConfig {
   baseUrl: string;
   model: string;
   subscription?: boolean;
+  browser?: BrowserRule;
 }
 
 export interface AiStatus {
-  claude: { configured: boolean; hasKey: boolean; subscription: boolean; model: string };
+  claude: { configured: boolean; hasKey: boolean; subscription: boolean; browser: BrowserRule; model: string };
   codex: { configured: boolean; model: string };
   gemini: { configured: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
@@ -111,7 +113,7 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
       apiKey: ("apiKey" in names && env[names.apiKey]?.trim()) || undefined,
       baseUrl: baseUrl || AI_DEFAULTS[provider].baseUrl,
       model: env[names.model]?.trim() || AI_DEFAULTS[provider].model,
-      ...("subscription" in names ? { subscription: env[names.subscription] === "1" } : {}),
+      ...("subscription" in names ? { subscription: env[names.subscription] === "1", browser: browserRule(env[names.browser]) } : {}),
     };
   };
   let state: Record<AiProvider, ProviderConfig> = { claude: seed("claude"), codex: seed("codex"), gemini: seed("gemini"), nim: seed("nim"), omniroute: seed("omniroute") };
@@ -121,7 +123,7 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
 
   function status(): AiStatus {
     return {
-      claude: { configured: configured("claude"), hasKey: Boolean(state.claude.apiKey), subscription: Boolean(state.claude.subscription), model: state.claude.model },
+      claude: { configured: configured("claude"), hasKey: Boolean(state.claude.apiKey), subscription: Boolean(state.claude.subscription), browser: state.claude.browser ?? "never", model: state.claude.model },
       codex: { configured: true, model: state.codex.model },
       gemini: { configured: true, model: state.gemini.model },
       nim: { configured: configured("nim"), baseUrl: state.nim.baseUrl, model: state.nim.model },
@@ -156,6 +158,12 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
         if (typeof p.subscription !== "boolean") throw new AiError("subscription must be true or false");
         next[provider].subscription = p.subscription;
         changes.push([names.subscription, p.subscription ? "1" : null]);
+      }
+      if ("browser" in names && p.browser !== undefined) {
+        const rule = BROWSER_RULES.find((r) => r === p.browser);
+        if (!rule) throw new AiError(`browser must be one of ${BROWSER_RULES.join(", ")}`);
+        next[provider].browser = rule;
+        changes.push([names.browser, rule === "never" ? null : rule]);
       }
     }
     state = next;

@@ -39,6 +39,33 @@ describe("askAi", () => {
 });
 
 describe("streamAi", () => {
+  it("answers browser requests of its chat, and keeps them from the reader", async () => {
+    const line = (e: object) => `${JSON.stringify(e)}\n`;
+    const ask = line({ type: "browser", id: "7", tool: "computer", input: {}, always: true });
+    let close = () => undefined as void;
+    const stream = new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode(ask));
+        close = () => {
+          c.enqueue(new TextEncoder().encode(line({ type: "done", truncated: false })));
+          c.close();
+        };
+      },
+    });
+    const fetchMock = vi.fn(async (url: string) => {
+      if (!url.endsWith("/browser")) return new Response(stream);
+      close();
+      return new Response('{"ok":true}');
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const events: unknown[] = [];
+    await streamAi({ provider: "claude", messages: [{ role: "user", content: "hi" }], browser: "chat 1" }, (e) => events.push(e));
+    expect(events).toEqual([{ type: "done", truncated: false }]);
+    const bodies = fetchMock.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string));
+    expect(bodies[0].browser).toBe(true);
+    expect(bodies[1]).toEqual({ id: "7", allow: true });
+  });
+
   it("reads NDJSON events split across chunks and throws on an error line", async () => {
     const body = (...chunks: string[]) =>
       new Response(new ReadableStream({ start: (c) => (chunks.forEach((s) => c.enqueue(new TextEncoder().encode(s))), c.close()) }));

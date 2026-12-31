@@ -30,6 +30,7 @@ import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail"
 import { AiPlans } from "@/components/AiPlans";
 import { AssistantFeatures } from "@/components/AssistantFeatures";
 import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
+import type { BrowserRule } from "@/lib/claudeBrowser";
 import { AiModelInput, AiProviderSelect, CommitInput } from "@/components/AiAreaFields";
 import { Input } from "@/components/ui/input";
 import { NumberInput as ThemedNumberInput } from "@/components/ui/number-input";
@@ -781,6 +782,21 @@ function AiSettings() {
           />
         }
       />
+      <Row
+        title="Claude may use the browser"
+        description="In every chat that runs on Claude Code, through Chrome with the Claude extension. Ask shows Allow and Deny in the chat, and again before each click, entry or upload. The Signal's Run today and reels always use Chrome."
+      >
+        <Select value={ai?.claude.browser} onValueChange={(browser) => submit({ claude: { browser: browser as BrowserRule } }, "Browser setting saved")} disabled={disabled}>
+          <SelectTrigger className="h-8 w-36" aria-label="Claude may use the browser">
+            <SelectValue placeholder="Loading..." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="never">Never</SelectItem>
+            <SelectItem value="ask">Ask</SelectItem>
+            <SelectItem value="always">Always</SelectItem>
+          </SelectContent>
+        </Select>
+      </Row>
       <Row title="Codex model" description="Leave empty to use the model your Codex picks.">
         {textInput("codex", "model", "Codex model", ai?.codex.model)}
       </Row>

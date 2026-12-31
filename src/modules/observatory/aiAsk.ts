@@ -40,7 +40,7 @@ export interface AskScope { courses: MapCourse[]; topics: Pick<Topic, "slug" | "
 export interface AskSource { key: string; label: string; code: string; pdf?: string; page?: number; topic?: string }
 export type AskTurn = CaptureTurn & { sources?: AskSource[]; images?: string[] };
 export interface AskAi { provider: AiProvider; model: string; effort?: AiEffort }
-export interface AskOptions { extraSystem?: string; ai?: AskAi; files?: string[]; map?: boolean; visuals?: boolean }
+export interface AskOptions { extraSystem?: string; ai?: AskAi; files?: string[]; map?: boolean; visuals?: boolean; browser?: string }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -305,7 +305,7 @@ export async function askScope(
   onEvent: (e: AiStreamEvent) => void,
   onSources: (sent: AskSource[]) => void,
   signal?: AbortSignal,
-  { extraSystem, ai: chosen, files = [], map: keepMap = false, visuals = false }: AskOptions = {},
+  { extraSystem, ai: chosen, files = [], map: keepMap = false, visuals = false, browser }: AskOptions = {},
 ): Promise<void> {
   const ai: AskAi | null = chosen ?? observatoryAi();
   if (!ai) throw new Error("Pick an AI provider in Settings → The Observatory");
@@ -377,6 +377,7 @@ export async function askScope(
       messages: [...turns.slice(0, -1).map((t) => ({ role: t.role, content: withoutCitations(t.text) || "…" })), { role: "user", content: parts }],
       maxTokens: ai.provider === "claude" ? 32000 : 16000,
       ...(ai.effort && { effort: ai.effort }),
+      ...(browser && { browser }),
     },
     mapping ? hidden.onEvent : onEvent,
     signal,
@@ -385,7 +386,7 @@ export async function askScope(
   void saveMapNotes(folder, hidden.notes(), scope, mapped).catch((err: unknown) => console.error("Could not update the topic map", err));
 }
 
-export async function askAboutChat(main: AskTurn[], turns: AskTurn[], onEvent: (e: AiStreamEvent) => void, signal?: AbortSignal, chosen?: AskAi): Promise<void> {
+export async function askAboutChat(main: AskTurn[], turns: AskTurn[], onEvent: (e: AiStreamEvent) => void, signal?: AbortSignal, chosen?: AskAi, browser?: string): Promise<void> {
   const ai: AskAi | null = chosen ?? observatoryAi();
   if (!ai) throw new Error("Pick an AI provider in Settings → The Observatory");
   const chat = main.map((t) => `${t.role === "user" ? "Student" : "AI"}: ${withoutCitations(t.text)}`).join("\n\n").slice(-SIDE_CHARS);
@@ -397,6 +398,7 @@ export async function askAboutChat(main: AskTurn[], turns: AskTurn[], onEvent: (
       messages: turns.map((t) => ({ role: t.role, content: t.text })),
       maxTokens: 16000,
       ...(ai.effort && { effort: ai.effort }),
+      ...(browser && { browser }),
     },
     onEvent,
     signal,

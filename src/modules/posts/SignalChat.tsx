@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Check, Clapperboard, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
 import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
+import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
 import { MicButton } from "@/components/MicButton";
 import { IconButton } from "@/components/ui/icon-button";
@@ -228,6 +229,7 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
             <Turn key={`${id} ${i}`} turn={t} made={made[i]} {...refs} />
           ))}
           {answering && <Live live={answering} />}
+          {answering && <BrowserAsk chat={id} />}
         </div>
       )}
       {quote && (
