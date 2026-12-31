@@ -32,7 +32,7 @@ export function MailWidget({ onClick }: { onClick?: () => void }) {
       {status.isLoading || digest.isLoading ? (
         <SkeletonLines count={4} />
       ) : accounts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Connect Gmail to see bills and job updates here.</p>
+        <p className="text-sm text-muted-foreground">Connect Gmail or Outlook to see bills and job updates here.</p>
       ) : digest.isError ? (
         <p className="text-sm text-muted-foreground">Could not load your mail: {(digest.error as Error).message}</p>
       ) : bills.length === 0 && jobs.length === 0 ? (

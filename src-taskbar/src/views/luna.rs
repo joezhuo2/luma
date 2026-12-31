@@ -95,7 +95,7 @@ fn mail(u: &mut Ui, a: &App, c: &mut Col, most: usize) {
       _ => '\u{E715}',
     };
     let (t, s) = if a.cfg.private { ("Hidden in privacy mode", "") } else { (m.title.as_str(), m.detail.as_str()) };
-    row(u, a, &format!("mail{i}"), at, Front::Icon(icon, u.t.text), t, s, Act::OpenLuna("mail"));
+    row(u, a, &format!("mail{i}"), at, Front::Icon(icon, u.t.text), t, s, Act::OpenLuna(if m.kind == "delivery" { "mail" } else { "jobs" }));
   }
 }
 

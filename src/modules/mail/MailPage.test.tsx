@@ -1,0 +1,112 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { MailItem } from "@/lib/mail";
+
+const h = vi.hoisted(() => ({
+  items: [] as unknown[],
+  known: new Set<string>(),
+  add: vi.fn(async () => true),
+  skip: vi.fn(async () => true),
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
+const account = { id: "a1", provider: "google", email: "me@example.com" };
+
+vi.mock("sonner", () => ({ toast: h.toast }));
+vi.mock("@/hooks/useTrades", () => ({ useTradesSync: () => undefined }));
+vi.mock("@/hooks/useMail", () => ({
+  useMailStatus: () => ({
+    data: {
+      providers: { google: { configured: true }, microsoft: { configured: true } },
+      ai: { provider: "none", model: "", keyOverride: false, configured: false },
+      cache: { fetchDays: 30, retainDays: 90 },
+      accounts: [account],
+    },
+    refetch: vi.fn(),
+  }),
+  useMailDigest: () => ({ data: { generatedAt: new Date().toISOString(), items: h.items, transfers: [], errors: [] } }),
+  useMailMessages: () => ({ data: { items: h.items } }),
+  useRefreshMailDigest: () => ({ mutate: vi.fn() }),
+  useDisconnectMail: () => ({ mutate: vi.fn() }),
+}));
+vi.mock("@/contexts/AppContext", () => ({ useAppActions: () => ({ addTask: vi.fn(), addTransaction: h.add }), useTaskCategories: () => [], useTransactions: () => [] }));
+vi.mock("@/hooks/useFinance", () => ({ useFinance: () => ({ rules: [], skips: [] }), useFinanceActions: () => ({ skip: h.skip, unskip: vi.fn() }) }));
+vi.mock("@/modules/financials/shared", () => ({ useKnownSources: () => h.known }));
+vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
+
+const { appUi } = await import("@/lib/appUi");
+const { NoteNavigateContext } = await import("@/modules/tasks/TaskNoteLink");
+const { default: MailPage } = await import("./MailPage");
+
+const mail = (over: Partial<MailItem>): MailItem => ({
+  id: "m1",
+  accountId: "a1",
+  provider: "google",
+  account: "me@example.com",
+  category: "subscription",
+  confident: true,
+  classifiedBy: "rules",
+  from: "Acme Music",
+  fromAddress: "billing@example.com",
+  subject: "Your plan renews soon",
+  snippet: "",
+  receivedAt: new Date().toISOString(),
+  url: "https://mail.example.com",
+  ...over,
+});
+const navigate = vi.fn();
+const show = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <NoteNavigateContext.Provider value={navigate}>
+          <MailPage />
+        </NoteNavigateContext.Provider>
+      </TooltipProvider>
+    </QueryClientProvider>,
+  );
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+  h.items = [mail({ subscription: { kind: "renewal", service: "Acme Music", price: "$9.99", period: "month", date: "2099-01-05" } })];
+});
+
+describe("The Courier", () => {
+  it("shows subscriptions instead of job applications, with all mail above the detail cards", () => {
+    show();
+    expect(screen.queryByText(/applications/i)).toBeNull();
+    expect(screen.getByText(/Renews Jan 5/)).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((e) => e.textContent)).toEqual(["All mail", "Bills & payments", "Subscriptions", "Orders & deliveries", "Security alerts"]);
+    expect(screen.getByRole("button", { name: /Connect Outlook/ })).toBeTruthy();
+  });
+
+  it("logs a renewal in The Vault and hides a wrong one", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /Acme Music/, expanded: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Log in The Vault" }));
+    await waitFor(() => expect(h.add).toHaveBeenCalledWith(expect.objectContaining({ name: "Acme Music", amount: 9.99, type: "expense", sourceId: "renewal:acme music:2099-01-05" })));
+    fireEvent.click(screen.getByRole("button", { name: "Not a subscription" }));
+    await waitFor(() => expect(h.skip).toHaveBeenCalledWith("subscription:acme music"));
+  });
+
+  it("takes a search from elsewhere and scrolls to it", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    appUi.setMailSearch("nothing here");
+    show();
+    expect(await screen.findByDisplayValue("nothing here")).toBeTruthy();
+    expect(scroll).toHaveBeenCalled();
+    expect(await screen.findByText("No emails match your search.")).toBeTruthy();
+  });
+
+  it("opens The Voyage from a follow-up reminder", () => {
+    h.items = [mail({ category: "job", company: "Acme", jobStatus: "applied", receivedAt: new Date(Date.now() - 9 * 86_400_000).toISOString() })];
+    show();
+    const [title, options] = h.toast.mock.calls[0];
+    expect(title).toBe("Follow up with Acme");
+    options.action.onClick();
+    expect(navigate).toHaveBeenCalledWith("jobs");
+  });
+});
