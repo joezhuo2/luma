@@ -227,7 +227,7 @@ src-tauri/
 │   ├── settings.rs             # settings.json read/write (hotkeys, vaultPath, launchAtLogin, installerSourceDir)
 │   ├── vault.rs                # Native vault I/O: list/read/write/status/watch
 │   ├── terminal.rs             # Starts Luna Terminal; ConPTY shells for the Nebula (up to 5)
-│   ├── chrome.rs               # Opens Chrome with the Claude extension for The Signal's Run today
+│   ├── chrome.rs               # Opens Chrome with the Claude extension for Claude's chats and The Signal's Run today
 │   ├── claude_talk.rs          # Reads the messages about posts in Claude sessions for The Signal's rules import
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
 │   ├── portal/reader.rs        # Reads the user's own X, LinkedIn and Instagram pages for The Signal (read_x.js, read_linkedin.js, read_instagram.js)
