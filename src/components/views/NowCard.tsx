@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlarmClock, CalendarClock, ChevronRight, ListTodo, Navigation, Repeat, Telescope } from "lucide-react";
-import { useTasks } from "@/contexts/AppContext";
+import { NowSkeleton } from "@/components/ui/dashboard-skeletons";
+import { useAppLoading, useTasks } from "@/contexts/AppContext";
 import { calendarWasConnected, useCalendarEvents, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import { useHabitsData } from "@/hooks/useHabits";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { dueToday } from "@/lib/habits";
+import { rememberNowBar } from "@/lib/nowBar";
 import { pickNow, type NowPick } from "@/lib/nowCard";
 import { useAppActivity } from "@/lib/appActivity";
 import { usesSidecar } from "@/lib/platform";
@@ -36,14 +38,17 @@ export default function NowCard({ installed, onNavigate }: { installed: (tab: st
   const tasks = useMemo(() => (installed("tasks") ? awakeTasks(allTasks, today) : []), [allTasks, today, installed]);
 
   const calendarOn = installed("calendar") && (!usesSidecar() || calendarWasConnected());
-  const connected = useCalendarStatus(calendarOn).data?.connected === true;
+  const calendar = useCalendarStatus(calendarOn);
+  const connected = calendar.data?.connected === true;
   const range = useMemo(() => {
     const start = new Date(`${today}T00:00:00`);
     return { calendarId: pickedCalendarId(), timeMin: start.toISOString(), timeMax: new Date(start.getTime() + 86_400_000).toISOString() };
   }, [today]);
-  const events = useCalendarEvents(range, calendarOn && connected).data?.events;
+  const agenda = useCalendarEvents(range, calendarOn && connected);
+  const events = agenda.data?.events;
 
-  const habits = useHabitsData().data;
+  const habitsQuery = useHabitsData();
+  const habits = habitsQuery.data;
   const habitsToday = dueToday(habits?.habits ?? [], habits?.checks ?? [], today);
   const habitsLeft = installed("orbit") ? habitsToday.due.length - habitsToday.done : 0;
 
@@ -51,7 +56,14 @@ export default function NowCard({ installed, onNavigate }: { installed: (tab: st
   const reviewDue = installed("observatory") && !study.loading ? study.due : 0;
 
   const pick = pickNow({ now, today, events: events ?? [], tasks, reviewDue, habitsLeft });
-  if (!pick) return null;
+  const appLoading = useAppLoading();
+  const waiting =
+    appLoading || calendar.isLoading || agenda.isLoading || (installed("orbit") && habitsQuery.isLoading) || (installed("observatory") && study.loading);
+  const shown = !!pick;
+  useEffect(() => {
+    if (shown || !waiting) rememberNowBar(shown);
+  }, [shown, waiting]);
+  if (!pick) return waiting ? <NowSkeleton /> : null;
   const Icon = ICONS[pick.kind];
 
   return (

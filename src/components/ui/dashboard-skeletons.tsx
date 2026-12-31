@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { nowBarExpected } from "@/lib/nowBar";
 import { cn } from "@/lib/utils";
 
 /** Marks a content-only skeleton as a busy region for screen readers. */
@@ -69,6 +70,7 @@ export function LedgerSkeleton() {
 }
 
 export function NowSkeleton() {
+  if (!nowBarExpected()) return null;
   return (
     <div aria-hidden="true" className="glass-card mb-4 flex h-[46px] items-center px-4">
       <Skeleton className="h-3 w-64 rounded" />
