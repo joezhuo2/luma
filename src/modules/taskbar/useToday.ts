@@ -32,7 +32,7 @@ import { buildQueue } from "@/modules/observatory/queue";
 import { useObservatorySettings } from "@/modules/observatory/settings";
 import { recordReview, type Grade } from "@/modules/observatory/srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "@/modules/observatory/useObservatory";
-import { pageIds } from "@/components/layout/Navigation";
+import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
 import { useUsdCad } from "@/lib/fx";
 import { useVaultSettings } from "@/lib/vaultSettings";
@@ -180,7 +180,7 @@ export function useToday(on: boolean): Today {
             tasks: tasks ? tasksPart(tasks, now) : null,
             packages: installedModuleList().map((m) => m.id),
             pages: pagesPart(
-              pageIds().map((id) => ({ id, label: moduleById[id].label })),
+              visibleTabIds().map((id) => ({ id, label: moduleById[id].label })),
               tasks ?? [],
               archiveOn && notes ? notes : [],
             ),

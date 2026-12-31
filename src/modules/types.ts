@@ -13,6 +13,8 @@ export interface ModuleManifest<Id extends string = string> {
   phone?: boolean;
   /** Starts in the sidebar group pinned to the bottom. */
   bottom?: boolean;
+  /** Not a page: left out of the sidebar, the phone bar and Settings → Navigation. */
+  noNav?: boolean;
   /** The page; typed loosely so manifests don't depend on TabId (viewLoader narrows it). */
   load: () => Promise<{ default: ComponentType<never> }>;
 }

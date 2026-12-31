@@ -372,7 +372,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Sidebar icon, Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
+| Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
 | Title bar and tabs | Tabs, new tab, other shells, settings, window buttons | `src-taskbar/src/term/view.rs` (tab strip shared with Luna Files: `src-taskbar/src/files/views/chrome.rs`) | file |
 | Panes | Shell output, colours, cursor, links, failed-command marks | `src-taskbar/src/term/paint.rs` | file |
 | Find bar, suggestions, stopped shell, questions | Drawn over the panes | `src-taskbar/src/term/view.rs` | file |

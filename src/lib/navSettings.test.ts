@@ -11,7 +11,7 @@ describe("parseNavSettings", () => {
     expect(parseNavSettings(null)).toEqual(DEFAULT_NAV_SETTINGS);
     expect(navLayout(DEFAULT_NAV_SETTINGS)).toEqual({
       top: ["home", "orbit", "tasks", "calendar", "mail", "financials", "trades", "jobs", "posts", "weather", "observatory"],
-      bottom: ["archive", "nebula", "portal", "fun", "terminal", "settings"],
+      bottom: ["archive", "nebula", "portal", "fun", "settings"],
     });
   });
 
@@ -28,7 +28,7 @@ describe("parseNavSettings", () => {
 
 describe("navLayout", () => {
   it("leaves out hidden and unavailable pages", () => {
-    const layout = navLayout({ ...DEFAULT_NAV_SETTINGS, hidden: ["weather"] }, (id) => id !== "terminal");
+    const layout = navLayout({ ...DEFAULT_NAV_SETTINGS, hidden: ["weather"] }, (id) => id !== "nebula");
     expect(layout.top).not.toContain("weather");
     expect(layout.bottom).toEqual(["archive", "nebula", "portal", "fun", "settings"]);
   });
@@ -50,10 +50,19 @@ describe("navSettings store", () => {
     navSettings.setBottom("weather", true);
     expect(navLayout(navSettings.getState()).bottom[0]).toBe("weather");
     navSettings.move("weather", 1);
-    expect(navLayout(navSettings.getState()).bottom).toEqual(["archive", "weather", "nebula", "portal", "fun", "terminal", "settings"]);
+    expect(navLayout(navSettings.getState()).bottom).toEqual(["archive", "weather", "nebula", "portal", "fun", "settings"]);
     expect(navSettings.getState().hidden).toEqual(["financials"]);
     expect(parseNavSettings(localStorage.getItem(NAV_SETTINGS_KEY))).toEqual(navSettings.getState());
     navSettings.reset();
     expect(navSettings.getState()).toEqual(DEFAULT_NAV_SETTINGS);
+  });
+
+  it("loads a saved order that still names the terminal, which is no longer a page", () => {
+    const parsed = parseNavSettings(JSON.stringify({ order: ["terminal", "settings", "home"], hidden: ["terminal"], bottom: ["terminal", "settings"] }));
+    expect(parsed.order).not.toContain("terminal");
+    expect(parsed.hidden).toEqual([]);
+    expect(parsed.bottom).toEqual(["settings"]);
+    expect(parsed.order.indexOf("settings")).toBeLessThan(parsed.order.indexOf("home"));
+    expect(parsed.order).toHaveLength(DEFAULT_NAV_SETTINGS.order.length);
   });
 });

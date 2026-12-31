@@ -593,7 +593,7 @@ Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as p
 
 ## Terminal
 
-**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The terminal icon in Luna's sidebar, the taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
+**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
 
 - **Shells.** PowerShell (7 if installed), Command Prompt, Git Bash and WSL. The arrow beside the tabs lists the ones on this PC, opens a new window, or a window as administrator. Settings picks the shell it starts with.
 - **Suggestions while typing.** Commands, subcommands, flags, folders and files, and lines from your own history. `Ctrl+Space` asks for them. History is read from the shell's own file on this PC and goes nowhere.

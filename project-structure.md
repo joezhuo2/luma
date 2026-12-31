@@ -119,7 +119,7 @@ src/
 │   ├── files/                  # The settings of Luna Files, and what it asks of the page (FilesBridge.tsx, actions.ts)
 │   ├── taskbar/                # What Luna sends the taskbar, the actions it runs for it, and its settings block
 │   ├── converter/              # Converter settings block and preset editor
-│   └── terminal/               # manifest.ts only: the sidebar entry opens Luna Terminal
+│   └── terminal/               # manifest.ts only: no page or sidebar entry
 ├── contexts/
 │   └── AppContext.tsx          # Tasks, transactions, categories: loaded into the React Query cache, read with useTasks/useTransactions(select), written via useAppActions
 ├── hooks/
