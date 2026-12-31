@@ -58,7 +58,8 @@ export function DataTable({ head, children }: { head: ReactNode; children: React
   );
 }
 
-export const HIDE_NARROW = "hidden lg:table-cell";
+const HIDE_NARROW = "ledger-wide hidden lg:table-cell";
+export const NARROW_TABLE = "[&_.ledger-wide]:!hidden";
 
 export const Th = ({ children, right, sr, hide }: { children?: ReactNode; right?: boolean; sr?: string; hide?: boolean }) => (
   <th scope="col" className={`px-3 py-2.5 font-medium ${right ? "text-right" : ""} ${hide ? HIDE_NARROW : ""}`}>
@@ -77,16 +78,35 @@ export function Empty({ children, className = "" }: { children: ReactNode; class
 export function TabPanel({ tab, shown, label, children }: { tab: string; shown: string; label: string; children: ReactNode }) {
   const { still } = useAppActivity();
   return (
-    <div role="tabpanel" aria-label={label} aria-busy={tab !== shown} className="glass-card h-[26rem] overflow-y-auto overscroll-auto overflow-x-hidden scrollbar-thin pb-8">
+    <div role="tabpanel" aria-label={label} aria-busy={tab !== shown} className="min-h-0 flex-1 overflow-auto overscroll-auto scrollbar-thin">
       {tab !== shown ? (
-        <div className="p-4">
-          <SkeletonLines count={8} />
-        </div>
+        <SkeletonLines count={6} />
       ) : (
         <m.div key={shown} initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }}>
-          <WhenNear fallback={<SkeletonLines className="p-4" count={8} />}>{children}</WhenNear>
+          <WhenNear fallback={<SkeletonLines count={6} />}>{children}</WhenNear>
         </m.div>
       )}
     </div>
+  );
+}
+
+export const Note = ({ children }: { children: ReactNode }) => <p className="text-[11px] text-muted-foreground">{children}</p>;
+
+export function Bars({ items, fmt, label }: { items: { name: string; value: number }[]; fmt: (v: number) => string; label: string }) {
+  const max = Math.max(1, ...items.map((i) => Math.abs(i.value)));
+  return (
+    <ul className="space-y-1.5" aria-label={label}>
+      {items.map((i) => (
+        <li key={i.name} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-2 text-xs">
+          <span className="truncate font-medium">{i.name}</span>
+          <div className="h-2 rounded-full bg-secondary/40 overflow-hidden" aria-hidden>
+            <div className="graph-glide h-full rounded-full" style={{ width: `${(Math.abs(i.value) / max) * 100}%`, background: i.value >= 0 ? "hsl(160 84% 39%)" : "hsl(0 72% 51%)" }} />
+          </div>
+          <span data-private className="text-right tabular-nums">
+            {fmt(i.value)}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -239,27 +239,33 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 
 ```
 +----------------------------------------------+
-| Header: Sync and Import CSV icon buttons, Add trade |
-| StatsStrip                                   |
-| Show results in + 8 stat tiles               |
-| Cumulative P/L | P/L by ticker | calendar    |
-| Benchmark card                               |
-| PillTabs (journal insights) + panel          |
-| PillTabs (sections)                          |
-| Closed / Open / Not taken / Orders / Tags / FX / Dividends / ACB tables |
+| Header: Add trade, Mark all as read, Sync, Import CSV (HeaderActions), Reset, Edit cards |
+| Filters: search, account, kind, period, tag, currency |
+| Card grid (3 columns):                       |
+| Rules today | Results (2)                    |
+| Risk and discipline (3)                      |
+| Cumulative P/L (2) | P/L by ticker (1x2)     |
+| Daily P/L (2)      |                         |
+| Benchmark (3)                                |
+| Journal insights: nine tabs + panel (3x2)    |
+| Trades: section tabs + tables (3x3)          |
 +----------------------------------------------+
  TradeDialog, PositionDialog, MissedTradeDialog, ContributionRoom
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, tabs, stats | Layout, icon-only Sync and Import CSV (`src/components/ui/icon-button.tsx`), tabs from `src/components/ui/pill-tabs.tsx`; loading screen `LedgerSkeleton` in `src/components/ui/dashboard-skeletons.tsx` | `src/modules/trades/TradesPage.tsx` | `TradesPage`, `Ledger`, `StatsStrip`, `PillTabs` |
-| Tables | Closed, open, orders, tags, FX | `src/modules/trades/TradesPage.tsx` | `ClosedTable`, `OpenTable`, `OrdersTable`, `TagsTable`, `FxTable` |
+| Page, header, filters | Header buttons, filter row, dialogs, the grid; loading screen `LedgerSkeleton` in `src/components/ui/dashboard-skeletons.tsx` | `src/modules/trades/TradesPage.tsx` | `TradesPage`, `Ledger` |
+| Card list | Sizes, settings and names of the cards, also for the home page; the nine `insight-*` cards start hidden | `src/modules/trades/specs.tsx`, `cards.tsx` | `ledgerCards` |
+| Card data | The filters of the page, or the card's own period and currency on the home page; loading, empty and failed states | `src/modules/trades/ledgerView.ts`, `LedgerFrame.tsx` | `useLedger`, `ledgerView`, `LedgerFrame`, `LedgerChart` |
+| Results, Risk and discipline | Realized P/L and the other results, P/L by month when tall; unit dropdown and 8 figures, results in R when tall | `src/modules/trades/StatsCards.tsx` | `StatsCard`, `FiguresCard` |
+| Trades card | Section tabs and their panel | `src/modules/trades/TradesListCard.tsx` | `TradesListCard` |
+| Tables | Closed, open, orders, tags, FX | `src/modules/trades/TradeTables.tsx` | `ClosedTable`, `OpenTable`, `OrdersTable`, `TagsTable`, `FxTable` |
 | Not taken tab | Paper trades skipped or passed on, "Not taken" badge, add/edit/delete | `src/modules/trades/MissedTrades.tsx` | `MissedTrades`, `MissedTradeDialog`, `NotTakenBadge` |
-| Stat tiles and benchmark | Between the StatsStrip and the insights tabs: unit dropdown and 8 tiles above the charts, the benchmark card (h-60) below the calendar | `src/modules/trades/LedgerStats.tsx` | `LedgerStats`, `Benchmark` |
-| Journal insights panel | Above the section tabs: tabs Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure over one panel like the trades list's; the chosen tab is remembered | `src/modules/trades/LedgerStats.tsx`, `src/modules/trades/shared.tsx` | `Insights`, `SectorInput`, `TabPanel` |
+| Benchmark card | Your equity against buy and hold | `src/modules/trades/BenchmarkCard.tsx` | `BenchmarkCard` |
+| Journal insights | Tabs Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure over one panel; the chosen tab is remembered. Each tab is also a hidden card | `src/modules/trades/LedgerInsights.tsx`, `ledgerTabs.ts` | `InsightsCard`, `InsightCard` |
 | Dividends, ACB | Tax sections | `src/modules/trades/LedgerSections.tsx` | `DividendsTable`, `AcbSection` |
-| Charts | Performance charts | `src/modules/trades/TradesCharts.tsx` | exports in file |
+| Charts | Cumulative P/L, P/L by ticker and Daily P/L on `src/components/charts`, each with a style button | `src/modules/trades/TradesCharts.tsx` | `CumulativeCard`, `TickerCard`, `CalendarCard` |
 | Search | Ledger search | `src/modules/trades/LedgerSearch.tsx` | file |
 | Dialogs | Add trade / position | `src/modules/trades/TradeDialog.tsx`, `src/modules/trades/PositionDialog.tsx` | `TradeDialog`, `PositionDialog` |
 | Journal editor | Plan, review, collapsible More (setup, style, event day, planned entry, MAE/MFE, sector) | `src/modules/trades/PositionDialog.tsx` | `JournalFields` |

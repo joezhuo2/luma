@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Suspense, type ReactElement } from "react";
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { arrange, cardLayouts, overlaps } from "@/lib/cardLayout";
 import { ledgerRead } from "@/lib/ledgerRead";
 import { ledgerSettings } from "@/lib/ledgerSettings";
 import type { TradeEvent, TradesData } from "@/lib/trades";
@@ -70,7 +71,14 @@ vi.mock("@/hooks/useTrades", () => ({
 
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
 
+import PINNED from "./cards";
+import { cumulativeData, dailyData, tickerData } from "./TradesCharts";
 import TradesPage from "./TradesPage";
+import { ledgerView, NO_FILTER } from "./ledgerView";
+
+const realMatch = window.matchMedia;
+const card = (id: string) => within(document.querySelector<HTMLElement>(`[data-card="${id}"]`)!);
+const place = (id: string, w: number, h: number) => act(() => cardLayouts.place("trades", { [id]: { x: 0, y: 40, w, h } }));
 
 const render = (ui: ReactElement) =>
   rtlRender(
@@ -83,6 +91,12 @@ beforeEach(() => {
   localStorage.clear();
   ledgerRead._reset();
   ledgerSettings._reset();
+  cardLayouts._reset();
+  window.matchMedia = ((query: string) => ({ ...realMatch(query), matches: true })) as typeof window.matchMedia;
+});
+
+afterEach(() => {
+  window.matchMedia = realMatch;
 });
 
 describe("TradesPage", () => {
@@ -109,7 +123,7 @@ describe("TradesPage", () => {
 
   it("shows today's rules, where to set the account size, and the off state", () => {
     render(<TradesPage />);
-    const card = screen.getByRole("region", { name: "Rules today" });
+    const card = screen.getByRole("group", { name: "Rules today" });
     expect(card).toHaveTextContent("0 of 2");
     expect(card).toHaveTextContent("set account size in Settings → The Ledger");
     expect(card).toHaveTextContent("No option trades today.");
@@ -202,5 +216,60 @@ describe("TradesPage", () => {
     view.unmount();
     render(<TradesPage />);
     expect(screen.getByRole("tab", { name: "Fees" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("places every card by default without overlap, with each analysis tab hidden as a card", () => {
+    const placed = arrange({ cards: {}, hidden: [], settings: {} }, PINNED);
+    const rects = Object.values(placed);
+    expect(Object.keys(placed)).toEqual(["rules", "stats", "figures", "cumulative", "tickers", "daily", "benchmark", "insights", "trades"]);
+    expect(rects.some((a, i) => rects.slice(i + 1).some((b) => overlaps(a, b)))).toBe(false);
+    expect(PINNED.filter((c) => c.startHidden)).toHaveLength(9);
+  });
+
+  it("shows an analysis tab as a card of its own", async () => {
+    render(<TradesPage />);
+    act(() => cardLayouts.show("trades", "insight-missed", arrange(cardLayouts.get("trades"), PINNED), { w: 2, h: 1 }));
+    expect(await card("insight-missed").findByText(/Valid signal skipped/)).toBeInTheDocument();
+  });
+
+  it("shows the key figure and rows small, and every figure large", () => {
+    render(<TradesPage />);
+    place("figures", 1, 1);
+    expect(card("figures").getByText("per trade")).toBeInTheDocument();
+    expect(card("figures").queryByText("Avg MFE")).not.toBeInTheDocument();
+    place("figures", 3, 2);
+    expect(card("figures").getByText("Avg MFE")).toBeInTheDocument();
+  });
+
+  it("keeps the search and the open tab through a resize", async () => {
+    render(<TradesPage />);
+    const box = screen.getByRole("searchbox", { name: "Search trades" });
+    fireEvent.change(box, { target: { value: "nvda" } });
+    fireEvent.click(screen.getByRole("tab", { name: /Orders/ }));
+    place("trades", 1, 4);
+    expect(screen.getByRole("searchbox", { name: "Search trades" })).toBe(box);
+    expect(box).toHaveValue("nvda");
+    expect(screen.getByRole("tab", { name: /Orders/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("fills a pinned card without the page", async () => {
+    const pinned = PINNED.find((c) => c.id === "stats")!;
+    rtlRender(
+      <TooltipProvider>
+        <Suspense fallback="loading">{pinned.render({ w: 1, h: 1, settings: { period: "all", currency: "ALL", months: true } })}</Suspense>
+      </TooltipProvider>,
+    );
+    expect((await screen.findAllByText(/US\$100\.00/))[0].closest("[data-private]")).toBeTruthy();
+  });
+
+  it("draws the same numbers as before on the shared charts", () => {
+    const { counted } = ledgerView(data, NO_FILTER, "2026-03-05");
+    expect(cumulativeData(counted, "USD")).toMatchObject({ keys: ["2026-01-12"], series: [{ values: [100] }] });
+    expect(tickerData(counted, 10)).toMatchObject({ keys: ["NVDA"], series: [{ values: [100] }] });
+    const daily = dailyData(counted, "USD", 26, "2026-03-05");
+    expect(daily.keys[0]).toBe("2025-09-07");
+    expect(daily.keys.at(-1)).toBe("2026-03-05");
+    expect(daily.series[0].values.filter((v) => v !== null)).toEqual([100]);
+    expect(daily.series[0].values[daily.keys.indexOf("2026-01-12")]).toBe(100);
   });
 });
