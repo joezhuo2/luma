@@ -155,3 +155,27 @@ export function LedgerSkeleton() {
     </SkeletonRegion>
   );
 }
+
+export function NowSkeleton() {
+  return (
+    <div aria-hidden="true" className="glass-card mb-4 flex h-[46px] items-center px-4">
+      <Skeleton className="h-3 w-64 rounded" />
+    </div>
+  );
+}
+
+export function HomeSkeleton() {
+  return (
+    <SkeletonRegion label="Loading Home" className="rest-page">
+      <NowSkeleton />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className={cn("glass-card p-6", i < 3 ? "h-48" : "h-72")}>
+            <SkeletonLabel />
+            <SkeletonLines className="mt-5" count={3} widths={["w-3/5", "w-4/5", "w-1/2"]} />
+          </div>
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}

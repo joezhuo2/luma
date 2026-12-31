@@ -42,6 +42,7 @@ import {
   VaultContentSkeleton,
   VaultStickerSkeleton,
   WeatherWidgetSkeleton,
+  NowSkeleton,
 } from "@/components/ui/dashboard-skeletons";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { PRIORITY_RANK, upcomingTasks } from "@/lib/homeTasks";
@@ -738,7 +739,7 @@ export default function HomePage({ onNavigate }: { onNavigate?: (tab: string) =>
   return (
     <div>
       <OnboardingCard onNavigate={onNavigate} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<NowSkeleton />}>
         <NowCard installed={installed} onNavigate={onNavigate} />
       </Suspense>
       <HomeGrid widgets={widgets.filter((widget) => !uninstalled.includes(widget.module))} />

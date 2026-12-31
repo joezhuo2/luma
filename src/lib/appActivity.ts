@@ -31,10 +31,11 @@ export interface AppActivity {
 }
 
 const TRIM_AFTER_MS = 60_000;
+const LONGEST_WAKE_MS = 300;
 
 let windowShown = typeof window === "undefined" || !("__LUNA_IN_TRAY__" in window);
 let seen = windowShown;
-let rested = false;
+let rested = !windowShown;
 const listeners = new Set<() => void>();
 
 const osReducedMotion = () =>
@@ -82,6 +83,33 @@ export function useAppActivity() {
 function trim() {
   if (!state.resting || document.querySelector("canvas")) return;
   import("@tauri-apps/api/core").then(({ invoke }) => invoke("window_trim")).catch(() => undefined);
+}
+
+let stopWaking: (() => void) | null = null;
+
+export function showWindow(shown: boolean) {
+  const waking = shown && (state.resting || !!stopWaking);
+  if (waking && stopWaking) return;
+  stopWaking?.();
+  const finish = () => {
+    stopWaking?.();
+    [windowShown, rested] = [shown, false];
+    update();
+  };
+  if (!waking) return finish();
+  const root = document.documentElement;
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(finish);
+  });
+  const timer = window.setTimeout(finish, LONGEST_WAKE_MS);
+  stopWaking = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    root.classList.remove("app-waking");
+    stopWaking = null;
+  };
+  root.classList.remove("app-resting", "app-hidden");
+  root.classList.add("app-waking");
 }
 
 let started = false;
@@ -138,10 +166,9 @@ export function startAppActivity() {
       .then(({ listen }) =>
         Promise.all([
           listen<boolean>(VISIBILITY_EVENT, ({ payload }) => {
-            [windowShown, rested] = [payload, false];
             clearTimeout(trimTimer);
             if (payload) wakeSidecar();
-            update();
+            showWindow(payload);
           }),
           listen(REST_EVENT, () => {
             rested = true;
@@ -155,8 +182,7 @@ export function startAppActivity() {
       .then(() => import("@tauri-apps/api/window"))
       .then(({ getCurrentWindow }) => getCurrentWindow().isVisible())
       .then((shown) => {
-        windowShown = shown;
-        update();
+        if (shown !== windowShown) showWindow(shown);
       })
       .catch(() => undefined);
   }
