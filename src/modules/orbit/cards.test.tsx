@@ -8,7 +8,7 @@ const { setToday, setAmount, data } = vi.hoisted(() => ({ setToday: vi.fn(), set
 vi.mock("@/hooks/useHabits", async (original) => ({ ...(await original<object>()), useHabitsData: () => ({ data }), useHabitActions: () => ({ setToday, setAmount }) }));
 
 const habit = (n: number, more = {}) => ({ id: `h${n}`, name: `Habit ${n}`, color: "hsl(200 80% 60%)", createdAt: "2020-01-01", archivedAt: null, days: null, weeklyTarget: null, target: null, unit: null, position: n, ...more });
-const view = () => render(<TooltipProvider><HabitsCard w={1} h={1} settings={{ period: "weekly" }} /></TooltipProvider>);
+const view = (items = 20) => render(<TooltipProvider><HabitsCard w={1} h={1} settings={{ period: "weekly", items }} /></TooltipProvider>);
 
 beforeEach(() => {
   setToday.mockClear();
@@ -36,6 +36,16 @@ describe("Habits card at 1x1", () => {
     cols.now = 3;
     expect(screen.getAllByRole("button", { name: /^Habit \d/ })).toHaveLength(9);
     expect(screen.getByRole("list", { name: "Habits this week" })).toBeInTheDocument();
+  });
+
+  it("keeps to Most rows in a narrow window", () => {
+    data.habits = Array.from({ length: 9 }, (_, i) => habit(i + 1));
+    data.checks = [];
+    cols.now = 1;
+    view(2);
+    cols.now = 3;
+    expect(screen.getAllByRole("button", { name: /^Habit \d/ })).toHaveLength(2);
+    expect(screen.getByText("+7 more")).toBeInTheDocument();
   });
 
   it("ticks a habit, and fills one with a target", () => {

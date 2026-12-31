@@ -28,7 +28,7 @@ export function HabitsCard({ w, h, settings }: CardProps) {
   const index = indexChecks(checks);
   const { due, done } = dueToday(data?.habits ?? [], checks, today);
   const period = page?.habitGrid ?? (settings.period as "weekly" | "monthly");
-  const full = squeezed || h > 1 || w === 3 || !data?.habits.some((habit) => isActiveOn(habit, today));
+  const full = (squeezed && itemsOf(settings) >= due.length) || h > 1 || w === 3 || !data?.habits.some((habit) => isActiveOn(habit, today));
 
   return (
     <OrbitFrame
