@@ -16,7 +16,8 @@
  * Pressing Stop a second time skips straight to the kill.
  */
 import { fetchAiStatus } from "@/lib/ai";
-import { browserDesk, CHROME_TOOLS, decideBrowser, type BrowserInput, type BrowserRule } from "@/lib/claudeBrowser";
+import { CHROME_TOOLS, chromeTabs } from "@/lib/chromeTools";
+import { browserDesk, decideBrowser, type BrowserInput, type BrowserRule } from "@/lib/claudeBrowser";
 import { AcpClient, AcpError, type PermissionOutcome } from "./acpClient";
 import {
   initializeRequest,
@@ -80,6 +81,7 @@ interface ClaudeProc {
   effort: Effort;
   mode: Mode;
   browser: BrowserRule;
+  tabs: ReturnType<typeof chromeTabs>;
   sessionId: string;
   usage: Record<string, ClaudeModelUsage>;
   turn: { messageId: string; resolve: (result: { isError: boolean; text: string }) => void; reject: (err: Error) => void } | null;
@@ -574,7 +576,7 @@ export class HarnessSession {
     const resume = Boolean(chat.claudeSessionId);
     const sessionId = chat.claudeSessionId ?? globalThis.crypto.randomUUID();
     const started = await this.native.claudeStart({ chatId: chat.id, cwd: workspace, model, effort: chat.effort, mode: chat.mode, sessionId, resume, browser });
-    const proc: ClaudeProc = { procId: started.procId, chatId: chat.id, model, effort: chat.effort, mode: chat.mode, browser, sessionId, usage: {}, turn: null };
+    const proc: ClaudeProc = { procId: started.procId, chatId: chat.id, model, effort: chat.effort, mode: chat.mode, browser, tabs: chromeTabs(), sessionId, usage: {}, turn: null };
     this.claudeByChat.set(chat.id, proc);
     this.claudeByProc.set(started.procId, proc);
     if (!resume) harness.updateChat(chat.id, { claudeSessionId: sessionId });
@@ -619,7 +621,9 @@ export class HarnessSession {
         this.cards.set(`${chatId}:${blockId}`, { engine: "claude", respond: resolve, cancel: no, drop: no });
         harness.persistChat(chatId);
       });
-    void decideBrowser(chatId, toolName.slice(CHROME_TOOLS.length), (input ?? {}) as BrowserInput, proc.browser === "always", ask, live)
+    const tool = toolName.slice(CHROME_TOOLS.length);
+    const asked = (input ?? {}) as BrowserInput;
+    void decideBrowser(chatId, tool, asked, proc.browser === "always", ask, live, proc.tabs.site(tool, asked))
       .then(({ allow, message }) => {
         const { problem } = browserDesk.get(chatId);
         if (problem && !allow) this.editMessage(chatId, messageId, (b) => (b.some((x) => x.kind === "notice" && x.text === problem) ? b : [...b, { kind: "notice", tone: "warning", text: problem }]));
@@ -630,6 +634,7 @@ export class HarnessSession {
 
   private onClaudeLine(proc: ClaudeProc, line: string) {
     const chatId = proc.chatId;
+    proc.tabs.seeRaw(line);
     for (const event of parseClaudeLine(line)) {
       const turn = proc.turn;
       switch (event.type) {

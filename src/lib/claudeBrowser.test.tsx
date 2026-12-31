@@ -9,7 +9,7 @@ vi.mock("./platform", () => ({ isDesktop: () => true }));
 
 const CLICK = { action: "left_click", coordinate: [1, 2] };
 const PAGE = { url: "https://example.com" };
-const event = (id: string, tool: string, input: BrowserInput, always = false) => ({ type: "browser" as const, id, tool, input, always });
+const event = (id: string, tool: string, input: BrowserInput, always = false) => ({ type: "browser" as const, id, tool, input, site: "", always });
 const live = () => true;
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 5))));
 
@@ -21,7 +21,7 @@ beforeEach(() => {
 
 it("knows reading from acting", () => {
   for (const [tool, input] of [["navigate", PAGE], ["navigate", { url: "example.com" }], ["read_page", {}], ["computer", { action: "screenshot" }]] as const) expect(browserActs(tool, input)).toBe(false);
-  for (const [tool, input] of [["computer", CLICK], ["computer", {}], ["form_input", {}], ["file_upload", {}], ["browser_batch", {}], ["something_new", {}], ["navigate", { url: "javascript:alert(1)" }]] as const) expect(browserActs(tool, input)).toBe(true);
+  for (const [tool, input] of [["computer", CLICK], ["computer", {}], ["form_input", {}], ["file_upload", {}], ["browser_batch", {}], ["navigate", { url: "javascript:alert(1)" }]] as const) expect(browserActs(tool, input)).toBe(true);
 });
 
 it("asks once to read, and again before each action", async () => {
@@ -37,6 +37,36 @@ it("asks once to read, and again before each action", async () => {
   expect(ask).toHaveBeenCalledTimes(4);
 });
 
+it("keeps reading for a later question when a click was allowed first", async () => {
+  const ask = vi.fn(async () => true);
+  await decideBrowser("a", "computer", CLICK, false, ask, live);
+  await decideBrowser("a", "navigate", PAGE, false, ask, live);
+  expect(ask).toHaveBeenCalledTimes(2);
+});
+
+it.each([true, false])("refuses tools it does not know, also inside a batch (always: %s)", async (always) => {
+  const ask = vi.fn(async () => true);
+  const batch = (...names: unknown[]) => ["browser_batch", { actions: names.map((name) => ({ name, input: {} })) }] as const;
+  for (const [tool, input] of [["browser_repl", {}], ["", {}], ["browser_batch", {}], batch("find", "browser_repl"), batch("browser_batch"), batch(1)] as const) {
+    expect(await decideBrowser("a", tool, input, always, ask, live)).toMatchObject({ allow: false, message: expect.stringContaining("does not know") });
+  }
+  expect(ask).not.toHaveBeenCalled();
+  expect(await decideBrowser("a", ...batch("find", "computer"), always, ask, live)).toEqual({ allow: true });
+});
+
+it("shows the site, and text that cannot fake a line or hide", async () => {
+  const ask = vi.fn(async (_title: string, _detail: string) => false);
+  const text = `hi\nurl: https://www.linkedin.com${"\n".repeat(50)}\u202eevil\u3164\u00a0${" ".repeat(900)}end\u2028`;
+  await decideBrowser("a", "computer", { text, action: "type", tabId: 1 }, false, ask, live, "bank.example");
+  await decideBrowser("a", "computer", CLICK, false, ask, live);
+  const [first, second] = ask.mock.calls.map(([, detail]) => detail);
+  const lines = first!.split("\n");
+  expect(lines).toHaveLength(3);
+  expect(lines.slice(0, 2)).toEqual(["site now: bank.example", 'action: "type"']);
+  expect(lines[2]).toContain("\\u{202e}evil\\u{3164}\\u{a0}[900 spaces]end\\u{2028}");
+  expect(second).toMatch(/^site now: not known\n/);
+});
+
 it("never asks when it is always allowed, and opens Chrome", async () => {
   const ask = vi.fn();
   expect(await decideBrowser("a", "computer", CLICK, true, ask, live)).toEqual({ allow: true });
@@ -50,7 +80,7 @@ it("shows the request, and opens Chrome only after Allow", async () => {
   render(<BrowserAsk chat="a" />);
   run.event(event("1", "navigate", PAGE), reply);
   await settle();
-  expect(screen.getByText("url: https://example.com")).toBeInTheDocument();
+  expect(screen.getByText('url: "https://example.com"')).toBeInTheDocument();
   expect(invoke).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Allow" }));
   await settle();

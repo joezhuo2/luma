@@ -100,8 +100,22 @@ describe("HarnessSession (claude) and the browser", () => {
     await session.start();
     const chat = setupChat("high");
     const card = () => harness.getState().runtime[chat.id]?.messages.flatMap((m) => m.blocks).find((b) => b.kind === "permission");
-    return { native, session, chat, card, answers };
+    return { native, session, chat, card, answers, emit };
   }
+
+  it("names the site of the tab on the card", async () => {
+    const { session, chat, card, emit } = await setup("ask");
+    const sent = session.send(chat.id, "look");
+    await vi.waitFor(() => expect(card()).toBeDefined());
+    const text = '\n\nTab Context:\n- Available tabs:\n  • tabId 7: "A" ("https://bank.example/a")';
+    emit({ type: "assistant", message: { content: [{ type: "tool_use", id: "t1", name: TOOL, input: {} }] } });
+    emit({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text }] }] } });
+    session.answerPermission(chat.id, "perm-r1", false);
+    emit({ type: "control_request", request_id: "r2", request: { subtype: "can_use_tool", tool_name: "mcp__claude-in-chrome__computer", input: { action: "left_click", tabId: 7 } } });
+    await vi.waitFor(() => expect(harness.getState().runtime[chat.id]?.messages.flatMap((m) => m.blocks).find((b) => b.kind === "permission" && b.id === "perm-r2")).toMatchObject({ detail: 'site now: bank.example\naction: "left_click"' }));
+    session.answerPermission(chat.id, "perm-r2", false);
+    await sent;
+  });
 
   it("starts Claude with the rule, and starts it again when the rule changes", async () => {
     let rule: BrowserRule = "never";
@@ -117,7 +131,7 @@ describe("HarnessSession (claude) and the browser", () => {
   it("asks with a card of its own words, and allows only after a click", async () => {
     const { session, chat, card, answers } = await setup("ask");
     const sent = session.send(chat.id, "look");
-    await vi.waitFor(() => expect(card()).toMatchObject({ status: "pending", title: "Claude wants to read pages in your Chrome", detail: "url: https://example.com" }));
+    await vi.waitFor(() => expect(card()).toMatchObject({ status: "pending", title: "Claude wants to read pages in your Chrome", detail: 'url: "https://example.com"' }));
     expect(answers).toEqual({});
     session.answerPermission(chat.id, "perm-r1", true);
     await sent;

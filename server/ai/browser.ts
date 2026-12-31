@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Writable } from "node:stream";
+import { CHROME_TOOLS as CHROME, chromeTabs, toolsIn } from "../../src/lib/chromeTools";
 import { AiError } from "./errors";
 
-export const CHROME = "mcp__claude-in-chrome__";
+export { CHROME };
 export const BROWSER_RULES = ["never", "ask", "always"] as const;
 export type BrowserRule = (typeof BROWSER_RULES)[number];
-export type BrowserEvent = { type: "browser"; id: string; tool: string; input: Record<string, unknown>; always: boolean } | { type: "browser_end"; id: string };
+export type BrowserEvent = { type: "browser"; id: string; tool: string; input: Record<string, unknown>; site: string; always: boolean } | { type: "browser_end"; id: string };
 
 const UNANSWERED = 5 * 60 * 1000;
 const NO_ANSWER = "The user did not answer, so the browser was not used. Go on without it and tell the user.";
@@ -44,18 +45,21 @@ interface HostLine {
 
 export function hostPrompts(stdin: Writable, always: boolean, write: (e: BrowserEvent) => void) {
   const open = new Map<string, () => void>();
+  const tabs = chromeTabs();
   const send = (response: Record<string, unknown>) => stdin.writable && stdin.write(`${JSON.stringify({ type: "control_response", response })}\n`);
   const reply = (request_id: string, response: Record<string, unknown>) => send({ subtype: "success", request_id, response });
 
   return {
     line(raw: unknown): boolean {
+      tabs.see(raw);
       const { type, request_id: request, request: asked } = raw as HostLine;
       if (type === "control_cancel_request" && request) open.get(request)?.();
       if (type !== "control_request" || !request) return type === "control_cancel_request";
-      const tool = asked?.tool_name ?? "";
+      const name = asked?.tool_name ?? "";
+      const tool = name.slice(CHROME.length);
       const input = asked?.input ?? {};
       if (asked?.subtype !== "can_use_tool") send({ subtype: "error", request_id: request, error: "Not supported" });
-      else if (!tool.startsWith(CHROME)) reply(request, { behavior: "deny", message: NOT_HERE });
+      else if (!name.startsWith(CHROME) || toolsIn(tool, input).some((t) => BLOCKED.includes(t))) reply(request, { behavior: "deny", message: NOT_HERE });
       else {
         const id = randomUUID();
         const end = () => {
@@ -71,7 +75,7 @@ export function hostPrompts(stdin: Writable, always: boolean, write: (e: Browser
         const late = setTimeout(() => answer(false), UNANSWERED);
         waiting.set(id, answer);
         open.set(request, end);
-        write({ type: "browser", id, tool: tool.slice(CHROME.length), input, always });
+        write({ type: "browser", id, tool, input, site: tabs.site(tool, input), always });
       }
       return true;
     },

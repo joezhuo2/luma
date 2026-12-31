@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { toolsIn } from "./chromeTools";
 import { isDesktop } from "./platform";
 
 export type BrowserRule = "never" | "ask" | "always";
@@ -22,12 +23,13 @@ export interface BrowserAnswer {
   message?: string;
 }
 
-export type BrowserEvent = { type: "browser"; id: string; tool: string; input: BrowserInput; always: boolean } | { type: "browser_end"; id: string };
+export type BrowserEvent = { type: "browser"; id: string; tool: string; input: BrowserInput; site: string; always: boolean } | { type: "browser_end"; id: string };
 
-export const CHROME_TOOLS = "mcp__claude-in-chrome__";
 const LOOK = new Set(["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"]);
+const KNOWN = new Set([...LOOK, "computer", "form_input", "file_upload", "upload_image", "browser_batch", "javascript_tool", "gif_creator", "read_console_messages", "read_network_requests", "resize_window", "switch_browser"]);
 const LOOK_ACTIONS = new Set(["screenshot", "scroll", "scroll_to", "wait", "zoom"]);
 const REFUSED = "The user did not allow the browser. Do not ask for it again in this answer. Go on without it.";
+const UNKNOWN = "Luna does not know this browser tool, so it was refused. Go on without it.";
 const NO_LINK = "Claude in Chrome did not answer. In Chrome, check that the Claude extension is installed, switched on and signed in to the same account as Claude Code, then ask again.";
 const NO_CHROME = "Chrome could not be opened. Install Google Chrome with the Claude extension, sign in to it with the same account as Claude Code, then ask again.";
 
@@ -47,11 +49,19 @@ function titleOf(tool: string, input: BrowserInput): string {
   return "Claude wants to act in your Chrome";
 }
 
-const detailOf = (input: BrowserInput) =>
-  Object.entries(input)
-    .filter(([key]) => key !== "tabId" && key !== "createIfEmpty")
-    .map(([key, value]) => `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
-    .join("\n");
+const visible = (text: string) =>
+  text
+    .replace(/[\p{C}\p{Zl}\p{Zp}\p{DI}\u2800]|(?! )\p{Zs}/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
+    .replace(/ {4,}/g, (gap) => `[${gap.length} spaces]`);
+
+const detailOf = (input: BrowserInput, site: string) =>
+  [
+    ...(site ? [`site now: ${visible(site)}`] : []),
+    ...Object.entries(input)
+      .filter(([key]) => key !== "tabId" && key !== "createIfEmpty")
+      .map(([key, value]) => visible(`${key}: ${JSON.stringify(value)}`))
+      .sort((a, b) => a.length - b.length),
+  ].join("\n");
 
 async function openChrome(live: () => boolean): Promise<string> {
   if (!isDesktop() || !/Windows/i.test(navigator.userAgent)) return "";
@@ -78,12 +88,14 @@ function show(chat: string, patch: Partial<BrowserState>) {
   listeners.forEach((l) => l());
 }
 
-export function decideBrowser(chat: string, tool: string, input: BrowserInput, always: boolean, ask: (title: string, detail: string) => Promise<boolean>, live: () => boolean): Promise<BrowserAnswer> {
+export function decideBrowser(chat: string, tool: string, input: BrowserInput, always: boolean, ask: (title: string, detail: string) => Promise<boolean>, live: () => boolean, site = ""): Promise<BrowserAnswer> {
+  const acts = browserActs(tool, input);
   const decide = async (): Promise<BrowserAnswer> => {
     if (!live()) return { allow: false, message: REFUSED };
-    if (!always && (browserActs(tool, input) || !looked.has(chat))) {
-      if (!(await ask(titleOf(tool, input), detailOf(input)))) return { allow: false, message: REFUSED };
-      looked.add(chat);
+    if (toolsIn(tool, input).some((t) => !KNOWN.has(t))) return { allow: false, message: UNKNOWN };
+    if (!always && (acts || !looked.has(chat))) {
+      if (!(await ask(titleOf(tool, input), detailOf(input, site || (acts ? "not known" : ""))))) return { allow: false, message: REFUSED };
+      if (!acts) looked.add(chat);
     }
     const problem = states.get(chat)?.problem || (await openChrome(live));
     if (!live()) return { allow: false, message: REFUSED };
@@ -138,7 +150,7 @@ export const browserDesk = {
             pending.set(id, { chat, settle });
             show(chat, { ask: { id, title, detail } });
           });
-        void decideBrowser(chat, e.tool, e.input, e.always, ask, () => live.has(id) && !over)
+        void decideBrowser(chat, e.tool, e.input, e.always, ask, () => live.has(id) && !over, e.site)
           .then((answer) => (live.has(id) && !over ? reply(id, answer) : undefined))
           .catch(() => undefined);
       },

@@ -316,7 +316,7 @@ it("shows a browser request in the chat, and hides it once answered", async () =
   const reply = vi.fn(async () => undefined);
   let finish = () => undefined as void;
   fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, _signal: AbortSignal, chat: string) => {
-    browserDesk.run(chat).event({ type: "browser", id: "1", tool: "navigate", input: { url: "https://x.com" }, always: false }, reply);
+    browserDesk.run(chat).event({ type: "browser", id: "1", tool: "navigate", input: { url: "https://x.com" }, site: "", always: false }, reply);
     await new Promise<void>((resolve) => (finish = resolve));
     onEvent({ type: "done", text: "Fine" });
   });
