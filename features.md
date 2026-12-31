@@ -13,10 +13,11 @@ Everything Luna does, page by page. For a short overview and how to install it, 
 One card per section, in a grid you arrange yourself: The Orbit (clock and habits), The Atmosphere, The Vault, The Engine, The Horizon, The Courier, The Ledger, The Voyage, The Signal, The Observatory, The Archive, The Nebula, The Portal and The Arcade.
 
 - **Free placement.** Each card sits on whole cells, 3 columns wide; empty cells stay empty. Drag a card by its box to move it: a dashed preview shows where it lands, and cards in the way move down. In a window under 1024 px the cards pack into 2 columns or 1, and the wide layout is kept as it was.
+- **Other pages on the grid.** The Vault (Money and Wishlist), The Ledger and The Courier use the same grid, edit mode and card settings.
 - **Edit layout** (the icon at the top right) lets you drag any border or corner to resize (the card and the ones it pushes glide into place), hide cards, show them again and reset the layout (with Undo). With the keyboard, arrow keys move the focused card and Shift with an arrow key resizes it. Escape or switching windows gives up a drag. A card that cannot be shown says so and offers **Try again**; the others stay.
 - **Size decides detail.** One cell shows the key number, then as many whole rows as fit and "+N more". More height or width adds rows, and three or more cells add a chart or extra actions. The pinned Habits card lists today's habits to tick at one cell, and adds the week or month grid from two cells tall. At one cell, The Engine uses the "+N more" line for a third task.
 - **Card settings** (in edit mode, or right-click a card) change its title, accent colour, how many items it lists and whether it shows charts.
-- **Pin to home.** Right-click a card on a page that offers it, such as Habits in The Orbit, to put it on the home screen. **Unpin from home** takes it off. Home loads a page's cards only when one of them is pinned.
+- **Pin to home.** Right-click a card on a page that offers it, such as Habits in The Orbit or Subscriptions in The Courier, to put it on the home screen. **Unpin from home** takes it off. Home loads a page's cards only when one of them is pinned.
 - Layouts and card settings are saved per page and device (`luna-cards-<page>` and `luna-home-pins` in `localStorage`). The layout from before v0.24.0 is taken over.
 - Every card has the same dark gray glass. **Settings → The Pulse → Section backdrops** gives the cards their section's picture and colours back (a small Living Sky, the black holes, your Nebula palette); it is off by default.
 - Every card opens its page.
@@ -256,9 +257,9 @@ The consent flow carries a random `state` nonce that is verified on callback and
 
 Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 
-- **Four cards.** Bills & payments, Subscriptions, Orders & deliveries and Security alerts, under the search bar and the All mail card. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
+- **Cards you arrange.** At a glance (four numbers and what comes next), All mail with its search bar, Bills & payments, Subscriptions, Orders & deliveries, Security alerts and Accounts. **Edit layout** moves, resizes, hides and resets them, a right-click pins one to The Pulse, and each has its own settings, such as unread mail only or subscriptions that renew within 7 days. A card one row high shows a number and the lines that fit. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
 - **New mail** has a small dot. **Mark all as read** clears the dots and the counts on The Pulse and the taskbar, in Luna only.
-- **All mail.** A search bar and a card with every cached email, newest first. Typing filters by sender, subject and preview.
+- **All mail.** A search bar and a card with every cached email, newest first. Typing filters by sender, subject and preview. A search from another page brings the card back if you had hidden it.
 - **Job applications** move through Applied, Interview, Offer and Rejected. One with no email for a week shows **Follow up** and reminds you once.
 - **Bills** can be logged in The Vault, and remind you the day before they are due and on the day.
 - **Subscriptions.** Services that renew by themselves, found in your mail, with the price, the period and what comes next first: the next renewal (worked out from the period when no mail names it), a trial about to end or a price change. One-off receipts are left out, and a cancelled subscription drops off. Open a row to log the renewal in The Vault, to remove it until a new email arrives, or to hide a wrong one for good. Luna remembers a subscription after its emails are gone, so a yearly one still shows, and drops it once its renewal is long past with no new email.

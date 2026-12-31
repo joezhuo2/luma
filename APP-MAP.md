@@ -173,27 +173,30 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +----------------------------------------------+
-| header: accounts / connect / fetch           |
+| header: Mark all as read, Refresh, more, Edit layout |
 +----------------------------------------------+
-| bills due | subscriptions | orders | security |
+| At a glance: bills due | subscriptions | orders | security |
 +----------------------------------------------+
-| search bar (width of the 4 summary cards)    |
-+----------------------------------------------+
-| All mail card (every cached email, scrolls)  |
-+--------------------+-------------------------+
-| Bills & payments   | Subscriptions           |
-| Orders & deliveries| Security alerts         |
-+--------------------+-------------------------+
+| All mail: search bar, every cached email     |
++---------------+---------------+--------------+
+| Bills         | Subscriptions | Orders       |
++---------------+---------------+--------------+
+| Security      | Accounts                     |
++---------------+------------------------------+
 ```
 
-Mark all as read and Refresh in the header are icon-only `IconButton`s with a themed tooltip. New mail has an `UnreadDot`. Every card scrolls and lazy-loads rows 30 at a time (`LazyList`).
+The cards sit on the shared card grid (page id `mail`). Each one is a file that also works alone when pinned to the home screen. One row high they show a number and lines that fit, higher ones scroll and lazy-load rows 30 at a time (`LazyList`). New mail has an `UnreadDot`.
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page and cards | All mail cards | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard`, `Card`, `ItemRow` |
-| Search bar + All mail card | Filters and lists every cached email | `src/modules/mail/MailPage.tsx`, `src/components/ui/lazy-list.tsx` | `Dashboard`, `MailRow`, `Card`, `LazyList` |
-| Subscriptions card | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/MailPage.tsx`, `src/lib/subscriptions.ts` | `SubscriptionRow`, `useSubscriptionActions`, `subscriptions` |
-| Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
+| Page | Header buttons, errors, the grid; shows All mail again when a search comes from elsewhere | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard` |
+| Card list | Sizes and settings of every card; the pinned versions | `src/modules/mail/specs.tsx`, `cards.tsx` | `mailCards` |
+| Card data | One hook for the mail a card shows, its frame and list | `src/modules/mail/courier.tsx` | `useCourier`, `CourierFrame`, `MailList` |
+| At a glance | The four headline numbers and what comes next | `src/modules/mail/HeadlinesCard.tsx` | `HeadlinesCard` |
+| All mail | Search bar over every cached email | `src/modules/mail/AllMailCard.tsx` | `AllMailCard`, `MailRow` |
+| Bills, orders, security | Rows that open for details | `src/modules/mail/DetailCards.tsx`, `mailRows.tsx` | `BillsCard`, `OrdersCard`, `SecurityCard`, `ItemRow` |
+| Subscriptions | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/SubscriptionsCard.tsx`, `src/lib/subscriptions.ts` | `SubscriptionsCard`, `SubscriptionRow`, `useSubscriptionActions` |
+| Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/AccountsCard.tsx`, `connect.tsx`, `src/components/SetupKeysButton.tsx` | `AccountsCard`, `ConnectButtons`, `SetupKeysButton` |
 | Expired login toast | "... is signed out" with **Open**, for The Courier and The Horizon | `src/components/LoginAlerts.tsx`, `src/lib/announce.ts` | `LoginAlerts`, `announce` |
 | Background fetch | Invisible | `src/modules/mail/MailAutoFetch.tsx` | `MailAutoFetch` |
 
