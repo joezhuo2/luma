@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, useState, type ComponentProps, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { Check, Loader2, RefreshCw, RotateCw, type LucideIcon } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
@@ -9,20 +9,18 @@ const WAIT_MS = 120;
 const TURNS = new Set<LucideIcon>([RefreshCw, RotateCw, Loader2]);
 const LAYER = "absolute inset-0 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none";
 
-const LOOK = {
+export const ICON_LOOK = {
   ghost: "text-muted-foreground hover:bg-primary/15 hover:text-primary aria-pressed:bg-primary/15 aria-pressed:text-primary aria-expanded:text-primary",
   outline: "border border-foreground/10 bg-foreground/5 text-muted-foreground hover:border-primary/40 hover:bg-primary/15 hover:text-primary aria-pressed:border-primary/40 aria-pressed:bg-primary/15 aria-pressed:text-primary aria-expanded:text-primary",
   default: "",
 };
-
-export const GLASS_ICON_BUTTON = "";
 
 export type IconButtonProps = Omit<ButtonProps, "children" | "size" | "variant" | "asChild"> &
   Pick<ComponentProps<typeof GlassTip>, "tone" | "colors" | "side"> & {
     icon: LucideIcon;
     label: string;
     hint?: string;
-    variant?: keyof typeof LOOK;
+    variant?: keyof typeof ICON_LOOK;
     danger?: boolean;
     small?: boolean;
     action?: () => unknown;
@@ -113,7 +111,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         aria-busy={pending || undefined}
         aria-disabled={pending || props["aria-disabled"]}
         onClick={press}
-        className={cn("relative h-8 w-8 shrink-0", small && "h-6 w-6", LOOK[variant], danger && "hover:border-destructive/40 hover:bg-destructive/15 hover:text-destructive", "aria-disabled:opacity-50 aria-busy:opacity-100", pending && "cursor-progress", className)}
+        className={cn("relative h-8 w-8 shrink-0", small && "h-6 w-6", ICON_LOOK[variant], danger && "hover:border-destructive/40 hover:bg-destructive/15 hover:text-destructive", "aria-disabled:opacity-50 aria-busy:opacity-100", pending && "cursor-progress", className)}
       >
         <span ref={face} className="relative h-4 w-4" aria-hidden="true">
           <span className={cn(LAYER, (finished || (pending && Working !== Icon)) && "rotate-45 scale-50 opacity-0")}>
@@ -127,3 +125,17 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     </GlassTip>
   );
 });
+
+type IconLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<IconButtonProps, "icon" | "label" | "hint" | "tone" | "side" | "small">;
+
+export function IconLink({ icon: Icon, label, hint, tone, side, small, className, ...props }: IconLinkProps) {
+  return (
+    <GlassTip label={label} hint={hint} tone={tone} side={side}>
+      <Button asChild size="icon" variant="ghost" className={cn("h-8 w-8 shrink-0 motion-safe:active:[&_svg]:scale-75 [&_svg]:transition-transform", small && "h-6 w-6", ICON_LOOK.ghost, className)}>
+        <a aria-label={label} target="_blank" rel="noreferrer" {...props}>
+          <Icon aria-hidden="true" />
+        </a>
+      </Button>
+    </GlassTip>
+  );
+}

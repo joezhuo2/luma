@@ -47,8 +47,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         {...props}
       >
-        {children}
-        {star && !asChild && <span aria-hidden className="star-border-ring" />}
+        {asChild ? (
+          children
+        ) : (
+          <>
+            {children}
+            {star && <span aria-hidden className="star-border-ring" />}
+          </>
+        )}
       </Comp>
     );
   },

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Copy, RefreshCw } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { IconButton, type IconButtonProps } from "./icon-button";
+import { IconButton, IconLink, type IconButtonProps } from "./icon-button";
 
 const ui = (props: Partial<IconButtonProps>) => (
   <TooltipProvider>
@@ -24,7 +24,7 @@ describe("IconButton", () => {
     const button = screen.getByRole("button", { name: "Copy link" });
     expect(button).toHaveTextContent("");
     expect(button).not.toHaveAttribute("title");
-    fireEvent.focus(button);
+    act(() => button.focus());
     await flush(300);
     expect(screen.getByRole("tooltip")).toHaveTextContent("Copy link");
   });
@@ -66,5 +66,10 @@ describe("IconButton", () => {
     fireEvent.click(screen.getByRole("button"));
     expect(onClick).toHaveBeenCalledOnce();
     expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("renders a link with the same name and look", () => {
+    render(<IconLink icon={Copy} label="Open the email" href="https://example.com/" />, { wrapper: TooltipProvider });
+    expect(screen.getByRole("link", { name: "Open the email" })).toHaveAttribute("href", "https://example.com/");
   });
 });

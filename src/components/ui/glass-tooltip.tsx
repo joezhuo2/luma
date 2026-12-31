@@ -48,7 +48,7 @@ export function GlassTip({
   const style = colors ? ({ "--tip-a": colors[0], "--tip-b": colors[1] } as CSSProperties) : undefined;
   return (
     <Tooltip delayDuration={250} open={open}>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger asChild onFocus={(e) => !e.target.matches(":focus-visible") && e.preventDefault()}>{children}</TooltipTrigger>
       <TooltipPortal>
         <TooltipContent side={side} sideOffset={8} collisionPadding={8} className={`glass-tooltip ${TONE_CLASS[tone]}`} style={style}>
           <span className="glass-tooltip-label">{label}</span>
