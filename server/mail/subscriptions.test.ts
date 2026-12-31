@@ -63,6 +63,44 @@ describe("subscriptions in mail", () => {
     expect(classify(input, ref).subscription).toBeUndefined();
   });
 
+  it.each([
+    mail("Refund for your subscription payment", "We sent $9.99 back to your card."),
+    mail("Your subscription payment failed", "Update your card to keep Premium for $9.99/month."),
+    mail("Netflix is raising the price of its Premium plan to $24.99", "The increase starts in January.", { from: "The Verge" }),
+    mail("Your receipt", "Total $42.00", { text: "1 x Mug\nTotal $42.00\nJoin Acme Plus today. Your membership renews automatically at $9.99/month." }),
+    mail("Your receipt", "Total $42.00. Become a member: the annual membership auto-renews at $49."),
+  ])("does not list $subject", (input) => {
+    expect(classify(input, ref).subscription).toBeUndefined();
+  });
+
+  it("ends one that stops on a date, unless it only might", () => {
+    const kind = (subject: string, snippet = "") => classify(mail(subject, snippet), ref).subscription?.kind;
+    expect(kind("Your subscription will end on January 5", "You keep access until then and you won't be charged again.")).toBe("ended");
+    expect(kind("Your membership", "It stops soon. You will not be charged again.")).toBe("ended");
+    expect(kind("Your Premium plan renews on January 5", "Cancel before then and you won't be charged again.")).toBe("renewal");
+    expect(kind("Your free trial ends on January 5", "Cancel before then and you won't be charged.")).toBe("trial");
+  });
+
+  it("leaves weak job mail to the job rules and the AI", () => {
+    const job = classify(mail("Your interview with the Pro Plan team", "Thank you for your time. Your Pro plan interview is on January 5."), ref);
+    expect(job).toMatchObject({ category: "job" });
+    expect(job.subscription).toBeUndefined();
+    expect(classify(mail("Your interview with the Pro Plan team", "Thanks for booking"), ref)).toMatchObject({ category: "job", confident: false });
+  });
+
+  it("names the service a store bills for", () => {
+    const service = (subject: string, text = "") => classify(mail(subject, "", { from: "Apple", fromAddress: "no_reply@email.apple.example", text }), ref).subscription?.service;
+    expect(service("Your subscription to Acme Music renews on January 5")).toBe("Acme Music");
+    expect(service("Your Acme Fit+ subscription renews on January 9")).toBe("Acme Fit+");
+    expect(service("Your receipt from Apple", "Report a Problem\nAcme Cloud\nIndividual (Monthly)\nRenews January 5, 2027\n$3.99")).toBe("Acme Cloud");
+    expect(service("Your Premium subscription renews on January 9")).toBe("Apple");
+  });
+
+  it("counts days from the reader's own day and reads decimal commas", () => {
+    const late = new Date(2026, 11, 10, 21, 0);
+    expect(classify(mail("Your subscription renews tomorrow", "€1.234,56/year"), late).subscription).toMatchObject({ date: "2026-12-11", price: "€1.234,56" });
+  });
+
   it("hands a vague mention to the AI", () => {
     expect(classify(mail("Welcome", "Thanks for joining. Your membership is active."), ref)).toEqual({ category: "subscription", confident: false });
   });

@@ -120,7 +120,7 @@ const JOB_STATUS: [JobStatus, RegExp][] = [
 ];
 
 export const AMOUNT =
-  /(?:(?:US|CA|C|A)?\$|[€£¥]|\b(?:USD|CAD|EUR|GBP)\s?)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{2})?\s?(?:USD|CAD|EUR|GBP)\b/;
+  /(?:(?:US|CA|C|A)?\$|[€£¥]|\b(?:USD|CAD|EUR|GBP)\s?)\s?\d(?:[\d.,]*\d)?|\b\d(?:[\d.,]*\d)?\s?(?:USD|CAD|EUR|GBP)\b/;
 
 const MONTH = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?`;
 const dateAfter = (prefix: string) =>
@@ -153,6 +153,11 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+function dayAhead(reference: Date, days: number): string {
+  const day = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate() + days);
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
 export function extractDueDate(text: string, reference: Date, pattern = DUE_DATE): string | undefined {
   const m = pattern.exec(text);
   if (!m) return undefined;
@@ -166,7 +171,7 @@ export function extractDueDate(text: string, reference: Date, pattern = DUE_DATE
   else [year, month, day] = [m[12] ? Number(m[12]) : null, Number(m[10]), Number(m[11])];
   if (year !== null && year < 100) year += 2000;
 
-  const refYear = reference.getUTCFullYear();
+  const refYear = reference.getFullYear();
   let y = year ?? refYear;
   const valid = (yy: number) => {
     const d = new Date(Date.UTC(yy, month - 1, day));
@@ -185,8 +190,8 @@ export function extractDueDate(text: string, reference: Date, pattern = DUE_DATE
 export function extractDeliveryDate(text: string, reference: Date): string | undefined {
   const day = DELIVERY_DAY.exec(text)?.[1].toLowerCase();
   if (!day) return extractDueDate(text, reference, DELIVERY_DATE);
-  const ahead = day === "today" ? 0 : day === "tomorrow" ? 1 : (WEEKDAYS.indexOf(day) - reference.getUTCDay() + 7) % 7;
-  return new Date(Date.UTC(reference.getUTCFullYear(), reference.getUTCMonth(), reference.getUTCDate() + ahead)).toISOString().slice(0, 10);
+  const ahead = day === "today" ? 0 : day === "tomorrow" ? 1 : (WEEKDAYS.indexOf(day) - reference.getDay() + 7) % 7;
+  return dayAhead(reference, ahead);
 }
 
 export function extractCompany(from: string, fromAddress: string): string | undefined {
@@ -216,7 +221,16 @@ const PLAN_WORD = new RegExp(String.raw`\b(?:${PLAN}|free trial|trial period)\b`
 const RENEWS = String.raw`(?:renews|renewed|renewal|renewing|will (?:\w+ )?renew|auto-?renew\w*)`;
 const PAID = String.raw`(?:receipt|invoice|payment|charged|billed|paid|thanks? (?:you )?for)`;
 const TRIAL_OFFER = /\b(?:start|try|get|claim|begin|activate|enjoy)\b[^.\n]{0,30}\btrial\b/i;
-const BODY_RENEWAL = /\bnext billing date\b|\brenews (?:on|automatically)\b|\bwill (?:automatically |auto-?)?renew\b/i;
+const PLAN_OFFER = new RegExp(String.raw`\b(?:join|try|become|sign up|start|get|upgrade|add|subscribe|save)\b(?:(?!\byour\b)[^.\n]){0,40}\b(?:${PLAN}|member|plus|premium|prime|club)\b`, "i");
+const BODY_RENEWAL = new RegExp(String.raw`\bnext billing date\b|\brenews on\b[^.\n]{0,20}\d|\brenews ${MONTH}\s+\d`, "i");
+const BODY_AUTO_RENEWAL = new RegExp(String.raw`\byour (?:[\w+]+ ){0,3}?${PLAN}\b[^.\n]{0,60}\b(?:renews automatically|will (?:automatically |auto-?)?renew)\b`, "i");
+const OTHERS_PLAN = new RegExp(String.raw`\b(?:its|their)\b[^.\n]{0,40}\b(?:${PLAN}|trial|prices?|pricing)\b`, "i");
+const OWN_PRICE = new RegExp(String.raw`\byour (?:[\w+]+ ){0,3}?(?:${PLAN}|plan|price|rate|fee|monthly|annual)\b|\bour (?:[\w+]+ ){0,2}?(?:prices?|pricing)\b|\bwe(?:['’]re| are| will|['’]ll)\b[^.\n]{0,30}\b(?:prices?|pricing)\b`, "i");
+const NOT_PAID = /\brefund (?:(?:for|of) your|has|was|is|issued|processed|confirmation|initiated)\b|\byour refund\b|\b(?:been|was|were|we(?:['’]ve)?|have) refunded\b|\bpayments? (?:(?:has|was|have|were|has been|was not|could not be|couldn['’]t be|did not|didn['’]t) )?(?:failed|declined|unsuccessful|rejected|go through)\b|\bfailed payment\b|\b(?:could not|couldn['’]t|unable to|were not able to|weren['’]t able to) (?:process|charge|collect|complete|renew)\b|\bpayment (?:could not|couldn['’]t|was not|wasn['’]t) (?:be )?(?:processed|completed|successful)\b/i;
+const SENTENCE = String.raw`(?<!\b(?:if|unless|cancel|trial)\b[^.\n]{0,80})`;
+const ENDS = new RegExp(String.raw`${SENTENCE}\b${PLAN}\b(?:(?!\btrial\b)[^.\n]){0,40}\b(?:will end|will be cancell?ed|ends on|is ending|is set to (?:end|cancel))\b(?![^.\n]{0,80}\b(?:if|unless|renews?)\b)`, "i");
+const NO_MORE_CHARGES = new RegExp(String.raw`${SENTENCE}\b(?:(?:won['’]t|will not) be (?:charged|billed) (?:again|any ?more|any further)|no (?:further|more|future) (?:charges|payments))\b(?!\s+(?:until|before))`, "i");
+const KEEPS_RENEWING = /\bwill (?:automatically |auto-?)?renew\b|\brenews (?:on|automatically)\b/i;
 const PAID_SUBJECT = /\b(?:receipt|invoice|payment (?:received|confirmation|confirmed|successful))\b/i;
 
 const SUBSCRIPTION_KINDS: [SubscriptionKind, RegExp][] = [
@@ -260,9 +274,29 @@ function subscriptionDate(text: string, reference: Date): string | undefined {
   const soon = SOON.exec(text);
   if (soon) {
     const days = soon[3] ? (soon[3].toLowerCase() === "today" ? 0 : 1) : Number(soon[1]) * (soon[2].toLowerCase() === "week" ? 7 : 1);
-    return new Date(reference.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+    return dayAhead(reference, days);
   }
   return extractDueDate(text, reference, NEXT_DATE) ?? extractDueDate(text, reference, ANY_DATE);
+}
+
+const STORE = /^(?:apple|app store|itunes|google(?: play| payments)?|amazon|microsoft|paypal|roku)\b/i;
+const PRODUCT = String.raw`((?:i(?=[A-Z]))?[A-Z][\w+&'’-]*(?: (?:[A-Z0-9][\w+&'’-]*|\+)){0,4})`;
+const STORE_PRODUCTS = [
+  new RegExp(String.raw`\b(?:subscription|membership) to (?:the )?${PRODUCT}`),
+  new RegExp(String.raw`\b[Yy]our ${PRODUCT} (?:[Ss]ubscription|[Mm]embership|[Pp]lan|[Tt]rial|[Ff]ree [Tt]rial)\b`),
+  /(?:^|\n)([^\n]{2,60})\n(?:[^\n]{0,60}\((?:Weekly|Monthly|Quarterly|Yearly|Annual)\)[^\n]{0,20}\n)?(?:Renews|Next billing)/,
+];
+const TIER = /^(?:(?:premium|pro|plus|family|basic|standard|team|business|individual|student|monthly|annual|yearly|weekly|free|new|current|subscription|receipt)\s*)+$/i;
+
+function storeProduct(from: string, texts: string[]): string | undefined {
+  if (!STORE.test(from.trim())) return undefined;
+  for (const text of texts) {
+    for (const pattern of STORE_PRODUCTS) {
+      const name = pattern.exec(text)?.[1].replace(/\s*\((?:weekly|monthly|quarterly|yearly|annual)\)\s*$/i, "").trim();
+      if (name && !TIER.test(name) && !STORE.test(name.replace(/^(?:apple|google|amazon|microsoft) (?=\S)/i, ""))) return name;
+    }
+  }
+  return undefined;
 }
 
 function serviceName(from: string, fromAddress: string): string {
@@ -275,11 +309,14 @@ export function findSubscription(input: ClassifyInput, reference: Date): MailSub
   const body = (input.text ?? "").replace(NOT_PLAN, " ");
   let kind = SUBSCRIPTION_KINDS.find(([k, re]) => {
     if (k === "trial" && TRIAL_OFFER.test(head)) return false;
-    if (k === "price" && !PLAN_WORD.test(`${head}\n${body}`)) return false;
+    if (k === "price" && !(PLAN_WORD.test(`${head}\n${body}`) && OWN_PRICE.test(head))) return false;
+    if (k === "ended" && !KEEPS_RENEWING.test(head) && (ENDS.test(head) || (PLAN_WORD.test(head) && NO_MORE_CHARGES.test(head)))) return true;
     return re.test(head);
   })?.[0];
-  if (!kind && PAID_SUBJECT.test(input.subject) && BODY_RENEWAL.test(body)) kind = "receipt";
-  if (!kind) return undefined;
+  const paid = PAID_SUBJECT.test(input.subject);
+  if (paid && (kind === "renewal" || kind === "receipt") && PLAN_OFFER.test(head) && !PLAN_WORD.test(input.subject)) kind = undefined;
+  if (!kind && paid && (BODY_RENEWAL.test(body) || (BODY_AUTO_RENEWAL.test(body) && !PLAN_OFFER.test(body)))) kind = "receipt";
+  if (!kind || OTHERS_PLAN.test(head) || (kind !== "ended" && NOT_PAID.test(head))) return undefined;
 
   const text = `${head}\n${body}`;
   const move = kind === "price" ? PRICE_MOVE.exec(text) : null;
@@ -288,7 +325,7 @@ export function findSubscription(input: ClassifyInput, reference: Date): MailSub
   const date = subscriptionDate(text, reference);
   return {
     kind,
-    service: serviceName(input.from, input.fromAddress).slice(0, 80),
+    service: (storeProduct(input.from, [head, body]) ?? serviceName(input.from, input.fromAddress)).slice(0, 80),
     ...(price && { price }),
     ...(move && { oldPrice: move[1].trim() }),
     ...(period && { period }),
@@ -323,7 +360,7 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
 
   const [top, second] = scores;
   const subscription = findSubscription(input, reference);
-  const unrelated = top.score === 0 || top.category === "job" || top.category === "security";
+  const unrelated = top.score === 0 || top.category === "security";
   if (subscription && unrelated && top.score < STRONG) return { category: "subscription", confident: true, subscription };
   if (top.score === 0) {
     const mentioned = PLAN_WORD.test(`${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " "));
@@ -336,7 +373,7 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   };
   const text = `${input.subject}\n${input.snippet}`;
 
-  if (subscription && !unrelated) result.subscription = subscription;
+  if (subscription && !unrelated && top.category !== "job") result.subscription = subscription;
   if (top.category === "bill") {
     const amount = AMOUNT.exec(text)?.[0].trim();
     const dueDate = extractDueDate(text, reference);
@@ -351,7 +388,7 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   }
   if (top.category === "order") {
     result.orderStatus = ORDER_STATUS.find(([, re]) => re.test(subject) || re.test(snippet))?.[0] ?? "ordered";
-    const deliveryDate = result.orderStatus === "out" ? reference.toISOString().slice(0, 10) : extractDeliveryDate(text, reference);
+    const deliveryDate = result.orderStatus === "out" ? dayAhead(reference, 0) : extractDeliveryDate(text, reference);
     if (deliveryDate && result.orderStatus !== "delivered") result.deliveryDate = deliveryDate;
   }
   return result;
