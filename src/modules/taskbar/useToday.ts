@@ -11,6 +11,7 @@ import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { createVaultNote, fetchRawNote, saveVaultNote, useVaultNotes, useVaultStatus, vaultErrorCode } from "@/hooks/useVault";
 import { useWeather, weatherAlerts } from "@/hooks/useWeather";
 import { appUi } from "@/lib/appUi";
+import { openEvent, openTask } from "@/lib/openItem";
 import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
 import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/dailyNote";
 import { fetchInbox, fetchRepos } from "@/lib/github";
@@ -284,8 +285,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
           const task = tasks.find((t) => t.id === action.id.split(":")[0]);
           if (!task) throw new Error("That task is not there any more");
           tab = "tasks";
-          appUi.setEditingTask(task);
-          appUi.setShowTaskForm(true);
+          openTask(task);
         } else {
           const event = queryClient
             .getQueriesData<{ events: CalendarEvent[] }>({ queryKey: ["gcal", "events"] })
@@ -293,7 +293,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
             .find((e) => e.id === action.id);
           if (!event) throw new Error("That event is not there any more");
           tab = "calendar";
-          appUi.setOpenEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate });
+          openEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate });
         }
         if (!isModuleId(tab) || !installedModules.isInstalled(tab)) throw new Error("That page is not installed");
         const { emit } = await import("@tauri-apps/api/event");

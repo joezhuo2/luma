@@ -1,7 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appUi } from "./appUi";
-import { openItem, pageOf, useOpened, useOpenRequest } from "./openItem";
+import type { Task } from "@/contexts/AppContext";
+import { leaveWhen, openItem, openTask, pageOf, useFormLeave, useOpened, useOpenRequest } from "./openItem";
+import { sendTo } from "./sendTo";
 import { spotItem } from "./spotItem";
 
 afterEach(() => {
@@ -16,6 +18,36 @@ describe("opening items", () => {
     expect(appUi.getState().opened!.item).toEqual(item);
     unmount();
     expect(appUi.getState().opened).toBeNull();
+  });
+
+  it("offers the item below again once the form over it closes", () => {
+    const at = () => appUi.getState().opened?.item.title;
+    const below = renderHook(({ title }) => useOpened({ kind: "note", id: "a.md", title }), { initialProps: { title: "Below" } });
+    const above = renderHook(() => useOpened({ kind: "task", id: "t1", title: "Above" }));
+    below.rerender({ title: "Renamed" });
+    expect(at()).toBe("Above");
+    above.unmount();
+    expect(at()).toBe("Renamed");
+    below.unmount();
+    expect(at()).toBeUndefined();
+  });
+
+  it("keeps a form with typed text when something else is opened over it", () => {
+    const close = vi.fn(() => appUi.setShowTaskForm(false));
+    openTask(null);
+    const { rerender, unmount } = renderHook(({ dirty }) => useFormLeave("task", leaveWhen(dirty, close)), { initialProps: { dirty: true } });
+    expect(openTask({ id: "t1" } as Task)).toBe(false);
+    expect(sendTo("task", { kind: "mail", id: "m1", title: "Bill" })).toBe(false);
+    expect(appUi.getState()).toMatchObject({ showTaskForm: true, editingTask: null, draft: null });
+    expect(close).not.toHaveBeenCalled();
+    const run = appUi.getState().formRuns.task;
+    rerender({ dirty: false });
+    expect(sendTo("task", { kind: "mail", id: "m1", title: "Bill" })).toBe(true);
+    expect(appUi.getState()).toMatchObject({ showTaskForm: true, draft: { target: "task" }, formRuns: { task: run + 1 } });
+    expect(openTask({ id: "t1" } as Task)).toBe(true);
+    expect(appUi.getState()).toMatchObject({ editingTask: { id: "t1" }, draft: null });
+    unmount();
+    appUi.reset();
   });
 
   it("stops looking for a row when the page closes", () => {

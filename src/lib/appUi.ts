@@ -19,6 +19,7 @@ import type { TabId } from "@/modules/registry";
 export interface AppUiState {
   showTaskForm: boolean;
   editingTask: Task | null;
+  formRuns: { task: number; transaction: number };
   showTransactionForm: boolean;
   editingTransaction: Transaction | null;
   /** Vault note the Archive page should open. */
@@ -57,6 +58,7 @@ export interface ObservatoryTarget { code?: string; tab?: "Overview" | "Topics" 
 const initialState: AppUiState = {
   showTaskForm: false,
   editingTask: null,
+  formRuns: { task: 0, transaction: 0 },
   showTransactionForm: false,
   editingTransaction: null,
   selectedNotePath: null,
@@ -95,6 +97,7 @@ export const appUi = {
   getState: () => state,
   subscribe,
 
+  startForm: (form: "task" | "transaction") => set("formRuns", { ...state.formRuns, [form]: state.formRuns[form] + 1 }),
   setShowTaskForm: (show: boolean) => set("showTaskForm", show),
   setEditingTask: (task: Task | null) => set("editingTask", task),
   setShowTransactionForm: (show: boolean) => set("showTransactionForm", show),

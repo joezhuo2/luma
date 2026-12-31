@@ -30,6 +30,7 @@ describe("send to", () => {
     expect(draftFor("event", job, TODAY).fields).toMatchObject({ summary: "Fern, Developer", date: "2027-01-05", start: "14:00", end: "15:00" });
     expect(draftFor("event", { ...job, info: { date: "2026-01-01", time: "14:00" } }, TODAY).fields).toMatchObject({ date: TODAY });
     expect(draftFor("note", mail, TODAY).fields).toMatchObject({ path: "Your order total $24.50.md", text: expect.stringContaining("https://mail.example/1") });
+    expect(draftFor("task", { ...mail, fact: "Fern Shop" }, TODAY).fields).toMatchObject({ notes: expect.stringContaining(`Email from Fern Shop: ${mail.title}`) });
     expect(draftFor("transaction", mail, TODAY).fields).toMatchObject({ amount: "24.5", type: "expense", date: "2026-12-29" });
     expect(draftFor("transaction", { ...mail, info: { ...mail.info, currency: "USD" } }, TODAY).fields).toMatchObject({ currency: "USD" });
     expect(draftFor("wish", mail, TODAY).fields).toEqual({ name: mail.title, url: "" });

@@ -38,7 +38,7 @@ import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
 import { DAY_CARD } from "@/components/day/card";
-import { leaveWhen, useOpened } from "@/lib/openItem";
+import { leaveForm, leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
 import { eventItem } from "@/lib/itemSources";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { toast } from "sonner";
@@ -764,6 +764,7 @@ function EventForm({
   const leave = leaveWhen(dirty || pending, onClose);
   const item = editing && eventItem(editing);
   useOpened(item, leave);
+  useFormLeave("event", leave);
   const submit = () => {
     if (!valid || pending) return;
 
@@ -1295,8 +1296,9 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
   );
   const color = activeCalendar?.backgroundColor || DEFAULT_COLOR;
 
-  const openCreate = (date: string, time?: string, endTime?: string) =>
-    setFormState({ open: true, event: null, date, time, endTime });
+  const openCreate = (date: string, time?: string, endTime?: string) => {
+    if (!formState.open || leaveForm("event")) setFormState({ open: true, event: null, date, time, endTime });
+  };
   const openEdit = (event: CalendarEvent) => {
     if (isDelivery(event)) {
       if (isDesktop()) void openExternal(event.htmlLink);

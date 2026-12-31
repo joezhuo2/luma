@@ -14,7 +14,7 @@ import { useFinance, useFinanceActions } from "@/hooks/useFinance";
 import { attachmentPath } from "@/lib/attachments";
 import { categorise } from "@/lib/finance";
 import { txCurrency, type Currency } from "@/lib/fx";
-import { leaveWhen, useOpened } from "@/lib/openItem";
+import { leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { writeVaultBinary } from "@/lib/vaultNative";
@@ -64,6 +64,7 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
   const leave = leaveWhen(dirty, onClose);
   const item = editingTransaction ? transactionItem(editingTransaction) : null;
   useOpened(item, leave);
+  useFormLeave("transaction", leave);
   const submit = async () => {
     if (!valid || saving.current) return;
     saving.current = true;

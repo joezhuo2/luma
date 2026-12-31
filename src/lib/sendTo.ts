@@ -2,6 +2,7 @@ import { CalendarPlus, CheckCircle2, Gift, Megaphone, MessageCircleQuestion, Not
 import { appUi } from "@/lib/appUi";
 import { isInstalled } from "@/lib/installedModules";
 import { KINDS, toRef, type Item, type ItemKind, type ItemRef } from "@/lib/items";
+import { leaveForm, openTask, openTransaction } from "@/lib/openItem";
 import { toLocalDateStr } from "@/lib/utils";
 import type { TabId } from "@/modules/registry";
 
@@ -57,7 +58,13 @@ const fileName = (title: string) =>
     .slice(0, 80)
     .trim() || "Note";
 
-const about = (item: Item) => [`From ${KINDS[item.kind].label.toLowerCase()}: ${item.title}`, item.info?.url].filter(Boolean).join("\n");
+const origin = ({ kind, title, fact }: Item) => {
+  if (kind !== "mail" || !fact) return `From ${KINDS[kind].label.toLowerCase()}: ${title}`;
+  const sender = `Email from ${fact}`;
+  return title === sender ? sender : `${sender}: ${title}`;
+};
+
+const about = (item: Item) => [origin(item), item.info?.url].filter(Boolean).join("\n");
 
 const hourAfter = (time: string) => {
   const [h, m] = time.split(":").map(Number);
@@ -99,12 +106,11 @@ export function sendTo(target: SendTarget, item: Item, leave?: () => boolean): b
     return true;
   }
   const draft = draftFor(target, item);
+  if (draft.target === "task") return openTask(null, draft);
+  if (draft.target === "transaction") return openTransaction(null, draft);
+  if (draft.target === "event" && !leaveForm("event")) return false;
   appUi.setDraft(draft);
   switch (draft.target) {
-    case "task":
-      appUi.setEditingTask(null);
-      appUi.setShowTaskForm(true);
-      break;
     case "event": {
       const { date, start, end } = draft.fields;
       appUi.setNewEventSlot(start && end ? { date, start, end } : { date, start: "09:00", end: "10:00" });
@@ -115,10 +121,6 @@ export function sendTo(target: SendTarget, item: Item, leave?: () => boolean): b
     case "note":
       appUi.setQuickAddDraft(draft.fields.text);
       appUi.setShowQuickAdd(true);
-      break;
-    case "transaction":
-      appUi.setEditingTransaction(null);
-      appUi.setShowTransactionForm(true);
       break;
     case "wish":
       appUi.setGoTo("financials");

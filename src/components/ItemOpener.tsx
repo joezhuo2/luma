@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useTasks, useTransactions } from "@/contexts/AppContext";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { isInstalled } from "@/lib/installedModules";
-import { pageOf } from "@/lib/openItem";
+import { openEvent, openTask, openTransaction, pageOf } from "@/lib/openItem";
 import { KINDS } from "@/lib/items";
 import { openExternal } from "@/lib/platform";
 import { moduleById, type TabId } from "@/modules/registry";
@@ -36,23 +36,19 @@ export function ItemOpener({ onOpen }: { onOpen: (tab: TabId) => void }) {
         done();
         const task = tasks.find((t) => t.id === id);
         if (!task) return void gone();
-        appUi.setDraft(null);
-        appUi.setEditingTask(task);
-        appUi.setShowTaskForm(true);
+        openTask(task);
         return;
       }
       case "transaction": {
         done();
         const transaction = transactions.find((t) => t.id === id);
         if (!transaction) return void gone();
-        appUi.setDraft(null);
-        appUi.setEditingTransaction(transaction);
-        appUi.setShowTransactionForm(true);
+        openTransaction(transaction);
         return;
       }
       case "event":
         done();
-        if (meta.calendarId && meta.date) appUi.setOpenEvent({ id, calendarId: meta.calendarId, date: meta.date });
+        if (meta.calendarId && meta.date && !openEvent({ id, calendarId: meta.calendarId, date: meta.date })) return;
         return onOpen(target);
       case "note":
         done();

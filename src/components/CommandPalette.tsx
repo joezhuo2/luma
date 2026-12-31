@@ -17,6 +17,7 @@ import { themeSettings } from "@/lib/themeSettings";
 import { canSnooze, formatSnoozeDate, ownSnoozed, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/snooze";
 import { toast } from "sonner";
 import { appUi } from "@/lib/appUi";
+import { openEvent, openTask, openTransaction } from "@/lib/openItem";
 import { sendTo, targetsFor } from "@/lib/sendTo";
 import type { BoxMode } from "@/lib/oneBox";
 import { toLocalDateStr, useDebouncedValue } from "@/lib/utils";
@@ -198,7 +199,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
   const taskCategories = useTaskCategories();
   const financialCategories = useFinancialCategories();
   const { rules } = useFinance();
-  const { setShowTaskForm, setShowTransactionForm, setSelectedNotePath, setShowQuickAdd, setQuickAddDraft, setShowEventForm } = appUi;
+  const { setSelectedNotePath, setShowQuickAdd, setQuickAddDraft, setShowEventForm } = appUi;
 
   // The Portal's native webview draws over all page content.
   usePortalOcclusion(true);
@@ -354,14 +355,12 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
 
   const handleOpenTask = (task: Task) => {
     close();
-    appUi.setEditingTask(task);
-    setShowTaskForm(true);
+    openTask(task);
   };
 
   const handleOpenTransaction = (tx: (typeof transactions)[number]) => {
     close();
-    appUi.setEditingTransaction(tx);
-    setShowTransactionForm(true);
+    openTransaction(tx);
   };
 
   const handleInsertPrompt = (body: string) => {
@@ -375,8 +374,8 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
   };
 
   const handleOpenEvent = (event: { id: string; calendarId: string; startDate: string }) => {
-    appUi.setOpenEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate });
-    handleNavigate("calendar");
+    if (openEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate })) handleNavigate("calendar");
+    else close();
   };
 
   const handleOpenMail = (url: string) => {
@@ -531,13 +530,11 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
     if (item.kind === "task") {
       if (!task) return;
       close();
-      appUi.setEditingTask(task);
-      setShowTaskForm(true);
+      openTask(task);
     } else if (item.kind === "note") {
       handleOpenNote(item.id);
     } else {
-      appUi.setOpenEvent({ id: item.id, calendarId: item.calendarId, date: item.date });
-      handleNavigate("calendar");
+      handleOpenEvent({ id: item.id, calendarId: item.calendarId, startDate: item.date });
     }
   };
 
@@ -549,12 +546,12 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
 
   const handleAddTask = () => {
     close();
-    setShowTaskForm(true);
+    openTask(null);
   };
 
   const handleLogExpense = () => {
     close();
-    setShowTransactionForm(true);
+    openTransaction(null);
   };
 
   const handleFreeSlot = () => {

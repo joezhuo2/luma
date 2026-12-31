@@ -46,7 +46,7 @@ import { useDraft } from "@/hooks/useDraft";
 import { taskItem } from "@/lib/itemSources";
 import { PageHints } from "@/components/links/Hints";
 import { RelatedList } from "@/components/links/Related";
-import { leaveWhen, useOpened } from "@/lib/openItem";
+import { leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
 import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/taskView";
@@ -689,6 +689,7 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
   const leave = leaveWhen(dirty, onClose);
   const item = editingTask ? taskItem(editingTask) : null;
   useOpened(item, leave);
+  useFormLeave("task", leave);
   const submit = async () => {
     if (!form.name.trim() || saving.current) return;
     saving.current = true;
