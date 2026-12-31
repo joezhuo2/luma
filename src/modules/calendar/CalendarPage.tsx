@@ -138,9 +138,11 @@ function eventTimeLabel(event: CalendarEvent): string {
 function ConnectPanel({
   configured,
   message,
+  expired,
   isLoading,
 }: {
   configured: boolean;
+  expired: boolean;
   message?: string;
   isLoading: boolean;
 }) {
@@ -162,7 +164,9 @@ function ConnectPanel({
       <div className="space-y-1">
         <p className="text-sm font-semibold">
           {configured
-            ? "Google Calendar is not connected"
+            ? expired
+              ? "Google Calendar is signed out"
+              : "Google Calendar is not connected"
             : "Google Calendar is not configured"}
         </p>
         {message && (configured || !isDesktop()) && (
@@ -180,7 +184,7 @@ function ConnectPanel({
             className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
           >
             <CalendarDays className="w-4 h-4" />
-            Connect Google Calendar
+            {expired ? "Reconnect" : "Connect"} Google Calendar
           </button>
           {connect.error && (
             <p role="alert" className="text-xs text-destructive">
@@ -1450,6 +1454,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
         <ConnectPanel
           configured={Boolean(status.data?.configured)}
           message={status.data?.error}
+          expired={Boolean(status.data?.expired?.length)}
           isLoading={status.isLoading}
         />
       </m.div>
@@ -1463,6 +1468,15 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
       animate={{ opacity: 1, y: 0 }}
       className="space-y-4"
     >
+      {status.data?.expired?.map((account) => (
+        <div key={account} role="alert" className="glass-card flex items-center gap-3 p-4 text-xs text-amber-400">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <span className="flex-1 min-w-0 break-words">{account} is signed out, so its events are missing.</span>
+          <Button size="sm" variant="ghost" onClick={addAccount} disabled={connect.isPending}>
+            <RotateCw /> Reconnect
+          </Button>
+        </div>
+      ))}
       <div className="flex items-center gap-3 flex-wrap">
         <GlideEffect className="flex glass-card p-0.5 rounded-lg [--cd-spring:cubic-bezier(0.2,0.8,0.2,1)] [--cd-glide-bg:hsl(var(--primary))] [--cd-glide-shadow:none] [--cd-glide-radius:0.375rem]">
           {(

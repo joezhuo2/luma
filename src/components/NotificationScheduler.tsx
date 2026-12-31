@@ -102,6 +102,12 @@ export default function NotificationScheduler() {
     refetchIntervalInBackground: backgroundRefresh,
   });
 
+  const { refetch: recheckLogin } = status;
+  const { isError: eventsFailed, errorUpdatedAt } = events;
+  useEffect(() => {
+    if (eventsFailed) void recheckLogin();
+  }, [eventsFailed, errorUpdatedAt, recheckLogin]);
+
   const eventList = events.data?.events ?? [];
   const travel = useTravelTimes(eventList, wantEvents && settings.pulse);
 

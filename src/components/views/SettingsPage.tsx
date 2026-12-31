@@ -1394,8 +1394,11 @@ export default function SettingsPage() {
           <Row title="Bill reminders" description="The day before and on the day a bill found in your mail is due, until you log or dismiss it in The Vault. Also a credit card payment, from three days before its due day.">
             <Switch checked={notifications.billReminders} onCheckedChange={(on) => notifySettings.setFlag("billReminders", on)} />
           </Row>
-          <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier.">
+          <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier. Open takes you to The Voyage.">
             <Switch checked={notifications.jobFollowUps} onCheckedChange={(on) => notifySettings.setFlag("jobFollowUps", on)} />
+          </Row>
+          <Row title="Expired logins" description="When a mail or calendar account has signed itself out and needs a new sign-in. At most once a day per account, and never because you are offline.">
+            <Switch checked={notifications.loginAlerts} onCheckedChange={(on) => notifySettings.setFlag("loginAlerts", on)} />
           </Row>
           <Row
             title="Habit reminders"
