@@ -1,6 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { EXPIRED } from "../calendar/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAiConfig } from "../ai/config";
 import { createMailAi } from "./ai";
@@ -46,7 +47,7 @@ describe("digest", () => {
     expect(result.items.map((i) => i.id)).toEqual(["g:3", "g:1"]);
     expect(result.items[1]).toMatchObject({ category: "order", account: "me@gmail.com", classifiedBy: "rules" });
     expect(result.errors).toEqual([
-      { accountId: "m", account: "me@outlook.com", message: "Microsoft sign-in failed: invalid_grant" },
+      { accountId: "m", account: "me@outlook.com", expired: true, message: EXPIRED },
     ]);
 
     await digest.get();

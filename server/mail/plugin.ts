@@ -10,7 +10,7 @@ import { createMailAi } from "./ai";
 import { createMailCache } from "./cache";
 import { createDigest } from "./digest";
 import { googleAuthUrl, googleClient, googleExchange, listGmail, searchGmail } from "./google";
-import { createPkce, listOutlook, microsoftAuthUrl, microsoftExchange } from "./microsoft";
+import { createPkce, listOutlook, microsoftAuthUrl, microsoftExchange, microsoftProblem } from "./microsoft";
 import { createMailStore } from "./store";
 import { scanQuery, scanTransactions } from "./transfers";
 import type { FetchedMessage, MailConfig, MailListItem, MailProvider, StoredAccount, MailStatus } from "./types";
@@ -111,7 +111,11 @@ export function createMailMiddleware(
       throw new MailError("Invalid or expired OAuth state", 400);
     }
     const error = url.searchParams.get("error");
-    if (error) throw new MailError(`Sign-in was cancelled: ${error}`);
+    if (error) {
+      throw new MailError(
+        pending.provider === "microsoft" ? microsoftProblem(error, url.searchParams.get("error_description") ?? "") : `Sign-in was cancelled: ${error}`,
+      );
+    }
     const code = url.searchParams.get("code");
     if (!code) throw new MailError("Missing authorization code");
 

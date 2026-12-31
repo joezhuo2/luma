@@ -1,5 +1,5 @@
 import { extractOrderDetails } from "./details";
-import { parseTransfer, toMailItem } from "./transfers";
+import { accountError, parseTransfer, toMailItem } from "./transfers";
 import type { MailAi } from "./ai";
 import type { MailCache } from "./cache";
 import type { MailStore } from "./store";
@@ -41,11 +41,7 @@ export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
           };
           await cache.merge(account.id, await fetchAccount(account, range));
         } catch (err) {
-          errors.push({
-            accountId: account.id,
-            account: account.email,
-            message: err instanceof Error ? err.message : String(err),
-          });
+          errors.push(accountError(account, err));
         }
       }),
     );
@@ -74,10 +70,11 @@ export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
       const verdict = verdicts.get(item.id);
       if (!verdict) return [item];
       if (!verdict.category) return [];
-      const { amount, dueDate, company, jobStatus, deliveryDate, orderStatus, ...rest } = item;
+      const { amount, dueDate, company, jobStatus, deliveryDate, orderStatus, subscription: ruled, ...rest } = item;
       const rules = verdict.category === item.category ? { amount, dueDate, company, jobStatus, deliveryDate, orderStatus } : {};
-      return [{ ...rest, ...rules, ...verdict, category: verdict.category, confident: true, classifiedBy: "ai" }];
-    });
+      const subscription = verdict.subscription === undefined && verdict.category !== "job" && verdict.category !== "security" ? ruled : verdict.subscription || undefined;
+      return [{ ...rest, ...rules, ...verdict, subscription, category: verdict.category, confident: true, classifiedBy: "ai" }];
+    }).filter((item) => item.category !== "subscription" || item.subscription);
 
     for (const item of kept) {
       if (item.category !== "order") continue;

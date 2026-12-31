@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { CalendarError as MailError } from "../calendar/errors";
+import { CalendarError as MailError, LoginExpiredError } from "../calendar/errors";
 import type { FetchedMessage, MailConfig, StoredAccount } from "./types";
 
 const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
@@ -8,6 +8,11 @@ const SCOPES = "offline_access Mail.Read User.Read";
 const MAX_MESSAGES = 200;
 const TIMEOUT_MS = 30_000;
 const UNREACHABLE = "Microsoft did not answer. Check your connection, then try again.";
+
+const NEEDS_ADMIN = /\bAADSTS(?:65001|90094|90095|50105|53003)\b/;
+const SIGN_IN_AGAIN = new Set(["invalid_grant", "interaction_required", "consent_required", "login_required"]);
+export const ADMIN_MESSAGE =
+  "Your school or work does not let you connect Luna by yourself. Its administrator has to approve the app first: ask the IT help desk to grant it Mail.Read and User.Read, then connect again.";
 
 interface TokenResponse {
   access_token: string;
@@ -23,6 +28,16 @@ interface GraphMessage {
   webLink?: string | null;
 }
 
+export const microsoftRedirect = (config: MailConfig) => (config.redirectUri ?? "").replace("//127.0.0.1", "//localhost");
+
+export function microsoftProblem(error: string, description = ""): string {
+  if (NEEDS_ADMIN.test(description)) return `${ADMIN_MESSAGE} (${NEEDS_ADMIN.exec(description)?.[0]})`;
+  if (error === "access_denied" || /\bAADSTS65004\b/.test(description)) {
+    return "Microsoft did not get your permission. Connect again and accept, or ask your school's or work's administrator to approve Luna if Microsoft said approval is needed.";
+  }
+  return `Microsoft sign-in failed: ${description.split(/\r?\n/)[0] || error}`;
+}
+
 export function createPkce(): { verifier: string; challenge: string } {
   const verifier = randomBytes(32).toString("base64url");
   return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
@@ -32,7 +47,7 @@ export function microsoftAuthUrl(config: MailConfig, state: string, challenge: s
   const params = new URLSearchParams({
     client_id: config.microsoftClientId ?? "",
     response_type: "code",
-    redirect_uri: config.redirectUri ?? "",
+    redirect_uri: microsoftRedirect(config),
     response_mode: "query",
     scope: SCOPES,
     state,
@@ -61,7 +76,7 @@ async function requestToken(config: MailConfig, grant: Record<string, string>): 
   const body = new URLSearchParams({
     client_id: config.microsoftClientId ?? "",
     scope: SCOPES,
-    redirect_uri: config.redirectUri ?? "",
+    redirect_uri: microsoftRedirect(config),
     ...grant,
   });
   if (config.microsoftClientSecret) body.set("client_secret", config.microsoftClientSecret);
@@ -75,8 +90,11 @@ async function requestToken(config: MailConfig, grant: Record<string, string>): 
     error_description?: string;
   };
   if (!res.ok || !data.access_token) {
-    const reason = data.error_description?.split(/\r?\n/)[0] || data.error || `HTTP ${res.status}`;
-    throw new MailError(`Microsoft sign-in failed: ${reason}`, 502);
+    const message = microsoftProblem(data.error || `HTTP ${res.status}`, data.error_description);
+    if (grant.grant_type === "refresh_token" && SIGN_IN_AGAIN.has(data.error ?? "")) {
+      throw new LoginExpiredError(NEEDS_ADMIN.test(data.error_description ?? "") ? message : undefined);
+    }
+    throw new MailError(message, 502);
   }
   return data as TokenResponse;
 }

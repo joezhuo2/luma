@@ -65,4 +65,14 @@ describe("calendar sign-in", () => {
     expect(await auth("dead", "flaky").getStatus()).toMatchObject({ connected: true, error: "ETIMEDOUT" });
     expect(await auth("dead").getStatus()).toMatchObject({ connected: false });
   });
+
+  it("names the accounts whose sign-in expired, never the offline ones", async () => {
+    const a = auth("old", "other,flaky");
+    expect(await a.getStatus()).not.toHaveProperty("expired");
+    h.accounts.other = new Error("invalid_grant");
+    a.recheck();
+    expect(await a.getStatus()).toMatchObject({ connected: true, accounts: ["me@x.com"], expired: ["work@x.com"] });
+    expect(await auth("flaky").getStatus()).not.toHaveProperty("expired");
+    expect(await auth("dead").getStatus()).toMatchObject({ connected: false, expired: ["Google Calendar"] });
+  });
 });

@@ -1,6 +1,7 @@
+import { EXPIRED, isRevoked, LoginExpiredError } from "../calendar/errors";
 import { classify } from "./classify";
 import { extractOrderDetails } from "./details";
-import type { FetchedMessage, MailDigest, MailItem, MailTransfer, StoredAccount } from "./types";
+import type { FetchedMessage, MailAccountError, MailDigest, MailItem, MailTransfer, StoredAccount } from "./types";
 
 const DAY_MS = 86_400_000;
 const INTERAC = /@payments\.interac\.ca$/i;
@@ -41,6 +42,13 @@ export function parseTransfer(accountId: string, m: FetchedMessage): MailTransfe
   }
   const accepted = subject.match(ACCEPTED);
   return accepted ? build(`e-Transfer to ${accepted[1]}`, accepted[2], "expense") : null;
+}
+
+export function accountError(account: StoredAccount, err: unknown): MailAccountError {
+  const message = err instanceof Error ? err.message : String(err);
+  const base = { accountId: account.id, account: account.email };
+  if (!isRevoked(err)) return { ...base, message };
+  return { ...base, expired: true, message: err instanceof LoginExpiredError ? message : EXPIRED };
 }
 
 export function toMailItem(account: StoredAccount, m: FetchedMessage): MailItem | null {
@@ -91,7 +99,7 @@ export async function scanTransactions(
           items.push(details.length ? { ...item, details } : item);
         }
       } catch (err) {
-        errors.push({ accountId: account.id, account: account.email, message: err instanceof Error ? err.message : String(err) });
+        errors.push(accountError(account, err));
       }
     }),
   );

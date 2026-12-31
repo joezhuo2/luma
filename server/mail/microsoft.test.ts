@@ -2,7 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listOutlook, microsoftAuthUrl } from "./microsoft";
+import { ADMIN_MESSAGE, listOutlook, microsoftAuthUrl, microsoftProblem } from "./microsoft";
+import { accountError } from "./transfers";
 import { createMailStore } from "./store";
 
 const config = { microsoftClientId: "cid", redirectUri: "http://localhost:8080/api/mail/auth/callback" };
@@ -66,7 +67,29 @@ describe("microsoft", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ error: "invalid_grant", error_description: "AADSTS70000: expired\r\nTrace" }, 400)));
     const account = { id: "1", provider: "microsoft" as const, email: "me@outlook.com", refreshToken: "secret-rt" };
     await expect(listOutlook({ ...config, microsoftClientSecret: "s" }, account, 0, async () => {})).rejects.toThrow(
-      "Microsoft sign-in failed: AADSTS70000: expired",
+      "The sign-in has expired or was revoked. Reconnect to keep it up to date.",
     );
+  });
+
+  it("sends Microsoft to localhost, the only http address its portal takes", () => {
+    const url = new URL(microsoftAuthUrl({ ...config, redirectUri: "http://127.0.0.1:8787/api/mail/auth/callback" }, "st", "chal"));
+    expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:8787/api/mail/auth/callback");
+    expect(url.origin + url.pathname).toBe("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
+  });
+
+  it.each(["AADSTS65001: not consented", "AADSTS90094: admin consent is required", "AADSTS90095: admin approval"])("says the administrator has to approve on %s", (description) => {
+    expect(microsoftProblem("access_denied", description)).toContain(ADMIN_MESSAGE);
+  });
+
+  it("tells an expired sign-in from an outage", async () => {
+    const account = { id: "1", provider: "microsoft" as const, email: "me@school.example", refreshToken: "rt" };
+    const read = () => listOutlook(config, account, 0, async () => undefined).catch((err: unknown) => accountError(account, err));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ error: "invalid_grant", error_description: "AADSTS700082: expired" }, 400)));
+    expect(await read()).toMatchObject({ expired: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new Error("ENOTFOUND")));
+    expect(await read()).not.toHaveProperty("expired");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ error: "temporarily_unavailable" }, 503)));
+    expect(await read()).not.toHaveProperty("expired");
+    expect(accountError(account, new Error("invalid_grant"))).toMatchObject({ expired: true });
   });
 });

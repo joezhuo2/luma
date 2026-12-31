@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
-import { CalendarError } from "./errors";
+import { CalendarError, EXPIRED, isRevoked } from "./errors";
 import { saveEnv } from "../ai/config";
 import { type CalendarSource, getPrimaryCalendarId } from "./events";
 
@@ -21,8 +21,6 @@ const DEFAULT_REDIRECT_URI = "http://localhost:8080/api/calendar/auth/callback";
 const STATE_TTL_MS = 10 * 60 * 1000;
 const TIMEOUT_MS = 30_000;
 
-const isRevoked = (err: unknown) => /invalid_grant/.test(err instanceof Error ? err.message : String(err));
-
 export interface CalendarConfig {
   clientId?: string;
   clientSecret?: string;
@@ -38,6 +36,7 @@ export interface CalendarStatus {
   connected: boolean;
   account?: string;
   accounts?: string[];
+  expired?: string[];
   error?: string;
 }
 
@@ -56,6 +55,7 @@ export function createCalendarAuth(config: CalendarConfig) {
     .filter(Boolean);
   const clients = new Map<string, OAuth2Client>();
   const accounts = new Map<string, string>();
+  const names = new Map<string, string>();
 
   /** Pending CSRF nonces from /auth/start, consumed by /auth/callback. */
   const pendingStates = new Map<string, number>();
@@ -103,15 +103,20 @@ export function createCalendarAuth(config: CalendarConfig) {
     if (!account) {
       account = (await getPrimaryCalendarId(clientFor(token))) ?? "connected";
       accounts.set(token, account);
+      names.set(token, account);
     }
     return account;
   }
 
+  const settleSources = () =>
+    Promise.allSettled(tokens.map(async (token, i) => ({ account: await accountOf(token), client: clientFor(token), first: i === 0 })));
+
   async function getSources(): Promise<CalendarSource[]> {
     requireConnected();
-    const settled = await Promise.allSettled(
-      tokens.map(async (token, i) => ({ account: await accountOf(token), client: clientFor(token), first: i === 0 })),
-    );
+    return liveSources(await settleSources());
+  }
+
+  function liveSources(settled: PromiseSettledResult<CalendarSource>[]): CalendarSource[] {
     const sources = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     if (sources.length === 0) {
       const reasons = settled.map((r) => (r as PromiseRejectedResult).reason);
@@ -195,10 +200,11 @@ export function createCalendarAuth(config: CalendarConfig) {
   function forget(token: string): void {
     clients.delete(token);
     accounts.delete(token);
+    names.delete(token);
   }
 
   async function disconnect(account?: string): Promise<void> {
-    const leaving = account ? tokens.filter((t) => accounts.get(t) === account) : tokens;
+    const leaving = account ? tokens.filter((t) => names.get(t) === account) : tokens;
     tokens = tokens.filter((t) => !leaving.includes(t));
     // Not revoked: Google revokes the whole grant for this client, which would sign Courier out too.
     for (const token of leaving) forget(token);
@@ -216,19 +222,26 @@ export function createCalendarAuth(config: CalendarConfig) {
     }
     if (tokens.length === 0) return { configured: true, connected: false };
 
+    const held = tokens;
+    const settled = await settleSources();
+    const expired = settled.flatMap((r, i) => (r.status === "rejected" && isRevoked(r.reason) ? [names.get(held[i]) ?? "Google Calendar"] : []));
+    const ended = expired.length > 0 && { expired };
     try {
-      const list = (await getSources()).map((s) => s.account);
-      return { configured: true, connected: true, account: list[0], accounts: list };
+      const list = liveSources(settled).map((s) => s.account);
+      return { configured: true, connected: true, account: list[0], accounts: list, ...ended };
     } catch (err) {
       // A revoked or expired grant looks like a live token until it is used.
       // Anything else (offline after sleep, a Google outage) is not a sign-out.
       const message = err instanceof Error ? err.message : String(err);
-      return { configured: true, connected: !isRevoked(err), error: message };
+      return { configured: true, connected: !isRevoked(err), error: isRevoked(err) ? EXPIRED : message, ...ended };
     }
   }
 
+  const recheck = () => accounts.clear();
+
   return {
     isConfigured,
+    recheck,
     getClient,
     getSources,
     getStatus,
