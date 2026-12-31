@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { HomeWidget } from "./HomeGrid";
+import type { CardDef } from "@/components/cards/card";
 
 const h = vi.hoisted(() => ({ cityId: null as string | null }));
-vi.mock("./HomeGrid", () => ({
-  default: ({ widgets }: { widgets: HomeWidget[] }) => <>{widgets.find((w) => w.id === "weather")!.render()}</>,
+vi.mock("@/components/cards/CardControls", () => ({ CardControls: () => null }));
+vi.mock("@/components/cards/CardGrid", () => ({
+  CardGrid: ({ cards }: { cards: CardDef[] }) => <>{cards.find((c) => c.id === "weather")!.render({ w: 1, h: 1, settings: {} })}</>,
 }));
 vi.mock("@/lib/atmosphereStore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/atmosphereStore")>()),

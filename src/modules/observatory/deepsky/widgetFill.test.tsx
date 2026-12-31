@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { topicFromData } from "../model";
 
 const summary = { loading: false, hasCourses: true, due: 0, next: null, stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
@@ -22,8 +23,10 @@ const { ObservatoryWidget } = await import("../ObservatoryWidget");
 const renderWidget = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
       <ObservatoryWidget />
-    </QueryClientProvider>,
+      </TooltipProvider>
+      </QueryClientProvider>,
   );
 
 beforeEach(() => {

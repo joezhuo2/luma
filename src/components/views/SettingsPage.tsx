@@ -5,7 +5,8 @@ import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import {
+  Home, Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -61,7 +62,7 @@ import { notify } from "@/lib/notifications";
 import { capacitySettings, useCapacitySettings } from "@/lib/capacitySettings";
 import { MAX_MAIL_AUTO_FETCH_MINUTES, mailAutoFetchSettings, useMailAutoFetchMinutes } from "@/lib/mailAutoFetchSettings";
 import { ThemedCombobox, ThemedSelect, TimeField } from "@/components/ui/field-controls";
-import { secondZone, useSecondZone } from "@/lib/homeExtras";
+import { homeBackdrops, secondZone, useHomeBackdrops, useSecondZone } from "@/lib/homeExtras";
 import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
 import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/vaultSettings";
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
@@ -93,6 +94,7 @@ const SECTION_ICONS: Record<string, React.ElementType> = {
   signal: RadioTower,
   voyage: Compass,
   shortcuts: Keyboard,
+  home: Home,
   keymap: Keyboard,
   modules: Package,
   navbar: PanelLeft,
@@ -233,6 +235,10 @@ function Row({ title, description, children }: { title: string; description: str
       <div className="flex items-center gap-2 shrink-0">{children}</div>
     </div>
   );
+}
+
+function HomeBackdropsSwitch() {
+  return <Switch checked={useHomeBackdrops()} onCheckedChange={homeBackdrops.set} aria-label="Section backdrops" />;
 }
 
 /** Settings → Navigation: each page's place, group and visibility in the sidebar. */
@@ -1141,6 +1147,12 @@ export default function SettingsPage() {
 
         <Section id="keymap" icon={Keyboard} title="In-app shortcuts">
           <KeymapSettings />
+        </Section>
+
+        <Section id="home" icon={Home} title="The Pulse">
+          <Row title="Section backdrops" description="Home cards show their section's own picture and colours. Off gives every card the same dark gray glass.">
+            <HomeBackdropsSwitch />
+          </Row>
         </Section>
 
         <Section id="modules" icon={Package} title="Packages">

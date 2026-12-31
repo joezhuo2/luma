@@ -52,20 +52,28 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +----------------------------------------------+
-| Clock/greeting  | Weather   | Vault sticker  |
+| The Pulse                    [Edit layout]   |
+| OnboardingCard, NowCard strip                |
 +-----------------+-----------+----------------+
-| Engine tasks    | Horizon   | Courier/Ledger |
+| Orbit (clock)   | Weather   | Vault          |
+| Engine          | Horizon   | Courier        |
+| Ledger          | Voyage    | Signal         |
+| Observatory     | Archive   | Nebula         |
+| Portal          | Arcade    | pinned cards   |
 +-----------------+-----------+----------------+
-| Observatory | Archive | Nebula/Portal/Terminal/Arcade spaces |
-+----------------------------------------------+
- (NowCard strip, OnboardingCard; draggable grid)
+ (default order; cards sit where the user puts them)
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page + widget list/order | Registers every widget id (clock, weather, vault, engine, horizon, mail, ledger, observatory, archive, nebula, portal, terminal, arcade) | `src/components/views/HomePage.tsx` | `HomePage` |
-| Draggable grid | Layout, drag, span | `src/components/views/HomeGrid.tsx` | `HomeGrid` |
-| Clock | Greeting, time, week | `src/components/views/HomePage.tsx` | `Clock` |
+| Page + card list | Registers every card (clock, weather, vault, engine, horizon, mail, ledger, voyage, signal, observatory, archive, nebula, portal, arcade) and adds the pinned ones | `src/components/views/HomePage.tsx` | `HomePage`, `HOME_CARDS`, `useHomeCards` |
+| Edit layout, reset, show hidden | Icon buttons at the top right | `src/components/cards/CardControls.tsx` | `CardControls` |
+| Card grid | Free placement, drag, resize, drop preview, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
+| Card settings | Popover: title, accent, the card's own fields | `src/components/cards/CardSettings.tsx` | `CardSettings` |
+| Card right-click menu | Settings, pin, hide, edit layout | `src/components/cards/CardMenu.tsx` (pins in `src/lib/cardPins.ts`) | `CardMenu`, `PinMenu` |
+| Card look | Header, body, list rows, small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
+| Section backdrops | The section's picture behind a home card, when switched on in Settings | `src/components/views/HomeCard.tsx` | `HomeCard` |
+| Clock | Time, date, habits, week | `src/components/views/HomePage.tsx` | `Clock` |
 | Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
 | Vault sticker | Money summary | `src/components/views/HomePage.tsx` | `VaultSticker` |
 | Engine widget | Upcoming tasks | `src/components/views/HomePage.tsx` | `EngineWidget` |
@@ -74,10 +82,12 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Courier widget | Mail summary | `src/modules/mail/MailWidget.tsx` | `MailWidget` |
 | Ledger widget | Trades summary | `src/modules/trades/TradesWidget.tsx` | `TradesWidget` |
 | Observatory widget | Study summary | `src/modules/observatory/ObservatoryWidget.tsx` | `ObservatoryWidget` |
-| Space tiles | Nebula/Portal/Arcade/Terminal tiles | `src/components/views/HomeSpaces.tsx` | `NebulaSpace`, `PortalSpace`, `ArcadeSpace`, `TerminalSpace` |
+| Voyage card | Jobs that need you, stages | `src/modules/jobs/VoyageWidget.tsx` | `VoyageWidget` |
+| Signal card | Queued posts, drafts, views | `src/modules/posts/SignalWidget.tsx` | `SignalWidget` |
+| Nebula, Portal, Arcade cards | Chats, apps, games | `src/components/views/HomeSpaces.tsx` | `NebulaSpace`, `PortalSpace`, `ArcadeSpace` |
 | Now card | Current-focus strip | `src/components/views/NowCard.tsx` | `NowCard` |
 | Capacity strip | Day load bar | `src/modules/tasks/CapacityBar.tsx` | `CapacityStrip` |
-| Skeletons | Loading placeholders | `src/components/ui/dashboard-skeletons.tsx` | `*Skeleton` |
+| Skeletons | Loading placeholders | `src/components/ui/dashboard-skeletons.tsx` | `SkeletonLines` |
 
 ## 3. The Orbit (reviews/analytics)
 
@@ -99,6 +109,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Focus pie | Focus breakdown | `src/modules/orbit/FocusPie.tsx` | `FocusPie` |
 | Today / habits / mood / study | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsToday.tsx`, `MoodCard.tsx`, `StudyCard.tsx` | same names |
 | Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
+| Pinnable cards | Habits (right-click: Pin to home) | `src/modules/orbit/cards.tsx` | `HABITS_CARD` |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
 | Mood bar and tags, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `MoodBar.tsx`, `SleptFields.tsx` | same names |
@@ -399,6 +410,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 |---|---|---|---|
 | Page, search, left nav | Frame | `src/components/views/SettingsPage.tsx` | `SettingsPage`, `Section`, `Row`, `SECTION_ICONS` |
 | Section titles/search index | Names used by nav and search | `src/lib/settingsSections.ts` | file |
+| The Pulse | Section backdrops switch | `src/components/views/SettingsPage.tsx` (section `home`) | `HomeBackdropsSwitch` |
 | Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
 | Theme / Backgrounds | Theme, image, blur | `src/components/views/SettingsPage.tsx` | `ThemeSettings`, `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
 | In-app shortcuts | Keymap editor | `src/components/views/SettingsPage.tsx` | `KeymapSettings`, `KeyForm` |

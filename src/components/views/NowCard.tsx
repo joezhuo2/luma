@@ -58,7 +58,7 @@ export default function NowCard({ installed, onNavigate }: { installed: (tab: st
     <button
       type="button"
       onClick={() => onNavigate?.(pick.tab)}
-      className="glass-card-hover group mb-4 flex w-full items-center gap-3 px-4 py-3 text-left"
+      className="glass-card-hover group flex w-full items-center gap-3 px-4 py-3 text-left"
       aria-label={`Now: ${pick.text}`}
     >
       <span className="text-[11px] uppercase tracking-widest text-primary shrink-0">Now</span>
