@@ -29,12 +29,13 @@ export function NeedsYou({ needs, now, busy, onOpen, onDone }: { needs: Need[]; 
               </span>
             </Row>
             {!onOpen || !onDone ? null : NEED_DONE[need.kind] ? (
-              <IconButton icon={Check} label={`${NEED_DONE[need.kind]}: ${need.job.company}`} variant="ghost" disabled={busy} onClick={() => onDone(need)} />
+              <IconButton icon={Check} label={`${NEED_DONE[need.kind]}: ${need.job.company}`} variant="ghost" small disabled={busy} onClick={() => onDone(need)} />
             ) : (
               <IconButton
                 icon={need.kind === "call" ? ClipboardList : NotebookPen}
                 label={`${need.kind === "call" ? "Prepare" : "Add notes"}: ${need.job.company}`}
                 variant="ghost"
+                small
                 onClick={() => onOpen(need)}
               />
             )}

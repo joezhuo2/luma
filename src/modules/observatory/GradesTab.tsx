@@ -97,7 +97,7 @@ function ScoreRow({
         Missed
       </span>
       {score && (
-        <IconButton icon={X} label={`Remove ${label}`} variant="ghost" danger onClick={onRemove} />
+        <IconButton icon={X} label={`Remove ${label}`} variant="ghost" small danger onClick={onRemove} />
       )}
     </div>
   );

@@ -301,10 +301,10 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
                     {[KIND_LABELS[preset.wheel], CATEGORY_LABELS[preset.category], preset.format.toUpperCase(), preset.key ? `Key ${vkName(preset.key)}` : ""].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <IconButton icon={ArrowUp} label={`Move ${preset.name} up`} variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} />
-                <IconButton icon={ArrowDown} label={`Move ${preset.name} down`} variant="ghost" disabled={i === presets.length - 1} onClick={() => move(i, 1)} />
-                <IconButton icon={Pencil} label={`Edit ${preset.name}`} variant="ghost" onClick={() => setEditing({ index: i, preset })} />
-                <IconButton icon={Trash2} label={`Delete ${preset.name}`} variant="ghost" onClick={() => void remove(i)} />
+                <IconButton icon={ArrowUp} label={`Move ${preset.name} up`} variant="ghost" small disabled={i === 0} onClick={() => move(i, -1)} />
+                <IconButton icon={ArrowDown} label={`Move ${preset.name} down`} variant="ghost" small disabled={i === presets.length - 1} onClick={() => move(i, 1)} />
+                <IconButton icon={Pencil} label={`Edit ${preset.name}`} variant="ghost" small onClick={() => setEditing({ index: i, preset })} />
+                <IconButton icon={Trash2} label={`Delete ${preset.name}`} variant="ghost" small onClick={() => void remove(i)} />
               </li>
             ))}
           </ul>

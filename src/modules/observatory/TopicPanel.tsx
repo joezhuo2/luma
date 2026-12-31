@@ -148,6 +148,7 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
                   icon={Pencil}
                   label={`Edit question ${q.id}`}
                   variant="ghost"
+                  small
                   className="ml-auto"
                   disabled={editing !== null}
                   onClick={() => setEditing(q.id)}

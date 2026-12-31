@@ -302,7 +302,9 @@ function NavigationSettings() {
         );
       })}
       <Row title="Reset navigation" description="Back to the default order, with every page shown.">
-        <IconButton icon={RotateCcw} label="Reset" onClick={navSettings.reset} />
+        <Button type="button" variant="outline" size="sm" onClick={navSettings.reset}>
+          <RotateCcw /> Reset
+        </Button>
       </Row>
     </>
   );
@@ -403,7 +405,9 @@ function ImagePicker({
       />
       <IconButton icon={ImagePlus} label={busy ? "Saving…" : custom ? "Change" : "Choose image"} spinning={busy} onClick={() => inputRef.current?.click()} />
       {custom && (
-        <IconButton icon={Trash2} label="Remove background image and use the default" variant="ghost" danger disabled={busy} onClick={onClear} />
+        <Button type="button" variant="outline" size="sm" aria-label="Remove background image and use the default" disabled={busy} onClick={onClear}>
+          <Trash2 /> Remove
+        </Button>
       )}
     </div>
   );
@@ -492,7 +496,9 @@ function BackgroundsSettings() {
         <PercentSlider key={`${page}-opacity`} value={c.opacity} label="Image opacity" onCommit={(v) => backdropSettings.setAmount(page, "opacity", v)} />
       </Row>
       <Row title="Reset" description="Puts this page's blurs and opacity back to their defaults. Keeps your image.">
-        <IconButton icon={RotateCcw} label="Reset" onClick={() => backdropSettings.resetAmounts(page)} />
+        <Button type="button" variant="outline" size="sm" onClick={() => backdropSettings.resetAmounts(page)}>
+          <RotateCcw /> Reset
+        </Button>
       </Row>
     </>
   );
@@ -1013,6 +1019,7 @@ export default function SettingsPage() {
                         icon={ChevronDown}
                         label={`${entry.title} sub sections`}
                         variant="ghost"
+                        small
                         className={open ? undefined : "-rotate-90"}
                         aria-expanded={open}
                         aria-controls={childrenId}

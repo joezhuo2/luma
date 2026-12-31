@@ -203,7 +203,7 @@ export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { pa
                         <span className="min-w-0 truncate" title={f.name}>
                           {f.name}
                         </span>
-                        <IconButton icon={X} label={`Remove ${f.name}`} variant="ghost" onClick={() => setFiles((now) => now.filter((x) => x !== f))} />
+                        <IconButton icon={X} label={`Remove ${f.name}`} variant="ghost" small onClick={() => setFiles((now) => now.filter((x) => x !== f))} />
                       </li>
                     ))}
                   </ul>
