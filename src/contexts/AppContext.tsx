@@ -108,7 +108,7 @@ export type AppActions = {
    * Undo toast that puts every changed field back.
    */
   rescheduleTasks: (changes: TaskChange[], title: string, description?: string) => Promise<boolean>;
-  addTransaction: (tx: Omit<Transaction, "id">) => Promise<boolean>;
+  addTransaction: (tx: Omit<Transaction, "id"> & { id?: string }) => Promise<boolean>;
   updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<boolean>;
   deleteTransaction: (id: string) => void;
   addTaskCategory: (cat: Omit<TaskCategory, "id">) => Promise<string | null>;

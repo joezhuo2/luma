@@ -5,7 +5,6 @@
 //! `get_webview_window("main")` returns `None`.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindowBuilder, Window};
@@ -20,14 +19,12 @@ pub const MAIN_BROWSER_ARGS: &str =
   "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache,SkiaGraphite";
 
 const REST_AFTER: Duration = Duration::from_secs(30);
-const LONGEST_DRAW: Duration = Duration::from_millis(1000);
+const AWAY_AFTER: Duration = Duration::from_secs(10);
 const IN_TRAY: &str = "window.__LUNA_IN_TRAY__ = true;";
 
 static RESTING: AtomicBool = AtomicBool::new(false);
 static TURN: AtomicU64 = AtomicU64::new(0);
 static GPU_USED: AtomicBool = AtomicBool::new(true);
-static DRAWN: Mutex<bool> = Mutex::new(false);
-static DRAWN_SET: Condvar = Condvar::new();
 
 pub fn create<R: Runtime>(app: &AppHandle<R>, in_tray: bool) -> tauri::Result<()> {
   let mut window = WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?;
@@ -62,23 +59,9 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
   // Gives the main page and the Portal app on screen their caches back before
   // they are painted; the others stay trimmed until they are shown.
   crate::portal::set_all_memory_saving(app, false);
-  let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
+  TURN.fetch_add(1, Ordering::SeqCst);
   GPU_USED.store(true, Ordering::SeqCst);
-  *DRAWN.lock().unwrap() = false;
-  let _ = app.emit(VISIBILITY_EVENT, true);
-  if !RESTING.swap(false, Ordering::SeqCst) {
-    return reveal(app, &window);
-  }
-  let app = app.clone();
-  std::thread::spawn(move || {
-    let _ = DRAWN_SET.wait_timeout_while(DRAWN.lock().unwrap(), LONGEST_DRAW, |drawn| !*drawn);
-    if TURN.load(Ordering::SeqCst) == turn {
-      reveal(&app, &window);
-    }
-  });
-}
-
-fn reveal<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
+  RESTING.store(false, Ordering::SeqCst);
   let _ = window.show();
   let _ = app.emit(VISIBILITY_EVENT, true);
   let _ = window.set_focus();
@@ -88,21 +71,38 @@ fn reveal<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
 }
 
 #[tauri::command]
-pub fn window_drawn() {
-  *DRAWN.lock().unwrap() = true;
-  DRAWN_SET.notify_all();
-}
-
-#[tauri::command]
-pub fn window_trim<R: Runtime>(app: AppHandle<R>) {
+pub fn window_trim<R: Runtime>(app: AppHandle<R>) -> bool {
   let shown = app.webview_windows().values().any(|w| w.is_visible().unwrap_or(true));
-  if shown || !RESTING.load(Ordering::SeqCst) || !GPU_USED.swap(false, Ordering::SeqCst) {
-    return;
+  if shown || !RESTING.load(Ordering::SeqCst) || !GPU_USED.load(Ordering::SeqCst) {
+    return true;
   }
+  if !user_away() {
+    return false;
+  }
+  GPU_USED.store(false, Ordering::SeqCst);
   #[cfg(windows)]
   if let Err(err) = crate::portal::restart_gpu(&app) {
     log::warn!("[window] could not restart the GPU process: {err}");
   }
+  true
+}
+
+#[cfg(windows)]
+fn user_away() -> bool {
+  use windows::Win32::System::SystemInformation::GetTickCount;
+  use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+
+  let mut last = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+  unsafe { !GetLastInputInfo(&mut last).as_bool() || long_ago(last.dwTime, GetTickCount()) }
+}
+
+#[cfg(not(windows))]
+fn user_away() -> bool {
+  true
+}
+
+fn long_ago(input: u32, now: u32) -> bool {
+  Duration::from_millis(now.wrapping_sub(input).into()) >= AWAY_AFTER
 }
 
 /// True when the window is the one the user is working in. `is_focused` is not
@@ -161,7 +161,15 @@ pub fn resized<R: Runtime>(window: &Window<R>) {
 
 #[cfg(test)]
 mod tests {
-  use super::MAIN_BROWSER_ARGS;
+  use super::{long_ago, MAIN_BROWSER_ARGS};
+
+  #[test]
+  fn the_user_is_away_after_ten_seconds_without_input() {
+    assert!(!long_ago(5_000, 14_999));
+    assert!(long_ago(5_000, 15_000));
+    assert!(!long_ago(u32::MAX - 1_000, 5_000));
+    assert!(long_ago(u32::MAX - 1_000, 9_000));
+  }
 
   #[test]
   fn extra_windows_share_the_main_window_browser_args() {

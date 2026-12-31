@@ -10,6 +10,10 @@ import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-contro
 import { useAddTradeEvent, useSaveTradeJournal, useUpdateTradeEvent } from "@/hooks/useTrades";
 import { buildLedger } from "@/lib/tradeLedger";
 import { toLocalDateStr } from "@/lib/utils";
+import { RelatedList } from "@/components/links/Related";
+import { useChanged } from "@/hooks/useChanged";
+import { tradeTitle } from "@/lib/itemSources";
+import { leaveWhen, useOpened } from "@/lib/openItem";
 import type { TradeCurrency, TradeEvent, TradesData, TradeStatus } from "@/lib/trades";
 import { TagInput } from "./PositionDialog";
 import { FeedbackButton } from "./shared";
@@ -85,6 +89,10 @@ export function TradeDialog({
   const [done, setDone] = useState(false);
   const [note, setNote] = useState("");
   const [tags, setTags] = useState<string[]>([]);
+  const dirty = useChanged([account, side, effect, orderType, symbol, isOption, strike, right, expiry, quantity, price, total, currency, date, time]);
+  const leave = leaveWhen(dirty, close);
+  const item = event ? { kind: "trade" as const, id: event.id, title: tradeTitle(event) } : null;
+  useOpened(item, leave);
   const opening = effect ? effect === "open" : side === "buy";
 
   const accountOptions = [...new Set([...ACCOUNTS, ...accounts, account])].map((a) => ({ value: a, label: a }));
@@ -284,6 +292,11 @@ export function TradeDialog({
             <p role="alert" className="col-span-2 text-xs text-destructive">
               {error}
             </p>
+          )}
+          {item && (
+            <div className="col-span-2">
+              <RelatedList item={item} leave={leave} />
+            </div>
           )}
           <DialogFooter className="col-span-2 gap-2 sm:gap-0">
             <Button type="button" variant="ghost" onClick={close}>

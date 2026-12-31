@@ -15,7 +15,10 @@ vi.mock("@/contexts/AppContext", () => ({
   useAppActions: () => ({ addTransaction: vi.fn(), updateTransaction: vi.fn(), deleteTransaction: vi.fn(), reloadData: vi.fn() }),
 }));
 vi.mock("@/lib/fx", async (original) => ({ ...(await original<typeof import("@/lib/fx")>()), useUsdCad: () => 1.4, useBaseTransactions: () => h.transactions }));
+vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
+vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: vi.fn() }) }));
 vi.mock("@/hooks/useFinance", () => ({
+  useFinanceQuery: () => ({ data: { recurring: [] }, isLoading: false }),
   useFinance: () => ({ accounts: h.accounts, recurring: [], rules: [], goals: h.goals, skips: [] }),
   useFinanceActions: () => ({ save: vi.fn(), remove: vi.fn(), skip: vi.fn() }),
 }));

@@ -12,6 +12,8 @@ import { useAppActions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
 import type { Currency } from "@/lib/fx";
 import { isInstalled } from "@/lib/installedModules";
+import { wishItem } from "@/lib/itemSources";
+import { leaveWhen, useOpened } from "@/lib/openItem";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
@@ -44,7 +46,7 @@ function Head({ title, onClose }: { title: string; onClose: () => void }) {
 
 const typed = (value: string) => (Number(value) > 0 ? Math.round(Number(value) * 100) / 100 : null);
 
-export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () => void }) {
+export function EditItemDialog({ item, onAdd, onClose }: { item: WishItem; onAdd?: (item: WishItem) => void; onClose: () => void }) {
   const last = lastPoint(item);
   const [initial] = useState(() => ({
     name: item.name,
@@ -59,7 +61,7 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
     categoryId: item.categoryId,
     notes: item.notes,
   }));
-  const { value: form, change, forget } = useDraft(`edit:${item.id}`, initial);
+  const { value: form, change, forget } = useDraft(onAdd ? null : `edit:${item.id}`, initial);
   const categories = useCategoryOptions();
   const edited = (field: keyof typeof initial) => form[field] !== initial[field];
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(edited);
@@ -73,10 +75,11 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
     forget();
     onClose();
   };
+  useOpened(onAdd ? null : wishItem(item), leaveWhen(dirty, onClose));
   const save = () => {
     if (!valid) return;
     const own = (["name", "image", "store"] as OwnField[]).filter((f) => edited(f) && form[f].trim());
-    wishlist.change(item.id, (i) => {
+    const apply = (i: WishItem): WishItem => {
       const now = lastPoint(i);
       const price = edited("price") ? typed(form.price) : (now?.price ?? null);
       const link = edited("url") ? url : i.url;
@@ -95,13 +98,15 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
             ? typePrice(i.points, { at: new Date().toISOString(), price, listPrice: edited("listPrice") ? typed(form.listPrice) : (now?.listPrice ?? null), currency: edited("currency") ? form.currency : (now?.currency ?? form.currency) })
             : i.points,
       };
-    });
+    };
+    if (onAdd) onAdd(apply(item));
+    else wishlist.change(item.id, apply);
     leave();
   };
 
   return (
     <ModalDialog onClose={leave} dirty={dirty} className={PANEL}>
-      <Head title="Edit item" onClose={onClose} />
+      <Head title={onAdd ? "Add to the wishlist" : "Edit item"} onClose={onClose} />
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -153,7 +158,7 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
             Cancel
           </Button>
           <Button type="submit" size="sm" disabled={!valid}>
-            Save
+            {onAdd ? "Add" : "Save"}
           </Button>
         </div>
       </form>

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { RelatedList } from "@/components/links/Related";
+import { useOpened } from "@/lib/openItem";
 import { Markdown } from "@/components/Markdown";
 import { vaultErrorCode } from "@/hooks/useVault";
 import { markAi, recordAi } from "./resources/aiRecord";
@@ -37,6 +39,8 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
     return () => releaseFocus("topic");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topic.course, topic.slug]);
+  const item = { kind: "topic" as const, id: `${topic.course}/${topic.slug}`, title: topic.title };
+  useOpened(item);
   const questions = parseQuestions(topic.body);
 
   const save = async (draft: Omit<QuestionDraft, "id">, id?: string) => {
@@ -104,6 +108,7 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
   return (
     <div className="space-y-3 pt-3 text-sm">
       <TopicLinks topic={topic} due={due} />
+      <RelatedList item={item} />
       {summary && (
         <div className={`${PROSE} text-muted-foreground`}>
           <Markdown>{summary}</Markdown>

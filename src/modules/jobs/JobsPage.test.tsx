@@ -11,6 +11,7 @@ const claude = vi.hoisted(() => ({ browser: "never" }));
 vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), fetchAiStatus: async () => ({ claude }) }));
 const inbox = vi.hoisted(() => ({ items: undefined as object[] | undefined }));
 
+vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section> }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("@/hooks/useMail", () => ({ useMailStatus: () => ({ data: undefined }), useMailDigest: () => ({ data: inbox.items && { items: inbox.items } }) }));
 vi.mock("@/hooks/useVault", async (original) => {
@@ -89,7 +90,9 @@ vi.mock("./skill", async (original) => {
 });
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<typeof import("@/modules/observatory/askChats")>()), listChats: async () => [], saveChat: async () => undefined }));
 
+import { appUi } from "@/lib/appUi";
 import { cardLayouts } from "@/lib/cardLayout";
+import { makeCards, readTracker } from "./tracker";
 import JobsPage from "./JobsPage";
 import { voyageChat } from "./chatStore";
 import type { SkillFiles } from "./skill";
@@ -120,6 +123,29 @@ beforeEach(() => {
   voyageChat.setDraft("");
   voyageChat.detach();
   _resetMailUpdates();
+});
+
+describe("The Voyage, opened from elsewhere", () => {
+  it("opens the application's note, and says when it is gone", async () => {
+    vault.files.set("Jobs/fern.md", "---\ntype: job\ncompany: Fern\nrole: Dev\nstatus: applied\n---\n");
+    render();
+    await screen.findAllByText("Fern");
+    act(() => appUi.setOpenItem({ kind: "job", id: "Jobs/fern.md", title: "Fern" }));
+    expect(within(await screen.findByRole("dialog")).getByLabelText("Related")).toHaveTextContent("Jobs/fern.md");
+    expect(appUi.getState().openItem).toBeNull();
+  });
+
+  it("shows a posting without a note on a hidden card and behind a search", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,notes,round,at\n2026-12-29,Moss,Dev,https://m.co/1,web,91,found,,,\n", profile: "" };
+    cardLayouts._reset();
+    render();
+    await screen.findByText("The Voyage");
+    act(() => cardLayouts.set("jobs", { ...cardLayouts.get("jobs"), hidden: ["applications"] }));
+    const key = makeCards(readTracker(skill.files.tracker), [])[0].key;
+    act(() => appUi.setOpenItem({ kind: "job", id: key, title: "Moss" }));
+    await waitFor(() => expect(cardLayouts.get("jobs").hidden).not.toContain("applications"));
+    expect(await screen.findByText("Moss")).toBeInTheDocument();
+  });
 });
 
 describe("The Voyage", () => {

@@ -89,7 +89,6 @@ fn main() {
     "update_install",
     "update_reinstall",
     "sidecar_ensure",
-    "window_drawn",
     "window_trim",
     "setup_env_status",
     "setup_write_env",

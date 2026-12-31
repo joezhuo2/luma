@@ -18,6 +18,7 @@ let topics: Topic[] = [];
 let progress: Progress = emptyProgress();
 const toastError = vi.fn();
 
+vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section> }));
 vi.mock("@/hooks/useVault", () => ({
   vaultErrorCode: (e: { code?: string }) => e.code ?? null,
   createVaultNote: vi.fn(async ({ path, content }: { path: string; content: string }) => {

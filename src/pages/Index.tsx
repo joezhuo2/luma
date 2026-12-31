@@ -1,24 +1,26 @@
 import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppProvider } from "@/contexts/AppContext";
 import { appUi, useAppUi } from "@/lib/appUi";
-import { recordRecent } from "@/lib/recents";
 import { useAuth } from "@/contexts/AuthContext";
 import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
 import { toast } from "sonner";
 import { SidebarNav, BottomNav, visibleTabIds, type TabId } from "@/components/layout/Navigation";
-import { AnimatePresence } from "framer-motion";
 import NebulaBackdrop from "@/components/layout/NebulaBackdrop";
 import ObsidianBackdrop from "@/components/layout/ObsidianBackdrop";
 import AtmosphereBackdrop from "@/components/layout/AtmosphereBackdrop";
 import ImageBackdrop from "@/components/layout/ImageBackdrop";
 import BackdropSlot from "@/components/layout/BackdropSlot";
+import { HomeSkeleton } from "@/components/cards/HomeSkeleton";
 import FluxLines from "@/components/layout/FluxLines";
 import { look } from "@/lib/look";
 import { useThemeSettings } from "@/lib/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
 import { isDesktop } from "@/lib/platform";
 import { hidePortal } from "@/lib/portalNative";
+import { TaskFormOverlay, TransactionFormOverlay } from "@/components/FormOverlays";
+import { ItemOpener } from "@/components/ItemOpener";
+import { pageOf } from "@/lib/openItem";
 import QuickAddDialog from "@/components/QuickAddDialog";
 import { useTrayQuickAdd } from "@/hooks/useTrayQuickAdd";
 import { useLayoutPresets } from "@/hooks/useLayoutPresets";
@@ -37,7 +39,8 @@ import { stepTab } from "@/lib/stepTab";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
 import { isModuleId } from "@/modules/registry";
 import { openTerminalWindow } from "@/lib/terminalNative";
-import { LazyTaskForm, LazyTransactionDrawer, lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/viewLoader";
+import { lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/viewLoader";
+import { markRestSkeleton } from "@/lib/restSkeleton";
 import { markFadeUnits } from "@/lib/viewFade";
 
 const BackgroundJobs = lazy(() => import("@/components/BackgroundJobs"));
@@ -53,6 +56,8 @@ const BACKDROP_TABS: ReadonlySet<TabId> = new Set(["home", "settings", "portal",
  */
 const KEPT_BACKDROPS = 1;
 
+const DRAWN_BACKDROPS: ReadonlySet<TabId> = new Set(["nebula", "weather", "archive"]);
+
 /** Long enough for the view's first content (and a preloaded chunk) to fade in. */
 const VIEW_ENTER_MS = 500;
 
@@ -67,6 +72,10 @@ const VIEW_ENTER_MS = 500;
  */
 function ViewEnter({ fade, children }: { fade: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { resting } = useAppActivity();
+  useLayoutEffect(() => {
+    if (resting && ref.current) markRestSkeleton(ref.current);
+  }, [resting]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !fade) return;
@@ -119,53 +128,6 @@ function backdrop(tab: TabId, nebulaTheme: ReturnType<typeof useHarness>["theme"
   }
 }
 
-const closeTaskForm = () => {
-  appUi.setShowTaskForm(false);
-  appUi.setEditingTask(null);
-};
-
-const closeTransactionForm = () => {
-  appUi.setShowTransactionForm(false);
-  appUi.setEditingTransaction(null);
-};
-
-// Each form subscribes to its own flags, so opening one re-renders only it.
-function TaskFormOverlay() {
-  const show = useAppUi((s) => s.showTaskForm);
-  const editingTask = useAppUi((s) => s.editingTask);
-  // Any edit form opened, from any page, counts as opening the task.
-  const recentId = show ? editingTask?.id : undefined;
-  useEffect(() => {
-    if (recentId && editingTask) recordRecent({ kind: "task", id: recentId, title: editingTask.name });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recentId]);
-  return <AnimatePresence>{show && <LazyTaskForm editingTask={editingTask} onClose={closeTaskForm} />}</AnimatePresence>;
-}
-
-function TransactionFormOverlay() {
-  const show = useAppUi((s) => s.showTransactionForm);
-  const editingTransaction = useAppUi((s) => s.editingTransaction);
-  return (
-    <AnimatePresence>
-      {show && <LazyTransactionDrawer editingTransaction={editingTransaction} onClose={closeTransactionForm} />}
-    </AnimatePresence>
-  );
-}
-
-function PictureReady() {
-  const { visible } = useAppActivity();
-  useEffect(() => {
-    if (!visible || !isDesktop()) return;
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        import("@tauri-apps/api/core").then(({ invoke }) => invoke("window_drawn")).catch(() => undefined);
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [visible]);
-  return null;
-}
-
 function VaultLiveUpdates() {
   useVaultLiveUpdates();
   return null;
@@ -193,6 +155,7 @@ const GlobalOverlays = memo(function GlobalOverlays({ onOpen }: { onOpen: (tab: 
       <Suspense fallback={null}>
         <BackgroundJobs onOpen={onOpen} />
       </Suspense>
+      <ItemOpener onOpen={onOpen} />
       <TaskbarBridge />
       <FilesBridge />
       <Suspense fallback={null}>
@@ -223,12 +186,18 @@ const Index = () => {
     });
   }, []);
   if (uninstalled.includes(activeTab)) setActiveTabRaw("home");
+  useEffect(() => {
+    const asked = appUi.getState().openItem;
+    if (asked && pageOf(asked) !== activeTab) appUi.setOpenItem(null);
+  }, [activeTab]);
   const { theme: nebulaTheme } = useHarness();
   const { still, seen, resting } = useAppActivity();
   const { theme, fluxLines } = useThemeSettings();
   const monochrome = theme === "default";
   const viewTab = useDeferredValue(activeTab);
   const View = views[viewTab];
+  const [moved, setMoved] = useState(false);
+  if (!moved && viewTab !== "home") setMoved(true);
   useHomeHotkey(() => setActiveTab("home"));
   useOpenTab((tab) => {
     const [page, section] = tab.split(":");
@@ -276,20 +245,19 @@ const Index = () => {
 
   const page = useMemo(
     () => (
-      <ViewEnter key={viewTab} fade={!still}>
-        <Suspense fallback={null}>
+      <ViewEnter key={viewTab} fade={!still && moved}>
+        <Suspense fallback={viewTab === "home" ? <HomeSkeleton /> : null}>
           <NoteNavigateContext.Provider value={setActiveTab}>
             <View onNavigate={setActiveTab} />
           </NoteNavigateContext.Provider>
-          <PictureReady />
         </Suspense>
       </ViewEnter>
     ),
-    [View, viewTab, still, setActiveTab],
+    [View, viewTab, still, moved, setActiveTab],
   );
   const backdrops = useMemo(
     () =>
-      monochrome || resting ? [] : [...keptBackdrops].sort().map((tab) => (
+      monochrome ? [] : keptBackdrops.filter((tab) => !(resting && DRAWN_BACKDROPS.has(tab))).sort().map((tab) => (
         <BackdropSlot key={tab} active={tab === viewTab}>
           {backdrop(tab, nebulaTheme)}
         </BackdropSlot>
@@ -332,11 +300,11 @@ const Index = () => {
     else if (portalOpened.current && isDesktop()) hidePortal().catch(() => undefined);
   }, [activeTab]);
 
-  if (loading) return <><AppSplash /><PictureReady /></>;
+  if (loading) return <AppSplash />;
 
   // AppProvider sits inside this check so it never loads the local data
   // before a pending import has filled it.
-  if (!user) return <><ImportPage /><PictureReady /></>;
+  if (!user) return <ImportPage />;
 
   const rootClass = monochrome
     ? "default-root"
@@ -375,19 +343,19 @@ const Index = () => {
 
   return (
     <AppProvider>
-      <div data-app-look className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={seen ? rootStyle : { display: "none" }}>
+      <div data-app-look className={`rest-frame h-screen flex isolate overflow-hidden ${rootClass}`} style={rootStyle}>
         {/* Leaving a tab hides its backdrop instead of unmounting it, so
             coming back skips the WebGL setup, canvas restart or image decode.
             Sorted, so switching never moves a backdrop's DOM node. */}
         {seen && backdrops}
         {seen && monochrome && fluxLines && !resting && <FluxLines />}
-        {seen && <SidebarNav activeTab={activeTab} onTabChange={setActiveTab} />}
+        <SidebarNav activeTab={activeTab} onTabChange={setActiveTab} />
         <main className="flex-1 min-h-0 p-4 md:p-8 pb-24 md:pb-8 overflow-y-auto scrollbar-thin">
           {/* The last view leaves at once and the next fades in. Keyed, so
               each switch mounts a fresh ViewEnter. */}
-          {seen && page}
+          {seen ? page : <HomeSkeleton />}
         </main>
-        {seen && <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />}
+        <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
         <GlobalOverlays onOpen={setActiveTab} />
         {!uninstalled.includes("orbit") && <OrbitReadyNotifier onOpen={openOrbit} />}
         {/* Inside the page root, so the page's theme reaches it. */}

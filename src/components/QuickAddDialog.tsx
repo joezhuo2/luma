@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { draftNow, useLinkSent } from "@/hooks/useDraft";
+import { noteTitle } from "@/lib/items";
+import type { DraftFor } from "@/lib/sendTo";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { useQuickAdd, useVaultNotes } from "@/hooks/useVault";
 import { usePortalOcclusion } from "@/hooks/usePortal";
@@ -41,6 +44,8 @@ export default function QuickAddDialog() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
   const quickAdd = useQuickAdd();
+  const sent = useRef<DraftFor<"note"> | null>(null);
+  const linkSent = useLinkSent();
   // Tray Quick Add can fire while the Portal is open; its webview would cover the dialog.
   usePortalOcclusion(showQuickAdd);
 
@@ -54,8 +59,9 @@ export default function QuickAddDialog() {
       // Read once on open: subscribing to the draft would re-render the
       // dialog for every keystroke typed in the palette.
       setText(appUi.getState().quickAddDraft);
-      setNotePath("");
-      setShowPathField(false);
+      sent.current = draftNow("note");
+      setNotePath(sent.current?.fields.path ?? "");
+      setShowPathField(!!sent.current);
       setTags([]);
       setTagDraft("");
       quickAdd.reset();
@@ -88,6 +94,7 @@ export default function QuickAddDialog() {
   const close = () => {
     setShowQuickAdd(false);
     setQuickAddDraft("");
+    if (draftNow("note")) appUi.setDraft(null);
   };
 
   const keepTyped = (e: Event) => {
@@ -120,6 +127,7 @@ export default function QuickAddDialog() {
           toast.success(`Appended to ${result.path}`, {
             description: notes.length ? notes.join(" ") : undefined,
           });
+          linkSent(sent.current, { id: result.path, title: noteTitle(result.path) });
           close();
         },
         // On failure keep the dialog open so the text is never lost.

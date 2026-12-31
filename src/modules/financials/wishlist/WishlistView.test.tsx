@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { domAnimation, LazyMotion } from "framer-motion";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { arrange, cardLayouts } from "@/lib/cardLayout";
+import { appUi } from "@/lib/appUi";
 import { portal } from "@/lib/portalStore";
 import { newItem, type ProductDetails } from "./model";
 import { DAMAGED_KEY, WISHLIST_KEY, wishlist } from "./store";
@@ -18,6 +19,9 @@ vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof impor
 vi.mock("@/lib/undo", () => ({ undoToast: (_: string, run: () => void) => void (undo.run = run) }));
 vi.mock("@/lib/notifications", () => ({ deliver }));
 vi.mock("@/lib/fx", async (original) => ({ ...(await original<typeof import("@/lib/fx")>()), useUsdCad: () => 1.4, useBaseTransactions: () => transactions }));
+const linkAdd = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: linkAdd }) }));
+vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => ({ accounts: [], recurring: [], rules: [], goals: [], skips: [] }) }));
 vi.mock("@/contexts/AppContext", () => ({
   useTransactions: () => transactions,
@@ -43,6 +47,8 @@ const saved = () => JSON.parse(localStorage.getItem(WISHLIST_KEY) ?? "null");
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  appUi.setDraft(null);
+  appUi.setOpenItem(null);
   wishlist.reload();
   cardLayouts._reset();
   for (const app of portal.getState().apps) portal.remove(app.id);
@@ -252,4 +258,38 @@ it("sums the list up in a card and keeps a copy of damaged data", () => {
   act(() => wishlist.reload());
   expect(screen.getByText(/could not be read/)).toBeInTheDocument();
   expect(localStorage.getItem(DAMAGED_KEY)).toBe("{broken");
+});
+
+const source = { kind: "mail" as const, id: "a:1", title: "Lamp on sale" };
+const fromMail = () => act(() => appUi.setDraft({ target: "wish", source, fields: { name: "Lamp on sale", url: "https://shop.example/lamp" } }));
+
+it("opens a filled dialog for an item sent here, and adds nothing when it is closed", async () => {
+  show();
+  fromMail();
+  const dialog = within(await screen.findByRole("dialog", { name: "Add to the wishlist" }));
+  expect(dialog.getByLabelText("Name")).toHaveValue("Lamp on sale");
+  fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(wishlist.getState().items).toHaveLength(0);
+  expect(linkAdd).not.toHaveBeenCalled();
+  expect(appUi.getState().draft).toBeNull();
+});
+
+it("adds an item sent here and links it to its source", async () => {
+  apiRequest.mockResolvedValue(page());
+  show();
+  fromMail();
+  const dialog = within(await screen.findByRole("dialog", { name: "Add to the wishlist" }));
+  await act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Add" })));
+  const [item] = saved().items;
+  expect(item).toMatchObject({ name: "Lamp on sale", url: "https://shop.example/lamp" });
+  expect(linkAdd).toHaveBeenCalledWith({ kind: "wish", id: item.id, title: "Lamp on sale" }, source);
+});
+
+it("shows a bought item that was asked for from elsewhere", async () => {
+  wishlist.add([newItem(null, new Date(), { id: "w1", name: "Lamp", boughtAt: "2026-12-01" })]);
+  show();
+  act(() => appUi.setOpenItem({ kind: "wish", id: "w1", title: "Lamp" }));
+  await waitFor(() => expect(document.querySelector('[data-item="wish:w1"]')).not.toBeNull());
+  expect(appUi.getState().openItem).toBeNull();
 });

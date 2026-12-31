@@ -3805,8 +3805,32 @@ html.app-hidden *::after {
   animation-play-state: paused !important;
 }
 
-html.app-resting *:not(:focus) {
+html.app-resting *:not(:focus, .rest-frame, .rest-keep, .rest-keep *),
+html.app-waking .rest-frame *:not(:focus, .rest-keep, .rest-keep *, .rest-page, .rest-page *, [data-rest], [aria-modal="true"], [aria-modal="true"] *) {
   visibility: hidden !important;
+}
+
+html:is(.app-resting, .app-waking) :is(.rest-frame, .rest-keep, .rest-page, [data-rest]),
+html.app-waking [aria-modal="true"] {
+  visibility: visible;
+}
+
+html:is(.app-resting, .app-waking) *:not([data-private]) {
+  filter: none !important;
+}
+
+html:is(.app-resting, .app-waking) * {
+  backdrop-filter: none !important;
+  will-change: auto !important;
+  transition: none !important;
+}
+
+html.app-waking [data-rest="line"]:not(:focus) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  background: linear-gradient(hsl(var(--glass-bg) / 0.07) 0 0) 0 50% / min(100%, 240px) 12px no-repeat !important;
 }
 
 /* Privacy mode: money amounts and unopened Archive notes are blurred.

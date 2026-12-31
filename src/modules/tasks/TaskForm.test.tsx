@@ -27,7 +27,13 @@ vi.mock("@/hooks/useVault", () => ({
 // jsdom has no layout, so ThemedSelect's keep-the-active-row-visible call needs a stub.
 Element.prototype.scrollIntoView = () => {};
 
+const linkAdd = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: linkAdd }) }));
+vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
+
 const { TaskForm } = await import("./TasksPage");
+const { appUi } = await import("@/lib/appUi");
+const { draftFor } = await import("@/lib/sendTo");
 
 function pickRepeat(label: string) {
   fireEvent.click(screen.getByRole("combobox", { name: "Repeat" }));
@@ -64,6 +70,39 @@ describe("TaskForm dialog", () => {
     rerender(<></>);
     await waitFor(() => expect(opener).toHaveFocus());
     opener.remove();
+  });
+});
+
+describe("TaskForm from another item", () => {
+  const mail = { kind: "mail" as const, id: "a:1", title: "Send the form", info: { url: "https://mail.example/1" } };
+
+  it("opens filled in, saves nothing by itself, and links the new task to its source", async () => {
+    addTask.mockReset().mockResolvedValue("t9");
+    appUi.setDraft(draftFor("task", mail));
+    const onClose = vi.fn();
+    render(<TaskForm onClose={onClose} />);
+    expect(screen.getByPlaceholderText("Task name...")).toHaveValue("Send the form");
+    expect(addTask).not.toHaveBeenCalled();
+    expect(linkAdd).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add Task" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(addTask).toHaveBeenCalledWith(expect.objectContaining({ name: "Send the form", notes: expect.stringContaining("https://mail.example/1") }));
+    expect(linkAdd).toHaveBeenCalledWith(expect.objectContaining({ kind: "task", id: "t9" }), expect.objectContaining({ kind: "mail", id: "a:1" }));
+    expect(appUi.getState().draft).toBeNull();
+    linkAdd.mockClear();
+  });
+
+  it("links nothing when the save fails or the form is closed", async () => {
+    addTask.mockReset().mockResolvedValue(null);
+    appUi.setDraft(draftFor("task", mail));
+    const onClose = vi.fn();
+    render(<TaskForm onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add Task" }));
+    await waitFor(() => expect(addTask).toHaveBeenCalled());
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+    expect(linkAdd).not.toHaveBeenCalled();
+    appUi.setDraft(null);
   });
 });
 

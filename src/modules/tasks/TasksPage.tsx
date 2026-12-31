@@ -42,6 +42,11 @@ import { ChecklistEditor, ChildTaskRow, SubtaskChip } from "./TaskSubtasks";
 import { SnoozeButton, SnoozeChip, UnsnoozeButton } from "./TaskSnooze";
 import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snooze";
 import { useChanged } from "@/hooks/useChanged";
+import { useDraft } from "@/hooks/useDraft";
+import { taskItem } from "@/lib/itemSources";
+import { PageHints } from "@/components/links/Hints";
+import { RelatedList } from "@/components/links/Related";
+import { leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
 import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/taskView";
@@ -653,18 +658,19 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
   const taskCategories = useTaskCategories();
   const tasks = useTasks();
   const today = toLocalDateStr();
-  const [repeat, setRepeat] = useState(() => initialRepeat(editingTask?.repeat, editingTask?.startDate || today));
+  const { draft, saved: linkSent } = useDraft("task");
+  const [repeat, setRepeat] = useState(() => initialRepeat(editingTask?.repeat, editingTask?.startDate || draft?.startDate || today));
   const [form, setForm] = useState({
-    name: editingTask?.name || "",
-    startDate: editingTask?.startDate || today,
-    startTime: editingTask?.startTime || "09:00",
-    endDate: editingTask?.endDate || today,
-    endTime: editingTask?.endTime || "10:00",
+    name: editingTask?.name || draft?.name || "",
+    startDate: editingTask?.startDate || draft?.startDate || today,
+    startTime: editingTask?.startTime || draft?.startTime || "09:00",
+    endDate: editingTask?.endDate || draft?.endDate || today,
+    endTime: editingTask?.endTime || draft?.endTime || "10:00",
     priority: (editingTask?.priority || "medium") as Priority,
     categoryId: editingTask?.categoryId || taskCategories[0]?.id || "",
   });
   const [estimate, setEstimate] = useState<number | undefined>(editingTask?.estimateMinutes);
-  const [notes, setNotes] = useState(editingTask?.notes ?? "");
+  const [notes, setNotes] = useState(editingTask?.notes ?? draft?.notes ?? "");
   const [notePath, setNotePath] = useState(editingTask?.notePath);
   const [checklist, setChecklist] = useState<ChecklistItem[]>(editingTask?.checklist ?? []);
   const [parentId, setParentId] = useState(editingTask?.parentId ?? NO_PARENT);
@@ -680,6 +686,10 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
 
   const saving = useRef(false);
   const dirty = useChanged([form, repeat, estimate, notes, notePath, checklist, parentId]);
+  const leave = leaveWhen(dirty, onClose);
+  const item = editingTask ? taskItem(editingTask) : null;
+  useOpened(item, leave);
+  useFormLeave("task", leave);
   const submit = async () => {
     if (!form.name.trim() || saving.current) return;
     saving.current = true;
@@ -701,7 +711,9 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
         ? rescheduleTasks([{ id: editingTask.id, updates }], `${form.name} rescheduled`)
         : updateTask(editingTask.id, updates));
     } else {
-      saved = !!(await addTask({ ...form, ...details, completed: false, repeat: rule, estimateMinutes: estimate }));
+      const id = await addTask({ ...form, ...details, completed: false, repeat: rule, estimateMinutes: estimate });
+      saved = !!id;
+      if (id) linkSent({ id, title: form.name });
     }
     saving.current = saved;
     if (saved) onClose();
@@ -825,6 +837,7 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
           <NotePicker value={notePath} onChange={setNotePath} />
         </div>
         {editingTask && <TopicLinkControl kind="tasks" id={editingTask.id} />}
+        {item && <RelatedList item={item} leave={leave} />}
         <div>
           <p className="text-xs text-muted-foreground mb-1">Checklist</p>
           <ChecklistEditor items={checklist} onChange={setChecklist} />
@@ -1152,6 +1165,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
           on narrow screens. */}
       <div className={`grid gap-4 ${view === "kanban" ? "grid-cols-[minmax(0,1fr)_260px]" : "grid-cols-1 lg:grid-cols-[1fr_260px]"}`}>
         <div className="space-y-4 min-w-0">
+          <PageHints page="tasks" />
           <CapacityCard />
           <TaskBulkBar today={today} />
           {/* Switching List/Board fades the old view out, then the new one in;

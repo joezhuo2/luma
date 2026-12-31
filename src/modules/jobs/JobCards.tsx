@@ -10,6 +10,7 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useToday } from "@/hooks/useToday";
 import { formatDay } from "@/lib/mail";
+import { openItem } from "@/lib/openItem";
 import { errorText } from "@/modules/observatory/errorText";
 import { daysSince, needs, needText, type Job, type Need } from "./model";
 import { NeedsYou } from "./NeedsYou";
@@ -40,13 +41,16 @@ function useJobCards() {
   return { cards, loading: loading || reading, error };
 }
 
+const openJob = ({ path, company }: Pick<Job, "path" | "company">) => openItem({ kind: "job", id: path, title: company });
+const openCard = (c: { key: string; company: string; job?: Job | null }) => openJob({ path: c.job?.path ?? c.key, company: c.company });
+
 const FolderProblem = ({ error, children }: { error: unknown; children: ReactNode }) => (
   <p role="alert" className="text-sm text-destructive">
     Your job folder could not be read. {errorText(error)}. {children}
   </p>
 );
 
-export function NeedsCard({ w, h, settings, busy = false, onOpen, onDone }: CardProps & { busy?: boolean; onOpen?: (need: Need) => void; onDone?: (need: Need) => void }) {
+export function NeedsCard({ w, h, settings, busy = false, onOpen = (need) => openJob(need.job), onDone }: CardProps & { busy?: boolean; onOpen?: (need: Need) => void; onDone?: (need: Need) => void }) {
   const { jobs } = useJobs();
   const now = useNow();
   const due = useMemo(() => needs(jobs, now).filter((n) => settings.follow !== false || n.kind !== "follow"), [jobs, now, settings.follow]);
@@ -67,7 +71,7 @@ export function NeedsCard({ w, h, settings, busy = false, onOpen, onDone }: Card
           items={due}
           empty="Nothing is waiting on you."
           row={(need) => (
-            <CardLine key={need.job.path} onClick={onOpen && (() => onOpen(need))}>
+            <CardLine key={need.job.path} onClick={() => onOpen(need)}>
               {need.job.company} <span className="text-muted-foreground">{needText(need, now)}</span>
             </CardLine>
           )}
@@ -92,7 +96,7 @@ export function ApplicationsCard({ settings }: CardProps) {
         <Rows
           empty={TABS.find((t) => t.id === tab)?.empty}
           rows={rows.map((c, i) => (
-            <CardLine key={`${c.key} ${i}`} sub={[c.role || "No role written down", settings.notes !== false && c.notes].filter(Boolean).join(" · ")} end={c.date && formatDay(c.date)}>
+            <CardLine key={`${c.key} ${i}`} onClick={() => openCard(c)} sub={[c.role || "No role written down", settings.notes !== false && c.notes].filter(Boolean).join(" · ")} end={c.date && formatDay(c.date)}>
               {c.company}
             </CardLine>
           ))}
@@ -104,12 +108,11 @@ export function ApplicationsCard({ settings }: CardProps) {
 
 const CALL_PX = 48;
 
-export function NextCard({ w, h, settings, onOpen }: CardProps & { onOpen?: (job: Job) => void }) {
+export function NextCard({ w, h, settings, onOpen = openJob }: CardProps & { onOpen?: (job: Job) => void }) {
   const { jobs } = useJobs();
   const now = useNow();
   const today = useToday();
   const [next, ...later] = useMemo(() => upcoming(jobs, now), [jobs, now]);
-  const Top = onOpen ? "button" : "div";
   const away = next ? daysSince(today, next.call_at.slice(0, 10)) : 0;
   const facts = next && w * h > 1 ? [next.role, next.contact && `With ${next.contact}`, next.next].filter(Boolean) : [];
   return (
@@ -121,19 +124,19 @@ export function NextCard({ w, h, settings, onOpen }: CardProps & { onOpen?: (job
           max={settings.items as number}
           topPx={CALL_PX}
           top={
-            <Top type={onOpen ? "button" : undefined} onClick={onOpen && (() => onOpen(next))} className={`block min-h-12 w-full rounded-md text-left ${onOpen ? "transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80" : ""}`}>
+            <button type="button" onClick={() => onOpen(next)} className="block min-h-12 w-full rounded-md text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80">
               <span data-private className="block truncate text-xl font-bold leading-7">
                 {next.company}
               </span>
               <span className="block truncate text-sm leading-5 text-muted-foreground">
                 {formatWhen(next.call_at)}, {away === 0 ? "today" : away === 1 ? "tomorrow" : `in ${away} days`}
               </span>
-            </Top>
+            </button>
           }
           label="Later calls"
           items={later}
           row={(job) => (
-            <CardLine key={job.path} onClick={onOpen && (() => onOpen(job))} end={formatWhen(job.call_at)}>
+            <CardLine key={job.path} onClick={() => onOpen(job)} end={formatWhen(job.call_at)}>
               {job.company}
             </CardLine>
           )}
@@ -194,7 +197,7 @@ export function WeeksCard({ w, h, settings }: CardProps) {
         label="Newest applications"
         items={sent}
         row={({ card, day }) => (
-          <CardLine key={`${card.key} ${card.row?.at}`} end={formatDay(day)}>
+          <CardLine key={`${card.key} ${card.row?.at}`} onClick={() => openCard(card)} end={formatDay(day)}>
             {card.company} <span className="text-muted-foreground">{STATE_LABEL[card.state]}</span>
           </CardLine>
         )}

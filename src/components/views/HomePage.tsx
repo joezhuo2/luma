@@ -1,3 +1,4 @@
+import { NowSkeleton } from "@/components/ui/dashboard-skeletons";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   BookOpen,
@@ -30,6 +31,7 @@ import { CardGrid } from "@/components/cards/CardGrid";
 import { PresetMenu } from "@/components/cards/PresetMenu";
 import type { CardDef, CardField } from "@/components/cards/card";
 import { lazyCard } from "@/components/cards/lazyCard";
+import { DAY_CARD } from "@/components/day/card";
 import OnboardingCard from "@/components/OnboardingCard";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { GlassTip } from "@/components/ui/glass-tooltip";
@@ -785,7 +787,7 @@ function useHomeCards(onNavigate?: (tab: string) => void): CardDef[] {
     [live, loaded, onNavigate],
   );
 
-  return useMemo(() => [...own, ...pinned], [own, pinned]);
+  return useMemo(() => [...own, DAY_CARD, ...pinned], [own, pinned]);
 }
 
 export default function HomePage({ onNavigate }: { onNavigate?: (tab: string) => void }) {
@@ -809,7 +811,7 @@ export default function HomePage({ onNavigate }: { onNavigate?: (tab: string) =>
         </div>
       </header>
       <OnboardingCard onNavigate={onNavigate} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<NowSkeleton />}>
         <NowCard installed={installed} onNavigate={onNavigate} />
       </Suspense>
       <CardGrid page="home" cards={cards} />

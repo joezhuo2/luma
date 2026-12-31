@@ -9,6 +9,7 @@ import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { useToday } from "@/hooks/useToday";
 import type { CardValues } from "@/lib/cardLayout";
 import { formatDay } from "@/lib/mail";
+import { openItem } from "@/lib/openItem";
 import { Rows, TabbedList } from "@/modules/jobs/pageCards";
 import { readStored, useStored } from "@/modules/jobs/stored";
 import { useOpenNote } from "@/modules/jobs/ui";
@@ -92,7 +93,7 @@ export function RepliesCard({ w, h, settings }: CardProps) {
         items={open}
         empty="Nobody is waiting for an answer."
         row={(r) => (
-          <CardLine key={r.key} onClick={page ? () => page.openReplies(site) : undefined} end={formatDay(r.at.slice(0, 10))}>
+          <CardLine key={r.key} onClick={() => (page ? page.openReplies(site) : openTab(site, onReels ? "comments" : "replies"))} end={formatDay(r.at.slice(0, 10))}>
             {r.from} <span className="text-muted-foreground">{firstLine(r.text)}</span>
           </CardLine>
         )}
@@ -126,7 +127,7 @@ export function ResultsCard({ w, h, settings }: CardProps) {
           label="Most views"
           items={rated}
           row={(r) => (
-            <CardLine key={r.path} end={views(r)}>
+            <CardLine key={r.path} onClick={() => openPost(r)} end={views(r)}>
               {r.title}
             </CardLine>
           )}
@@ -168,7 +169,7 @@ export function WeeksCard({ w, h, settings }: CardProps) {
         label={`Most ${metric}`}
         items={best}
         row={({ item, value }) => (
-          <CardLine key={item.path} end={DIGITS.format(value)}>
+          <CardLine key={item.path} onClick={() => openPost(item)} end={DIGITS.format(value)}>
             {item.title}
           </CardLine>
         )}
@@ -228,13 +229,16 @@ export function LessonsCard({ w, h, settings }: CardProps) {
   );
 }
 
-const Line = ({ title, text, at }: { title: string; text?: ReactNode; at?: string }) => (
-  <CardLine end={at && formatDay(at.slice(0, 10))}>
+const Line = ({ title, text, at, onClick }: { title: string; text?: ReactNode; at?: string; onClick: () => void }) => (
+  <CardLine onClick={onClick} end={at && formatDay(at.slice(0, 10))}>
     {title} {text && <span className="text-muted-foreground">{text}</span>}
   </CardLine>
 );
 
-const itemRow = (item: Item) => <Line key={item.path} title={item.title} text={item.counts.views !== null && `${DIGITS.format(item.counts.views)} views`} at={item.at} />;
+const openPost = ({ path, title }: Pick<Item, "path" | "title">) => openItem({ kind: "post", id: path, title });
+const openTab = (site: Site, tab: Tab | ReelTab) => openItem({ kind: "post", id: tab, title: "", meta: { site, tab } });
+
+const itemRow = (item: Item) => <Line key={item.path} onClick={() => openPost(item)} title={item.title} text={item.counts.views !== null && `${DIGITS.format(item.counts.views)} views`} at={item.at} />;
 
 const PROBLEM: Record<string, string> = { comments: "Your comments note", replies: "Your replies note", inspiration: "Your inspiration note" };
 
@@ -272,9 +276,9 @@ function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) 
   const count = (t: Tab) => (t === "comments" ? mine.length : t === "replies" ? waiting.length : inTab(t).length);
   const rows =
     tab === "comments"
-      ? mine.map((c) => <Line key={`${c.url} ${c.at}`} title={firstLine(c.text)} text={c.to && `to ${c.to}`} at={c.at} />)
+      ? mine.map((c) => <Line key={`${c.url} ${c.at}`} onClick={() => openTab(site, "comments")} title={firstLine(c.text)} text={c.to && `to ${c.to}`} at={c.at} />)
       : tab === "replies"
-        ? waiting.map((r) => <Line key={r.url} title={r.from} text={firstLine(r.text)} at={r.at} />)
+        ? waiting.map((r) => <Line key={r.url} onClick={() => openTab(site, "replies")} title={r.from} text={firstLine(r.text)} at={r.at} />)
         : inTab(tab)
             .sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date)))
             .map((p) => itemRow({ ...ofPost(p), at: tab === "queued" ? p.scheduled : p.posted_at || p.date }));
@@ -297,9 +301,9 @@ function ReelTabs({ settings }: { settings: CardValues }) {
   const count = (t: ReelTab) => (t === "comments" ? comments.length : t === "inspiration" ? links.length : inTab(t).length);
   const rows =
     tab === "comments"
-      ? comments.map((c) => <Line key={c.id} title={c.from} text={firstLine(c.text)} at={c.at} />)
+      ? comments.map((c) => <Line key={c.id} onClick={() => openTab(INSTAGRAM, "comments")} title={c.from} text={firstLine(c.text)} at={c.at} />)
       : tab === "inspiration"
-        ? links.map((l) => <Line key={l.url} title={l.finding || l.url} />)
+        ? links.map((l) => <Line key={l.url} onClick={() => openTab(INSTAGRAM, "inspiration")} title={l.finding || l.url} />)
         : inTab(tab)
             .map(ofReel)
             .sort((a, b) => b.at.localeCompare(a.at))

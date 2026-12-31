@@ -10,7 +10,7 @@ const DAY_DRAFTS_KEY = "luna-orbit-day-drafts";
 const SETTINGS = new Set([
   "luna-ambient", "luna-assistant", "luna-atmosphere-aurora", "luna-atmosphere-auto-locate", "luna-atmosphere-image-blur", "luna-atmosphere-weather-effects",
   "luna-capacity", "luna-chart-styles", "luna-flux-lines", "luna-fun-games", "luna-google-calendar", "luna-habit-auto-rules", "luna-habit-reminders",
-  "luna-header-actions", "luna-home-backdrops", "luna-home-layout", "luna-home-pins", "luna-home-second-zone", "luna-horizon-view", "luna-jobs-skill", "luna-jobs-tab",
+  "luna-header-actions", "luna-hints", "luna-home-backdrops", "luna-home-layout", "luna-home-pins", "luna-home-second-zone", "luna-horizon-view", "luna-jobs-skill", "luna-jobs-tab",
   "luna-keymap", "luna-ledger", "luna-ledger-insight-tab", "luna-look", "luna-mail-auto-fetch", "luna-modules", "luna-nav",
   "luna-nebula-cli-folder", "luna-nebula-codex-folder", "luna-nebula-prefs", "luna-nebula-project-instructions", "luna-nebula-saved-prompts", "luna-nebula-theme", "luna-nebula-view",
   "luna-notifications", "luna-observatory", "luna-observatory-ai-layout", "luna-orbit-auto-export", "luna-orbit-auto-save-daily", DAY_DRAFTS_KEY,
