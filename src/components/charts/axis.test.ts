@@ -28,6 +28,18 @@ describe("axisLabels", () => {
     }
   }
 
+  it("keeps the first label at every left edge", () => {
+    const keys = days("2026-07-20", 60);
+    for (let left = 8; left < 80; left += 0.37) {
+      for (const right of [312, 511.5, 892]) {
+        const labels = axisLabels(keys, pointXs(keys, left, right), left, right);
+        expect(labels[0].i).toBe(0);
+        expect(labels.length).toBeGreaterThan(2);
+        expect(axisLabels(["2026-07-20"], [left], left, right)).toHaveLength(1);
+      }
+    }
+  });
+
   it("shows more labels as the width grows and never the raw date", () => {
     const keys = SETS["a year of days"];
     const at = (width: number) => axisLabels(keys, pointXs(keys, 0, width), 0, width);
@@ -68,6 +80,7 @@ describe("axis helpers", () => {
     expect(fitText("Groceries and household", 60)).toMatch(/^Groc.*…$/);
     expect(textWidth(fitText("Groceries and household", 60))).toBeLessThanOrEqual(60);
     expect(tickLabels([0, 500, 1000])).toEqual(["0", "500", "1,000"]);
+    expect(tickLabels([-1, -0.5, -0])).toEqual(["-1", "-0.5", "0"]);
     expect(tickLabels([-10000, 0, 10000])).toEqual(["-10K", "0", "10K"]);
   });
 });

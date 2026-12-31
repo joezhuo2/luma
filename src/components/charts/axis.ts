@@ -36,7 +36,7 @@ export function fitText(text: string, room: number, size = AXIS_FONT): string {
 
 export function tickLabels(ticks: number[]): string[] {
   const large = ticks.some((t) => Math.abs(t) >= 10_000);
-  return ticks.map((t) => t.toLocaleString("en-US", large ? { notation: "compact", maximumFractionDigits: 2 } : { maximumFractionDigits: 6 }));
+  return ticks.map((t) => (t || 0).toLocaleString("en-US", large ? { notation: "compact", maximumFractionDigits: 2 } : { maximumFractionDigits: 12 }));
 }
 
 export function pointXs(keys: string[], left: number, right: number): number[] {
@@ -65,9 +65,9 @@ export function axisLabels(keys: string[], xs: number[], left: number, right: nu
   const newYear = (i: number, before: number) => dated && keys[i].slice(0, 4) !== keys[before].slice(0, 4);
   const place = (i: number, year: boolean): AxisLabel => {
     const text = shortKey(keys[i], year);
-    const half = textWidth(text) / 2;
-    const x = Math.min(right - half, Math.max(left + half, xs[i]));
-    return { i, text, x, from: x - half, to: x + half };
+    const wide = textWidth(text);
+    const from = Math.min(right - wide, Math.max(left, xs[i] - wide / 2));
+    return { i, text, x: from + wide / 2, from, to: from + wide };
   };
   const end = keys.length - 1;
   if (end < 0) return [];
