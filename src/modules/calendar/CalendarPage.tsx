@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChanged } from "@/hooks/useChanged";
+import { draftNow, useDraft } from "@/hooks/useDraft";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
@@ -31,7 +32,14 @@ import {
   Copy,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { PageHints } from "@/components/links/Hints";
+import { RelatedList } from "@/components/links/Related";
+import { CardControls } from "@/components/cards/CardControls";
+import { CardGrid } from "@/components/cards/CardGrid";
+import { isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
+import { DAY_CARD } from "@/components/day/card";
+import { leaveWhen, useOpened } from "@/lib/openItem";
+import { eventItem } from "@/lib/itemSources";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { toast } from "sonner";
 import { addDays, toLocalDateStr } from "@/lib/utils";
@@ -694,6 +702,8 @@ function eventInputOf(
   };
 }
 
+const HORIZON_CARDS = [{ ...DAY_CARD, startHidden: true }];
+
 function EventForm({
   calendarId,
   editingEvent,
@@ -715,11 +725,12 @@ function EventForm({
   const newEnd = defaultEndTime ?? fromMinutes(Math.min(toMinutes(newStart) + 60, 23 * 60 + 59));
   const create = useCreateEvent();
   const update = useUpdateEvent();
+  const { draft, saved: linkSent } = useDraft("event");
   const initialRecurrence = parseRecurrence(editingEvent?.recurrence ?? null);
 
   const [form, setForm] = useState({
-    summary: editingEvent?.summary ?? "",
-    description: editingEvent?.description ?? "",
+    summary: editingEvent?.summary ?? draft?.summary ?? "",
+    description: editingEvent?.description ?? draft?.description ?? "",
     location: editingEvent?.location ?? "",
     allDay: editingEvent?.allDay ?? false,
     startDate: editingEvent?.startDate || defaultDate,
@@ -744,6 +755,9 @@ function EventForm({
   const valid = form.summary.trim().length > 0;
 
   const dirty = useChanged(form);
+  const leave = leaveWhen(dirty || pending, onClose);
+  const item = editing && eventItem(editing);
+  useOpened(item, leave);
   const submit = () => {
     if (!valid || pending) return;
 
@@ -802,8 +816,9 @@ function EventForm({
       create.mutate(
         { calendarId, input },
         {
-          onSuccess: () => {
+          onSuccess: ({ event }) => {
             toast.success("Event created");
+            if (event) linkSent({ id: event.id, title: form.summary, meta: { calendarId: event.calendarId, date: event.startDate } });
             onClose();
           },
         },
@@ -1003,17 +1018,7 @@ function EventForm({
 
         {editing && <TopicLinkControl kind="events" id={editing.id} />}
 
-        {editing && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ItemNoteLink
-              kind="event"
-              itemId={editing.id}
-              title={editing.summary || "(No title)"}
-              meta={{ calendarId: editing.calendarId, date: editing.startDate }}
-            />
-            Link this event to a vault note
-          </div>
-        )}
+        {item && <RelatedList item={item} leave={leave} />}
 
         {error && (
           // Keep the dialog open on failure so nothing typed is ever lost.
@@ -1295,7 +1300,12 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     recordRecent({ kind: "event", id: event.id, title: event.summary, calendarId: event.calendarId, date: event.startDate });
     setFormState({ open: true, event, date: event.startDate });
   };
-  const closeForm = () => setFormState((s) => ({ ...s, open: false }));
+  const closeForm = () => {
+    if (draftNow("event")) appUi.setDraft(null);
+    setFormState((s) => ({ ...s, open: false }));
+  };
+  const layout = useCardLayout("calendar");
+  const arranging = useCardEditing("calendar");
   const createEvent = useCreateEvent();
   const [dragTask, setDragTask] = useState<Task | null>(null);
   const openTasks = useMemo(() => tasks.filter((t) => !t.completed), [tasks]);
@@ -1356,6 +1366,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     setShowEventForm(false);
     appUi.setNewEventSlot(null);
     if (connected) openCreate(slot?.date ?? toLocalDateStr(), slot?.start, slot?.end);
+    else if (draftNow("event")) appUi.setDraft(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showEventForm, connected, status.isPending]);
 
@@ -1567,6 +1578,10 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
           </p>
         </div>
       )}
+
+      <PageHints page="calendar" />
+
+      {(arranging || !isHidden(layout, HORIZON_CARDS[0])) && <CardGrid page="calendar" cards={HORIZON_CARDS} />}
 
       {/* Switching views fades the old one out, then the new one in. The
           wrapper animates --view-fade rather than its own opacity: a fading

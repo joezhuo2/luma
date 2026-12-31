@@ -36,7 +36,8 @@ import { useShortcut } from "@/hooks/useShortcut";
 import { isDesktop } from "@/lib/platform";
 import { useDebouncedValue } from "@/lib/utils";
 import { Markdown } from "@/components/Markdown";
-import { LinkedItems } from "@/components/ItemNoteLink";
+import { RelatedList } from "@/components/links/Related";
+import { useOpened } from "@/lib/openItem";
 import {
   buildLinkTargets,
   noteConnections,
@@ -368,7 +369,7 @@ function NoteConnectionsPanel({
           <RelatedGroup notePath={note.path} related={related} onOpen={onOpen} />
         </>
       )}
-      <LinkedItems notePath={note.path} />
+      <RelatedList item={{ kind: "note", id: note.path, title: note.title }} />
     </section>
   );
 }
