@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { offerBrowser } from "@/lib/browserOffer";
 import { cleanImages, ONLY_IMAGES } from "@/lib/chatImages";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, VOYAGE_CHATS, type AskChat } from "@/modules/observatory/askChats";
@@ -16,6 +17,7 @@ const LAST_KEY = "luna-jobs-chat-last";
 const IMAGES_KEY = "luna-jobs-chat-images";
 const PAINT_MS = 60;
 const MAX_LINKS = 30;
+const FILLS = /^\/apply\b|\b(apply (to|for)|fill (in|out|the))\b/i;
 const STOPPED = "This stopped before it was done. Ask it to go on, or start again.";
 
 export interface LiveReply {
@@ -104,9 +106,10 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
   try {
     const [files, vault] = await Promise.race([Promise.all([readSkill(), vaultFolder().catch(() => "")]), stopped]);
     ({ dir, tracker } = files);
+    const once = FILLS.test(text) && (await Promise.race([offerBrowser(chat.id, "Apply needs the browser", "To fill in the forms in your Chrome. Without it, Claude does the rest.", ctl.signal), stopped]));
     say("Thinking…");
     await streamSkill(
-      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, model: skillChoice.get().model, vault, images },
+      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, model: skillChoice.get().model, vault, images, ...(once && { once }) },
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;

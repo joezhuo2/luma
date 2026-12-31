@@ -14,6 +14,8 @@ const BLOCKED = ["javascript_tool", "upload_image", "gif_creator"];
 
 export const browserRule = (raw: unknown): BrowserRule => BROWSER_RULES.find((r) => r === raw) ?? "never";
 
+export const ruleFor = (setting: BrowserRule, once = false): BrowserRule => (setting === "never" && once ? "ask" : setting);
+
 export const browserArgs = (rule: BrowserRule): string[] =>
   rule === "never" ? ["--no-chrome", "--permission-mode=dontAsk"] : ["--chrome", "--permission-mode=manual", "--permission-prompts=host", "--permission-prompt-tool=stdio"];
 

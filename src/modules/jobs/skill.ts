@@ -61,6 +61,7 @@ export interface SkillRunInput {
   model: string;
   vault: string;
   images?: string[];
+  once?: boolean;
 }
 export const streamSkill = (input: SkillRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal, chat?: string) => streamEvents("/api/ai/skill/run", input, onEvent, signal, chat);
 

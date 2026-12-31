@@ -160,6 +160,7 @@ export interface ClaudeRunInput {
   model?: string;
   images?: string[];
   reels?: string;
+  once?: boolean;
 }
 
 export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };
@@ -169,7 +170,7 @@ export const streamRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) =>
 const replyToBrowser = (id: string, answer: { allow: boolean; message?: string }) => post<{ ok: true }>("/api/ai/browser", { id, ...answer });
 
 export async function streamEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, signal?: AbortSignal, chat?: string): Promise<void> {
-  const browser = chat ? browserDesk.run(chat) : null;
+  const browser = chat ? browserDesk.run(chat, (input as { once?: boolean }).once) : null;
   try {
     await readEvents(url, input, onEvent, (e) => browser?.event(e, replyToBrowser), signal);
   } finally {

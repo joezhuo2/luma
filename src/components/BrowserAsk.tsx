@@ -23,10 +23,10 @@ export function BrowserAskCard({ state: { ask, problem }, onAnswer }: { state: B
         {ask && (
           <div className="flex gap-2">
             <Button type="button" size="sm" onClick={() => onAnswer(ask.id, true)}>
-              Allow
+              {ask.yes ?? "Allow"}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => onAnswer(ask.id, false)}>
-              Deny
+              {ask.no ?? "Deny"}
             </Button>
           </div>
         )}

@@ -609,16 +609,17 @@ export class HarnessSession {
 
   private askBrowser(proc: ClaudeProc, messageId: string, blockId: string, { requestId, toolName, input }: { requestId: string; toolName: string; input: unknown }) {
     const { chatId, turn } = proc;
+    const live = () => !!turn && proc.turn === turn && !this.turns.get(chatId)?.requested;
     if (proc.browser === "never") return void this.native.send(proc.procId, permissionResponse(requestId, false, input)).catch(() => undefined);
     const ask = (title: string, detail: string) =>
       new Promise<boolean>((resolve) => {
-        if (!turn || proc.turn !== turn || this.turns.get(chatId)?.requested) return resolve(false);
+        if (!live()) return resolve(false);
         this.editMessage(chatId, messageId, (b) => [...b, { kind: "permission", id: blockId, title, detail: detail || undefined, status: "pending" }]);
         const no = () => resolve(false);
         this.cards.set(`${chatId}:${blockId}`, { engine: "claude", respond: resolve, cancel: no, drop: no });
         harness.persistChat(chatId);
       });
-    void decideBrowser(chatId, toolName.slice(CHROME_TOOLS.length), (input ?? {}) as BrowserInput, proc.browser === "always", ask)
+    void decideBrowser(chatId, toolName.slice(CHROME_TOOLS.length), (input ?? {}) as BrowserInput, proc.browser === "always", ask, live)
       .then(({ allow, message }) => {
         const { problem } = browserDesk.get(chatId);
         if (problem && !allow) this.editMessage(chatId, messageId, (b) => (b.some((x) => x.kind === "notice" && x.text === problem) ? b : [...b, { kind: "notice", tone: "warning", text: problem }]));

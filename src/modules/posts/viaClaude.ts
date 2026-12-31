@@ -11,6 +11,7 @@ interface Ask {
   onEvent?: (e: ClaudeRunEvent) => void;
   signal?: AbortSignal;
   chat?: string;
+  once?: boolean;
 }
 
 export const onClaudeCode = async (ai: AssistantAi) => ai.provider === "claude" && (await fetchAiStatus().then((s) => s.claude.subscription, () => false));

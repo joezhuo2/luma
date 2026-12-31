@@ -7,9 +7,9 @@ import { browserDesk } from "@/lib/claudeBrowser";
 import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
-const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, trash: vi.fn(async () => ({ path: "" })) }));
+const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, browser: "never", trash: vi.fn(async () => ({ path: "" })) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription } }) }));
+vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription, browser: fake.browser } }) }));
 vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
 vi.mock("@/lib/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
 vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
@@ -68,6 +68,7 @@ beforeEach(() => {
   cards = [];
   files.clear();
   vi.clearAllMocks();
+  fake.browser = "never";
   fake.chrome.mockResolvedValue(true);
   fake.analysis.mockResolvedValue([]);
   sync.mockResolvedValue(null);
@@ -258,6 +259,7 @@ type CodeRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, sig
 const IMAGE = "Posts/_chats/images/a1.png";
 
 it("answers through Claude Code on a Claude plan, and leaves the browser to the setting", async () => {
+  fake.browser = "ask";
   fake.subscription = true;
   applyActions.mockResolvedValue({ changes: [], problems: [], refs: [{ key: "Posts/r.md", code: "comment", label: "LinkedIn response to Ann" }] });
   const run = vi.fn<CodeRun>(async (_, onEvent) => {
@@ -281,7 +283,35 @@ it("answers through Claude Code on a Claude plan, and leaves the browser to the 
   expect(applyActions.mock.calls[0]![0]).toMatchObject([{ do: "comment", to: "Ann", checked: "7.21" }]);
 });
 
+it.each([["Allow this time", true], ["Not now", undefined]] as const)("offers the browser when it is off and the question needs it: %s", async (button, once) => {
+  fake.subscription = true;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
+  render();
+  ask("Check my notifications");
+  const press = await screen.findByRole("button", { name: button });
+  expect(screen.getByRole("alert")).toHaveTextContent("This needs the browser");
+  expect(fake.run).not.toHaveBeenCalled();
+  fireEvent.click(press);
+  expect(await screen.findByText("Fine")).toBeInTheDocument();
+  expect(fake.run.mock.calls[0]![0].once).toBe(once);
+});
+
+it("asks nothing about the browser for a plain question, and stops while it waits", async () => {
+  fake.subscription = true;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
+  render();
+  ask("Write a post about Nova");
+  expect(await screen.findByText("Fine")).toBeInTheDocument();
+  expect(fake.run.mock.calls[0]![0].once).toBeUndefined();
+  ask("Check my notifications");
+  await screen.findByRole("button", { name: "Allow this time" });
+  act(() => signalChat.stop());
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
+  expect(fake.run).toHaveBeenCalledTimes(1);
+});
+
 it("shows a browser request in the chat, and hides it once answered", async () => {
+  fake.browser = "ask";
   fake.subscription = true;
   const reply = vi.fn(async () => undefined);
   let finish = () => undefined as void;

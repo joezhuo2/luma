@@ -8,6 +8,8 @@ export interface BrowserAsk {
   id: string;
   title: string;
   detail: string;
+  yes?: string;
+  no?: string;
 }
 
 export interface BrowserState {
@@ -51,10 +53,11 @@ const detailOf = (input: BrowserInput) =>
     .map(([key, value]) => `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`)
     .join("\n");
 
-async function openChrome(): Promise<string> {
+async function openChrome(live: () => boolean): Promise<string> {
   if (!isDesktop() || !/Windows/i.test(navigator.userAgent)) return "";
   try {
     const { invoke } = await import("@tauri-apps/api/core");
+    if (!live()) return "";
     return (await invoke<boolean>("open_chrome")) ? "" : NO_LINK;
   } catch {
     return NO_CHROME;
@@ -75,13 +78,15 @@ function show(chat: string, patch: Partial<BrowserState>) {
   listeners.forEach((l) => l());
 }
 
-export function decideBrowser(chat: string, tool: string, input: BrowserInput, always: boolean, ask: (title: string, detail: string) => Promise<boolean>): Promise<BrowserAnswer> {
+export function decideBrowser(chat: string, tool: string, input: BrowserInput, always: boolean, ask: (title: string, detail: string) => Promise<boolean>, live: () => boolean): Promise<BrowserAnswer> {
   const decide = async (): Promise<BrowserAnswer> => {
+    if (!live()) return { allow: false, message: REFUSED };
     if (!always && (browserActs(tool, input) || !looked.has(chat))) {
       if (!(await ask(titleOf(tool, input), detailOf(input)))) return { allow: false, message: REFUSED };
       looked.add(chat);
     }
-    const problem = states.get(chat)?.problem || (await openChrome());
+    const problem = states.get(chat)?.problem || (await openChrome(live));
+    if (!live()) return { allow: false, message: REFUSED };
     if (!problem) return { allow: true };
     show(chat, { problem });
     return { allow: false, message: `${problem} Tell the user exactly this, and go on without the browser.` };
@@ -105,7 +110,16 @@ export const browserDesk = {
     waiting.settle(allow);
   },
   clear: (chat: string) => show(chat, IDLE),
-  run(chat: string) {
+  offer: (chat: string, title: string, detail: string, signal: AbortSignal) =>
+    new Promise<boolean>((settle) => {
+      if (signal.aborted) return settle(false);
+      const id = crypto.randomUUID();
+      pending.set(id, { chat, settle });
+      signal.addEventListener("abort", () => browserDesk.answer(id, false), { once: true });
+      show(chat, { ask: { id, title, detail, yes: "Allow this time", no: "Not now" } });
+    }),
+  run(chat: string, once = false) {
+    if (once) looked.add(chat);
     const live = new Set<string>();
     let over = false;
     show(chat, IDLE);
@@ -124,12 +138,13 @@ export const browserDesk = {
             pending.set(id, { chat, settle });
             show(chat, { ask: { id, title, detail } });
           });
-        void decideBrowser(chat, e.tool, e.input, e.always, ask)
+        void decideBrowser(chat, e.tool, e.input, e.always, ask, () => live.has(id) && !over)
           .then((answer) => (live.has(id) && !over ? reply(id, answer) : undefined))
           .catch(() => undefined);
       },
       end() {
         over = true;
+        if (once) looked.delete(chat);
         [...pending].filter(([, p]) => p.chat === chat).forEach(([id]) => browserDesk.answer(id, false));
         show(chat, IDLE);
       },

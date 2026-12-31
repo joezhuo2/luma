@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { streamAi, streamRun } from "@/lib/ai";
 import type { AssistantAi } from "@/lib/assistantSettings";
+import { offerBrowser } from "@/lib/browserOffer";
 import { cleanImages, loadImage, ONLY_IMAGES } from "@/lib/chatImages";
 import { readStored, writeStored } from "@/modules/jobs/stored";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
@@ -25,6 +26,7 @@ const DRAFT_KEY = "luna-posts-chat-draft";
 const QUOTE_KEY = "luna-posts-chat-quote";
 const LAST_KEY = "luna-posts-chat-last";
 const IMAGES_KEY = "luna-posts-chat-images";
+const NEEDS_PAGES = /\b(notifications?|mentions?|mentioned|chrome|browser|waiting for|(new|unanswered) (comments?|replies))\b|https?:\/\/([\w-]+\.)*(x|linkedin)\.com\b/i;
 const PAINT_MS = 60;
 const STOPPED = "This stopped before it was done. Ask it to go on, or press Run today to start again.";
 
@@ -293,6 +295,7 @@ async function send(job: ChatJob) {
       }, PAINT_MS);
     };
     if (await onClaudeCode(ai)) {
+      const once = NEEDS_PAGES.test(ask) && (await Promise.race([offerBrowser(chat.id, "This needs the browser", "To read pages on X and LinkedIn in your Chrome. Without it, Claude answers from your notes.", ctl.signal), aborted(ctl.signal)]));
       doing = "Thinking…";
       live();
       const answer = await askInVault({
@@ -307,6 +310,7 @@ async function send(job: ChatJob) {
         },
         signal: ctl.signal,
         chat: chat.id,
+        ...(once && { once }),
       });
       text = answer || text;
     } else {

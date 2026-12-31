@@ -6,7 +6,9 @@ import { ApiError } from "@/lib/apiRequest";
 import { splitNote } from "@/lib/frontmatter";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), state: "ok" as "ok" | "loading" | "missing" | "broken" }));
-const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[] }));
+const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[], once: [] as unknown[] }));
+const claude = vi.hoisted(() => ({ browser: "never" }));
+vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), fetchAiStatus: async () => ({ claude }) }));
 const inbox = vi.hoisted(() => ({ items: undefined as object[] | undefined }));
 
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
@@ -76,8 +78,9 @@ vi.mock("./skill", async (original) => {
       skill.files!.tracker = patchRows(before, patches(before));
       return { before, after: skill.files!.tracker };
     },
-    streamSkill: async (input: { text: string }, onEvent: (e: object) => void) => {
+    streamSkill: async (input: { text: string; once?: boolean }, onEvent: (e: object) => void) => {
       skill.asked.push(input.text);
+      skill.once.push(input.once);
       skill.files!.tracker += "2026-12-29,Fern,Dev,https://f.co/1,web,91,found,,,\n";
       onEvent({ type: "done", text: "Found one." });
     },
@@ -107,6 +110,8 @@ beforeEach(() => {
   inbox.items = undefined;
   skill.files = null;
   skill.asked = [];
+  skill.once = [];
+  claude.browser = "never";
   voyageChat.start();
   voyageChat.setDraft("");
   voyageChat.detach();
@@ -226,6 +231,22 @@ describe("The Voyage", () => {
     expect(screen.getByLabelText("Ask about your job hunt")).toHaveValue("/tailor ");
     fireEvent.click(screen.getByRole("button", { name: "Send to the chat" }));
     await waitFor(() => expect(skill.asked[1]).toMatch(/^\/tailor\n\nThe posting:\nFern, Dev \(score 91\)\nhttps:\/\/f.co\/1/));
+  });
+
+  it.each([["never", "Allow this time", true], ["never", "Not now", undefined], ["ask", null, undefined], ["always", null, undefined]] as const)("applies with the browser setting on %s, answer %s", async (browser, button, once) => {
+    claude.browser = browser;
+    useTracker();
+    render();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Apply" })).toHaveAttribute("aria-disabled", "false"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    if (button) {
+      expect(await screen.findByText("Apply needs the browser")).toBeInTheDocument();
+      expect(skill.asked).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: button }));
+    }
+    expect(await screen.findByText("Found one.")).toBeInTheDocument();
+    expect(skill.asked).toEqual(["/apply"]);
+    expect(skill.once).toEqual([once]);
   });
 
   it("points to Settings while no job folder is known", async () => {

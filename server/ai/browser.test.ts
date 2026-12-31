@@ -39,7 +39,7 @@ vi.mock("node:child_process", () => {
 
 import { answerBrowser, BROWSER_RULES, hostPrompts, type BrowserEvent, type BrowserRule } from "./browser";
 import { chatStream, parseChatInput } from "./chat";
-import { runClaude } from "./claudeRun";
+import { parseRunInput, runClaude } from "./claudeRun";
 import { createAiConfig } from "./config";
 import { runSkill } from "./jobSkill";
 
@@ -120,6 +120,20 @@ it("keeps Run today and reels as they are, and other AI requests without a brows
     await plain(false)(rule, () => undefined);
     expect(cli.args).not.toContain("--chrome");
   }
+});
+
+it("uses the browser for one run only when Luna sends the user's yes, and asks as in Ask", async () => {
+  const seen: { type: string }[] = [];
+  cli.asks = [CLICK];
+  await runClaude({ ...run, mode: "chat", once: true }, answering(true, seen), signal, "claude", "never");
+  expect(cli.args).toContain("--chrome");
+  await runSkill({ dir, text: "/apply", session, resume: false, model: "", vault: "", images: [], once: true }, answering(true, seen), signal, "claude", "never");
+  expect(cli.args).toContain("--chrome");
+  expect(seen.filter((e) => e.type === "browser")).toMatchObject([{ always: false }, { always: false }]);
+  await voyage("never", () => undefined);
+  expect(cli.args).toContain("--no-chrome");
+  for (const once of ["true", 1, {}]) expect(parseRunInput({ ...run, mode: "chat", once })).not.toHaveProperty("once");
+  expect(parseRunInput({ ...run, mode: "chat", once: true }).once).toBe(true);
 });
 
 describe("a request", () => {

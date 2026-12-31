@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { browserArgs, browserPermissions, browserPrompt, CHROME, hostPrompts, type BrowserEvent, type BrowserRule } from "./browser";
+import { browserArgs, browserPermissions, ruleFor, browserPrompt, CHROME, hostPrompts, type BrowserEvent, type BrowserRule } from "./browser";
 import { claudeEnv, findClaude, NOT_INSTALLED, SIGNED_OUT } from "./claudeCode";
 import { AiError } from "./errors";
 
@@ -20,6 +20,7 @@ export interface RunInput {
   model: string;
   images: string[];
   reels: string;
+  once?: boolean;
 }
 
 export type RunEvent = { type: "step" | "text"; text: string } | { type: "file"; path: string } | { type: "done"; text: string } | BrowserEvent;
@@ -41,7 +42,7 @@ const ACT = ["computer", "browser_batch", "form_input", "javascript_tool", "file
 const TOO_OLD = "This run can't go on any more. Press Run today to start a new one.";
 
 export function parseRunInput(body: unknown): RunInput {
-  const { dir, folder, text, session, resume, projects = [], mode = "run", model = "", images, reels = "" } = (body ?? {}) as Record<string, unknown>;
+  const { dir, folder, text, session, resume, projects = [], mode = "run", model = "", images, reels = "", once } = (body ?? {}) as Record<string, unknown>;
   if (typeof dir !== "string" || !path.isAbsolute(dir) || !existsSync(dir) || !statSync(dir).isDirectory()) throw new AiError("Your vault folder could not be found");
   if (typeof folder !== "string" || !folder || path.isAbsolute(folder) || /[\\:]/.test(folder) || folder.split("/").some((p) => !p || p.startsWith("."))) throw new AiError("Your posts folder could not be found");
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
@@ -53,7 +54,7 @@ export function parseRunInput(body: unknown): RunInput {
   if (bad !== undefined) throw new AiError(`${String(bad).slice(0, 200)} can't be used as a project folder. Change it in Settings, The Signal`);
   if (typeof reels !== "string" || (reels && (!path.isAbsolute(reels) || !folderRule(reels) || !existsSync(reels)))) throw new AiError("Your reels folder could not be found. Change it in Settings, The Signal");
   if (mode === "make" && !reels) throw new AiError("Pick a reels folder in Settings, The Signal first");
-  return { dir, folder, text, session, resume: resume === true, projects: projects as string[], mode: mode as Mode, model, images: parseImages(images), reels };
+  return { dir, folder, text, session, resume: resume === true, projects: projects as string[], mode: mode as Mode, model, images: parseImages(images), reels, ...(once === true && { once }) };
 }
 
 export function parseImages(images: unknown): string[] {
@@ -206,7 +207,8 @@ interface Line {
   result?: unknown;
 }
 
-export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), rule: BrowserRule = "never"): Promise<void> {
+export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), setting: BrowserRule = "never"): Promise<void> {
+  const rule = ruleFor(setting, input.once);
   const system = [input.projects.length && (await projectRules(input.projects)), input.mode === "chat" && browserPrompt(rule)].filter(Boolean).join("\n\n");
   const more = [...(system ? [`--append-system-prompt=${system}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const cli = { dir: input.dir, text: input.text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { browserPermissions, browserPrompt, CHROME, type BrowserRule } from "./browser";
+import { browserPermissions, browserPrompt, CHROME, ruleFor, type BrowserRule } from "./browser";
 import { GITHUB, GITHUB_WRITES, MODEL, parseImages, runArgs, runCli, SESSION, stepOf, type RunEvent } from "./claudeRun";
 import { AiError } from "./errors";
 
@@ -85,15 +85,16 @@ export interface SkillRun {
   model: string;
   vault: string;
   images: string[];
+  once?: boolean;
 }
 
 export function parseSkillRun(body: unknown): SkillRun {
-  const { dir, text, session, resume, model, vault, images } = obj(body);
+  const { dir, text, session, resume, model, vault, images, once } = obj(body);
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
   if (typeof session !== "string" || !SESSION.test(session)) throw new AiError("That chat is not known");
   if (model !== undefined && (typeof model !== "string" || !MODEL.test(model))) throw new AiError("That model name can't be used. Change it in Settings, The Voyage");
   const known = typeof vault === "string" && path.isAbsolute(vault) && existsSync(vault) && statSync(vault).isDirectory();
-  return { dir: skillFolder(dir), text, session, resume: resume === true, model: (model as string | undefined) ?? "", vault: known ? (vault as string) : "", images: known ? parseImages(images) : [] };
+  return { dir: skillFolder(dir), text, session, resume: resume === true, model: (model as string | undefined) ?? "", vault: known ? (vault as string) : "", images: known ? parseImages(images) : [], ...(once === true && { once }) };
 }
 
 export const skillSettings = (browser: BrowserRule = "never") => ({
@@ -148,7 +149,8 @@ export function skillStep(name: string, input: Record<string, unknown>): string 
   return stepOf(name, input);
 }
 
-export function runSkill(input: SkillRun, write: (e: RunEvent) => void, signal: AbortSignal, bin?: string | null, browser: BrowserRule = "never"): Promise<void> {
+export function runSkill(input: SkillRun, write: (e: RunEvent) => void, signal: AbortSignal, bin?: string | null, setting: BrowserRule = "never"): Promise<void> {
+  const browser = ruleFor(setting, input.once);
   const more = [`--append-system-prompt=${skillRules(input.vault, browser)}`, ...(input.vault ? [`--add-dir=${input.vault}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const args = runArgs(input, skillSettings(browser), { browser, sources: "user,project", tools: "Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch,Skill,Agent", more });
   return runCli({ dir: input.dir, text: input.text, vault: input.vault, images: input.images, args, step: skillStep, tooOld: TOO_OLD, browser }, write, signal, bin);
