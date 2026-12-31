@@ -67,6 +67,7 @@ export const HABITS_CARD: CardDef = {
       key: "period",
       type: "choice",
       label: "Period",
+      when: ({ h }) => h > 1,
       options: [
         { id: "weekly", label: "Week" },
         { id: "monthly", label: "Month" },

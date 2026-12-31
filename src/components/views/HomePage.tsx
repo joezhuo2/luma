@@ -25,11 +25,12 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { CardBars } from "@/components/cards/CardBars";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
+import { CardFailed } from "@/components/cards/CardBoundary";
 import { CardGrid } from "@/components/cards/CardGrid";
-import type { CardDef } from "@/components/cards/card";
+import type { CardDef, CardField } from "@/components/cards/card";
+import { lazyCard } from "@/components/cards/lazyCard";
 import OnboardingCard from "@/components/OnboardingCard";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { Button } from "@/components/ui/button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -70,13 +71,13 @@ import { moduleById, type TabId } from "@/modules/registry";
 import { CapacityStrip } from "@/modules/tasks/CapacityBar";
 import { SubtaskChip } from "@/modules/tasks/TaskSubtasks";
 import { TradesWidget } from "@/modules/trades/TradesWidget";
-import { HOME_FIELDS, HomeCard, homeSize, type HomeCardProps } from "./HomeCard";
+import { HOME_FIELDS, HomeCard, homeSize, LIST_FIELDS, PORTAL_FIELDS, type HomeCardProps } from "./HomeCard";
 import { ArcadeSpace, NebulaSpace, PortalSpace } from "./HomeSpaces";
 
 const NowCard = lazy(() => import("./NowCard"));
-const ObservatoryWidget = lazy(() => import("@/modules/observatory/ObservatoryWidget").then((m) => ({ default: m.ObservatoryWidget })));
-const VoyageWidget = lazy(() => import("@/modules/jobs/VoyageWidget"));
-const SignalWidget = lazy(() => import("@/modules/posts/SignalWidget"));
+const ObservatoryWidget = lazyCard(() => import("@/modules/observatory/ObservatoryWidget").then((m) => ({ default: m.ObservatoryWidget })));
+const VoyageWidget = lazyCard(() => import("@/modules/jobs/VoyageWidget"));
+const SignalWidget = lazyCard(() => import("@/modules/posts/SignalWidget"));
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
 
@@ -593,6 +594,7 @@ function EngineWidget({ onClick, ...card }: HomeCardProps) {
         }
         topPx={tiny ? 66 : 90}
         items={rows}
+        more={!tiny}
         empty="All clear. Nothing left to run."
         row={({ task, label }) => (
           <CardLine
@@ -698,8 +700,8 @@ function VaultSticker({ onClick, ...card }: HomeCardProps) {
   );
 }
 
-const HOME_CARDS: { id: string; module: TabId; label: string; render: (props: HomeCardProps, onNavigate?: (tab: string) => void) => ReactNode }[] = [
-  { id: "clock", module: "orbit", label: "The Orbit", render: (p) => <Clock {...p} /> },
+const HOME_CARDS: { id: string; module: TabId; label: string; settings?: readonly CardField[]; render: (props: HomeCardProps, onNavigate?: (tab: string) => void) => ReactNode }[] = [
+  { id: "clock", module: "orbit", label: "The Orbit", settings: LIST_FIELDS, render: (p) => <Clock {...p} /> },
   { id: "weather", module: "weather", label: "The Atmosphere", render: (p) => <WeatherWidget {...p} /> },
   { id: "vault", module: "financials", label: "The Vault", render: (p) => <VaultSticker {...p} /> },
   { id: "engine", module: "tasks", label: "The Engine", render: (p) => <EngineWidget {...p} /> },
@@ -724,8 +726,8 @@ const HOME_CARDS: { id: string; module: TabId; label: string; render: (props: Ho
   },
   { id: "archive", module: "archive", label: "The Archive", render: (p) => <ArchiveWidget {...p} /> },
   { id: "nebula", module: "nebula", label: "The Nebula", render: (p) => <NebulaSpace {...p} /> },
-  { id: "portal", module: "portal", label: "The Portal", render: (p) => <PortalSpace {...p} /> },
-  { id: "arcade", module: "fun", label: "The Arcade", render: (p) => <ArcadeSpace {...p} /> },
+  { id: "portal", module: "portal", label: "The Portal", settings: PORTAL_FIELDS, render: (p) => <PortalSpace {...p} /> },
+  { id: "arcade", module: "fun", label: "The Arcade", settings: LIST_FIELDS, render: (p) => <ArcadeSpace {...p} /> },
 ];
 
 const ONE = { w: 1, h: 1 };
@@ -733,12 +735,7 @@ const LOADING = <CardFrame loading />;
 
 function FailedPin({ page, onRetry }: { page: TabId; onRetry: () => void }) {
   return (
-    <CardFrame>
-      <p className="text-sm text-muted-foreground">Could not load this card from {moduleById[page].label}.</p>
-      <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>
-        Try again
-      </Button>
-    </CardFrame>
+    <CardFailed onRetry={onRetry}>Could not load this card from {moduleById[page].label}.</CardFailed>
   );
 }
 
@@ -750,13 +747,13 @@ function useHomeCards(onNavigate?: (tab: string) => void): CardDef[] {
 
   const own = useMemo(
     () =>
-      HOME_CARDS.filter((c) => !uninstalled.includes(c.module)).map(({ id, module, label, render }): CardDef => {
+      HOME_CARDS.filter((c) => !uninstalled.includes(c.module)).map(({ id, module, label, settings = HOME_FIELDS, render }): CardDef => {
         const open = () => onNavigate?.(module);
         return {
           id,
           label,
           defaultSize: ONE,
-          settings: HOME_FIELDS,
+          settings,
           onOpen: open,
           render: (props) => <Suspense fallback={LOADING}>{render({ ...props, onClick: open }, onNavigate)}</Suspense>,
         };

@@ -69,7 +69,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Page + card list | Registers every card (clock, weather, vault, engine, horizon, mail, ledger, voyage, signal, observatory, archive, nebula, portal, arcade) and adds the pinned ones | `src/components/views/HomePage.tsx` | `HomePage`, `HOME_CARDS`, `useHomeCards` |
 | Edit layout, reset, show hidden | Icon buttons at the top right | `src/components/cards/CardControls.tsx` | `CardControls` |
 | Card grid | Free placement, drag, resize, drop preview, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
-| Card settings | Popover: title, accent, the card's own fields | `src/components/cards/CardSettings.tsx` | `CardSettings` |
+| Card that failed | "This card could not be shown." with Try again, in place of that card only | `src/components/cards/CardBoundary.tsx` (late loading in `lazyCard.tsx`) | `CardBoundary`, `CardFailed` |
+| Card settings | Popover: title, accent, the card's own fields that do something at its size | `src/components/cards/CardSettings.tsx` | `CardSettings` |
 | Card right-click menu | Settings, pin, hide, edit layout | `src/components/cards/CardMenu.tsx` (pins in `src/lib/cardPins.ts`) | `CardMenu`, `PinMenu` |
 | Card look | Header, body, list rows with "+N more", small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` (row maths in `cardRows.ts`) | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
 | Section backdrops | The section's picture behind a home card, when switched on in Settings | `src/components/views/HomeCard.tsx` | `HomeCard` |

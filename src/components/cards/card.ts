@@ -1,8 +1,8 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type { CardSpec, CardValues } from "@/lib/cardLayout";
+import type { CardSize, CardSpec, CardValues } from "@/lib/cardLayout";
 import { toHsv } from "@/lib/hsv";
 
-export type CardField = { key: string; label: string } & (
+export type CardField = { key: string; label: string; when?: (size: CardSize) => boolean } & (
   | { type: "number"; min: number; max: number; default: number }
   | { type: "switch"; default: boolean }
   | { type: "choice"; options: readonly { id: string; label: string }[]; default: string }
@@ -25,6 +25,7 @@ export interface CardDef extends CardSpec {
 export interface CardInfo {
   label: string;
   title: string;
+  attempt?: number;
   onOpen?: () => void;
 }
 

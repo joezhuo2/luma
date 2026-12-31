@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Suspense } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cardLayouts, layoutKey } from "@/lib/cardLayout";
 import { CardControls } from "./CardControls";
 import { CardFrame } from "./CardFrame";
 import { CardGrid } from "./CardGrid";
 import type { CardDef } from "./card";
+import { lazyCard } from "./lazyCard";
 
 const opened = vi.fn();
 let width = 1200;
@@ -40,8 +42,8 @@ const tile = (id: string) => document.querySelector<HTMLElement>(`[data-card="${
 const saved = () => JSON.parse(localStorage.getItem(layoutKey("test")) ?? "null");
 const edit = () => fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
 
-function pointer(type: string, target: EventTarget, x: number, y = 10) {
-  const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+function pointer(type: string, target: EventTarget, x: number, y = 10, buttons = type === "pointerup" ? 0 : 1) {
+  const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, buttons });
   Object.assign(event, { pointerId: 1, isPrimary: true });
   act(() => {
     target.dispatchEvent(event);
@@ -61,6 +63,7 @@ beforeEach(async () => {
 afterEach(() => {
   window.matchMedia = realMatch;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("CardGrid", () => {
@@ -83,6 +86,82 @@ describe("CardGrid", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     pointer("pointerup", window, 310);
     expect(saved()).toBeNull();
+  });
+
+  it("does not open the card when the button comes up after Escape, but opens on the next click", async () => {
+    view();
+    const box = screen.getByText(/Box a/);
+    pointer("pointerdown", box, 10);
+    pointer("pointermove", window, 30);
+    fireEvent.keyDown(window, { key: "Escape" });
+    pointer("pointermove", window, 32);
+    pointer("pointerup", box, 32);
+    fireEvent.click(box);
+    expect(opened).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    fireEvent.click(box);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up a drag when the window loses focus, or the button came up elsewhere", () => {
+    view();
+    const box = screen.getByText(/Box a/);
+    pointer("pointerdown", box, 10);
+    pointer("pointermove", window, 310);
+    fireEvent.blur(window);
+    expect(document.querySelector("[data-card-ghost]")).toBeNull();
+    pointer("pointerup", window, 310);
+
+    pointer("pointerdown", box, 10);
+    pointer("pointermove", window, 310);
+    pointer("pointermove", window, 320, 10, 0);
+    expect(document.querySelector("[data-card-ghost]")).toBeNull();
+    pointer("pointerup", window, 320);
+    expect(saved()).toBeNull();
+  });
+
+  it("opens no menu during a drag, and the drag goes on", () => {
+    vi.stubGlobal("DOMRect", { fromRect: (rect: object) => ({ ...rect, top: 0, left: 0, right: 0, bottom: 0 }) });
+    view();
+    const box = screen.getByText(/Box a/);
+    pointer("pointerdown", box, 10);
+    pointer("pointermove", window, 310);
+    fireEvent.contextMenu(box);
+    expect(screen.queryByRole("menu")).toBeNull();
+    pointer("pointerup", window, 310);
+    expect(saved().cards.a.x).toBe(1);
+    fireEvent.contextMenu(box);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
+  it("keeps the other cards when one throws or cannot load, and can try again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let broken = true;
+    const load = vi.fn(() => (broken ? Promise.reject(new Error("offline")) : Promise.resolve({ default: () => <p>Loaded</p> })));
+    const Late = lazyCard(load);
+    view([
+      { ...cards[0], render: () => { if (broken) throw new Error("bad"); return <p>Fine</p>; } },
+      { ...cards[1], render: () => <Suspense fallback={null}><Late /></Suspense> },
+      cards[2],
+    ]);
+    await waitFor(() => expect(screen.getAllByText("This card could not be shown.")).toHaveLength(2));
+    expect(screen.getByText(/Box c/)).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(1);
+    broken = false;
+    for (const button of screen.getAllByRole("button", { name: "Try again" })) fireEvent.click(button);
+    expect(await screen.findByText("Loaded")).toBeInTheDocument();
+    expect(screen.getByText("Fine")).toBeInTheDocument();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it("offers a setting only at the sizes where it does something", async () => {
+    view([{ ...cards[0], settings: [{ key: "extra", type: "switch", label: "Chart", default: true, when: ({ w, h }) => w * h > 2 }] }]);
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Card A settings" }));
+    await screen.findByRole("textbox", { name: "Title" });
+    expect(screen.queryByRole("switch", { name: "Chart" })).toBeNull();
+    act(() => cardLayouts.place("test", { a: { x: 0, y: 0, w: 3, h: 1 } }));
+    expect(screen.getByRole("switch", { name: "Chart" })).toBeInTheDocument();
   });
 
   it("does not drag from a control, but does from the card's own link", () => {
@@ -185,6 +264,9 @@ describe("CardGrid", () => {
     view();
     expect(tile("b").style.gridColumn).toBe("1 / span 1");
     expect(tile("a").style.gridRow).toBe("3 / span 1");
+    edit();
+    expect(tile("a")).toHaveAccessibleName("Card A, column 1, row 3, 1 by 1.");
+    fireEvent.click(screen.getByRole("button", { name: "Finish editing" }));
     pointer("pointerdown", screen.getByText(/Box a/), 10);
     pointer("pointermove", window, 10, 700);
     pointer("pointerup", window, 10, 700);

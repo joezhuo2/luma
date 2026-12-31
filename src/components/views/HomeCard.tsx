@@ -7,10 +7,13 @@ import { useImageBackdrop } from "@/lib/imageBackdrop";
 
 export type HomeCardProps = Partial<CardProps> & { onClick?: () => void };
 
-export const HOME_FIELDS: readonly CardField[] = [
-  { key: "items", type: "number", label: "Items at most", min: 1, max: 20, default: 20 },
-  { key: "extra", type: "switch", label: "Chart and extras", default: true },
-];
+const ITEMS: CardField = { key: "items", type: "number", label: "Items at most", min: 1, max: 20, default: 20 };
+const EXTRA: CardField = { key: "extra", type: "switch", label: "Chart and extras", default: true, when: ({ w, h }) => w * h > 2 };
+const LIST_ITEMS: CardField = { ...ITEMS, when: ({ w, h }) => w * h > 1 };
+
+export const HOME_FIELDS: readonly CardField[] = [ITEMS, EXTRA];
+export const LIST_FIELDS: readonly CardField[] = [LIST_ITEMS, EXTRA];
+export const PORTAL_FIELDS: readonly CardField[] = [LIST_ITEMS];
 
 export const homeSize = ({ w = 1, h = 1, settings = {} }: Partial<CardProps>) => ({
   w,

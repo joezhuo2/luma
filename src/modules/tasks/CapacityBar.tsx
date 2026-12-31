@@ -234,6 +234,14 @@ export function CapacityStrip({
     openTasks.length > 0
       ? suggestNextTask(openTasks, capacity.freeMinutes, capacity.hourKey)
       : suggestUpcomingTask(upcoming, capacity.freeMinutes, capacity.hourKey);
+  const nudge = suggestion && <p data-private className="truncate text-[11px] italic leading-4 text-primary">{suggestion.text}</p>;
+  if (compact && nudge)
+    return (
+      <div className="space-y-1" title={capacity.windowOver ? "Work day's over" : `${formatEstimate(capacity.freeMinutes)} free${capacity.plannedMinutes > 0 ? ` · ${formatEstimate(capacity.plannedMinutes)} planned · ${verdict(capacity)}` : ""}`}>
+        <FreeTimeTrack capacity={capacity} />
+        {nudge}
+      </div>
+    );
   return (
     <div className="space-y-1">
       <FreeTimeTrack capacity={capacity} />
@@ -254,7 +262,7 @@ export function CapacityStrip({
         )}
         {capacity.unestimated > 0 && <> · {capacity.unestimated} unestimated</>}
       </p>
-      {!compact && suggestion && <p data-private className="truncate text-[11px] italic leading-4 text-primary">{suggestion.text}</p>}
+      {nudge}
     </div>
   );
 }

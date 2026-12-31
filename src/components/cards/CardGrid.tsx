@@ -21,7 +21,8 @@ import {
   type Placed,
 } from "@/lib/cardLayout";
 import { cn } from "@/lib/utils";
-import { CardContext, cardAccent, cardSettings, cardTitle, type CardDef } from "./card";
+import { CardContext, cardAccent, cardSettings, cardTitle, type CardDef, type CardProps } from "./card";
+import { CardBoundary } from "./CardBoundary";
 import { CONTROL } from "./CardFrame";
 import { CardMenu } from "./CardMenu";
 import { CardSettings } from "./CardSettings";
@@ -69,11 +70,43 @@ const sameRect = (a: CardRect, b: CardRect) => a.x === b.x && a.y === b.y && a.w
 const cell = ({ x, y, w, h }: CardRect): CSSProperties => ({ gridColumn: `${x + 1} / span ${w}`, gridRow: `${y + 1} / span ${h}` });
 const unitOf = (width: number, cols: number) => (width + GAP_PX) / cols;
 
+function swallowClick(released: boolean) {
+  const swallow = (click: MouseEvent) => {
+    click.stopPropagation();
+    click.preventDefault();
+  };
+  const done = () => {
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerup", soon, true);
+    window.removeEventListener("pointerdown", done, true);
+    window.removeEventListener("pointermove", onMove, true);
+  };
+  const soon = () => setTimeout(done, 0);
+  const onMove = (move: PointerEvent) => !move.buttons && done();
+  window.addEventListener("click", swallow, true);
+  if (released) {
+    soon();
+    return;
+  }
+  window.addEventListener("pointerup", soon, true);
+  window.addEventListener("pointerdown", done, true);
+  window.addEventListener("pointermove", onMove, true);
+}
+
+const CardContent = ({ card, ...props }: CardProps & { card: CardDef }) => <>{card.render(props)}</>;
+
 const CardBody = memo(function CardBody({ card, w, h, saved }: { card: CardDef; w: number; h: number; saved?: CardValues }) {
   const settings = useMemo(() => cardSettings(card.settings, saved), [card.settings, saved]);
   const title = cardTitle(card.label, saved);
-  const info = useMemo(() => ({ label: card.label, title, onOpen: card.onOpen }), [card.label, card.onOpen, title]);
-  return <CardContext.Provider value={info}>{card.render({ w, h, settings })}</CardContext.Provider>;
+  const [attempt, setAttempt] = useState(0);
+  const info = useMemo(() => ({ label: card.label, title, attempt, onOpen: card.onOpen }), [card.label, card.onOpen, title, attempt]);
+  return (
+    <CardContext.Provider value={info}>
+      <CardBoundary onRetry={() => setAttempt((n) => n + 1)}>
+        <CardContent card={card} w={w} h={h} settings={settings} />
+      </CardBoundary>
+    </CardContext.Provider>
+  );
 });
 
 export function CardGrid({ page, cards }: { page: string; cards: readonly CardDef[] }) {
@@ -198,7 +231,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
       d.raf ||= requestAnimationFrame(frame);
     };
 
-    const end = (commit: boolean) => {
+    const end = (commit: boolean, released = commit) => {
       if (commit) frame();
       cancelAnimationFrame(d.raf);
       drag.current = null;
@@ -207,6 +240,8 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", onCancel);
+      window.removeEventListener("contextmenu", onMenu, true);
       window.removeEventListener("scroll", schedule, true);
       document.body.classList.remove("home-dragging", "card-resizing");
       document.body.style.cursor = "";
@@ -217,18 +252,13 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
         tile.style.transform = "";
       }
       setPreview(null);
-      if (!commit) return;
-      cardLayouts.place(page, d.next);
-      const swallow = (click: MouseEvent) => {
-        click.stopPropagation();
-        click.preventDefault();
-      };
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+      swallowClick(released);
+      if (commit) cardLayouts.place(page, d.next);
     };
 
     const onMove = (move: PointerEvent) => {
       if (move.pointerId !== d.pointerId) return;
+      if (!(move.buttons & 1)) return end(false, true);
       d.x = move.clientX;
       d.y = move.clientY;
       if (!d.active) {
@@ -245,11 +275,18 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
     const onUp = (up: PointerEvent) => up.pointerId === d.pointerId && end(true);
     const onCancel = () => end(false);
     const onKey = (key: globalThis.KeyboardEvent) => key.key === "Escape" && end(false);
+    const onMenu = (menu: MouseEvent) => {
+      if (!d.active) return end(false);
+      menu.preventDefault();
+      menu.stopPropagation();
+    };
     stop.current = onCancel;
     window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("blur", onCancel);
+    window.addEventListener("contextmenu", onMenu, true);
     window.addEventListener("scroll", schedule, { capture: true, passive: true });
   };
 
@@ -355,8 +392,8 @@ function CardTile({
           ref={setTile}
           data-card={id}
           role="group"
-          aria-label={editing ? `${label}, column ${rect.x + 1}, row ${rect.y + 1}, ${rect.w} by ${rect.h}. Arrow keys move it, Shift and arrow keys resize it.` : label}
-          tabIndex={editing ? 0 : undefined}
+          aria-label={editing ? `${label}, column ${rect.x + 1}, row ${rect.y + 1}, ${rect.w} by ${rect.h}.${wide ? " Arrow keys move it, Shift and arrow keys resize it." : ""}` : label}
+          tabIndex={editing && wide ? 0 : undefined}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
           className={cn(
@@ -385,7 +422,7 @@ function CardTile({
       <Popover open={settingsOpen} onOpenChange={(open) => onSettings(open ? id : null)}>
         <PopoverAnchor virtualRef={tile as React.RefObject<HTMLDivElement>} />
         <PopoverContent side="right" align="start" collisionPadding={16} aria-label={`${label} settings`} className="max-h-[--radix-popover-content-available-height] overflow-y-auto rounded-xl scrollbar-thin">
-          <CardSettings page={page} card={card} />
+          <CardSettings page={page} card={card} size={rect} />
         </PopoverContent>
       </Popover>
     </>

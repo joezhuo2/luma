@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { Switch } from "@/components/ui/switch";
-import { cardLayouts, useCardLayout, type CardValue, type CardValues } from "@/lib/cardLayout";
+import { cardLayouts, useCardLayout, type CardSize, type CardValue, type CardValues } from "@/lib/cardLayout";
 import { cardAccent, cardSettings, TITLE_MAX, type CardDef, type CardField } from "./card";
 
 const NONE: CardValues = {};
@@ -30,7 +30,7 @@ function NumberField({ field, value, onChange }: { field: CardField & { type: "n
   );
 }
 
-export function CardSettings({ page, card }: { page: string; card: CardDef }) {
+export function CardSettings({ page, card, size }: { page: string; card: CardDef; size: CardSize }) {
   const saved = useCardLayout(page).settings[card.id] ?? NONE;
   const [resets, setResets] = useState(0);
   const values = cardSettings(card.settings, saved);
@@ -45,7 +45,7 @@ export function CardSettings({ page, card }: { page: string; card: CardDef }) {
         <p className="text-sm font-medium">Accent</p>
         <ColorPicker key={resets} label="Accent" value={cardAccent(saved)?.color ?? ""} onChange={(color) => set("accent", color)} />
       </div>
-      {card.settings?.map((field) =>
+      {card.settings?.filter((field) => field.when?.(size) ?? true).map((field) =>
         field.type === "choice" ? (
           <div key={field.key} className="space-y-2">
             <p className="text-sm font-medium">{field.label}</p>
