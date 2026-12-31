@@ -68,7 +68,7 @@ describe("DayDraftCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
     first.unmount();
     open();
-    expect(screen.queryByText(/written for you/)).toBeNull();
+    expect(await screen.findByText(/No day is waiting/)).toBeInTheDocument();
     expect(files["Daily/2026-12-25.md"]).toBe(before);
   });
 
@@ -80,6 +80,6 @@ describe("DayDraftCard", () => {
       dayDrafts._reset();
       dayDrafts.setOn(false);
     });
-    await waitFor(() => expect(screen.queryByText(/written for you/)).toBeNull());
+    expect(await screen.findByText(/switched off/)).toBeInTheDocument();
   });
 });

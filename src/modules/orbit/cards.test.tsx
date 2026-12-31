@@ -2,13 +2,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { toLocalDateStr } from "@/lib/utils";
-import { HABITS_CARD } from "./cards";
+import { HabitsCard } from "./HabitsCard";
 
 const { setToday, setAmount, data } = vi.hoisted(() => ({ setToday: vi.fn(), setAmount: vi.fn(), data: { habits: [] as object[], checks: [] as object[] } }));
 vi.mock("@/hooks/useHabits", async (original) => ({ ...(await original<object>()), useHabitsData: () => ({ data }), useHabitActions: () => ({ setToday, setAmount }) }));
 
 const habit = (n: number, more = {}) => ({ id: `h${n}`, name: `Habit ${n}`, color: "hsl(200 80% 60%)", createdAt: "2020-01-01", archivedAt: null, days: null, weeklyTarget: null, target: null, unit: null, position: n, ...more });
-const view = () => render(<TooltipProvider>{HABITS_CARD.render({ w: 1, h: 1, settings: { period: "weekly" } })}</TooltipProvider>);
+const view = () => render(<TooltipProvider><HabitsCard w={1} h={1} settings={{ period: "weekly" }} /></TooltipProvider>);
 
 beforeEach(() => {
   setToday.mockClear();
@@ -21,7 +21,7 @@ describe("Habits card at 1x1", () => {
     data.checks = [{ habitId: "h1", day: toLocalDateStr() }];
     view();
     expect(screen.getByText("of 5 done today")).toBeInTheDocument();
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Habit 2", "Habit 3", "Habit 4"]);
+    expect(screen.getAllByRole("button", { name: /^Habit/ }).map((b) => b.textContent)).toEqual(["Habit 2", "Habit 3", "Habit 4"]);
     expect(screen.getByText("+2 more")).toBeInTheDocument();
   });
 

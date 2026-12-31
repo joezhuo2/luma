@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Orbit } from "lucide-react";
+import { CardLine } from "@/components/cards/CardFrame";
+import { bodyPx } from "@/components/cards/cardRows";
 import { MOOD_MAX } from "@/lib/dailyNote";
 import type { Review } from "@/lib/orbitReview";
 import { useOrbitStore } from "@/lib/orbitStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { MOOD_COLORS, moodColor, moodName } from "@/modules/orbit/moodScale";
 import { useDayEntries } from "@/modules/orbit/useDayEntries";
+import { OrbitFrame, reviewCard, useOrbitPage, type ReviewCardProps } from "@/modules/orbit/view";
 import { RING, RING_LABEL, monthAngle, ringPoint, yearRing } from "@/modules/orbit/yearRing";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -14,16 +17,16 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown:
 const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
-export function MoodYear({ review, showOnMount }: { review: Review; showOnMount: boolean }) {
+export function MoodYear({ review, showOnMount, h = 3, months = false }: { review: Review; showOnMount: boolean; h?: number; months?: boolean }) {
   const { entries, loading, failed } = useDayEntries(review);
   const { moodLabels } = useOrbitStore();
   const [picked, setPicked] = useState<string | null>(null);
   const year = review.period.key;
   const today = toLocalDateStr();
 
-  const card = useRef<HTMLElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (showOnMount) card.current?.scrollIntoView({ block: "start" });
+    if (showOnMount) card.current?.closest("[data-card]")?.scrollIntoView({ block: "start" });
   }, [showOnMount]);
 
   const ring = useMemo(() => yearRing(year), [year]);
@@ -48,6 +51,17 @@ export function MoodYear({ review, showOnMount }: { review: Review; showOnMount:
   const moods = useMemo(() => [...entries.values()].flatMap((e) => e.mood ?? []), [entries]);
   const average = moods.length ? moods.reduce((a, b) => a + b, 0) / moods.length : null;
 
+  const byMonth = useMemo(
+    () =>
+      months && !failed
+        ? MONTHS.map((name, i) => {
+            const inMonth = [...entries].flatMap(([day, e]) => (Number(day.slice(5, 7)) === i + 1 && e.mood ? [e.mood] : []));
+            return { name, mood: inMonth.length ? inMonth.reduce((a, b) => a + b, 0) / inMonth.length : null };
+          })
+        : null,
+    [months, failed, entries],
+  );
+
   const entry = picked ? entries.get(picked) : undefined;
   const shown = picked ? entry?.mood : average;
   const at = (day: string | null) => ring.find((d) => d.day === day);
@@ -62,12 +76,9 @@ export function MoodYear({ review, showOnMount }: { review: Review; showOnMount:
   };
 
   return (
-    <section ref={card} className="orbit-card md:col-span-3" aria-labelledby="orbit-mood-year">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <h2 className="orbit-card-title">
-          <Orbit className="w-3.5 h-3.5" aria-hidden="true" />
-          <span id="orbit-mood-year">Moods of {year}</span>
-        </h2>
+    <OrbitFrame
+      icon={Orbit}
+      actions={
         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums" role="img" aria-label="Colours run from 1, dark plum, to 10, moonlight">
           1
           {MOOD_COLORS.map((color) => (
@@ -75,12 +86,15 @@ export function MoodYear({ review, showOnMount }: { review: Review; showOnMount:
           ))}
           {MOOD_MAX}
         </div>
-      </div>
+      }
+    >
+      <div ref={card} className={byMonth ? "grid grid-cols-[minmax(0,1fr)_14rem] items-center gap-6" : undefined}>
       {failed ? (
         <p className="orbit-empty">Your notes could not be read. Connect a vault in Settings to see your moods.</p>
       ) : (
         <div
           className="orbit-year"
+          style={{ maxWidth: `min(38rem, ${bodyPx(h)}px)` }}
           role="group"
           aria-label={`Moods of ${year}. Use the arrow keys to move between days.`}
           aria-busy={loading}
@@ -140,6 +154,23 @@ export function MoodYear({ review, showOnMount }: { review: Review; showOnMount:
           </div>
         </div>
       )}
-    </section>
+      {byMonth && (
+        <ul aria-label={`Average mood by month of ${year}`}>
+          {byMonth.map(({ name, mood }) => (
+            <CardLine key={name} icon={<span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: mood ? moodColor(Math.max(1, Math.round(mood))) : "hsl(var(--orbit-ice) / 0.12)" }} aria-hidden />} end={mood ? mood.toFixed(1) : "No moods"}>
+              {name}
+            </CardLine>
+          ))}
+        </ul>
+      )}
+      </div>
+    </OrbitFrame>
   );
 }
+
+function Year({ w, h, settings, review }: ReviewCardProps) {
+  return <MoodYear review={review} showOnMount={!!useOrbitPage()?.toMoods} h={h} months={w === 3 && settings.months === true} />;
+}
+
+export const MoodYearCard = reviewCard(Year, { icon: Orbit, keyed: true, kind: "yearly" });
+export default MoodYearCard;
