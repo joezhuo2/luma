@@ -8,4 +8,5 @@ export const GENERAL_KEYS: KeymapAction[] = [
   { id: "general.nextPage", category: "general", title: "Next page", defaultKey: "KeyJ" },
   { id: "general.previousPage", category: "general", title: "Previous page", defaultKey: "KeyK" },
   { id: PRIVACY_ACTION_ID, category: "general", title: "Toggle privacy mode (hold to peek)", defaultKey: "Ctrl+Shift+KeyH" },
+  { id: "general.quickAddSave", category: "general", title: "Save in quick add", defaultKey: "Ctrl+Enter", scope: "quick-add", needsModifier: true },
 ];

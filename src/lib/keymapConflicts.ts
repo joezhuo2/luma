@@ -10,6 +10,8 @@ export function findConflict(
     (other) =>
       other.id !== action.id &&
       (other.category === action.category || other.category === "general" || action.category === "general") &&
+      other.scope === action.scope &&
+      binding !== "" &&
       bindingOf(other.id) === binding,
   );
 }
