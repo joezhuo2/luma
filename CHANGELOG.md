@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Luna opens from the tray or the hotkey at once.** The window and sidebar show first, then bars in the places of the cards, then the page, with your typed text and scroll position kept.
-- **Buttons that are not the main action are now icons** with a tooltip, in the same style across the app. Dialog buttons keep their text.
+- **Buttons that are not the main action are now icons** with a tooltip, in the same style across the app. They move when pressed, spin while they work and turn into a checkmark when done. Dialog buttons keep their text.
 - **Home cards share one gray glass.** Settings → The Pulse → Section backdrops brings the pictures and colours back.
 - **The Engine shows its search bar**, and Categories and Sort & Filter are icons.
 - **The Ledger's journal insights are one card with tabs.**
