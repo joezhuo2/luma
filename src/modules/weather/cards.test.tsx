@@ -6,7 +6,8 @@ import type { WeatherData } from "@/hooks/useWeather";
 import { arrange, overlaps, readingOrder, type CardValues } from "@/lib/cardLayout";
 import cards from "./cards";
 
-const h = vi.hoisted(() => ({ cityId: "on-143" as string | null, data: undefined as WeatherData | undefined, error: null as Error | null }));
+const h = vi.hoisted(() => ({ cityId: "on-143" as string | null, data: undefined as WeatherData | undefined, error: null as Error | null, cols: 3 }));
+vi.mock("@/components/cards/useColumns", () => ({ useColumns: () => h.cols }));
 vi.mock("./WeatherPage", () => {
   throw new Error("a pinned card loaded the page");
 });
@@ -42,10 +43,10 @@ const show = (id: string, w: number, height: number, saved: CardValues = {}) => 
 beforeAll(async () => {
   await import("./WeatherCards");
   await import("./AirSunCards");
-});
+}, 60_000);
 
 beforeEach(() => {
-  Object.assign(h, { cityId: "on-143", data: weather, error: null });
+  Object.assign(h, { cityId: "on-143", data: weather, error: null, cols: 3 });
   onOpen.mockClear();
 });
 
@@ -79,6 +80,20 @@ describe("The Atmosphere's cards", () => {
     days.unmount();
     show("forecast", 1, 1);
     expect((await screen.findAllByRole("listitem")).length).toBeLessThan(7);
+  });
+
+  it("keep every reading and hour in a narrow window", async () => {
+    h.cols = 1;
+    const now = show("now", 1, 1);
+    await screen.findByText("12°");
+    for (const label of ["Humidity", "Dewpoint", "Sunset", "Moon"]) expect(screen.getByText(label)).toBeInTheDocument();
+    now.unmount();
+    const hourly = show("hourly", 1, 2);
+    expect(await screen.findAllByRole("group")).toHaveLength(24);
+    hourly.unmount();
+    show("sun", 1, 1);
+    expect(await screen.findByText("Day Length")).toBeInTheDocument();
+    expect(await screen.findByRole("progressbar")).toBeInTheDocument();
   });
 
   it("open the page when pinned, and say why they are empty", async () => {

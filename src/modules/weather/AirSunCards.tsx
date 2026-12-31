@@ -5,7 +5,7 @@ import { bodyPx } from "@/components/cards/cardRows";
 import type { ChartStyle } from "@/components/charts/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAirQuality } from "@/hooks/useAirQuality";
-import { useNow } from "@/hooks/useOrbitReview";
+import { useSeenNow } from "@/hooks/useSeenNow";
 import { AQHI_MAX_KM, aqhiRisk, formatAqhi, uvOutlook, uvRisk, type RiskLevel } from "@/lib/airQuality";
 import { dayLengthChangeSeconds, daylightState, formatDayLengthChange, formatDuration } from "@/lib/daylight";
 import { HourChart, weatherCard, type WeatherCardProps } from "@/modules/weather/weatherCard";
@@ -79,7 +79,7 @@ function SkeletonLines() {
 
 const note = (text: string) => <p className="text-sm text-muted-foreground">{text}</p>;
 
-function AirQuality({ w, h, settings, data }: WeatherCardProps) {
+function AirQuality({ w, h, settings, data, squeezed }: WeatherCardProps) {
   const { data: air, isLoading, error } = useAirQuality(data.lat, data.lon);
   const points = useMemo(() => (air?.forecast ?? []).map((p) => ({ at: p.at, value: p.aqhi })), [air]);
   if (data.lat == null || data.lon == null) return note("This location has no map point to find an air quality station from.");
@@ -89,11 +89,12 @@ function AirQuality({ w, h, settings, data }: WeatherCardProps) {
   const { observation: obs, peak } = air;
   const risk = aqhiRisk(obs.aqhi);
   const peakRisk = peak ? aqhiRisk(peak.aqhi) : null;
+  const more = w * h > 1 || squeezed;
   return (
     <>
       <Reading value={formatAqhi(obs.aqhi)} unit="AQHI" label={risk.label} color={RISK_COLOR[risk.level]} advice={risk.advice} />
       <AqhiScale value={obs.aqhi} />
-      {w * h > 1 && peak && peakRisk && (
+      {more && peak && peakRisk && (
         <p className="mt-3 text-xs text-muted-foreground">
           Next 24 h: up to{" "}
           <span className="font-medium" style={{ color: RISK_COLOR[peakRisk.level] }}>
@@ -102,7 +103,7 @@ function AirQuality({ w, h, settings, data }: WeatherCardProps) {
           ({peakRisk.label.toLowerCase()}) around {hourOnly(peak.at)}
         </p>
       )}
-      {w * h > 1 && settings.station !== false && (
+      {more && settings.station !== false && (
         <p className="mt-1 text-[11px] text-muted-foreground">
           {obs.stationName} station · {Math.round(obs.distanceKm)} km away · measured {clock(obs.observedAt)}
         </p>
@@ -117,7 +118,7 @@ function AirQuality({ w, h, settings, data }: WeatherCardProps) {
 }
 
 function Uv({ h, settings, data }: WeatherCardProps) {
-  const now = useNow();
+  const now = useSeenNow();
   const uv = uvOutlook(data.forecasts, data.hourly, now);
   const points = useMemo(() => data.hourly.slice(0, 24).flatMap((hour) => (hour.uv == null ? [] : [{ at: hour.timestamp, value: hour.uv }])), [data.hourly]);
   if (!uv.day && uv.peak == null) return note("No UV forecast for the next day.");
@@ -152,7 +153,7 @@ export const AirQualityCard = weatherCard(AirQuality, Leaf);
 export const UvCard = weatherCard(Uv, Sun);
 
 export function DaylightBar({ data }: { data: WeatherData }) {
-  const now = useNow();
+  const now = useSeenNow();
   const state = daylightState(data.sunTimes.sunrise, data.sunTimes.sunset, now);
   if (!state) return null;
   const change = data.lat != null && data.lon != null ? dayLengthChangeSeconds(now, data.lat, data.lon) : null;

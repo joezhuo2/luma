@@ -82,10 +82,10 @@ function BigTile({ icon: Icon, tone, label, value }: { icon: ElementType | strin
   );
 }
 
-function Current({ w, h, settings, data }: WeatherCardProps) {
+function Current({ w, h, settings, data, squeezed }: WeatherCardProps) {
   const { current, sunTimes, regionalNormals, warnings } = data;
   const moon = getMoonPhase();
-  const stats = w * h > 1 && settings.stats !== false;
+  const stats = (w * h > 1 || squeezed) && settings.stats !== false;
   const chips: ReactNode[] = [
     <StatChip key="wind" icon={Wind} label="Wind" value={`${current.windSpeed} km/h ${current.windDirection}`} />,
     <StatChip key="gusts" icon={Wind} label="Gusts" value={current.windGust ? `${current.windGust} km/h` : "--"} />,
@@ -98,7 +98,7 @@ function Current({ w, h, settings, data }: WeatherCardProps) {
   ];
   const beside = h === 1 && w > 1;
   return (
-    <div className={beside && stats ? `grid items-center gap-6 ${w === 3 ? "grid-cols-3" : "grid-cols-2"}` : "space-y-4"}>
+    <div className={beside && stats ? `grid ${squeezed ? "items-start" : "items-center"} gap-6 ${w === 3 ? "grid-cols-3" : "grid-cols-2"}` : "space-y-4"}>
       <div className="min-w-0 space-y-2">
         {warnings.map((warning, i) => (
           <p key={i} className="flex items-start gap-2 text-sm text-yellow-500">
@@ -124,7 +124,7 @@ function Current({ w, h, settings, data }: WeatherCardProps) {
         </div>
       </div>
       {stats && (
-        <div className={`grid gap-3 ${w === 3 ? "col-span-2 grid-cols-4" : w === 2 && h > 1 ? "grid-cols-4" : "grid-cols-2"}`}>{w === 2 && h === 1 ? chips.slice(0, 4) : chips}</div>
+        <div className={`grid gap-3 ${w === 3 ? "col-span-2 grid-cols-4" : w === 2 && h > 1 ? "grid-cols-4" : "grid-cols-2"}`}>{w === 2 && h === 1 && !squeezed ? chips.slice(0, 4) : chips}</div>
       )}
     </div>
   );
@@ -147,9 +147,9 @@ function HourDetail({ hour }: { hour: HourlyForecast }) {
 
 const HOUR_COLS: Record<number, string> = { 1: "grid-cols-4", 2: "grid-cols-8", 3: "grid-cols-12" };
 
-function Hourly({ w, h, settings, data }: WeatherCardProps) {
+function Hourly({ w, h, settings, data, squeezed }: WeatherCardProps) {
   const rows = Math.max(1, Math.floor((bodyPx(h) + 8) / HOUR_TILE_PX));
-  const hours = data.hourly.slice(0, Math.min(Number(settings.hours ?? 24), w * 4 * rows));
+  const hours = data.hourly.slice(0, Math.min(Number(settings.hours ?? 24), squeezed ? Infinity : w * 4 * rows));
   if (!hours.length) return <p className="text-sm text-muted-foreground">No hourly forecast right now.</p>;
   return (
     <div className={`grid gap-2 ${HOUR_COLS[w]}`}>
@@ -197,7 +197,7 @@ function Rain({ h, settings, data }: WeatherCardProps) {
           </>
         )}
       </p>
-      <HourChart points={points} style={settings.style as ChartStyle} height={Math.min(320, bodyPx(h) - LINE)} name="Chance of precipitation" color={RAIN} format={(n) => `${Math.round(n)}%`} />
+      <HourChart points={points} style={settings.style as ChartStyle} height={Math.min(320, bodyPx(h) - LINE)} name="Chance of precipitation" color={RAIN} format={(n) => `${Math.round(n)}%`} max={100} numbers />
     </>
   );
 }
@@ -289,13 +289,13 @@ function Forecast({ w, h, settings, data }: WeatherCardProps) {
   );
 }
 
-function SunMoon({ w, h, settings, data }: WeatherCardProps) {
+function SunMoon({ w, h, settings, data, squeezed }: WeatherCardProps) {
   const { sunrise, sunset } = data.sunTimes;
   const moon = getMoonPhase();
   const minutes = Math.floor((Date.parse(sunset) - Date.parse(sunrise)) / 60_000);
   const small = h === 1;
   const Tile = small ? StatChip : BigTile;
-  const bar = w * h > 1 && settings.daylight !== false;
+  const bar = (w * h > 1 || squeezed) && settings.daylight !== false;
   return (
     <div className={small && w > 1 ? "grid grid-cols-2 items-center gap-6" : "space-y-4"}>
       <div className={`grid grid-cols-2 ${small ? "gap-2" : "gap-4"}`}>
