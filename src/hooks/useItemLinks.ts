@@ -58,6 +58,17 @@ export function makeLink(one: ItemRef, two: ItemRef, links: ItemLink[]): ItemLin
   return { key: rowKey(row.kind, row.itemId), row, a: toRef(a), b: toRef(b) };
 }
 
+function asPair({ a, b }: ItemLink): ItemLink {
+  const row = { kind: PAIR, itemId: pairId(a, b) };
+  return { key: rowKey(row.kind, row.itemId), row, a, b };
+}
+
+async function isTaken({ row, b }: ItemLink) {
+  if (row.kind === PAIR) return false;
+  const { data, error } = await db.from("links").select("note_path").eq("kind", row.kind).eq("item_id", row.itemId);
+  return !!error || (data ?? []).some((r: Record<string, unknown>) => !!r.note_path && r.note_path !== b.id);
+}
+
 const indexes = new WeakMap<ItemLink[], Map<string, RelatedLink[]>>();
 
 export function linkIndex(links: ItemLink[]): Map<string, RelatedLink[]> {
@@ -98,25 +109,29 @@ export function useLinkActions() {
   const queryClient = useQueryClient();
 
   const change = useCallback(
-    async (edit: (links: ItemLink[]) => ItemLink[], write: () => PromiseLike<{ error: { message: string } | null }>, failed: string) => {
+    async (edit: (links: ItemLink[]) => ItemLink[], revert: (links: ItemLink[]) => ItemLink[], write: () => PromiseLike<{ error: { message: string } | null }>, failed: string) => {
       const before = queryClient.getQueryData<ItemLink[]>(ITEM_LINKS_KEY) ?? [];
       queryClient.setQueryData<ItemLink[]>(ITEM_LINKS_KEY, edit(before));
       const { error } = await write();
       if (!error) return true;
       toast.error(failed, { description: error.message });
-      await queryClient.invalidateQueries({ queryKey: ITEM_LINKS_KEY });
+      queryClient.setQueryData<ItemLink[]>(ITEM_LINKS_KEY, (now) => now && revert(now));
+      void queryClient.invalidateQueries({ queryKey: ITEM_LINKS_KEY });
       return false;
     },
     [queryClient],
   );
 
   const put = useCallback(
-    (link: ItemLink) =>
-      change(
+    async (wanted: ItemLink) => {
+      const link = (await isTaken(wanted)) ? asPair(wanted) : wanted;
+      return change(
         (links) => [...links.filter((l) => l.key !== link.key), link],
+        (links) => links.filter((l) => l.key !== link.key),
         () => db.from("links").upsert(toRow(link), { onConflict: "kind,item_id" }),
         "Could not save the link",
-      ),
+      );
+    },
     [change],
   );
 
@@ -140,6 +155,7 @@ export function useLinkActions() {
     async (link: ItemLink) => {
       const done = await change(
         (links) => links.filter((l) => l.key !== link.key),
+        (links) => [...links.filter((l) => l.key !== link.key), link],
         () => db.from("links").delete().eq("kind", link.row.kind).eq("item_id", link.row.itemId),
         "Could not remove the link",
       );

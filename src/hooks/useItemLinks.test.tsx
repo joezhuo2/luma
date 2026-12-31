@@ -74,6 +74,28 @@ describe("item links", () => {
     expect(result.current.related[1].links).toHaveLength(1);
   });
 
+  it("keeps a first note another window saved, also after Undo", async () => {
+    request.mockResolvedValue({ data: [] });
+    const result = mount(mail);
+    await waitFor(() => expect(result.current.related[0].loading).toBe(false));
+    request.mockResolvedValue({ data: [OLD] });
+    await act(async () => void (await result.current.actions.add(mail, { kind: "note", id: "Other.md", title: "Other" })));
+    const saved = request.mock.calls.map((c) => JSON.parse(String(c[1]?.body))).filter((q) => q.op === "upsert");
+    expect(saved).toHaveLength(1);
+    expect(saved[0].rows[0].kind).toBe("pair");
+  });
+
+  it("drops a link that could not be saved while the list cannot be read either", async () => {
+    request.mockResolvedValue({ data: [OLD] });
+    const result = mount(task, mail);
+    await waitFor(() => expect(result.current.related[1].links).toHaveLength(1));
+    request.mockRejectedValue(new Error("offline"));
+    await act(async () => void (await result.current.actions.add(task, job)));
+    await waitFor(() => expect(result.current.related[0].links).toEqual([]));
+    await act(async () => void (await result.current.actions.remove(result.current.related[1].links[0].link)));
+    await waitFor(() => expect(result.current.related[1].links).toHaveLength(1));
+  });
+
   it("keeps the first note of an item in the shape older versions read", () => {
     const first = makeLink(note, mail, []);
     expect(first.row).toEqual({ kind: "mail", itemId: "m1" });
