@@ -3,6 +3,7 @@
   const LIMIT = 200000;
   const MAX_REELS = 60;
   const MAX_OPENED = 15;
+  const COVER_WIDTH = 320;
   const out = (window.__lunaRead = { state: "reading", posts: [], found: 0 });
   const name = window.__lunaName.toLowerCase();
   const found = new Map();
@@ -15,14 +16,19 @@
     const id = String(m.pk || "").split("_")[0];
     if (!/^\d+$/.test(id) || !m.code) return;
     const old = found.get(id) || {};
-    found.set(id, { ...old, id, code: m.code, views: count(m.play_count) ?? count(m.view_count) ?? old.views ?? null, likes: m.like_and_view_counts_disabled ? null : count(m.like_count), comments: count(m.comment_count) });
+    const post = m.media_type === undefined ? (old.post ?? false) : m.media_type === 1 || m.media_type === 8;
+    const sizes = [...(m.image_versions2?.candidates ?? [])].sort((a, b) => a.width - b.width);
+    const art = (sizes.find((c) => c.width >= COVER_WIDTH) ?? sizes.at(-1))?.url ?? old.art;
+    const text = m.caption?.text ?? old.text;
+    found.set(id, { ...old, id, code: m.code, post, art, text, views: count(m.play_count) ?? count(m.view_count) ?? old.views ?? null, likes: m.like_and_view_counts_disabled ? null : count(m.like_count), comments: count(m.comment_count) });
   };
   const walk = (value, seen) => {
     if (!value || typeof value !== "object") return;
     seen(value);
     for (const key in value) walk(value[key], seen);
   };
-  const reels = (v) => v.code && v.pk && (v.play_count !== undefined || v.view_count !== undefined) && add(v);
+  const still = (v) => (v.media_type === 1 || v.media_type === 8) && (v.user?.username || v.owner?.username);
+  const reels = (v) => v.code && v.pk && (v.play_count !== undefined || v.view_count !== undefined || still(v)) && add(v);
   const read = (text, seen) => {
     try {
       walk(JSON.parse(text), seen);
@@ -61,16 +67,17 @@
     }
   };
   const openReel = async (reel) => {
-    const answer = await ask.call(window, `/${name}/reel/${reel.code}/`, { headers: { accept: "text/html" } });
+    const answer = await ask.call(window, `/${name}/${reel.post ? "p" : "reel"}/${reel.code}/`, { headers: { accept: "text/html" } });
     if (!answer.ok) return false;
     const doc = new DOMParser().parseFromString(await answer.text(), "text/html");
     let film = null;
     const comments = [];
     readPage(doc, (v) => {
-      if (!film && v.code === reel.code && v.video_dash_manifest !== undefined) film = v;
+      if (!film && v.code === reel.code && (v.video_dash_manifest !== undefined || v.media_type !== undefined)) film = v;
       if (Array.isArray(v.comments_connection?.edges)) comments.push(...v.comments_connection.edges);
     });
     const told = /on Instagram: "([\s\S]*)"\s*$/.exec(doc.querySelector('meta[property="og:title"]')?.content || "")?.[1];
+    if (film?.media_type !== undefined) reel.post = film.media_type === 1 || film.media_type === 8;
     reel.text = film?.caption?.text ?? told ?? "";
     reel.seconds = lengthOf(film?.video_dash_manifest);
     reel.location = film?.location?.name || null;
@@ -79,6 +86,17 @@
     reel.said = [];
     say(comments, reel);
     return !!film || told !== undefined;
+  };
+
+  const shrink = async (url) => {
+    const answer = await ask.call(window, url, { credentials: "omit" });
+    if (!answer.ok) return null;
+    const image = await createImageBitmap(await answer.blob());
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.min(COVER_WIDTH, image.width);
+    canvas.height = Math.round((image.height * canvas.width) / image.width);
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.8);
   };
 
   const signedOut = () => /^\/(accounts|challenge)\//.test(location.pathname);
@@ -95,11 +113,17 @@
       still = now === last ? still + 1 : 0;
       last = now;
     }
+    const grid = await ask.call(window, `/${name}/`, { headers: { accept: "text/html" } }).catch(() => null);
+    if (grid?.ok) readPage(new DOMParser().parseFromString(await grid.text(), "text/html"), reels);
     const all = [...found.values()].sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1)).slice(0, MAX_REELS);
     for (const reel of all.slice(0, MAX_OPENED)) {
       if (Date.now() > end) break;
       if (!(await openReel(reel).catch(() => false))) break;
       await sleep(600);
+    }
+    for (const reel of all) {
+      reel.cover = reel.art && Date.now() < end ? await shrink(reel.art).catch(() => null) : null;
+      delete reel.art;
     }
     out.posts = all;
     out.state = all.length ? "done" : "changed";
