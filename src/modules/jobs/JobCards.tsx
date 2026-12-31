@@ -5,10 +5,12 @@ import type { ChartStyle } from "@/components/charts/data";
 import type { CardProps } from "@/components/cards/card";
 import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
 import { LINE_PX, NUMBER_PX } from "@/components/cards/cardRows";
+import { useColumns } from "@/components/cards/useColumns";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useToday } from "@/hooks/useToday";
 import { formatDay } from "@/lib/mail";
+import { errorText } from "@/modules/observatory/errorText";
 import { daysSince, needs, needText, type Job, type Need } from "./model";
 import { NeedsYou } from "./NeedsYou";
 import { formatWhen, localNow } from "./noteBody";
@@ -33,16 +35,22 @@ export const upcoming = (jobs: Job[], now: Date) => jobs.filter((j) => j.status 
 
 function useJobCards() {
   const { jobs, loading } = useJobs();
-  const { files, loading: reading } = useSkill();
+  const { files, loading: reading, error } = useSkill();
   const cards = useMemo(() => makeCards(readTracker(files?.tracker ?? ""), jobs), [files?.tracker, jobs]);
-  return { cards, loading: loading || reading };
+  return { cards, loading: loading || reading, error };
 }
+
+const FolderProblem = ({ error, children }: { error: unknown; children: ReactNode }) => (
+  <p role="alert" className="text-sm text-destructive">
+    Your job folder could not be read. {errorText(error)}. {children}
+  </p>
+);
 
 export function NeedsCard({ w, h, settings, busy = false, onOpen, onDone }: CardProps & { busy?: boolean; onOpen?: (need: Need) => void; onDone?: (need: Need) => void }) {
   const { jobs } = useJobs();
   const now = useNow();
   const due = useMemo(() => needs(jobs, now).filter((n) => settings.follow !== false || n.kind !== "follow"), [jobs, now, settings.follow]);
-  const small = w * h === 1;
+  const small = useColumns() > 1 && w * h === 1;
   return (
     <JobFrame icon={CircleAlert} count={!small && due.length > 0 && <span className="text-sm font-medium tabular-nums">{due.length}</span>}>
       {small ? (
@@ -72,7 +80,7 @@ export function NeedsCard({ w, h, settings, busy = false, onOpen, onDone }: Card
 }
 
 export function ApplicationsCard({ settings }: CardProps) {
-  const { cards, loading } = useJobCards();
+  const { cards, loading, error } = useJobCards();
   const [picked, setTab] = useStored<VoyageTab>("luna-jobs-tab", "applied");
   const tab = picked === "profile" ? "applied" : picked;
   const tabs = shownTabs(settings.closed !== false, tab).filter((t) => t.id !== "profile");
@@ -80,7 +88,7 @@ export function ApplicationsCard({ settings }: CardProps) {
   if (loading) return <CardFrame icon={Briefcase} loading />;
   return (
     <JobFrame icon={Briefcase}>
-      <TabbedList<VoyageTab> label="Applications" value={tab} onChange={setTab} tabs={tabs.map((t) => ({ id: t.id, label: t.label, count: cards.filter((c) => tabOf(c) === t.id).length }))}>
+      <TabbedList<VoyageTab> label="Applications" notice={!!error && <FolderProblem error={error}>Only your job notes are listed.</FolderProblem>} value={tab} onChange={setTab} tabs={tabs.map((t) => ({ id: t.id, label: t.label, count: cards.filter((c) => tabOf(c) === t.id).length }))}>
         <Rows
           empty={TABS.find((t) => t.id === tab)?.empty}
           rows={rows.map((c, i) => (
@@ -113,7 +121,7 @@ export function NextCard({ w, h, settings, onOpen }: CardProps & { onOpen?: (job
           max={settings.items as number}
           topPx={CALL_PX}
           top={
-            <Top type={onOpen ? "button" : undefined} onClick={onOpen && (() => onOpen(next))} className={`block h-12 w-full rounded-md text-left ${onOpen ? "transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80" : ""}`}>
+            <Top type={onOpen ? "button" : undefined} onClick={onOpen && (() => onOpen(next))} className={`block min-h-12 w-full rounded-md text-left ${onOpen ? "transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80" : ""}`}>
               <span data-private className="block truncate text-xl font-bold leading-7">
                 {next.company}
               </span>
@@ -148,7 +156,7 @@ export function NextCard({ w, h, settings, onOpen }: CardProps & { onOpen?: (job
 }
 
 export function WeeksCard({ w, h, settings }: CardProps) {
-  const { cards, loading } = useJobCards();
+  const { cards, loading, error } = useJobCards();
   const today = useToday();
   const weeks = Number(settings.weeks);
   const sent = useMemo(
@@ -159,6 +167,12 @@ export function WeeksCard({ w, h, settings }: CardProps) {
   const counts = data.series[0].values as number[];
   const height = chartPx(h);
   if (loading) return <CardFrame icon={ChartColumn} loading />;
+  if (error)
+    return (
+      <JobFrame icon={ChartColumn}>
+        <FolderProblem error={error}>Without it the counts would be too low. Check the folder in The Voyage&apos;s settings.</FolderProblem>
+      </JobFrame>
+    );
   return (
     <JobFrame icon={ChartColumn}>
       <CardSections

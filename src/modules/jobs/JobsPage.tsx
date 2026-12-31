@@ -129,7 +129,7 @@ export default function JobsPage() {
     const path = await run("Could not add the application", () => createNote(folder, jobSlug(fields), jobNote(fields), paths));
     if (path) {
       toast.success(`${fields.company} added`, { description: path });
-      show(cardKey(fields), tabOf({ state: JOB_STATE[fields.status] }));
+      point(cardKey(fields), tabOf({ state: JOB_STATE[fields.status] }));
     }
     return !!path;
   };
@@ -145,14 +145,18 @@ export default function JobsPage() {
     setTab(next);
   };
 
-  const show = (key: string, place?: Tab) => {
-    const card = cards.find((c) => c.key === key);
-    if (!card && !place) return void toast.error("That posting is no longer in your tracker");
-    reveal("jobs", VOYAGE_CARDS, "applications");
+  const point = (key: string, place: Tab) => {
     setQuery("");
-    setTab(card ? tabOf(card) : place!);
+    setTab(place);
     setFront(key);
     setSpot(key);
+  };
+
+  const show = (key: string) => {
+    const card = cards.find((c) => c.key === key);
+    if (!card) return void toast.error("That posting is no longer in your tracker");
+    reveal("jobs", VOYAGE_CARDS, "applications");
+    point(key, tabOf(card));
   };
 
   const chatJob = { folder, onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(VOYAGE_CHATS, folder) }) };

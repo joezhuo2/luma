@@ -21,12 +21,19 @@ export function PageCard({ id, fallback, ...card }: CardProps & { id: string; fa
   );
 }
 
-export function reveal(page: string, cards: readonly CardDef[], id: string) {
+export function reveal(page: string, cards: readonly CardDef[], id: string, focus = false) {
   const layout = cardLayouts.get(page);
   const card = cards.find((c) => c.id === id);
   if (!card || !isHidden(layout, card)) return;
   cardLayouts.show(page, id, arrange(layout, cards), card.defaultSize);
-  window.setTimeout(() => document.querySelector(`[data-card="${id}"]`)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), 0);
+  window.setTimeout(() => {
+    const tile = document.querySelector(`[data-card="${id}"]`);
+    tile?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    const box = focus && tile?.querySelector("textarea");
+    if (!box) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(box.value.length, box.value.length);
+  }, 0);
 }
 
 interface ChatStore {
@@ -39,16 +46,18 @@ export function useRevealChat(store: ChatStore, page: string, cards: readonly Ca
     let { focus, live } = store.get();
     return store.subscribe(() => {
       const now = store.get();
-      const wanted = now.focus !== focus || (!!now.live && !live);
+      const asked = now.focus !== focus;
+      const started = !!now.live && !live;
       ({ focus, live } = now);
-      if (wanted) reveal(page, cards, "chat");
+      if (asked || started) reveal(page, cards, "chat", asked);
     });
   }, [store, page, cards]);
 }
 
-export function TabbedList<T extends string>({ label, tabs, value, onChange, children }: { label: string; tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; children: ReactNode }) {
+export function TabbedList<T extends string>({ label, notice, tabs, value, onChange, children }: { label: string; notice?: ReactNode; tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; children: ReactNode }) {
   return (
     <div className="flex h-full flex-col gap-3">
+      {notice}
       <PillTabs<T> even label={label} value={value} onChange={onChange} items={tabs} />
       <div key={value} role="tabpanel" aria-label={tabs.find((t) => t.id === value)?.label} className="min-h-24 flex-1 overflow-y-auto overscroll-auto scrollbar-thin">
         {children}

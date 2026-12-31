@@ -274,6 +274,23 @@ describe("The Voyage", () => {
     expect(skill.asked).toHaveLength(before + 1);
   });
 
+  it("puts the cursor in a hidden chat that is asked for, and leaves a hidden list hidden when adding", async () => {
+    vault.files.set("career/note.md", "hello");
+    render();
+    await screen.findByText("Track your first application");
+    act(() => cardLayouts.hide("jobs", "chat", {}));
+    act(() => voyageChat.attach("Acme, Dev"));
+    await waitFor(() => expect(screen.getByLabelText("Ask about your job hunt")).toHaveFocus());
+    act(() => cardLayouts.hide("jobs", "applications", {}));
+    fireEvent.click(screen.getByRole("button", { name: "Add application" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Company"), { target: { value: "Acme" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect([...vault.files.values()].join()).toContain("Acme");
+    expect(cardLayouts.get("jobs").hidden).toContain("applications");
+  });
+
   it("points to Settings while no job folder is known", async () => {
     vault.files.set("career/note.md", "hello");
     render();
