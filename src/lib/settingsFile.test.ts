@@ -1,12 +1,14 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { UNDO_KEY, applyImport, canUndoImport, collectSettings, exportSettings, isSettingKey, planImport, undoImport } from "./settingsFile";
+import { UNDO_KEY, applyImport, canUndoImport, collectSettings, exportSettings, isSettingKey, leftOut, planImport, undoImport } from "./settingsFile";
 
 beforeEach(() => localStorage.clear());
 
 const file = (settings: unknown, extra = {}) => JSON.stringify({ app: "luna", kind: "settings", version: 1, settings, ...extra });
 
 describe("what counts as a setting", () => {
-  it.each(["luna-theme", "luna-look", "luna-keymap", "luna-header-actions", "luna-home-layout", "luna-card-layout-vault", "luna-chart-styles", "luna-mail-auto-fetch", "luna-orbit-day-drafts", "luna-posts-draft-count", "luna-something-new"])("%s is", (key) => {
+  it.each(["luna-theme", "luna-look", "luna-keymap", "luna-header-actions", "luna-home-layout", "luna-cards-vault", "luna-backdrop-orbit", "luna-chart-styles", "luna-mail-auto-fetch", "luna-orbit-day-drafts", "luna-posts-draft-count", "luna-perf-free-cache", "luna-perf-cache-minutes", "luna-perf-cache-calendar"])("%s is", (key) => {
     expect(isSettingKey(key)).toBe(true);
   });
 
@@ -14,23 +16,53 @@ describe("what counts as a setting", () => {
     "luna-api-token", "luna-session", "luna-plaid-secret", "luna-ai-api-key", "luna-observatory-chats", "luna-observatory-ask-chats", "luna-posts-chat-draft",
     "luna-jobs-chat-images", "luna-nebula-active-chat", "luna-mail-cache", "luna-mail-seen-at", "luna-box-draft", "luna-note-draft:Private.md", "luna-jobs-form:new",
     "luna-offline-queue:local", "luna-orbit-reflection:week-1", "luna-legacy", "luna:mail-connected", "sb-abc-auth-token", "other", UNDO_KEY,
+    "luna-something-new", "luna-journal", "luna-notes", "luna-wishlist", "luna-orbit-today-drafts", "luna-cards-", "luna-cards-a:b",
   ])("%s is not", (key) => {
     expect(isSettingKey(key)).toBe(false);
   });
 });
 
 describe("export", () => {
-  it("keeps settings, also ones added later, and never secrets, mail or chats", () => {
+  it("keeps settings, and never secrets, mail, chats or unknown keys", () => {
     localStorage.setItem("luna-theme", "orbit");
-    localStorage.setItem("luna-new-layout", '{"cards":["a"]}');
+    localStorage.setItem("luna-cards-vault", '{"cards":["a"]}');
     localStorage.setItem("luna-observatory-chats", '[{"text":"private chat"}]');
     localStorage.setItem("luna-mail-cache", "private mail");
-    localStorage.setItem("luna-future", '{"nested":[{"refreshToken":"abc"}]}');
-    localStorage.setItem("luna-other", `{"note":"ghp_${"a".repeat(36)}"}`);
+    localStorage.setItem("luna-journal", "private journal");
+    localStorage.setItem("luna-ledger", '{"nested":[{"refreshToken":"abc"}]}');
+    localStorage.setItem("luna-vault", `{"note":"ghp_${"a".repeat(36)}"}`);
     localStorage.setItem("sb-x-auth-token", "private session");
     const text = exportSettings();
-    expect(JSON.parse(text).settings).toEqual({ "luna-theme": "orbit", "luna-new-layout": '{"cards":["a"]}' });
+    expect(JSON.parse(text).settings).toEqual({ "luna-theme": "orbit", "luna-cards-vault": '{"cards":["a"]}' });
     expect(text).not.toMatch(/private|ghp_|refreshToken/);
+    expect(leftOut()).toEqual(["Ledger", "Vault"]);
+  });
+
+  it.each(["https://a.b/?access_token=abc", "https://a.b/#id_token=abc", "https://a.b/?x=1&api_key=abc", "https://a.b/?sig=abc", "https://me:pw@a.b/"])("leaves out a web address with a secret in it: %s", (url) => {
+    localStorage.setItem("luna-portal-apps", JSON.stringify([{ id: "a", url }]));
+    expect(collectSettings()).toEqual({});
+    applyImport(planImport(file({ "luna-portal-apps": "[]" })));
+    expect(localStorage.getItem("luna-portal-apps")).toContain(url);
+  });
+
+  it("keeps a plain web address", () => {
+    localStorage.setItem("luna-portal-apps", '[{"url":"https://a.b:8080/x?tab=1&keyboard=us"}]');
+    expect(Object.keys(collectSettings())).toEqual(["luna-portal-apps"]);
+  });
+});
+
+describe("The Orbit's day drafts", () => {
+  const KEY = "luna-orbit-day-drafts";
+  const saved = { on: false, since: "2026-12-01", done: [], announced: null, drafts: { "2026-12-30": { text: "private day", notes: "private notes" } } };
+
+  it("exports only the switch, and import leaves the drafts alone", () => {
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    const text = exportSettings();
+    expect(JSON.parse(text).settings).toEqual({ [KEY]: '{"on":false}' });
+    applyImport(planImport(file({})));
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...saved, on: true });
+    undoImport();
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(saved);
   });
 });
 
@@ -67,6 +99,13 @@ describe("import", () => {
     expect({ ...localStorage }).toEqual({ "luna-theme": "orbit" });
   });
 
+  it("never touches keys it does not know", () => {
+    localStorage.setItem("luna-wishlist", "[1]");
+    applyImport(planImport(file({ "luna-nav": "[]", "luna-wishlist": "[]" })));
+    undoImport();
+    expect(localStorage.getItem("luna-wishlist")).toBe("[1]");
+  });
+
   it("puts everything back when storage runs out halfway", () => {
     const data = new Map([["luna-theme", "orbit"]]);
     const store = {
@@ -76,12 +115,12 @@ describe("import", () => {
       key: (i: number) => [...data.keys()][i] ?? null,
       getItem: (k: string) => data.get(k) ?? null,
       setItem: (k: string, v: string) => {
-        if (k === "luna-zoom") throw new Error("full");
+        if (k === "luna-sounds") throw new Error("full");
         data.set(k, v);
       },
       removeItem: (k: string) => void data.delete(k),
     };
-    expect(() => applyImport(planImport(file({ "luna-nav": "[]", "luna-zoom": "2" }), store), store)).toThrow(/full/);
+    expect(() => applyImport(planImport(file({ "luna-nav": "[]", "luna-sounds": "2" }), store), store)).toThrow(/full/);
     expect([...data]).toEqual([["luna-theme", "orbit"]]);
   });
 });
@@ -136,4 +175,22 @@ describe("the focus timer", () => {
     applyImport(planImport(file({ [KEY]: lengths(3000, 600) })));
     expect((await reopen()).getState()).toMatchObject({ running: false, remaining: 3000, workDuration: 3000, breakDuration: 600, task: null });
   });
+});
+
+describe("every luna- key in the code", () => {
+  const NOT_SETTINGS = new Set(`
+    atmosphere box-draft fun-active fun-results habit-auto-decided jobs-chat-draft jobs-chat-images jobs-chat-last jobs-chat-quote jobs-debrief
+    jobs-deleted jobs-dismissed jobs-form jobs-skill-form jobs-state last-version ledger-ai-analysis ledger-read legacy mail-seen-at nebula-active-chat note-draft notified
+    observatory-ask-chats observatory-chats observatory-marks offline-queue onboarding-dismissed orbit-auto-exported orbit-habit-notes orbit-notified orbit-reflection orbit-seen
+    orbit-today-drafts portal-active posts-answer posts-changed posts-chat-draft posts-chat-images posts-chat-last posts-chat-quote posts-editing posts-reel posts-reel-answer
+    posts-reel-editing posts-reel-links posts-reels-sent posts-results posts-rules-found posts-rules-paste posts-sent recent-commands recents reel-covers semantic
+    settings-nav-open settings-section settings-undo wishlist wishlist-damaged wishlist-damaged-seen wishlist-draft
+  `.trim().split(/\s+/).map((name) => `luna-${name}`));
+
+  it("is a setting in settingsFile.ts or listed here as not one", () => {
+    const keys = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .flatMap((f) => [...readFileSync(join("src", f), "utf8").matchAll(/["'`](luna-[a-z0-9-]*[a-z0-9])(?=["'`:])/g)].map((m) => m[1]));
+    expect([...new Set(keys)].filter((key) => !isSettingKey(key) && !NOT_SETTINGS.has(key)).sort()).toEqual([]);
+  }, 30_000);
 });

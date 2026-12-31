@@ -4,23 +4,30 @@ export const UNDO_KEY = "luna-settings-undo";
 export const MAX_FILE_BYTES = 2_000_000;
 
 const VERSION = 1;
-const SETTING_NAME = /^luna-[a-z0-9]+(-[a-z0-9]+)*$/;
+const TIMER_KEY = "luna-pomodoro";
+const DAY_DRAFTS_KEY = "luna-orbit-day-drafts";
 
-const PRIVATE_NAME = /(^|-)(tokens?|secrets?|passwords?|passwd|credentials?|sessions?|sign-?in|oauth|cookies?|api-?keys?|mail|mails|inbox|chats?|messages?|drafts?|answers?|reflections?|debriefs?|transactions?|trades|accounts?|cache|queue|legacy|undo)(-|$)/;
-
-const NAMED_SETTINGS = new Set(["luna-mail-auto-fetch", "luna-orbit-day-drafts", "luna-posts-draft-count"]);
-
-const NOT_SETTINGS = new Set([
-  "luna-fun-active", "luna-fun-results", "luna-habit-auto-decided", "luna-jobs-deleted", "luna-jobs-dismissed", "luna-jobs-skill-form",
-  "luna-last-version", "luna-ledger-ai-analysis", "luna-ledger-read", "luna-notified", "luna-observatory-marks", "luna-onboarding-dismissed",
-  "luna-orbit-auto-exported", "luna-orbit-habit-notes", "luna-orbit-notified", "luna-orbit-seen", "luna-portal-active",
-  "luna-posts-changed", "luna-posts-editing", "luna-posts-reel-editing", "luna-posts-reel-links", "luna-posts-reels-sent", "luna-posts-rules-found",
-  "luna-posts-rules-paste", "luna-posts-sent", "luna-recent-commands", "luna-settings-nav-open", "luna-settings-section",
-  "luna-x-learned-at", "luna-x-to-learn", "luna-linkedin-learned-at", "luna-linkedin-to-learn",
+const SETTINGS = new Set([
+  "luna-ambient", "luna-assistant", "luna-atmosphere-aurora", "luna-atmosphere-auto-locate", "luna-atmosphere-image-blur", "luna-atmosphere-weather-effects",
+  "luna-capacity", "luna-chart-styles", "luna-flux-lines", "luna-fun-games", "luna-google-calendar", "luna-habit-auto-rules", "luna-habit-reminders",
+  "luna-header-actions", "luna-home-backdrops", "luna-home-layout", "luna-home-pins", "luna-home-second-zone", "luna-horizon-view", "luna-jobs-skill", "luna-jobs-tab",
+  "luna-keymap", "luna-ledger", "luna-ledger-insight-tab", "luna-look", "luna-mail-auto-fetch", "luna-modules", "luna-nav",
+  "luna-nebula-cli-folder", "luna-nebula-codex-folder", "luna-nebula-prefs", "luna-nebula-project-instructions", "luna-nebula-saved-prompts", "luna-nebula-theme", "luna-nebula-view",
+  "luna-notifications", "luna-observatory", "luna-observatory-ai-layout", "luna-orbit-auto-export", "luna-orbit-auto-save-daily", DAY_DRAFTS_KEY,
+  "luna-orbit-mood-labels", "luna-orbit-mood-tags", "luna-orbit-view", "luna-perf-backdrop-frame-scale", "luna-perf-background-refresh", "luna-perf-cache-calendar",
+  "luna-perf-cache-minutes", "luna-perf-free-cache", "luna-perf-lazy-views", "luna-perf-no-card-glow", "luna-perf-no-transitions", "luna-perf-reduce-blur",
+  "luna-perf-smooth-scroll", "luna-perf-still-backdrops", "luna-perf-still-buttons", "luna-perf-unload-command-box", "luna-performance-mode", "luna-pinned-notes", TIMER_KEY,
+  "luna-portal-apps", "luna-portal-unload-delay", "luna-posts-draft-count", "luna-posts-platform", "luna-posts-project-folders", "luna-posts-reel-tab", "luna-posts-reels",
+  "luna-posts-tab", "luna-privacy-mode", "luna-show-changelog", "luna-sounds", "luna-task-view", "luna-theme", "luna-vault", "luna-vault-tab", "luna-weather-city",
 ]);
+const SETTING_GROUP = /^luna-(backdrop|cards)-[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const SECRET_FIELD = /(token|secret|password|passwd|credential|cookie|authorization|api_?key|private_?key|session_?id)/i;
 const SECRET_VALUE = /\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|xox[abpr]-[\w-]{10,}|AIza[\w-]{30,}|GOCSPX-[\w-]{10,}|nvapi-[\w-]{20,}|ya29\.[\w-]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+
+const URL_PARAM = /[?&#;]([^=&#;\s]+)=[^&#;\s]/g;
+const SECRET_PARAM = /^(auth|key|sig|signature|code|jwt|sid|pwd|pass)$/i;
+const URL_LOGIN = /:\/\/[^/?#\s@]*:[^/?#\s@]+@/;
 
 function tryParse(value: string): unknown {
   try {
@@ -31,23 +38,16 @@ function tryParse(value: string): unknown {
 }
 
 function holdsSecret(value: unknown): boolean {
-  if (typeof value === "string") return SECRET_VALUE.test(value);
+  if (typeof value === "string") return SECRET_VALUE.test(value) || URL_LOGIN.test(value) || [...value.matchAll(URL_PARAM)].some(([, name]) => SECRET_FIELD.test(name) || SECRET_PARAM.test(name));
   if (Array.isArray(value)) return value.some(holdsSecret);
   if (!value || typeof value !== "object") return false;
   return Object.entries(value).some(([name, inner]) => (SECRET_FIELD.test(name) && typeof inner === "string" && inner !== "") || holdsSecret(inner));
 }
 
-export function isSettingKey(key: string): boolean {
-  if (!SETTING_NAME.test(key) || NOT_SETTINGS.has(key)) return false;
-  return NAMED_SETTINGS.has(key) || !PRIVATE_NAME.test(key);
-}
-
-export const isSetting = (key: string, value: string) => isSettingKey(key) && !holdsSecret(tryParse(value));
+export const isSettingKey = (key: string) => SETTINGS.has(key) || SETTING_GROUP.test(key);
 
 export type SettingsMap = Record<string, string>;
 type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
-
-const TIMER_KEY = "luna-pomodoro";
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const seconds = (value: unknown, fallback: number) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback);
@@ -61,11 +61,6 @@ function timerLengths(raw: string): string | null {
   return workDuration === DEFAULT_WORK && breakDuration === DEFAULT_BREAK ? null : JSON.stringify({ workDuration, breakDuration });
 }
 
-function clean(key: string, value: string | null): string | null {
-  if (value === null || !isSetting(key, value)) return null;
-  return key === TIMER_KEY ? timerLengths(value) : value;
-}
-
 function writeTimer(lengths: string | null, storage: Store) {
   const saved = tryParse(storage.getItem(TIMER_KEY) ?? "null");
   if (!lengths && !isObject(saved)) return;
@@ -73,16 +68,42 @@ function writeTimer(lengths: string | null, storage: Store) {
   storage.setItem(TIMER_KEY, JSON.stringify({ ...(isObject(saved) ? saved : {}), pending }));
 }
 
+function dayDraftsOff(raw: string): string | null {
+  const saved = tryParse(raw);
+  return isObject(saved) && saved.on === false ? '{"on":false}' : null;
+}
+
+function writeDayDrafts(off: string | null, storage: Store) {
+  const saved = tryParse(storage.getItem(DAY_DRAFTS_KEY) ?? "null");
+  if (!off && !isObject(saved)) return;
+  storage.setItem(DAY_DRAFTS_KEY, JSON.stringify({ ...(isObject(saved) ? saved : {}), on: !off }));
+}
+
+const PARTS: Record<string, { name: string; read: (raw: string) => string | null; write: (value: string | null, storage: Store) => void }> = {
+  [TIMER_KEY]: { name: "Focus timer lengths", read: timerLengths, write: writeTimer },
+  [DAY_DRAFTS_KEY]: { name: "Orbit day drafts on or off", read: dayDraftsOff, write: writeDayDrafts },
+};
+
+function clean(key: string, value: string | null): string | null {
+  if (value === null || !isSettingKey(key)) return null;
+  const shared = PARTS[key] ? PARTS[key].read(value) : value;
+  return shared === null || holdsSecret(tryParse(shared)) ? null : shared;
+}
+
 function writeSetting(key: string, value: string | null, storage: Store) {
-  if (key === TIMER_KEY) writeTimer(value, storage);
+  if (PARTS[key]) PARTS[key].write(value, storage);
   else if (value === null) storage.removeItem(key);
   else storage.setItem(key, value);
 }
 
+const keysOf = (storage: Store) => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => key !== null).sort();
+const keptBack = (key: string, storage: Store) => isSettingKey(key) && !PARTS[key] && storage.getItem(key) !== null && clean(key, storage.getItem(key)) === null;
+
+export const leftOut = (storage: Store = localStorage) => keysOf(storage).filter((key) => keptBack(key, storage)).map(settingName);
+
 export function collectSettings(storage: Store = localStorage): SettingsMap {
-  const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => key !== null).sort();
   const found: SettingsMap = {};
-  for (const key of keys) {
+  for (const key of keysOf(storage)) {
     const value = clean(key, storage.getItem(key));
     if (value !== null) found[key] = value;
   }
@@ -104,7 +125,7 @@ export interface ImportPlan {
 const looksLikeJson = (value: string) => /^\s*[[{]/.test(value);
 
 export function settingName(key: string): string {
-  if (key === TIMER_KEY) return "Focus timer lengths";
+  if (PARTS[key]) return PARTS[key].name;
   const words = key.replace(/^luna-/, "").replace(/-/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -119,7 +140,7 @@ export function planImport(text: string, storage: Store = localStorage): ImportP
   if (damaged) throw new Error(`“${settingName(damaged[0])}” in this file is damaged. Nothing was changed.`);
 
   const settings: SettingsMap = Object.fromEntries(
-    (entries as [string, string][]).map(([key, value]) => [key, clean(key, value)] as const).filter((entry): entry is [string, string] => entry[1] !== null),
+    (entries as [string, string][]).map(([key, value]) => [key, clean(key, value)] as const).filter((entry): entry is [string, string] => entry[1] !== null && !keptBack(entry[0], storage)),
   );
   const current = collectSettings(storage);
   const changes: SettingChange[] = [];
@@ -166,7 +187,7 @@ export function applyImport(plan: ImportPlan, storage: Store = localStorage) {
 function undoCopy(storage: Store): SettingsMap | null {
   const copy = tryParse(storage.getItem(UNDO_KEY) ?? "null");
   if (!copy || typeof copy !== "object" || Array.isArray(copy)) return null;
-  return Object.fromEntries(Object.entries(copy).filter((entry): entry is [string, string] => typeof entry[1] === "string" && isSetting(...(entry as [string, string]))));
+  return Object.fromEntries(Object.entries(copy).filter((entry): entry is [string, string] => typeof entry[1] === "string" && clean(entry[0], entry[1]) !== null));
 }
 
 export const canUndoImport = (storage: Store = localStorage) => undoCopy(storage) !== null;

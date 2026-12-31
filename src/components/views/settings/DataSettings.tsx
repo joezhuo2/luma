@@ -4,7 +4,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/views/settings/rows";
 import { downloadText } from "@/lib/acbReport";
-import { MAX_FILE_BYTES, applyImport, canUndoImport, exportSettings, planImport, undoImport, type ImportPlan, type SettingChange } from "@/lib/settingsFile";
+import { MAX_FILE_BYTES, applyImport, canUndoImport, exportSettings, leftOut, planImport, undoImport, type ImportPlan, type SettingChange } from "@/lib/settingsFile";
 import { toLocalDateStr } from "@/lib/utils";
 
 const KIND_LABELS: Record<SettingChange["kind"], string> = { added: "New", changed: "Changed", removed: "Back to default" };
@@ -20,7 +20,10 @@ export function DataSettings({ reload = () => window.location.reload() }: { relo
     try {
       const name = `luna-settings-${toLocalDateStr()}.json`;
       downloadText(name, exportSettings(), "application/json");
-      toast.success("Settings exported", { description: `Look for ${name} in your downloads.` });
+      const secret = leftOut();
+      toast.success("Settings exported", {
+        description: `Look for ${name} in your downloads.${secret.length > 0 ? ` Left out, because a password or key is in it: ${secret.join(", ")}.` : ""}`,
+      });
     } catch (err) {
       failed("Could not export the settings", err);
     }
@@ -81,7 +84,7 @@ export function DataSettings({ reload = () => window.location.reload() }: { relo
             <AlertDialogTitle>Import {plan?.changes.length} {plan?.changes.length === 1 ? "change" : "changes"}?</AlertDialogTitle>
             <AlertDialogDescription>
               Luna reloads afterwards. You can undo it here.
-              {plan && plan.skipped > 0 && ` ${plan.skipped} ${plan.skipped === 1 ? "entry is" : "entries are"} not a setting and will be left out.`}
+              {plan && plan.skipped > 0 && ` ${plan.skipped} ${plan.skipped === 1 ? "entry" : "entries"} will be left out: not a setting, or one that holds a password or key.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ul className="max-h-64 space-y-2 overflow-y-auto scrollbar-thin pr-2 text-sm" aria-label="Changes">
