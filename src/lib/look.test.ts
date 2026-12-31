@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_LOOK, LOOK_KEY, contrast, installLook, look, lookCss, lookFor, lookVars, motionRate, parseLook, readableAccent, transitionsOff } from "./look";
+import { scaleValue } from "../../postcss-look.js";
+
+const styles = () => document.getElementById("luna-look")?.textContent ?? "";
+
+beforeEach(() => {
+  localStorage.clear();
+  look._reset();
+});
+afterEach(() => {
+  localStorage.clear();
+  look._reset();
+});
+
+describe("defaults", () => {
+  it("add no styles at all", () => {
+    expect(look.getState()).toEqual({ app: DEFAULT_LOOK, sections: {} });
+    expect(lookCss(null)).toBe("");
+    expect(lookCss("tasks")).toBe("");
+    expect(motionRate()).toBe(1);
+  });
+
+  it("equal today's values", () => {
+    expect(lookVars(DEFAULT_LOOK)).toEqual({
+      "--radius": "0.75rem",
+      "--radius-scale": "1",
+      "--space-scale": "1",
+      "--text-scale": "1",
+      "--text-scale-small": "1",
+      "--motion-scale": "1",
+      "--blur-scale": "calc(var(--perf-blur, 1) * 1)",
+      "--glass-solid": "0",
+    });
+  });
+});
+
+describe("saved data", () => {
+  it.each(["{broken", "null", "[]", '"text"', '{"app":7,"sections":[1]}', '{"app":null,"sections":null}'])("falls back to the defaults for %s", (raw) => {
+    expect(parseLook(raw)).toEqual({ app: DEFAULT_LOOK, sections: {} });
+  });
+
+  it("drops bad fields and keeps numbers in range", () => {
+    const state = parseLook(JSON.stringify({ app: { accent: "red", radius: 900, glass: -5, spacing: "huge", text: "big", motion: "off" }, sections: { tasks: { text: 400, spacing: "toString" }, mail: { radius: null } } }));
+    expect(state.app).toEqual({ ...DEFAULT_LOOK, radius: 20, glass: 0 });
+    expect(state.sections).toEqual({ tasks: { text: 125 } });
+  });
+});
+
+describe("per section", () => {
+  it("overrides only what was changed and follows the app for the rest", () => {
+    look.set(null, { spacing: "roomy" });
+    look.set("tasks", { radius: 4 });
+    look.set(null, { text: 110 });
+    expect(lookFor("tasks")).toEqual({ ...DEFAULT_LOOK, spacing: "roomy", radius: 4, text: 110 });
+    expect(lookFor("mail").radius).toBe(12);
+    look.clear("tasks", "radius");
+    expect(look.getState().sections).toEqual({});
+    expect(JSON.parse(localStorage.getItem(LOOK_KEY)!).app.text).toBe(110);
+  });
+
+  it("puts the app look on the page and the open section's look on its content", () => {
+    installLook();
+    look.set("tasks", { radius: 4 });
+    expect(styles()).toBe("");
+    look.setSection("tasks");
+    const [app, page] = styles().split("\n");
+    expect(app).toContain(":root:root,");
+    expect(app).toContain("--radius: 0.75rem");
+    expect(page).toContain(":root:root main,");
+    expect(page).toContain("--radius: 0.25rem");
+    look.setSection("mail");
+    expect(styles()).toBe("");
+  });
+
+  it("can turn animation off for one section, or on where the app has it off", () => {
+    look.set("tasks", { motion: "off" });
+    look.set("mail", { motion: "fast" });
+    look.setSection("tasks");
+    expect(transitionsOff(false)).toBe(true);
+    look.setSection("mail");
+    expect(transitionsOff(true)).toBe(false);
+    expect(motionRate()).toBeCloseTo(1 / 0.6);
+    look.setSection("home");
+    expect(transitionsOff(true)).toBe(true);
+    expect(transitionsOff(false)).toBe(false);
+  });
+});
+
+describe("readable at every setting", () => {
+  it.each(["#000000", "#0000ff", "#7f1d1d", "#14532d", "#ffffff", "#facc15"])("keeps accent %s readable as text on a card and under dark button text", (hex) => {
+    const accent = readableAccent(hex);
+    expect(contrast(accent, [29, 40, 58])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(accent, [15, 23, 41])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("makes cards more solid as the blur goes away", () => {
+    expect(lookVars({ ...DEFAULT_LOOK, glass: 0 })["--glass-solid"]).toBe("0.92");
+    expect(lookVars({ ...DEFAULT_LOOK, glass: 50 })["--glass-solid"]).toBe("0.46");
+    expect(lookVars({ ...DEFAULT_LOOK, glass: 150 })["--glass-solid"]).toBe("0");
+  });
+
+  it("never shrinks small text", () => {
+    expect(scaleValue("font-size", "11px")).toContain("--text-scale-small");
+    expect(lookVars({ ...DEFAULT_LOOK, text: 90 })["--text-scale-small"]).toBe("1");
+  });
+});
+
+describe("the CSS step", () => {
+  it("scales sizes and one-off animations, and leaves relative sizes and endless loops alone", () => {
+    expect(scaleValue("font-size", "0.875rem")).toBe("calc(0.875rem * var(--text-scale, 1))");
+    expect(scaleValue("font-size", "0.8em")).toBe("0.8em");
+    expect(scaleValue("line-height", "1.5")).toBe("1.5");
+    expect(scaleValue("border-radius", "999px")).toBe("999px");
+    expect(scaleValue("transition", "opacity 160ms ease-out, visibility 0s linear 160ms")).toBe(
+      "opacity calc(160ms * var(--motion-scale, 1)) ease-out, visibility 0s linear calc(160ms * var(--motion-scale, 1))",
+    );
+    expect(scaleValue("animation", "spin 4s linear infinite")).toBe("spin 4s linear infinite");
+    expect(scaleValue("transition-duration", "0.01ms")).toBe("0.01ms");
+  });
+});

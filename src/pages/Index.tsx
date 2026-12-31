@@ -14,6 +14,7 @@ import AtmosphereBackdrop from "@/components/layout/AtmosphereBackdrop";
 import ImageBackdrop from "@/components/layout/ImageBackdrop";
 import BackdropSlot from "@/components/layout/BackdropSlot";
 import FluxLines from "@/components/layout/FluxLines";
+import { look } from "@/lib/look";
 import { useThemeSettings } from "@/lib/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
 import { isDesktop } from "@/lib/platform";
@@ -301,6 +302,8 @@ const Index = () => {
   useEffect(() => {
     recordVisit(activeTab);
   }, [activeTab]);
+
+  useLayoutEffect(() => look.setSection(viewTab), [viewTab]);
 
   // Popups (dropdowns, pickers) portal to <body>, outside the page root, so
   // the Portal's, the Horizon's, the Engine's, the Orbit's and the Observatory's palettes go on
