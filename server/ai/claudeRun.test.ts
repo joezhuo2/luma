@@ -24,7 +24,7 @@ vi.mock("node:child_process", () => {
   return { ...mock, default: mock };
 });
 
-import { makeSettings, parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
+import { keepSettings, makeSettings, parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
 
 const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
 const session = "11111111-2222-4333-8444-555555555555";
@@ -64,7 +64,9 @@ describe("claude run", () => {
     expect(make.chrome).toBe(false);
     expect(make.allow).toContain("Bash");
     expect(make.allow.some((a) => a.includes("claude-in-chrome"))).toBe(false);
-    expect(makeSettings("Posts").permissions.deny).toEqual(expect.arrayContaining(["Bash(git push*)", "PowerShell(gh *)", "WebFetch", "Edit(Posts/_reel-routine.md)"]));
+    expect(make.deny).toContain(keepSettings(process.cwd()));
+    if (process.platform === "win32") expect(keepSettings("C:\\Users\\Ann [x]")).toBe("Edit(//c/Users/Ann \\[x\\]/.env.local)");
+    expect(makeSettings("Posts", dir).permissions.deny).toEqual(expect.arrayContaining([keepSettings(dir), "Bash(git push*)", "PowerShell(gh *)", "WebFetch", "Edit(Posts/_reel-routine.md)"]));
   });
 
   it("lets Claude look at pages and write only the notes the routine names", () => {

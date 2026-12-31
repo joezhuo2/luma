@@ -128,7 +128,7 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
         if (route === "/run") {
           if (method !== "POST") throw new AiError("Use POST", 405);
           const input = parseRunInput(await readJsonBody(req, MAX_CHAT_BYTES));
-          await stream(res, (write, signal) => runClaude(input, write, signal, undefined, ai.get("claude").browser));
+          await stream(res, (write, signal) => runClaude(input, write, signal, undefined, ai.get("claude").browser, ai.rootDir));
           return;
         }
 

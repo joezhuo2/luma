@@ -133,11 +133,17 @@ export const readSettings = (projects: string[], browser: BrowserRule = "never")
 
 const PUBLISHING = ["git push*", "gh *", "npm publish*", "npx vercel*", "vercel *"];
 
-export const makeSettings = (folder: string) => ({
+export const keepSettings = (root: string): string => {
+  const file = path.join(root, ".env.local").replace(/\\/g, "/").replace(/^([a-z]):/i, (_, drive: string) => `/${drive.toLowerCase()}`);
+  return `Edit(/${file.replace(/[[\](){}*?!]/g, "\\$&")})`;
+};
+
+export const makeSettings = (folder: string, root: string) => ({
   disableAllHooks: true,
   permissions: {
     allow: ["Skill", "Read", "Glob", "Grep", "Edit", "Write", "Bash", "PowerShell"],
     deny: [
+      keepSettings(root),
       ...["Bash", "PowerShell"].flatMap((shell) => PUBLISHING.map((command) => `${shell}(${command})`)),
       ...[ROUTINE_FILE, REEL_ROUTINE_FILE, "_chats/**"].map((file) => `Edit(${folder}/${file})`),
       ...["Read", "Edit"].flatMap((tool) => ["~/.ssh/**", "~/.claude/.credentials.json"].map((file) => `${tool}(${file})`)),
@@ -207,13 +213,13 @@ interface Line {
   result?: unknown;
 }
 
-export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), setting: BrowserRule = "never"): Promise<void> {
+export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), setting: BrowserRule = "never", root = process.cwd()): Promise<void> {
   const rule = ruleFor(setting, input.once);
   const system = [input.projects.length && (await projectRules(input.projects)), input.mode === "chat" && browserPrompt(rule)].filter(Boolean).join("\n\n");
   const more = [...(system ? [`--append-system-prompt=${system}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const cli = { dir: input.dir, text: input.text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };
   if (input.mode === "make") {
-    const args = runArgs(input, makeSettings(input.folder), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
+    const args = runArgs(input, makeSettings(input.folder, root), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
     return runCli({ ...cli, args, timeout: MAKE_TIMEOUT, env: MAKE_ENV }, write, signal, bin);
   }
   if (input.mode === "draft" || input.mode === "chat") {
