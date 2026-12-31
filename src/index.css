@@ -1640,6 +1640,7 @@
   body.orbit-theme,
   .auth-screen,
   .orbit-tones,
+  .orbit-dialog,
   .home-space-orbit {
     --orbit-ice: 190 95% 82%;
     --orbit-cyan: 192 88% 66%;
@@ -4247,16 +4248,20 @@ html.perf-still .horizon-dot-cascade {
 
 @layer utilities {
   html[data-theme="default"],
-  html[data-theme="default"] .home-space {
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 6%;
-    --muted-foreground: 0 0% 64%;
-    --accent: 0 0% 82%;
+  html[data-theme="default"] :is(.home-space, .orbit-tones, .orbit-dialog) {
     --orbit-ice: 0 0% 92%;
     --orbit-cyan: 0 0% 85%;
     --orbit-slate: 0 0% 55%;
     --orbit-mauve: 0 0% 75%;
     --orbit-rust: 0 0% 65%;
+  }
+
+  html[data-theme="default"],
+  html[data-theme="default"] .home-space {
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 6%;
+    --muted-foreground: 0 0% 64%;
+    --accent: 0 0% 82%;
     --portal-bg: hsl(var(--backdrop-black));
     --portal-surface: hsl(var(--glass-bg) / 0.05);
     --portal-a: hsl(var(--mono-200));
