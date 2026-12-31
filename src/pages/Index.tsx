@@ -1,13 +1,11 @@
 import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppProvider } from "@/contexts/AppContext";
 import { appUi, useAppUi } from "@/lib/appUi";
-import { recordRecent } from "@/lib/recents";
 import { useAuth } from "@/contexts/AuthContext";
 import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
 import { toast } from "sonner";
 import { SidebarNav, BottomNav, visibleTabIds, type TabId } from "@/components/layout/Navigation";
-import { AnimatePresence } from "framer-motion";
 import NebulaBackdrop from "@/components/layout/NebulaBackdrop";
 import ObsidianBackdrop from "@/components/layout/ObsidianBackdrop";
 import AtmosphereBackdrop from "@/components/layout/AtmosphereBackdrop";
@@ -19,7 +17,9 @@ import { useThemeSettings } from "@/lib/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
 import { isDesktop } from "@/lib/platform";
 import { hidePortal } from "@/lib/portalNative";
+import { TaskFormOverlay, TransactionFormOverlay } from "@/components/FormOverlays";
 import { ItemOpener } from "@/components/ItemOpener";
+import { pageOf } from "@/lib/openItem";
 import QuickAddDialog from "@/components/QuickAddDialog";
 import { useTrayQuickAdd } from "@/hooks/useTrayQuickAdd";
 import { useLayoutPresets } from "@/hooks/useLayoutPresets";
@@ -38,7 +38,7 @@ import { stepTab } from "@/lib/stepTab";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
 import { isModuleId } from "@/modules/registry";
 import { openTerminalWindow } from "@/lib/terminalNative";
-import { LazyTaskForm, LazyTransactionDrawer, lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/viewLoader";
+import { lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/viewLoader";
 import { markFadeUnits } from "@/lib/viewFade";
 
 const BackgroundJobs = lazy(() => import("@/components/BackgroundJobs"));
@@ -120,41 +120,6 @@ function backdrop(tab: TabId, nebulaTheme: ReturnType<typeof useHarness>["theme"
   }
 }
 
-const closeTaskForm = () => {
-  appUi.setShowTaskForm(false);
-  appUi.setEditingTask(null);
-  if (appUi.getState().draft?.target === "task") appUi.setDraft(null);
-};
-
-const closeTransactionForm = () => {
-  appUi.setShowTransactionForm(false);
-  appUi.setEditingTransaction(null);
-  if (appUi.getState().draft?.target === "transaction") appUi.setDraft(null);
-};
-
-// Each form subscribes to its own flags, so opening one re-renders only it.
-function TaskFormOverlay() {
-  const show = useAppUi((s) => s.showTaskForm);
-  const editingTask = useAppUi((s) => s.editingTask);
-  // Any edit form opened, from any page, counts as opening the task.
-  const recentId = show ? editingTask?.id : undefined;
-  useEffect(() => {
-    if (recentId && editingTask) recordRecent({ kind: "task", id: recentId, title: editingTask.name });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recentId]);
-  return <AnimatePresence>{show && <LazyTaskForm editingTask={editingTask} onClose={closeTaskForm} />}</AnimatePresence>;
-}
-
-function TransactionFormOverlay() {
-  const show = useAppUi((s) => s.showTransactionForm);
-  const editingTransaction = useAppUi((s) => s.editingTransaction);
-  return (
-    <AnimatePresence>
-      {show && <LazyTransactionDrawer editingTransaction={editingTransaction} onClose={closeTransactionForm} />}
-    </AnimatePresence>
-  );
-}
-
 function PictureReady() {
   const { visible } = useAppActivity();
   useEffect(() => {
@@ -227,6 +192,10 @@ const Index = () => {
     });
   }, []);
   if (uninstalled.includes(activeTab)) setActiveTabRaw("home");
+  useEffect(() => {
+    const asked = appUi.getState().openItem;
+    if (asked && pageOf(asked) !== activeTab) appUi.setOpenItem(null);
+  }, [activeTab]);
   const { theme: nebulaTheme } = useHarness();
   const { still, seen, resting } = useAppActivity();
   const { theme, fluxLines } = useThemeSettings();

@@ -147,7 +147,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Page, view tabs, filters, groups | Main layout | `src/modules/tasks/TasksPage.tsx` | `TasksPage`, `VIEWS`, `CollapsedGroup` |
 | Task row | One task line | `src/modules/tasks/TasksPage.tsx` | `TaskItem` |
 | Board | Kanban columns | `src/modules/tasks/TasksPage.tsx` | `KanbanBoard` |
-| Add/edit form | Task drawer | `src/modules/tasks/TasksPage.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/viewLoader.ts`, `TaskFormOverlay` in `src/pages/Index.tsx`) |
+| Add/edit form | Task drawer | `src/modules/tasks/TasksPage.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/viewLoader.ts`, `TaskFormOverlay` in `src/components/FormOverlays.tsx`) |
 | Snoozed list | Hidden-until tasks | `src/modules/tasks/TasksPage.tsx`, `src/modules/tasks/TaskSnooze.tsx` | `SnoozedSection` |
 | Today/Upcoming/Someday | Day views | `src/modules/tasks/TaskDayViews.tsx` | `TodayView`, `UpcomingView`, `SomedayView` |
 | Search bar, sort/filter icon and popover | Toolbar, between the view tabs and Add Task | `src/modules/tasks/TaskViewMenu.tsx` | `TaskSearch`, `TaskViewMenu` |

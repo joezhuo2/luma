@@ -111,6 +111,12 @@ describe("TradesPage", () => {
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByRole("region", { name: "Related" })).toHaveTextContent(id);
     expect(appUi.getState().openItem).toBeNull();
+    act(() => {
+      appUi.getState().opened!.leave!();
+      appUi.setOpenItem({ kind: "trade", id: data.events[1].id, title: "Trade" });
+    });
+    await act(() => new Promise((done) => setTimeout(done, 250)));
+    expect(screen.getByRole("region", { name: "Related" })).toHaveTextContent(data.events[1].id);
   });
 
   it("marks new fills as read from the button left of Sync", async () => {

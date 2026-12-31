@@ -263,7 +263,7 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
           onAddMissing={actions.addMissing}
         />
       )}
-      {dialog && <TradeDialog event={dialog.event} draft={dialog.draft} accounts={accounts} knownIds={knownIds} suggestions={allTags} onClose={() => setDialog(null)} />}
+      {dialog && <TradeDialog key={dialog.event?.id ?? "new"} event={dialog.event} draft={dialog.draft} accounts={accounts} knownIds={knownIds} suggestions={allTags} onClose={() => setDialog((now) => (now === dialog ? null : now))} />}
       <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

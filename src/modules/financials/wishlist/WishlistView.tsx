@@ -324,7 +324,7 @@ export default function WishlistView() {
     const item = items.find((i) => i.id === asked.id);
     if (!item) return void toast("That wishlist item no longer exists");
     reveal(item.boughtAt ? "bought" : "wishlist");
-    spotItem(asked);
+    return spotItem(asked);
   });
 
   const linkSent = useLinkSent();

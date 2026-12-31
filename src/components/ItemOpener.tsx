@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useTasks, useTransactions } from "@/contexts/AppContext";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { isInstalled } from "@/lib/installedModules";
+import { pageOf } from "@/lib/openItem";
 import { KINDS } from "@/lib/items";
 import { openExternal } from "@/lib/platform";
 import { moduleById, type TabId } from "@/modules/registry";
@@ -22,7 +23,7 @@ export function ItemOpener({ onOpen }: { onOpen: (tab: TabId) => void }) {
   useEffect(() => {
     if (!asked) return;
     const { kind, id, title, meta = {} } = asked;
-    const target = kind === "subscription" && id.startsWith("mail:") ? "mail" : KINDS[kind].page;
+    const target = pageOf(asked);
     const done = () => appUi.setOpenItem(null);
     const gone = () => toast(`That ${KINDS[kind].label.toLowerCase()} no longer exists`);
     if (!isInstalled(target)) {

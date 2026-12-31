@@ -57,7 +57,7 @@ function Dashboard({ status }: { status: MailStatus }) {
     "subscription",
     (item) => {
       reveal("mail", CARDS, "subscriptions");
-      spotItem(item, () => appUi.setMailSearch(item.title));
+      return spotItem(item, () => appUi.setMailSearch(item.title));
     },
     !digest.isLoading,
     "mail:",

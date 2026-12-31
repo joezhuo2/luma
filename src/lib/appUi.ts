@@ -10,7 +10,7 @@
  */
 
 import type { BoxMode } from "@/lib/oneBox";
-import type { ItemRef } from "@/lib/items";
+import type { Item, ItemRef } from "@/lib/items";
 import type { SendDraft } from "@/lib/sendTo";
 import { useSyncExternalStore } from "react";
 import type { Task, Transaction } from "@/contexts/AppContext";
@@ -50,7 +50,7 @@ export interface AppUiState {
   opened: OpenedItem | null;
 }
 
-export interface OpenedItem { item: ItemRef; leave?: () => boolean }
+export interface OpenedItem { item: Item; leave?: () => boolean }
 
 export interface ObservatoryTarget { code?: string; tab?: "Overview" | "Topics" | "Resources" | "Grades" | "AI"; topic?: string; resource?: string; page?: number; view?: "review" | "inbox" | "deepsky"; here?: boolean }
 

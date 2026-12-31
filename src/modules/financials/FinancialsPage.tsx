@@ -98,9 +98,9 @@ function MoneyView({ period, setPeriod, currency, setCurrency, kept }: MoneyProp
     (item) => {
       if (!finance.data?.recurring.some((r) => `rec:${r.id}` === item.id)) return void toast("That subscription no longer exists");
       setDialog("recurring");
-      spotItem(item);
+      return spotItem(item);
     },
-    !finance.isLoading,
+    !!finance.data,
     "rec:",
   );
   const page = useMemo(() => ({ period, currency, kept, manageRecurring: () => setDialog("recurring") }), [period, currency, kept]);
