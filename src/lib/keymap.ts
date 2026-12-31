@@ -93,13 +93,18 @@ export function bindingProblem(action: KeymapAction, binding: string): string | 
   return null;
 }
 
+const PRESET_PREFIX = "preset.";
+export const presetKeyId = (id: string) => `${PRESET_PREFIX}${id}`;
+
+const presetAction = (id: string, title: string): KeymapAction => ({ id, category: "general", title, defaultKey: "" });
+
 function readOverrides(): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(KEYMAP_KEY) ?? "{}");
     if (!parsed || typeof parsed !== "object") return {};
     return Object.fromEntries(
       Object.entries(parsed).filter((entry): entry is [string, string] => {
-        const action = KEYMAP.find((a) => a.id === entry[0]);
+        const action = entry[0].startsWith(PRESET_PREFIX) ? presetAction(entry[0], "") : KEYMAP.find((a) => a.id === entry[0]);
         return !!action && typeof entry[1] === "string" && bindingProblem(action, entry[1]) === null;
       }),
     );
@@ -130,6 +135,16 @@ export function setBinding(id: string, binding: string | null) {
   } catch {
     // Storage blocked: the rebind still applies for this session.
   }
+  listeners.forEach((l) => l());
+}
+
+export function setPresetKeys(presets: readonly { id: string; name: string }[]) {
+  const next = presets.map((p) => presetAction(presetKeyId(p.id), `Layout preset “${p.name}”`));
+  const old = KEYMAP.filter((a) => a.id.startsWith(PRESET_PREFIX));
+  if (old.length === next.length && old.every((a, i) => a.id === next[i].id && a.title === next[i].title)) return;
+  for (const action of old) KEYMAP.splice(KEYMAP.indexOf(action), 1);
+  KEYMAP.push(...next);
+  overrides = { ...overrides };
   listeners.forEach((l) => l());
 }
 

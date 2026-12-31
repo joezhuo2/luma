@@ -7,11 +7,12 @@ export const UNDO_MS = 5000;
  * A toast with an Undo button for 5 s (v0.10.3). The change is already made;
  * `onUndo` puts it back, and runs at most once however often the button is hit.
  */
-export function undoToast(title: string, onUndo: () => void, description?: string) {
+export function undoToast(title: string, onUndo: () => void, description?: string, options?: { id?: string; duration?: number }) {
   let undone = false;
   toast(title, {
     description,
     duration: UNDO_MS,
+    ...options,
     action: {
       label: "Undo",
       onClick: () => {
