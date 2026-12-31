@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { Trash2, X } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -139,9 +141,7 @@ function StocksRows({ Row }: { Row: RowComponent }) {
             {stocks.tickers.map((symbol) => (
               <li key={symbol} className="flex items-center gap-1 rounded-md bg-white/5 py-0.5 pl-2 text-xs">
                 {symbol}
-                <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => remove(symbol)} aria-label={`Remove ${symbol}`}>
-                  Remove
-                </Button>
+                <IconButton icon={X} label={`Remove ${symbol}`} variant="ghost" small onClick={() => remove(symbol)} />
               </li>
             ))}
           </ul>
@@ -188,9 +188,7 @@ function HooksRow({ Row }: { Row: RowComponent }) {
       <Button variant="outline" size="sm" disabled={busy || installed === true} onClick={() => void change(true)}>
         Install
       </Button>
-      <Button variant="outline" size="sm" disabled={busy || installed === false} onClick={() => void change(false)}>
-        Remove
-      </Button>
+      <IconButton icon={Trash2} label="Remove" danger disabled={busy || installed === false} onClick={() => void change(false)} />
     </Row>
   );
 }

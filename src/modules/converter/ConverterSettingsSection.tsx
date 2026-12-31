@@ -274,10 +274,7 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
                   if (file) void file.text().then(importText, (err) => setStatus({ ok: false, text: message(err) }));
                 }}
               />
-              <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
-                <FileUp className="mr-1.5 h-4 w-4" />
-                From file
-              </Button>
+              <IconButton icon={FileUp} label="From file" variant="ghost" onClick={() => fileRef.current?.click()} />
               <Button variant="outline" size="sm" disabled={!text.trim()} onClick={() => void importText(text)}>
                 Import
               </Button>

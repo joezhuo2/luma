@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -35,9 +34,7 @@ export function MenuSettings({ Row, menu, onSave }: { Row: RowComponent; menu: M
     <>
       <Heading>Right-click menu</Heading>
       <Row title="Actions" description="Choose what shows, the order and the key that runs each action while the menu is open. Only actions that fit what you clicked appear.">
-        <Button variant="outline" size="sm" disabled={first} onClick={() => save(null)}>
-          Reset
-        </Button>
+        <IconButton icon={RotateCcw} label="Reset" disabled={first} onClick={() => save(null)} />
       </Row>
       <ul aria-label="Right-click menu actions">
         {menu.map((item, i) => {
