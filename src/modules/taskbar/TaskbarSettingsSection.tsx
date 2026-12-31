@@ -128,7 +128,7 @@ function StocksRows({ Row }: { Row: RowComponent }) {
         <div className="flex flex-col items-end gap-2">
           <form onSubmit={add} className="flex gap-2">
             <Input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Add ticker" aria-invalid={error !== null} placeholder="AAPL" className="h-8 w-28 text-xs" />
-            <Button type="submit" variant="outline" size="sm">
+            <Button type="submit" size="sm">
               Add
             </Button>
           </form>
@@ -185,7 +185,7 @@ function HooksRow({ Row }: { Row: RowComponent }) {
       title="Claude Code hooks"
       description={`${installed === null ? "Status unknown." : installed ? "Installed." : "Not installed."} This edits the Claude Code settings file; session tracking needs it.${error ? ` Failed: ${error}` : ""}`}
     >
-      <Button variant="outline" size="sm" disabled={busy || installed === true} onClick={() => void change(true)}>
+      <Button size="sm" disabled={busy || installed === true} onClick={() => void change(true)}>
         Install
       </Button>
       <IconButton icon={Trash2} label="Remove" danger disabled={busy || installed === false} onClick={() => void change(false)} />
@@ -241,7 +241,7 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
       </Row>
       {c.enabled && !running && !starting && (
         <Row title="The taskbar is not running" description="The Windows taskbar is shown instead.">
-          <Button variant="outline" size="sm" onClick={() => void enable(true)}>
+          <Button size="sm" onClick={() => void enable(true)}>
             Start
           </Button>
         </Row>

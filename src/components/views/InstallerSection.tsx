@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CircleArrowUp, Download, FolderOpen, Hammer, RefreshCw, HardDriveDownload, Square } from "lucide-react";
+import { CircleArrowUp, Download, FolderOpen, Hammer, RefreshCw, HardDriveDownload, Square, FolderSearch } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -382,10 +382,13 @@ export default function InstallerSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void chooseSource()} disabled={building}>
-            <FolderOpen className="mr-2 h-3.5 w-3.5" />
-            {status?.sourceDir ? "Change folder" : "Choose folder"}
-          </Button>
+          {status?.sourceDir ? (
+            <IconButton icon={FolderSearch} label="Change folder" onClick={() => void chooseSource()} disabled={building} />
+          ) : (
+            <Button size="sm" onClick={() => void chooseSource()} disabled={building}>
+              <FolderSearch aria-hidden="true" /> Choose folder
+            </Button>
+          )}
           <Button size="sm" onClick={() => void startBuild()} disabled={building || !status?.sourceOk}>
             <Hammer className="mr-2 h-3.5 w-3.5" />
             {building ? "Building…" : "Build installer"}

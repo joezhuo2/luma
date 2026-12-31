@@ -21,6 +21,7 @@ import {
   Download,
   EyeOff,
   FolderOpen,
+  FolderSearch,
   Folders,
   Gauge,
   ImagePlus,
@@ -1127,9 +1128,13 @@ export default function SettingsPage() {
               title="Obsidian vault folder"
               description={vaultError && vaultPath ? `Unavailable: ${vaultPath}` : vaultPath ?? "No folder chosen yet."}
             >
-              <Button variant="outline" size="sm" disabled={pickVault.isPending} onClick={chooseVault}>
-                {vaultPath ? "Change folder" : "Choose folder"}
-              </Button>
+              {vaultPath ? (
+                <IconButton icon={FolderSearch} label="Change folder" spinning={pickVault.isPending} onClick={chooseVault} />
+              ) : (
+                <Button size="sm" disabled={pickVault.isPending} onClick={chooseVault}>
+                  <FolderSearch aria-hidden="true" /> Choose folder
+                </Button>
+              )}
             </Row>
           </Section>
         )}

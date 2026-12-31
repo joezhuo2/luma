@@ -275,7 +275,7 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
                 }}
               />
               <IconButton icon={FileUp} label="From file" variant="ghost" onClick={() => fileRef.current?.click()} />
-              <Button variant="outline" size="sm" disabled={!text.trim()} onClick={() => void importText(text)}>
+              <Button size="sm" disabled={!text.trim()} onClick={() => void importText(text)}>
                 Import
               </Button>
             </div>

@@ -132,7 +132,7 @@ export function PresetSettings() {
   return (
     <div className="py-3 last:pb-0">
       <Row title="Layout presets" description={full ? `${MAX_PRESETS} presets at most.` : "The cards of every page, saved under a name."}>
-        <Button variant="outline" size="sm" disabled={full} onClick={() => setSaving(true)}>
+        <Button size="sm" disabled={full} onClick={() => setSaving(true)}>
           Save this layout as…
         </Button>
       </Row>

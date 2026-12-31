@@ -138,7 +138,7 @@ function Suggestions({ code, resource, onDone }: { code: string; resource: Resou
           <span>Update _course.md: {suggestionText(s)}</span>
           {s.quote && <span className="italic text-muted-foreground truncate">"{s.quote}"</span>}
           <span className="ml-auto flex gap-1">
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => void act("Could not update the topic", () => acceptSuggestion(folder, code, resource.sidecar, s))}>
+            <Button size="sm" disabled={busy} onClick={() => void act("Could not update the topic", () => acceptSuggestion(folder, code, resource.sidecar, s))}>
               <Check className="h-3.5 w-3.5 mr-1" /> Accept
             </Button>
             <IconButton
