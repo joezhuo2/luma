@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import {
-  Check,
   CheckCheck,
   Circle,
   CircleCheck,
@@ -105,8 +104,8 @@ function AnswerBody({ answer, linked = false, actions, editing, onEdit, sent, on
               <IconButton variant="ghost" icon={Copy} label="Copy the response" doneLabel="Copied" disabled={!answer.text} action={() => actions.copy(answer)} />
               {sent.includes(answer.path) && (
                 <>
-                  <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" action={() => morphed().then(() => onPosted(answer))} />
-                  <IconButton variant="ghost" icon={Clock} done={X} label="Not posted yet" doneLabel="Not posted yet" action={() => morphed().then(() => onNotYet(answer))} />
+                  <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => onPosted(answer))} />
+                  <IconButton variant="ghost" icon={Clock} done={X} label="Not posted yet" doneLabel="Not posted yet" early action={() => morphed().then(() => onNotYet(answer))} />
                 </>
               )}
               <Button size="sm" disabled={!answer.text} onClick={() => actions.send(answer)}>

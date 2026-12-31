@@ -43,7 +43,9 @@ export function WorkReview({ topic, courseName }: { topic: Topic; courseName: st
       {ai && (
         <IconButton icon={FileCheck2} label="Review my work" onClick={() => setOpen(true)} />
       )}
-      <AiHistory code={topic.course} filter={{ kind: "work review", source }} label="Past work reviews" />
+      <div className="basis-full">
+        <AiHistory code={topic.course} filter={{ kind: "work review", source }} label="Past work reviews" />
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>

@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   Bot,
-  Check,
   CircleCheck,
   CircleDashed,
   Clapperboard,
@@ -166,7 +165,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
                     done={PencilLine}
                     label="Edit"
                     doneLabel="Edit"
-                    action={() =>
+                    early action={() =>
                       morphed().then(() => {
                         onEdit(reel.path);
                         return true;
@@ -180,7 +179,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
                   )}
                   {reel.status === "draft" && (
                     <>
-                      {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" action={() => morphed().then(() => actions.posted(reel))} />}
+                      {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => actions.posted(reel))} />}
                       <Button size="sm" onClick={() => void actions.send(reel, opening?.video ?? "")}>
                         <Send /> Send
                       </Button>

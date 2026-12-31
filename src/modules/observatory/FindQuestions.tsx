@@ -73,7 +73,7 @@ function useFindQuestions() {
   return { run, running };
 }
 
-export function FindQuestionsButton({ jobs, label, confirm = false }: { jobs: FindJob[]; label: string; confirm?: boolean }) {
+export function FindQuestionsButton({ jobs, label, confirm = false, small }: { jobs: FindJob[]; label: string; confirm?: boolean; small?: boolean }) {
   const ai = useObservatoryAi();
   const { run, running } = useFindQuestions();
   const [asking, setAsking] = useState(false);
@@ -92,6 +92,7 @@ export function FindQuestionsButton({ jobs, label, confirm = false }: { jobs: Fi
     <>
       <IconButton
         variant={confirm ? "outline" : "ghost"}
+        small={small}
         icon={ScanSearch}
         label={confirm ? `${label} (${jobs.length})` : label}
         hint="Sends the PDF to the selected AI provider and adds the questions it finds to the review pool"

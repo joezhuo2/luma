@@ -165,26 +165,27 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
           ),
         )}
       </ul>
-      {editing === "" ? (
+      {editing === "" && (
         <QuestionEditor pending={pending} onSave={(d) => void save(d)} onCancel={() => setEditing(null)} />
-      ) : (
-        <IconButton icon={Plus} label="Add question" disabled={editing !== null} onClick={() => setEditing("")} />
       )}
-      {canDraft && (
-        <IconButton
-          icon={Sparkles}
-          label="Draft questions"
-          action={() => draft("questions", async () => {
-          const qs = await draftQuestions(course, topic);
-          const log = qs.length ? await record("draft questions", draftsMarkdown(qs)) : undefined;
-          return qs.map((q) => ({ ...q, log }));
-        }, (qs) => {
-          if (!qs.length) toast.error("The AI did not suggest any usable questions");
-          setDrafts((ds) => [...ds, ...qs.filter((q) => !ds.some((x) => x.prompt === q.prompt))]);
-        })}
-        />
-      )}
-      <WorkReview topic={topic} courseName={courseName} />
+      <div className="flex flex-wrap items-center gap-2">
+        {editing !== "" && <IconButton icon={Plus} label="Add question" disabled={editing !== null} onClick={() => setEditing("")} />}
+        {canDraft && (
+          <IconButton
+            icon={Sparkles}
+            label="Draft questions"
+            action={() => draft("questions", async () => {
+            const qs = await draftQuestions(course, topic);
+            const log = qs.length ? await record("draft questions", draftsMarkdown(qs)) : undefined;
+            return qs.map((q) => ({ ...q, log }));
+          }, (qs) => {
+            if (!qs.length) toast.error("The AI did not suggest any usable questions");
+            setDrafts((ds) => [...ds, ...qs.filter((q) => !ds.some((x) => x.prompt === q.prompt))]);
+          })}
+          />
+        )}
+        <WorkReview topic={topic} courseName={courseName} />
+      </div>
       {drafts.map((d, i) => (
         <DraftCard key={d.prompt} label={`Drafted question ${i + 1}`} onAccept={() => acceptQuestion(d)} onDiscard={() => discardQuestion(d)}>
           <QuestionTypeLabel type={d.type} />

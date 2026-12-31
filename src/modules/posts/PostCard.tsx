@@ -135,9 +135,9 @@ export function PostCard({ post, actions, editing, onEdit, now, sent = false, sp
                 post.status !== "posted" && (
                   <>
                     <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped, and learned from" variant="ghost" onClick={() => actions.drop(post)} />
-                    <IconButton variant="ghost" icon={Pencil} done={PencilLine} label="Edit" doneLabel="Edit" action={() => openPart(post.path)} />
-                    <IconButton variant="ghost" icon={CalendarClock} done={CalendarCheck} label={queueLabel} doneLabel={queueLabel} disabled={!post.text} action={() => openPart(timePart(post))} />
-                    {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" action={() => morphed().then(() => actions.posted(post))} />}
+                    <IconButton variant="ghost" icon={Pencil} done={PencilLine} label="Edit" doneLabel="Edit" early action={() => openPart(post.path)} />
+                    <IconButton variant="ghost" icon={CalendarClock} done={CalendarCheck} label={queueLabel} doneLabel={queueLabel} disabled={!post.text} early action={() => openPart(timePart(post))} />
+                    {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => actions.posted(post))} />}
                     <Button size="sm" disabled={!post.text} onClick={() => actions.send(post)}>
                       <Send /> Send
                     </Button>

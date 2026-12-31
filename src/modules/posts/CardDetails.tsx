@@ -85,6 +85,7 @@ export function PostDetails({ post, actions, editing, onEdit }: { post: Post; ac
       done={PencilLine}
       label={none ? "Write a first comment" : "Edit the first comment"}
       doneLabel="Edit"
+      early
       action={() =>
         morphed().then(() => {
           onEdit(firstPart(post));

@@ -1,9 +1,8 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
-import { AlertTriangle, Plus, X } from "lucide-react";
+import { AlertTriangle, Pencil, Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
-import { Button } from "@/components/ui/button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -249,10 +248,8 @@ export const GradesTab = forwardRef<GradesHandle, { course: Course; onEdit: () =
         </div>
         {g.equalWeights ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            The outline had no numeric weights, so every item counts equally. Set the weights in
-            <Button variant="outline" size="sm" className="h-7" onClick={onEdit}>
-              Edit topic
-            </Button>
+            The outline had no numeric weights, so every item counts equally until you set the weights.
+            <IconButton icon={Pencil} label="Edit topic" hint="Set the weights" small onClick={onEdit} />
           </p>
         ) : (
           Math.abs(g.weightTotal - 1) > 0.0005 && (

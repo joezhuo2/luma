@@ -265,6 +265,7 @@ function HabitRow({
           hint={scheduleHint(habit)}
           tone="orbit"
           variant="ghost"
+          small
           aria-expanded={scheduling}
           onClick={() => setScheduling((s) => !s)}
         />
@@ -274,6 +275,7 @@ function HabitRow({
           hint={reminder ? `At ${reminder.time}` : "Off"}
           tone="orbit"
           variant="ghost"
+          small
           aria-expanded={reminding}
           onClick={() => setReminding((r) => !r)}
         />
@@ -283,11 +285,12 @@ function HabitRow({
           hint={autoHint(rule)}
           tone="orbit"
           variant="ghost"
+          small
           className={rule ? "[&_svg]:fill-current" : undefined}
           aria-expanded={automating}
           onClick={() => setAutomating((a) => !a)}
         />
-        <IconButton icon={Archive} label={`Remove ${habit.name}`} hint="Its history stays in past reviews" tone="orbit" variant="ghost" danger onClick={onArchive} />
+        <IconButton icon={Archive} label={`Remove ${habit.name}`} hint="Its history stays in past reviews" tone="orbit" variant="ghost" small danger onClick={onArchive} />
       </div>
       {picking && (
         <div className="mt-2.5 pl-7">

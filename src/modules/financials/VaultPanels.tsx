@@ -1,5 +1,5 @@
 import { useContext, useMemo, type ReactNode } from "react";
-import { CalendarClock, ExternalLink, Gauge, Landmark, Pencil, Target, Trash2, Settings, X } from "lucide-react";
+import { CalendarClock, ExternalLink, Gauge, Landmark, Pencil, ReceiptText, Target, Trash2, Settings, X } from "lucide-react";
 import { CardLine, CardSections } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
 import { IconButton } from "@/components/ui/icon-button";
@@ -158,19 +158,19 @@ export function UpcomingCard({ w, h, settings }: CardProps) {
         <>
           <IconButton icon={ExternalLink} label="Open email" aria-label={`Open email for ${b.name}`} variant="ghost" small onClick={() => void openExternal(b.url)} />
           {b.amount !== null && (
-            <Button
-              type="button"
-              size="sm"
+            <IconButton
+              icon={ReceiptText}
+              label="Log"
+              hint="Adds it to your expenses"
               variant="ghost"
+              small
               onClick={() => {
                 const payment = b.payment(today);
                 if (payment) void addTransaction({ ...payment, type: "expense", categoryId: categorise(b.name, rules, transactions) });
               }}
-            >
-              Log
-            </Button>
+            />
           )}
-          <IconButton icon={X} label="Dismiss" variant="ghost" onClick={() => void skip(b.sourceId)} />
+          <IconButton icon={X} label="Dismiss" variant="ghost" small onClick={() => void skip(b.sourceId)} />
         </>
       ),
     })),

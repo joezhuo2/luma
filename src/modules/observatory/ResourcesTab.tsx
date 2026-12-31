@@ -263,17 +263,17 @@ export function ResourcesTab({ course, topics, onReading, initialResource }: { c
                       {desktop && (
                         <span className="ml-auto flex gap-0.5">
                           <IconButton
-                            variant="ghost"
+                            variant="ghost" small
                             icon={r.processed ? RefreshCw : Play}
                             label={`${r.processed ? "Reprocess" : "Process"} ${r.name}`}
                             hint="Pull its questions into the pool"
                             busy={!!p}
                             action={() => process(r)}
                           />
-                          <FindQuestionsButton jobs={[{ resource: r, code: course.code, topics }]} label={`Find questions in ${r.name} with AI`} />
-                          <IconButton variant="ghost" icon={BookOpen} label={`Open ${r.name}`} hint="Read it with its question pool" action={() => openResource(r)} />
+                          <FindQuestionsButton small jobs={[{ resource: r, code: course.code, topics }]} label={`Find questions in ${r.name} with AI`} />
+                          <IconButton variant="ghost" small icon={BookOpen} label={`Open ${r.name}`} hint="Read it with its question pool" action={() => openResource(r)} />
                           <IconButton
-                            variant="ghost"
+                            variant="ghost" small
                             icon={FolderOpen}
                             label={`Show ${r.name} in File Explorer`}
                             hint="Opens its folder with the file selected"
@@ -283,8 +283,8 @@ export function ResourcesTab({ course, topics, onReading, initialResource }: { c
                               return false;
                             }}
                           />
-                          <IconButton variant="ghost" icon={FolderInput} label={`Move ${r.name}`} hint="Another topic or type" action={() => setMoving(r)} />
-                          <IconButton variant="ghost" icon={Trash2} label={`Delete ${r.name}`} hint="Asks first, then moves it to the trash" className="hover:text-destructive" action={() => { setDeleting(r); return false; }} />
+                          <IconButton variant="ghost" small icon={FolderInput} label={`Move ${r.name}`} hint="Another topic or type" action={() => setMoving(r)} />
+                          <IconButton variant="ghost" small icon={Trash2} label={`Delete ${r.name}`} hint="Asks first, then moves it to the trash" className="hover:text-destructive" action={() => { setDeleting(r); return false; }} />
                         </span>
                       )}
                     </div>

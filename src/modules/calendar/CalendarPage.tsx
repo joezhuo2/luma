@@ -25,6 +25,7 @@ import {
   Pencil,
   Plus,
   Repeat,
+  RefreshCw,
   RotateCw,
   Trash2,
   Unplug,
@@ -1450,9 +1451,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
         <div key={account} role="alert" className="glass-card flex items-center gap-3 p-4 text-xs text-amber-400">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden />
           <span className="flex-1 min-w-0 break-words">{account} is signed out, so its events are missing.</span>
-          <Button size="sm" variant="ghost" onClick={addAccount} disabled={connect.isPending}>
-            <RotateCw /> Reconnect
-          </Button>
+          <IconButton icon={RefreshCw} label="Reconnect" variant="ghost" onClick={addAccount} disabled={connect.isPending} />
         </div>
       ))}
       <div className="flex items-center gap-3 flex-wrap">
