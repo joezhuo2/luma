@@ -224,6 +224,18 @@ it("shows a hidden list again when a link is added, and keeps the open tab throu
   expect(await screen.findByRole("region", { name: "Shop" })).toBeInTheDocument();
 });
 
+it("shows a hidden list again on its Carts tab when a cart is imported", async () => {
+  portal.add({ id: "shop", name: "Amazon", url: "https://www.amazon.ca/" });
+  invoke.mockResolvedValue({ state: "done", posts: [{ name: "Mug", url: "https://www.amazon.ca/dp/B1", price: 12.5, currency: "CAD", quantity: 1 }] });
+  show();
+  act(() => cardLayouts.hide("financials", "wishlist", arrange(cardLayouts.get("financials"), [])));
+  fireEvent.click(screen.getByRole("button", { name: "Import a cart" }));
+  const dialog = await screen.findByRole("dialog");
+  await act(async () => void fireEvent.click(within(dialog).getByRole("button", { name: "Read my cart" })));
+  expect(await screen.findByRole("region", { name: "Amazon.ca cart", hidden: true })).toBeInTheDocument();
+  expect(cardLayouts.get("financials").hidden).not.toContain("wishlist");
+});
+
 it("checks one due price at a time and stops asking once it is done", async () => {
   apiRequest.mockResolvedValue(page());
   wishlist.add(["a", "b"].map((id) => newItem(`https://shop.example/${id}`, new Date(), { id })));

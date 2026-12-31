@@ -306,14 +306,18 @@ export default function WishlistView() {
   const listed = (url: string, except?: string) => wishlist.getState().items.find((i) => i.id !== except && !i.boughtAt && i.url && linkKey(i.url) === linkKey(url));
   const alreadyListed = (item: WishItem) => toast.info("Already on your wishlist", { description: item.name });
 
+  const reveal = (next: Tab) => {
+    setTab(next);
+    const layout = cardLayouts.get("financials");
+    if (layout.hidden.includes("wishlist")) cardLayouts.show("financials", "wishlist", arrange(layout, CARDS));
+  };
+
   const add = async () => {
     const url = safeLink(draft.link);
     if (!url) return setWrong(true);
     change({ link: "" });
     forget();
-    setTab("wishlist");
-    const layout = cardLayouts.get("financials");
-    if (layout.hidden.includes("wishlist")) cardLayouts.show("financials", "wishlist", arrange(layout, CARDS));
+    reveal("wishlist");
     const known = listed(url);
     if (known) return void alreadyListed(known);
     const item = newItem(url, new Date());
@@ -404,7 +408,7 @@ export default function WishlistView() {
             onClose={() => setDialog(null)}
             onDone={() => {
               setDialog(null);
-              setTab("carts");
+              reveal("carts");
             }}
           />
         )}
