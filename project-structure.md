@@ -162,6 +162,7 @@ src/
 │   ├── items.ts                # Kinds of items, their icons and pages
 │   ├── itemSources.ts          # Tasks, events, mail and the rest as items
 │   ├── openItem.ts             # openItem(), and the hooks a page answers with
+│   ├── spotItem.ts             # Scrolls to the row of an item and marks it for a moment
 │   ├── sendTo.ts               # Send to: targets that fit an item and the fields they start with
 │   ├── hints.ts                # The six hint rules (hintStore.ts = switches and dismissals)
 │   ├── dayTimeline.ts          # One day in order across sections
