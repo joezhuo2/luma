@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNowStrict } from "date-fns";
 import { Gamepad2, Orbit, Sparkles } from "lucide-react";
 import { AppIcon } from "@/components/portal/PortalNavbar";
 import { CardBars } from "@/components/cards/CardBars";
@@ -14,7 +14,7 @@ import { fun } from "@/lib/funStore";
 import { harnessNative } from "@/lib/harness/native";
 import { parseStateFile } from "@/lib/harness/store";
 import { isDesktop } from "@/lib/platform";
-import { badgeLabel } from "@/lib/portalApps";
+import { badgeLabel, type PortalApp } from "@/lib/portalApps";
 import { portal, selectBadgeTotal } from "@/lib/portalStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { HomeCard, homeSize, type HomeCardProps } from "./HomeCard";
@@ -71,22 +71,15 @@ export function NebulaSpace({ onClick, ...card }: HomeCardProps) {
                   {recent.length !== 1 ? "chats" : "chat"} in {plural(index.projects.length, "project")}
                 </span>
               </p>
-              {running > 0 && <p className="text-xs text-primary">{plural(running, "agent")} running</p>}
-              {w * h === 1 && (
-                <p data-private className="mt-1 truncate text-sm">
-                  {recent[0].title || "Untitled chat"}
-                </p>
-              )}
+              {running > 0 && <p className="truncate text-xs text-primary">{plural(running, "agent")} running</p>}
             </>
           }
-          list={(lines) => (
-            <ul>
-              {recent.slice(0, lines).map((c) => (
-                <CardLine key={c.id} end={formatDistanceToNow(c.updatedAt, { addSuffix: true })}>
-                  {c.title || "Untitled chat"}
-                </CardLine>
-              ))}
-            </ul>
+          topPx={running > 0 ? 52 : 36}
+          items={recent}
+          row={(c) => (
+            <CardLine key={c.id} end={formatDistanceToNowStrict(c.updatedAt, { addSuffix: true })}>
+              {c.title || "Untitled chat"}
+            </CardLine>
           )}
           extra={big && perProject.length > 0 && <CardBars label="Chats per project" bars={perProject} format={(n) => plural(n, "chat")} />}
         />
@@ -95,10 +88,28 @@ export function NebulaSpace({ onClick, ...card }: HomeCardProps) {
   );
 }
 
-const APPS_SHOWN = 5;
+const TILES = 8;
+
+function AppTiles({ apps, verb, onOpen, badge }: { apps: readonly PortalApp[]; verb: string; onOpen: (id: string) => void; badge?: (id: string) => ReactNode }) {
+  const shown = apps.length > TILES ? TILES - 1 : TILES;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2 pt-1">
+      {apps.slice(0, shown).map((app) => (
+        <GlassTip key={app.id} label={app.name} tone="portal">
+          <button type="button" onClick={() => onOpen(app.id)} className="home-portal-app" aria-label={`${verb} ${app.name}`}>
+            <AppIcon app={app} size={18} />
+            {badge?.(app.id)}
+          </button>
+        </GlassTip>
+      ))}
+      {apps.length > shown && <span className="home-portal-app text-[11px] text-muted-foreground">+{apps.length - shown}</span>}
+    </div>
+  );
+}
 
 export function PortalSpace({ onClick, ...card }: HomeCardProps) {
   const { w, h, max } = homeSize(card);
+  const tiny = w * h === 1;
   const state = usePortal();
   const { apps, badges } = state;
   const unread = selectBadgeTotal(state);
@@ -126,34 +137,26 @@ export function PortalSpace({ onClick, ...card }: HomeCardProps) {
                   {unread != null && (unread === "dot" ? " · new activity" : ` · ${unread} unread`)}
                 </span>
               </p>
-              {w * h === 1 && (
-                <div className="mt-3 flex gap-2 pt-1">
-                  {apps.slice(0, APPS_SHOWN).map((app) => (
-                    <GlassTip key={app.id} label={app.name} tone="portal">
-                      <button onClick={() => openApp(app.id)} className="home-portal-app" aria-label={`Open ${app.name}`}>
-                        <AppIcon app={app} size={18} />
-                        {badges[app.id] != null && <span className={`sidebar-badge ${badges[app.id] === "dot" ? "sidebar-badge-dot" : ""}`}>{badgeLabel(badges[app.id])}</span>}
-                      </button>
-                    </GlassTip>
-                  ))}
-                  {apps.length > APPS_SHOWN && <span className="home-portal-app text-[11px] text-muted-foreground">+{apps.length - APPS_SHOWN}</span>}
-                </div>
+              {tiny && (
+                <AppTiles
+                  apps={apps}
+                  verb="Open"
+                  onOpen={openApp}
+                  badge={(id) => badges[id] != null && <span className={`sidebar-badge ${badges[id] === "dot" ? "sidebar-badge-dot" : ""}`}>{badgeLabel(badges[id])}</span>}
+                />
               )}
             </>
           }
-          list={(lines) => (
-            <ul>
-              {apps.slice(0, lines).map((app) => (
-                <CardLine
-                  key={app.id}
-                  icon={<AppIcon app={app} size={16} />}
-                  end={badges[app.id] != null ? (badges[app.id] === "dot" ? "New" : badgeLabel(badges[app.id])) : undefined}
-                  onClick={() => openApp(app.id)}
-                >
-                  {app.name}
-                </CardLine>
-              ))}
-            </ul>
+          items={tiny ? [] : apps}
+          row={(app) => (
+            <CardLine
+              key={app.id}
+              icon={<AppIcon app={app} size={16} />}
+              end={badges[app.id] != null ? (badges[app.id] === "dot" ? "New" : badgeLabel(badges[app.id])) : undefined}
+              onClick={() => openApp(app.id)}
+            >
+              {app.name}
+            </CardLine>
           )}
         />
       )}
@@ -163,6 +166,7 @@ export function PortalSpace({ onClick, ...card }: HomeCardProps) {
 
 export function ArcadeSpace({ onClick, ...card }: HomeCardProps) {
   const { w, h, max, big } = homeSize(card);
+  const tiny = w * h === 1;
   const { games, results } = useSyncExternalStore(fun.subscribe, fun.getState);
   const today = toLocalDateStr();
   const playedOn = (day: string) => games.filter((g) => results.some((r) => r.game === g.id && r.date === day)).length;
@@ -192,37 +196,23 @@ export function ArcadeSpace({ onClick, ...card }: HomeCardProps) {
                   {best > 0 && ` · ${best} day streak`}
                 </span>
               </p>
-              {w * h === 1 && (
-                <div className="mt-3 flex gap-2 pt-1">
-                  {games.slice(0, APPS_SHOWN).map((game) => (
-                    <GlassTip key={game.id} label={game.name} tone="portal">
-                      <button onClick={() => openGame(game.id)} className="home-portal-app" aria-label={`Play ${game.name}`}>
-                        <AppIcon app={game} size={18} />
-                      </button>
-                    </GlassTip>
-                  ))}
-                  {games.length > APPS_SHOWN && <span className="home-portal-app text-[11px] text-muted-foreground">+{games.length - APPS_SHOWN}</span>}
-                </div>
-              )}
+              {tiny && <AppTiles apps={games} verb="Play" onOpen={openGame} />}
             </>
           }
-          list={(lines) => (
-            <ul>
-              {games.slice(0, lines).map((game) => {
-                const days = streak(results, game.id, today);
-                return (
-                  <CardLine
-                    key={game.id}
-                    icon={<AppIcon app={game} size={16} />}
-                    end={results.some((r) => r.game === game.id && r.date === today) ? "Played" : days ? plural(days, "day") : undefined}
-                    onClick={() => openGame(game.id)}
-                  >
-                    {game.name}
-                  </CardLine>
-                );
-              })}
-            </ul>
-          )}
+          items={tiny ? [] : games}
+          row={(game) => {
+            const days = streak(results, game.id, today);
+            return (
+              <CardLine
+                key={game.id}
+                icon={<AppIcon app={game} size={16} />}
+                end={results.some((r) => r.game === game.id && r.date === today) ? "Played" : days ? plural(days, "day") : undefined}
+                onClick={() => openGame(game.id)}
+              >
+                {game.name}
+              </CardLine>
+            );
+          }}
           extra={
             big && (
               <CardBars

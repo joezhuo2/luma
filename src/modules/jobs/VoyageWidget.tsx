@@ -30,32 +30,18 @@ export default function VoyageWidget({ onClick, ...card }: HomeCardProps) {
           h={h}
           max={max}
           top={
-            <>
-              <p className="flex items-baseline gap-2">
-                <AnimatedNumber className="text-3xl font-bold" value={due.length} />
-                <span className="truncate text-sm text-muted-foreground">need you, {active.length} open</span>
-              </p>
-              {w * h === 1 && due[0] && (
-                <div data-private className="mt-2">
-                  <p className="truncate text-sm">{due[0].job.company}</p>
-                  <p className="truncate text-xs text-muted-foreground">{needText(due[0], now)}</p>
-                </div>
-              )}
-            </>
+            <p className="flex items-baseline gap-2">
+              <AnimatedNumber className="text-3xl font-bold" value={due.length} />
+              <span className="truncate text-sm text-muted-foreground">need you, {active.length} open</span>
+            </p>
           }
-          list={(lines) =>
-            due.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing is waiting on you.</p>
-            ) : (
-              <ul>
-                {due.slice(0, lines).map((need) => (
-                  <CardLine key={need.job.path}>
-                    {need.job.company} <span className="text-muted-foreground">{needText(need, now)}</span>
-                  </CardLine>
-                ))}
-              </ul>
-            )
-          }
+          items={due}
+          empty="Nothing is waiting on you."
+          row={(need) => (
+            <CardLine key={need.job.path}>
+              {need.job.company} <span className="text-muted-foreground">{needText(need, now)}</span>
+            </CardLine>
+          )}
           extra={big && <CardBars label="Jobs by stage" bars={JOB_STATUSES.map((s) => ({ label: JOB_LABEL[s], value: jobs.filter((j) => j.status === s).length }))} />}
         />
       )}

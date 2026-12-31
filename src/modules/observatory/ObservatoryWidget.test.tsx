@@ -10,7 +10,7 @@ let topics: Topic[] = [];
 const handle = vi.fn();
 const recordReview = vi.fn(async () => ({}));
 const recordObservation = vi.fn(async () => ({}));
-const summary = { loading: false, hasCourses: true, due: 1, next: null, stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
+const summary = { loading: false, hasCourses: true, due: 1, next: null, upcoming: [], stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
 
 vi.mock("./useStudySummary", () => ({ useStudySummary: () => summary }));
 vi.mock("./useDropFiling", () => ({ useDropFiling: () => ({ handle, reading: 0, popup: null }) }));

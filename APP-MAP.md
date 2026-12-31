@@ -71,7 +71,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Card grid | Free placement, drag, resize, drop preview, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
 | Card settings | Popover: title, accent, the card's own fields | `src/components/cards/CardSettings.tsx` | `CardSettings` |
 | Card right-click menu | Settings, pin, hide, edit layout | `src/components/cards/CardMenu.tsx` (pins in `src/lib/cardPins.ts`) | `CardMenu`, `PinMenu` |
-| Card look | Header, body, list rows, small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
+| Card look | Header, body, list rows with "+N more", small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` (row maths in `cardRows.ts`) | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
 | Section backdrops | The section's picture behind a home card, when switched on in Settings | `src/components/views/HomeCard.tsx` | `HomeCard` |
 | Clock | Time, date, habits, week | `src/components/views/HomePage.tsx` | `Clock` |
 | Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |

@@ -2,17 +2,12 @@ import type { HTMLAttributes, MouseEvent, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { CardLink } from "@/components/views/CardLink";
-import { ROW_PX, GAP_PX } from "@/lib/cardLayout";
 import { cn } from "@/lib/utils";
 import { useCard } from "./card";
+import { BARS_PX, NUMBER_PX, fitRows, isBeside, listRoom } from "./cardRows";
 
 export const CONTROL =
   'a, button, input, textarea, select, label, summary, [role="button"], [role="link"], [role="slider"], [contenteditable="true"], [data-no-drag]';
-
-const HEAD_PX = 94;
-const TOP_PX = 60;
-const EXTRA_PX = 136;
-const LINE_PX = 28;
 
 type FrameProps = HTMLAttributes<HTMLDivElement> & {
   icon?: LucideIcon;
@@ -30,7 +25,7 @@ export function CardFrame({ icon: Icon, actions, onOpen, surface = "glass-card-h
     if (open && e.currentTarget.contains(target) && !target.closest(CONTROL)) open();
   };
   return (
-    <div className={cn("group relative flex h-full min-h-0 flex-col gap-3 p-6", surface, className)} {...props}>
+    <div className={cn("group relative flex h-full min-h-0 flex-col gap-2 p-6", surface, className)} {...props}>
       {open && <CardLink label={`Open ${card.label}`} onClick={open} />}
       <div className="flex h-8 shrink-0 items-center gap-2">
         {Icon && <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
@@ -44,43 +39,69 @@ export function CardFrame({ icon: Icon, actions, onOpen, surface = "glass-card-h
   );
 }
 
-const linesIn = (w: number, h: number, extra: boolean) =>
-  Math.max(1, Math.floor((h * ROW_PX + (h - 1) * GAP_PX - HEAD_PX - TOP_PX - (extra && w === 1 ? EXTRA_PX : 0)) / LINE_PX));
+type SectionsProps<T> = {
+  w: number;
+  h: number;
+  max?: number;
+  top: ReactNode;
+  topPx?: number;
+  label?: string;
+  items: readonly T[];
+  total?: number;
+  row: (item: T) => ReactNode;
+  rowPx?: number;
+  more?: boolean;
+  empty?: ReactNode;
+  extra?: ReactNode;
+  extraPx?: number;
+};
 
-export function CardSections({ w, h, max = Infinity, top, list, extra }: { w: number; h: number; max?: number; top: ReactNode; list?: (lines: number) => ReactNode; extra?: ReactNode }) {
-  const area = w * h;
-  const aside = area > 2 && !!extra;
-  const main = (
-    <div className="min-w-0 space-y-3">
-      <div>{top}</div>
-      {area > 1 && list?.(Math.min(max, linesIn(w, h, aside)))}
-    </div>
-  );
-  if (!aside) return main;
+export function CardSections<T>({ w, h, max, top, topPx = NUMBER_PX, label, items, total = items.length, row, rowPx, more, empty, extra, extraPx = BARS_PX }: SectionsProps<T>) {
+  const fit = fitRows(total, listRoom(w, h, topPx, extra ? extraPx : 0), { max, rowPx, more });
+  const shown = Math.min(fit.shown, items.length);
+  const left = fit.more || fit.shown > shown ? total - shown : 0;
+  const beside = isBeside(w, h) && shown > 0;
+  const list =
+    items.length === 0 ? (
+      empty && <p className="mt-2 text-sm text-muted-foreground">{empty}</p>
+    ) : shown > 0 ? (
+      <ul aria-label={label} className={beside ? "min-w-0" : "mt-2"}>
+        {items.slice(0, shown).map(row)}
+        {left > 0 && <li className="flex h-6 items-center text-xs tabular-nums text-muted-foreground">+{left.toLocaleString("en-US")} more</li>}
+      </ul>
+    ) : null;
+  const columns = w > 1 ? 1 + Number(beside) + Number(!!extra) : 1;
   return (
-    <div className={w > 1 ? "grid grid-cols-2 gap-6" : "space-y-4"}>
-      {main}
-      <div className="min-w-0 space-y-4">{extra}</div>
+    <div className={columns === 3 ? "grid grid-cols-3 gap-6" : columns === 2 ? "grid grid-cols-2 gap-6" : undefined}>
+      <div className="min-w-0">
+        {top}
+        {!beside && list}
+      </div>
+      {beside && list}
+      {extra && <div className={cn("min-w-0 space-y-4", w === 1 && "mt-4")}>{extra}</div>}
     </div>
   );
 }
 
-export function CardLine({ icon, children, end, onClick, className }: { icon?: ReactNode; children: ReactNode; end?: ReactNode; onClick?: () => void; className?: string }) {
+export function CardLine({ icon, children, sub, end, onClick, pressed, className }: { icon?: ReactNode; children: ReactNode; sub?: ReactNode; end?: ReactNode; onClick?: () => void; pressed?: boolean; className?: string }) {
   const Tag = onClick ? "button" : "div";
   return (
     <li>
       <Tag
         type={onClick ? "button" : undefined}
         onClick={onClick}
+        aria-pressed={pressed}
         className={cn(
-          "flex h-7 w-full items-center gap-2 rounded-md text-left text-sm",
+          "flex w-full items-center gap-2 rounded-md text-left text-sm",
+          sub ? "h-10" : "h-6",
           onClick && "transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80",
           className,
         )}
       >
         {icon}
-        <span data-private className="min-w-0 flex-1 truncate">
-          {children}
+        <span data-private className="min-w-0 flex-1">
+          <span className="block truncate">{children}</span>
+          {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
         </span>
         {end && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{end}</span>}
       </Tag>

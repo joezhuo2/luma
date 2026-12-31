@@ -44,6 +44,8 @@ export function ObservatoryWidget({ onClick, onDeepSky, ...card }: HomeCardProps
     ...(s.exam && s.examDays != null ? [[`${s.exam.code} ${s.exam.name}`, inDays(s.examDays)] as [string, string]] : []),
   ];
 
+  const upcoming = s.upcoming.map((q) => [q.topic.title, q.course] as [string, string]);
+
   const leave = () => {
     depth.current = 0;
     setOver(false);
@@ -115,24 +117,23 @@ export function ObservatoryWidget({ onClick, onDeepSky, ...card }: HomeCardProps
                     Next: {next.title} <span className="text-muted-foreground">({next.from})</span>
                   </p>
                 ) : (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    All caught up{s.exam ? `. Get ahead on ${s.exam.code} before its ${s.exam.name}.` : "."}{" "}
-                    <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={onDeepSky}>
+                  <div className="mt-1 flex gap-2 text-sm text-muted-foreground">
+                    <p className="min-w-0 truncate">All caught up{s.exam ? `. Get ahead on ${s.exam.code} before its ${s.exam.name}.` : "."}</p>
+                    <button type="button" className="shrink-0 rounded-sm text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60" onClick={onDeepSky}>
                       Deep Sky
                     </button>
-                  </p>
+                  </div>
                 )}
               </>
             }
-            list={(lines) => (
-              <ul>
-                {facts.slice(0, lines).map(([name, value]) => (
-                  <CardLine key={name} end={value}>
-                    {name}
-                  </CardLine>
-                ))}
-              </ul>
+            topPx={60}
+            items={w * h === 1 ? facts : [...facts, ...upcoming]}
+            row={([name, value]) => (
+              <CardLine key={`${name} ${value}`} end={value}>
+                {name}
+              </CardLine>
             )}
+            extraPx={32}
             extra={
               big && (
                 <div className="space-y-2">

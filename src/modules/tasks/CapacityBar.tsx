@@ -222,9 +222,11 @@ function FreeTimeTrack({ capacity }: { capacity: TodayCapacityState }) {
 export function CapacityStrip({
   openTasks,
   upcoming = [],
+  compact = false,
 }: {
   openTasks: Task[];
   upcoming?: { task: Task; when: string }[];
+  compact?: boolean;
 }) {
   const capacity = useTodayCapacity();
   const tone = toneOf(capacity);
@@ -233,9 +235,9 @@ export function CapacityStrip({
       ? suggestNextTask(openTasks, capacity.freeMinutes, capacity.hourKey)
       : suggestUpcomingTask(upcoming, capacity.freeMinutes, capacity.hourKey);
   return (
-    <div className="mb-3 space-y-1">
+    <div className="space-y-1">
       <FreeTimeTrack capacity={capacity} />
-      <p className="text-[11px] text-muted-foreground">
+      <p className="truncate text-[11px] leading-4 text-muted-foreground">
         {capacity.windowOver ? (
           "Work day's over"
         ) : (
@@ -252,7 +254,7 @@ export function CapacityStrip({
         )}
         {capacity.unestimated > 0 && <> · {capacity.unestimated} unestimated</>}
       </p>
-      {suggestion && <p data-private className="text-[11px] italic text-primary truncate">{suggestion.text}</p>}
+      {!compact && suggestion && <p data-private className="truncate text-[11px] italic leading-4 text-primary">{suggestion.text}</p>}
     </div>
   );
 }

@@ -21,7 +21,7 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNowStrict } from "date-fns";
 import { CardBars } from "@/components/cards/CardBars";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
@@ -54,7 +54,7 @@ import { auroraStrength, pineRidge } from "@/lib/atmosphereScene";
 import { useAtmosphere } from "@/lib/atmosphereStore";
 import { pinId, usePageCards, usePins } from "@/lib/cardPins";
 import { inBase, useUsdCad } from "@/lib/fx";
-import { dueToday, habitDay, indexChecks } from "@/lib/habits";
+import { dueToday, habitDay, indexChecks, openFirst } from "@/lib/habits";
 import { journalPrompt, useSecondZone, zoneClock } from "@/lib/homeExtras";
 import { PRIORITY_RANK, upcomingTasks } from "@/lib/homeTasks";
 import { useInstalledModules } from "@/lib/installedModules";
@@ -105,6 +105,8 @@ function Clock({ onClick, ...card }: HomeCardProps) {
   const checks = data?.checks ?? [];
   const { due, done } = dueToday(habits, checks, today);
   const index = indexChecks(checks);
+  const hour = time.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   const openOrbit = () => {
     orbitStore.land(unseen.length > 0 ? null : "current");
@@ -136,52 +138,42 @@ function Clock({ onClick, ...card }: HomeCardProps) {
         w={w}
         h={h}
         max={max}
+        topPx={120}
         top={
           <>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">{greeting}</p>
             <p className="text-4xl font-bold tracking-tight tabular-nums">{time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })}</p>
             <p className="mt-1 truncate text-sm text-muted-foreground">
               {time.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
               {second && <span className="tabular-nums"> · {second.city} {second.time}</span>}
             </p>
-            {w * h === 1 && due.length > 0 && (
-              <p className="mt-2 text-sm">
-                {done} of {due.length} habits done
-              </p>
-            )}
+            <p className="mt-1 truncate text-xs tabular-nums">
+              {due.length > 0 && `Habits ${done}/${due.length} today · `}
+              {teaser ? `This week ${teaser.done} done, ${formatMinutes(teaser.focusMinutes)} focus` : "This week: gathering orbit…"}
+            </p>
+            <p className="mt-1 truncate text-xs text-muted-foreground" title={journalPrompt(time)}>
+              {journalPrompt(time)}
+            </p>
           </>
         }
-        list={(lines) =>
-          due.length > 0 ? (
-            <ul aria-label="Habits today">
-              {due.slice(0, lines).map((habit) => (
-                <CardLine
-                  key={habit.id}
-                  icon={<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: habit.color }} aria-hidden />}
-                  end={index.get(habit.id)?.has(today) ? <Check className="h-4 w-4 text-primary" role="img" aria-label="Done" /> : undefined}
-                >
-                  {habit.name}
-                </CardLine>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">{journalPrompt(time)}</p>
-          )
-        }
+        label="Habits today"
+        items={openFirst(due, index, today)}
+        row={(habit) => (
+          <CardLine
+            key={habit.id}
+            icon={<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: habit.color }} aria-hidden />}
+            end={index.get(habit.id)?.has(today) ? <Check className="h-4 w-4 text-primary" role="img" aria-label="Done" /> : undefined}
+          >
+            {habit.name}
+          </CardLine>
+        )}
         extra={
-          big && (
-            <>
-              {habits.length > 0 && (
-                <CardBars
-                  label="Habits done, last 7 days"
-                  bars={Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((day) => ({ label: shortDay(day), value: habitDay(day, habits, index, today).done.length }))}
-                />
-              )}
-              {teaser && (
-                <p className="text-xs text-muted-foreground">
-                  This week: {teaser.done} done, {formatMinutes(teaser.focusMinutes)} focus
-                </p>
-              )}
-            </>
+          big &&
+          habits.length > 0 && (
+            <CardBars
+              label="Habits done, last 7 days"
+              bars={Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((day) => ({ label: shortDay(day), value: habitDay(day, habits, index, today).done.length }))}
+            />
           )
         }
       />
@@ -280,15 +272,16 @@ function WeatherWidget({ onClick, ...card }: HomeCardProps) {
               {nudge && <p className="mt-1 truncate text-sm text-primary">{nudge}</p>}
             </>
           }
-          list={(lines) => (
-            <ul aria-label="Next hours">
-              {hours.slice(0, lines).map((hour) => (
-                <CardLine key={hour.timestamp} icon={<HomeWeatherIcon code={hour.iconCode} className="h-4 w-4 shrink-0 text-primary" />} end={`${hour.lop > 0 ? `${hour.lop}% · ` : ""}${degrees(hour.temperature)}`}>
-                  {new Date(hour.timestamp).toLocaleTimeString("en-US", { hour: "numeric" })}
-                </CardLine>
-              ))}
-            </ul>
+          topPx={nudge ? 84 : 60}
+          label="Next hours"
+          items={hours}
+          more={false}
+          row={(hour) => (
+            <CardLine key={hour.timestamp} icon={<HomeWeatherIcon code={hour.iconCode} className="h-4 w-4 shrink-0 text-primary" />} end={`${hour.lop > 0 ? `${hour.lop}% · ` : ""}${degrees(hour.temperature)}`}>
+              {new Date(hour.timestamp).toLocaleTimeString("en-US", { hour: "numeric" })}
+            </CardLine>
           )}
+          extraPx={144}
           extra={
             big && (
               <ul aria-label="Next days">
@@ -311,7 +304,29 @@ function ArchiveWidget({ onClick, ...card }: HomeCardProps) {
   const { setSelectedNotePath, setShowQuickAdd, setQuickAddDraft } = appUi;
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const { data, isLoading, error } = useVaultNotes({ tag: activeTag ?? undefined, limit: 20 });
-
+  const tiny = w * h === 1;
+  const tagChips = (count: number, height: string) => {
+    const tags = data?.allTags ?? [];
+    if (!tags.length) return null;
+    const at = activeTag ? tags.indexOf(activeTag) : -1;
+    const shown = at >= count ? [tags[at], ...tags.slice(0, count - 1)] : tags.slice(0, count);
+    return (
+      <div className={`flex flex-wrap gap-2 overflow-hidden ${height}`} role="group" aria-label="Tags">
+        {shown.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            aria-pressed={activeTag === tag}
+            onClick={() => setActiveTag(activeTag === tag ? null : tag)}
+            className={`max-w-full truncate rounded-full border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 ${activeTag === tag ? "border-primary/60 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+    );
+  };
+  const tagLine = big ? null : tagChips(5, "h-[26px]");
   return (
     <HomeCard
       space="archive"
@@ -338,61 +353,39 @@ function ArchiveWidget({ onClick, ...card }: HomeCardProps) {
           w={w}
           h={h}
           max={max}
+          topPx={tiny ? (tagLine ? 26 : 36) : tagLine ? 70 : 36}
           top={
             <>
-              <p className="flex items-baseline gap-2">
-                <AnimatedNumber className="text-3xl font-bold" value={data.total} />
-                <span className="truncate text-sm text-muted-foreground">
-                  note{data.total !== 1 ? "s" : ""}
-                  {activeTag && ` in ${activeTag}`}
-                </span>
-              </p>
-              {w * h === 1 && data.notes[0] && (
-                <p data-private className="mt-1 truncate text-sm">
-                  {data.notes[0].title}
+              {!(tiny && tagLine) && (
+                <p className="flex items-baseline gap-2">
+                  <AnimatedNumber className="text-3xl font-bold" value={data.total} />
+                  <span className="truncate text-sm text-muted-foreground">
+                    note{data.total !== 1 ? "s" : ""}
+                    {activeTag && ` in ${activeTag}`}
+                  </span>
                 </p>
               )}
+              {tagLine && <div className={tiny ? undefined : "mt-2"}>{tagLine}</div>}
             </>
           }
-          list={(lines) =>
-            data.notes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No notes for this tag.</p>
-            ) : (
-              <ul>
-                {data.notes.slice(0, lines).map((note) => (
-                  <CardLine
-                    key={note.path}
-                    icon={<BookOpen className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
-                    end={formatDistanceToNow(new Date(note.date ? Date.parse(note.date) : note.mtime), { addSuffix: true })}
-                    onClick={() => {
-                      setSelectedNotePath(note.path);
-                      onClick?.();
-                    }}
-                  >
-                    {note.title}
-                  </CardLine>
-                ))}
-              </ul>
-            )
-          }
-          extra={
-            big &&
-            data.allTags.length > 0 && (
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Tags">
-                {data.allTags.slice(0, 12).map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={activeTag === tag}
-                    onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                    className={`max-w-full truncate rounded-full border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${activeTag === tag ? "border-primary/60 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-            )
-          }
+          items={data.notes}
+          total={data.total}
+          empty="No notes for this tag."
+          row={(note) => (
+            <CardLine
+              key={note.path}
+              icon={<BookOpen className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
+              end={formatDistanceToNowStrict(new Date(note.date ? Date.parse(note.date) : note.mtime), { addSuffix: true })}
+              onClick={() => {
+                setSelectedNotePath(note.path);
+                onClick?.();
+              }}
+            >
+              {note.title}
+            </CardLine>
+          )}
+          extraPx={94}
+          extra={big && tagChips(12, "max-h-[94px]")}
         />
       )}
     </HomeCard>
@@ -471,8 +464,6 @@ function TodayHorizon({ onClick, ...card }: HomeCardProps) {
     const span = `${formatEventTime(e.startTime)} – ${formatEventTime(e.endTime)}`;
     return e.startDate === e.endDate ? span : `${span} (${e.endDate})`;
   };
-  const clock = new Date().toTimeString().slice(0, 5);
-  const next = todayEvents.find((e) => !e.allDay && (e.endDate > today || e.endTime > clock)) ?? todayEvents.find((e) => e.allDay);
 
   return (
     <HomeCard space="horizon" image="horizon" icon={CalendarRange} onOpen={onClick} loading={status.isLoading || (connected && eventsQuery.isLoading)}>
@@ -486,34 +477,23 @@ function TodayHorizon({ onClick, ...card }: HomeCardProps) {
           h={h}
           max={max}
           top={
-            <>
-              <p className="flex items-baseline gap-2">
-                <AnimatedNumber className="text-3xl font-bold" value={todayEvents.length} />
-                <span className="truncate text-sm text-muted-foreground">event{todayEvents.length !== 1 ? "s" : ""} today</span>
-              </p>
-              {w * h === 1 && next && (
-                <>
-                  <p data-private className="mt-2 truncate text-sm">
-                    {next.summary || "(no title)"}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">{timeLabel(next)}</p>
-                </>
-              )}
-            </>
+            <p className="flex items-baseline gap-2">
+              <AnimatedNumber className="text-3xl font-bold" value={todayEvents.length} />
+              <span className="truncate text-sm text-muted-foreground">event{todayEvents.length !== 1 ? "s" : ""} today</span>
+            </p>
           }
-          list={(lines) =>
-            todayEvents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing scheduled.</p>
-            ) : (
-              <ul>
-                {todayEvents.slice(0, lines).map((event) => (
-                  <CardLine key={event.id} icon={<CalendarClock className="h-4 w-4 shrink-0 text-primary" aria-hidden />} end={timeLabel(event)}>
-                    {event.summary || "(no title)"}
-                  </CardLine>
-                ))}
-              </ul>
-            )
-          }
+          items={todayEvents}
+          empty="Nothing scheduled."
+          rowPx={40}
+          row={(event) => (
+            <CardLine
+              key={event.id}
+              icon={<CalendarClock className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
+              sub={event.location ? `${timeLabel(event)} · ${event.location}` : timeLabel(event)}
+            >
+              {event.summary || "(no title)"}
+            </CardLine>
+          )}
           extra={big && todayEvents.some((e) => !e.allDay) && <DayStrip events={todayEvents} today={today} />}
         />
       )}
@@ -538,6 +518,7 @@ function formatUpcomingDay(date: string, today: string): string {
 
 function EngineWidget({ onClick, ...card }: HomeCardProps) {
   const { w, h, max, big } = homeSize(card);
+  const tiny = w * h === 1;
   const { completeTask } = useAppActions();
   const { setEditingTask, setShowTaskForm } = appUi;
   const loading = useAppLoading();
@@ -605,57 +586,40 @@ function EngineWidget({ onClick, ...card }: HomeCardProps) {
                 {showingUpcoming ? `upcoming task${rows.length !== 1 ? "s" : ""}, today is clear` : `open task${rows.length !== 1 ? "s" : ""} today`}
               </span>
             </p>
-            {w * h === 1 && rows[0] && (
-              <>
-                <p data-private className="mt-2 truncate text-sm">
-                  {rows[0].task.name}
-                </p>
-                <p className={`truncate text-xs font-semibold ${PRIORITY_CLASS[rows[0].task.priority]}`}>{rows[0].label}</p>
-              </>
-            )}
+            <div className={tiny ? "mt-1" : "mt-2"}>
+              <CapacityStrip compact={tiny} openTasks={openTasks} upcoming={showingUpcoming ? upcoming.map(({ task, date }) => ({ task, when: formatUpcomingDay(date, today) })) : undefined} />
+            </div>
           </>
         }
-        list={(lines) =>
-          rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">All clear. Nothing left to run.</p>
-          ) : (
-            <ul>
-              {rows.slice(0, lines).map(({ task, label }) => (
-                <CardLine
-                  key={task.id}
-                  icon={
-                    <GlassTip label="Complete task" tone="emerald" side="left">
-                      <button
-                        type="button"
-                        onClick={() => completeTask(task)}
-                        aria-label={`Complete ${task.name}`}
-                        className="group/check flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 transition-colors hover:border-accent hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                      >
-                        <Check className="h-2.5 w-2.5 text-accent opacity-0 group-hover/check:opacity-100" />
-                      </button>
-                    </GlassTip>
-                  }
-                  end={
-                    <span className="flex items-center gap-2">
-                      {progress[task.id] && <SubtaskChip {...progress[task.id]} />}
-                      <span className={`font-semibold ${PRIORITY_CLASS[task.priority]}`}>{label}</span>
-                    </span>
-                  }
+        topPx={tiny ? 66 : 90}
+        items={rows}
+        empty="All clear. Nothing left to run."
+        row={({ task, label }) => (
+          <CardLine
+            key={task.id}
+            icon={
+              <GlassTip label="Complete task" tone="emerald" side="left">
+                <button
+                  type="button"
+                  onClick={() => completeTask(task)}
+                  aria-label={`Complete ${task.name}`}
+                  className="group/check flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 transition-colors hover:border-accent hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                 >
-                  {task.name}
-                </CardLine>
-              ))}
-            </ul>
-          )
-        }
-        extra={
-          big && (
-            <>
-              <CapacityStrip openTasks={openTasks} upcoming={showingUpcoming ? upcoming.map(({ task, date }) => ({ task, when: formatUpcomingDay(date, today) })) : undefined} />
-              <CardBars label="Open tasks, next 7 days" bars={week} />
-            </>
-          )
-        }
+                  <Check className="h-2.5 w-2.5 text-accent opacity-0 group-hover/check:opacity-100" />
+                </button>
+              </GlassTip>
+            }
+            end={
+              <span className="flex items-center gap-2">
+                {progress[task.id] && <SubtaskChip {...progress[task.id]} />}
+                <span className={`font-semibold ${PRIORITY_CLASS[task.priority]}`}>{label}</span>
+              </span>
+            }
+          >
+            {task.name}
+          </CardLine>
+        )}
+        extra={big && <CardBars label="Open tasks, next 7 days" bars={week} />}
       />
     </HomeCard>
   );
@@ -713,14 +677,13 @@ function VaultSticker({ onClick, ...card }: HomeCardProps) {
               </p>
             </>
           }
-          list={(lines) => (
-            <ul aria-label="Top spending">
-              {totals.spending.slice(0, lines).map(([id, amount]) => (
-                <CardLine key={id} end={<span data-private>{money(amount)}</span>}>
-                  {categories.find((c) => c.id === id)?.name ?? "Other"}
-                </CardLine>
-              ))}
-            </ul>
+          topPx={56}
+          label="Top spending"
+          items={totals.spending}
+          row={([id, amount]) => (
+            <CardLine key={id} end={<span data-private>{money(amount)}</span>}>
+              {categories.find((c) => c.id === id)?.name ?? "Other"}
+            </CardLine>
           )}
           extra={
             big && (

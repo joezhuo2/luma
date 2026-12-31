@@ -33,38 +33,20 @@ export default function SignalWidget({ onClick, ...card }: HomeCardProps) {
           h={h}
           max={max}
           top={
-            <>
-              <p className="flex items-baseline gap-2">
-                <AnimatedNumber className="text-3xl font-bold" value={queued.length} />
-                <span className="truncate text-sm text-muted-foreground">
-                  queued, {drafts.length} draft{drafts.length !== 1 ? "s" : ""}
-                </span>
-              </p>
-              {w * h === 1 && next[0] && (
-                <div className="mt-2">
-                  <p data-private className="truncate text-sm">
-                    {firstLine(next[0].text) || next[0].idea}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {when(next[0])} · {PLATFORM_LABEL[next[0].platform]}
-                  </p>
-                </div>
-              )}
-            </>
+            <p className="flex items-baseline gap-2">
+              <AnimatedNumber className="text-3xl font-bold" value={queued.length} />
+              <span className="truncate text-sm text-muted-foreground">
+                queued, {drafts.length} draft{drafts.length !== 1 ? "s" : ""}
+              </span>
+            </p>
           }
-          list={(lines) =>
-            next.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No drafts and nothing queued.</p>
-            ) : (
-              <ul>
-                {next.slice(0, lines).map((p) => (
-                  <CardLine key={p.path} end={`${when(p)} · ${PLATFORM_LABEL[p.platform]}`}>
-                    {firstLine(p.text) || p.idea}
-                  </CardLine>
-                ))}
-              </ul>
-            )
-          }
+          items={next}
+          empty="No drafts and nothing queued."
+          row={(p) => (
+            <CardLine key={p.path} end={`${when(p)} · ${PLATFORM_LABEL[p.platform]}`}>
+              {firstLine(p.text) || p.idea}
+            </CardLine>
+          )}
           extra={
             big &&
             viewed.length > 0 && (

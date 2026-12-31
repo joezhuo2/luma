@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { topicFromData } from "../model";
 
-const summary = { loading: false, hasCourses: true, due: 0, next: null, stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
+const summary = { loading: false, hasCourses: true, due: 0, next: null, upcoming: [], stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
 const sky = [topicFromData({ course: "DeepSky", title: "Tides" }, "tides", "> [!question] q-1\n> Why?\n>> [!answer]-\n>> Moon")];
 
 vi.mock("../useStudySummary", () => ({ useStudySummary: () => summary }));
