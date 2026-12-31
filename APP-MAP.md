@@ -204,33 +204,42 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 
 ```
 +---------------------------------------------------+
-| SummaryTiles                                      |
-| CashFlowChart | CategoryChart | SavingsTrend      |
-| Budgets | Upcoming | Accounts | Goals               |
-| TransactionList                                   |
+| Money | Wishlist tabs                             |
+| Money: Period, currency, Quick Add, Categories, Rules, Recurring, Import CSV, Sync (HeaderActions), Edit layout |
+| Card grid (3 columns):                            |
+| Summary (3)                                       |
+| Cash Flow (2)           | Spending Breakdown (1x2)|
+| Net Savings Trend (2)   |                         |
+| Budgets (1x2) | Upcoming (2x2)                    |
+| Accounts (2x2)          | Savings Goals (1x2)     |
+| Transactions (3x3)                                |
+| Wishlist: link field, Import a cart, Check all prices, Edit layout, then the Wishlist card (3x3) |
 +---------------------------------------------------+
- TransactionDrawer, Recurring/Rules/CSV/Receipt dialogs
+ TransactionDrawer, Categories/Recurring/Rules/CSV/Receipt dialogs
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Money and Wishlist tabs | Top of the page; the last one opened is remembered (`luna-vault-tab`) | `src/modules/financials/FinancialsPage.tsx` | `FinancialsPage` |
-| Page layout | Header and sections of the Money tab | `src/modules/financials/FinancialsPage.tsx` | `MoneyView`, `SummaryTiles` |
-| Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; Wanted, Carts and Bought tabs; one card per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView` |
+| Money tab | Header, dialogs and the card grid | `src/modules/financials/FinancialsPage.tsx` | `MoneyView` |
+| Card list | Sizes, settings and names of the cards, also for the home page | `src/modules/financials/specs.tsx`, `cards.tsx` | `vaultCards`, `wishlistCards`, `wishlistPin` |
+| Card data | Period and currency of the page, or the card's own on the home page; typed text kept while a card is hidden | `src/modules/financials/vaultView.ts`, `VaultFrame.tsx`, `vaultTab.ts` | `useVault`, `useKept`, `VaultFrame`, `vaultTab` |
+| Summary card | Income, Spent, Net, Savings rate with the period before; months when tall | `src/modules/financials/SummaryCard.tsx` | `SummaryCard` |
+| Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; the Wishlist card with Wanted, Carts and Bought tabs, one group per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView`, `WishlistCard` |
 | Wishlist item | Picture, price, discount, lowest and highest since the first day, target, budget fit; check, edit, bought and delete buttons | `src/modules/financials/wishlist/WishlistView.tsx` | `ItemRow` |
 | Imported cart | One card per store: total, read again, remove from Luna; each line can join the wishlist | `src/modules/financials/wishlist/WishlistView.tsx` | `CartCard`, `CartRow` |
 | Wishlist dialogs | Edit item, mark as bought, import a cart | `src/modules/financials/wishlist/WishlistDialogs.tsx` | `EditItemDialog`, `BoughtDialog`, `CartDialog` |
-| Wishlist card | Compact summary for other pages; not shown anywhere yet | `src/modules/financials/wishlist/WishlistSummary.tsx` | `WishlistSummary` |
+| Wishlist home card | Total, targets reached and the best discounts; opens the Wishlist tab | `src/modules/financials/wishlist/WishlistSummary.tsx` | `WishlistSummary` |
 | Wishlist auto-run | Invisible; checks one due price every 3 minutes, each item about once a day, and sends price alerts | `src/modules/financials/wishlist/WishlistAutomation.tsx` | `WishlistAutomation` |
-| Header buttons | Icon-only Categories, Rules, Recurring, Import CSV, Sync (themed tooltips, press animation); Quick Add stays text | `src/modules/financials/FinancialsPage.tsx`, `src/components/ui/icon-button.tsx` | `IconButton`, `CategoryManagerButton iconOnly` |
+| Header buttons | Quick Add, then icon buttons the user can hide | `src/modules/financials/FinancialsPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` section `vault` |
 | Sync | Scans 365 days of Gmail for card alerts and e-Transfers, then fetches connected banks | `src/modules/financials/useMailSync.ts`, `src/modules/financials/mailImport.ts`, `src/hooks/useBanks.ts` | `useMailSync`, `importMailTransactions`, `useBankSync` |
 | Connected banks | Bottom of the Accounts card: connect, sign in again, disconnect (Plaid); synced accounts have no delete button | `src/modules/financials/BankLinks.tsx`, `src/hooks/useBanks.ts`, `src/modules/financials/bankImport.ts`, `src/lib/bank.ts` | `BankLinks`, `useConnectBank`, `importBank`, `planBankImport` |
 | Charts | Cash flow, spending, savings, and net worth in the Accounts card; an icon at the top right of each opens its style picker | `src/modules/financials/VaultCharts.tsx` | `CashFlowChart`, `CategoryChart`, `SavingsTrend`, `NetWorthChart` |
 | Chart kit | Plots, axes, legend, tooltip, empty and loading looks | `src/components/charts/Chart.tsx`, `plots.tsx`, `axis.ts`, `Tip.tsx` | `Chart`, `ChartPlot`, `ChartFrame`, `axisLabels`, `Tip` |
 | Chart style picker | Icon row with only the styles that fit the data | `src/components/charts/StylePicker.tsx`, `data.ts`, `chartStyles.ts` | `StylePicker`, `StyleButton`, `fittingStyles`, `useChartStyle` |
-| Ledger line charts | Wrapper that draws through the kit | `src/modules/financials/FinanceCharts.tsx` | `LineAreaChart` |
 | Currency bar | All / USD / CAD pills beside Period, shown once a USD transaction exists; scopes the summary tiles, charts and list (All converts USD to CAD) | `src/modules/financials/FinancialsPage.tsx`, `src/components/ui/pill-tabs.tsx`, `src/lib/fx.ts` | `FinancialsPage`, `PillTabs`, `inView`, `useUsdCad` |
-| Transactions | Table and add/edit drawer (USD/CAD select); each row's currency badge flips USD/CAD, USD rows show the CAD amount muted | `src/modules/financials/FinancialsPage.tsx` | `TransactionList`, `TransactionDrawer` |
+| Transactions card | Search, category filter and rows; each row's currency badge flips USD/CAD, USD rows show the CAD amount muted | `src/modules/financials/TransactionsCard.tsx` | `TransactionsCard` |
+| Transaction drawer | Add and edit form (USD/CAD select), also opened from other pages | `src/modules/financials/TransactionDrawer.tsx` | `TransactionDrawer` |
 | Panels | Budgets, bills, accounts, goals (always CAD, USD converted) | `src/modules/financials/VaultPanels.tsx` | `BudgetsCard`, `UpcomingCard`, `AccountsCard`, `GoalsCard` |
 | Dialogs | Recurring, rules, CSV, receipt | `src/modules/financials/VaultDialogs.tsx` | `RecurringDialog`, `RulesDialog`, `CsvImportDialog`, `ReceiptDialog` |
 | Auto-run | Invisible; imports mail purchases and e-Transfers, and syncs banks every 6 hours | `src/modules/financials/VaultAutomation.tsx` | `VaultAutomation` |
@@ -239,7 +248,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 
 ```
 +----------------------------------------------+
-| Header: Add trade, Mark all as read, Sync, Import CSV (HeaderActions), Reset, Edit cards |
+| Header: Add trade, Mark all as read, Sync, Import CSV (HeaderActions), Edit layout |
 | Filters: search, account, kind, period, tag, currency |
 | Card grid (3 columns):                       |
 | Rules today | Results (2)                    |

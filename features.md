@@ -275,7 +275,8 @@ Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 
 Transactions, budgets, accounts and goals, filled in from your banks and your mail.
 
-- **Overview.** Income, spending and net for the period, with cash flow, spending by category and savings charts.
+- **Overview.** Income, spending, net and savings rate for the period next to the period before, with cash flow, spending by category and savings charts.
+- **Cards you arrange.** Every part of Money and the wishlist is a card: move it, resize it, hide it, set its own period, currency and parts, or pin it to The Pulse. A pinned card loads by itself and opens its tab of The Vault on click. The pinned Wishlist card shows the total, the targets reached and the biggest discounts.
 - **Chart styles.** The icon at the top right of each chart switches its style: line, area, bars, stacked bars, dots, radial, lollipop, ridgeline or sparkline. Only styles that suit the data are offered, and each chart remembers its own. With a chart focused, the arrow keys, Home and End move through its points.
 - **CSV amounts and dates.** Decimal commas, minus signs on either side and brackets for negatives are read as amounts. Dates like 03/04 are read in one order for the whole file, and the preview says which.
 - **Transactions.** Add by hand, by CSV import, from mail or from a connected bank, with receipts and a link to a vault note. Deleting one asks first, and an imported one you delete does not come back on the next sync.
@@ -335,7 +336,7 @@ A trade journal built from your Wealthsimple order emails.
 - Each trade has a journal: a plan (thesis, target, stop), a review (reflection, followed my rules, grade A–F) and tags, also addable when you add a trade by hand; the Tags list shows which habits make or lose money.
 - A **Not taken** tab logs skipped signals and gut calls you did not trade, with their would-be P/L, kept out of your real numbers.
 - **Cards you arrange.** Every part of the page is a card: move it, resize it, hide it, set its own period and currency, or pin it to The Pulse. A pinned card loads its trades by itself and opens The Ledger on click.
-- The page shows results in R or dollars (**Settings → The Ledger**), drawdowns, rule adherence, trades after a loss, slippage and MAE/MFE, breakdowns by setup, hour, weekday and event day, fees and FX, open exposure by ticker and sector, and a buy-and-hold benchmark. The Journal insights card holds the analysis in nine tabs (Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure). The chosen tab is remembered, and each tab can also be shown as a card of its own from **Edit cards**.
+- The page shows results in R or dollars (**Settings → The Ledger**), drawdowns, rule adherence, trades after a loss, slippage and MAE/MFE, breakdowns by setup, hour, weekday and event day, fees and FX, open exposure by ticker and sector, and a buy-and-hold benchmark. The Journal insights card holds the analysis in nine tabs (Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure). The chosen tab is remembered, and each tab can also be shown as a card of its own from **Edit layout**.
 - The charts (cumulative, by ticker, by day, by month and the benchmark) each have a button to pick another style, such as bars, dots or a heat map.
 - With an AI provider picked in **Settings → The Ledger** (off by default), each trade can get AI feedback saved to its journal, and **Analyze my journal** in the Analysis tab looks for patterns across your trades.
 - Trades can be added, edited, hidden or imported from a Wealthsimple CSV.

@@ -3,11 +3,12 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { domAnimation, LazyMotion } from "framer-motion";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { arrange, cardLayouts } from "@/lib/cardLayout";
 import { portal } from "@/lib/portalStore";
 import { newItem, type ProductDetails } from "./model";
 import { DAMAGED_KEY, WISHLIST_KEY, wishlist } from "./store";
 import WishlistAutomation from "./WishlistAutomation";
-import { WishlistSummary } from "./WishlistSummary";
+import WishlistSummary from "./WishlistSummary";
 import WishlistView from "./WishlistView";
 
 const { apiRequest, invoke, addTransaction, undo, deliver, openExternal } = vi.hoisted(() => ({ openExternal: vi.fn(async () => undefined), apiRequest: vi.fn(), invoke: vi.fn(), addTransaction: vi.fn(), undo: { run: () => undefined as void }, deliver: vi.fn() }));
@@ -43,6 +44,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   wishlist.reload();
+  cardLayouts._reset();
   for (const app of portal.getState().apps) portal.remove(app.id);
 });
 
@@ -210,6 +212,18 @@ it("asks to sign in first, then reads a cart and adds a line to the wishlist", a
   expect(saved().items[0]).toMatchObject({ name: "Mug", store: "Amazon.ca", points: [{ price: 12.5 }] });
 });
 
+it("shows a hidden list again when a link is added, and keeps the open tab through a resize", async () => {
+  apiRequest.mockResolvedValue(page());
+  show();
+  fireEvent.click(screen.getByRole("tab", { name: /Bought/ }));
+  act(() => cardLayouts.place("financials", { wishlist: { x: 0, y: 0, w: 1, h: 2 } }));
+  expect(screen.getByRole("tab", { name: /Bought/ })).toHaveAttribute("aria-selected", "true");
+  act(() => cardLayouts.hide("financials", "wishlist", arrange(cardLayouts.get("financials"), [])));
+  expect(screen.queryByRole("tab")).toBeNull();
+  await paste("shop.example/lamp");
+  expect(await screen.findByRole("region", { name: "Shop" })).toBeInTheDocument();
+});
+
 it("checks one due price at a time and stops asking once it is done", async () => {
   apiRequest.mockResolvedValue(page());
   wishlist.add(["a", "b"].map((id) => newItem(`https://shop.example/${id}`, new Date(), { id })));
@@ -219,7 +233,7 @@ it("checks one due price at a time and stops asking once it is done", async () =
 
 it("sums the list up in a card and keeps a copy of damaged data", () => {
   wishlist.add([newItem("https://shop.example/a", new Date(), { name: "Lamp", points: [{ at: new Date().toISOString(), price: 40, listPrice: 50, currency: "CAD" }] })]);
-  show(<WishlistSummary />);
+  show(<WishlistSummary w={1} h={1} settings={{ items: 10, deals: false }} />);
   expect(screen.getByText("$40.00")).toBeInTheDocument();
   expect(screen.getByText("$40.00, 20% off")).toBeInTheDocument();
   localStorage.setItem(WISHLIST_KEY, "{broken");
