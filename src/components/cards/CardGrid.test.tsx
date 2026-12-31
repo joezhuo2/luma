@@ -118,6 +118,24 @@ describe("CardGrid", () => {
     expect(screen.getByText(/Box a 2x2/)).toBeInTheDocument();
   });
 
+  it("glides a card into its new size, and the card it pushes, with transforms only", () => {
+    const animate = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "animate", { value: animate, configurable: true });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(884);
+    try {
+      view();
+      edit();
+      tile("a").focus();
+      animate.mockClear();
+      fireEvent.keyDown(tile("a"), { key: "ArrowRight", shiftKey: true });
+      const frames = new Map(animate.mock.calls.map((call, i) => [(animate.mock.contexts[i] as HTMLElement).dataset.card, call[0]]));
+      expect(frames.get("a")).toEqual([{ transform: `translate(-150px, 0px) scale(${284 / 584}, 1)` }, { transform: "translate(0, 0) scale(1, 1)" }]);
+      expect(frames.get("b")).toEqual([{ transform: "translate(0px, -256px)" }, { transform: "translate(0, 0)" }]);
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    }
+  });
+
   it("moves and resizes with the arrow keys, only while editing", () => {
     view();
     fireEvent.keyDown(tile("a"), { key: "ArrowDown" });

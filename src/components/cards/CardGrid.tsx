@@ -114,14 +114,20 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
     if (refocus.current) tiles.current.get(refocus.current)?.focus();
     refocus.current = null;
     if (!before || before.cols !== cols || still) return;
-    const moved = Object.keys(shown).filter((id) => id === from?.id || (before.shown[id] && (before.shown[id].x !== shown[id].x || before.shown[id].y !== shown[id].y)));
-    if (!moved.length || !grid.current) return;
+    const changed = Object.keys(shown).filter((id) => id === from?.id || (before.shown[id] && !sameRect(before.shown[id], shown[id])));
+    if (!changed.length || !grid.current) return;
     const unit = unitOf(grid.current.clientWidth, cols);
-    for (const id of moved) {
-      const old = before.shown[id] ?? shown[id];
-      const dx = (old.x - shown[id].x) * unit + (id === from?.id ? from.dx : 0);
-      const dy = (old.y - shown[id].y) * (ROW_PX + GAP_PX) + (id === from?.id ? from.dy : 0);
-      if (dx || dy) tiles.current.get(id)?.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], GLIDE);
+    const step = ROW_PX + GAP_PX;
+    for (const id of changed) {
+      const now = shown[id];
+      const old = before.shown[id] ?? now;
+      const dx = (old.x + old.w / 2 - now.x - now.w / 2) * unit + (id === from?.id ? from.dx : 0);
+      const dy = (old.y + old.h / 2 - now.y - now.h / 2) * step + (id === from?.id ? from.dy : 0);
+      const sx = (old.w * unit - GAP_PX) / (now.w * unit - GAP_PX);
+      const sy = (old.h * step - GAP_PX) / (now.h * step - GAP_PX);
+      const scaled = sx !== 1 || sy !== 1;
+      if (dx || dy || scaled)
+        tiles.current.get(id)?.animate?.([{ transform: `translate(${dx}px, ${dy}px)${scaled ? ` scale(${sx}, ${sy})` : ""}` }, { transform: `translate(0, 0)${scaled ? " scale(1, 1)" : ""}` }], GLIDE);
     }
   }, [shown, cols, still]);
 
