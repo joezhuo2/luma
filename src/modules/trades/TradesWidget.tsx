@@ -12,6 +12,7 @@ import { formatMoney, formatPct, instrumentLabel } from "@/lib/trades";
 import { buildLedger, filterPositions, tradeStats } from "@/lib/tradeLedger";
 import { runningTotal, sparklinePath } from "@/lib/homeExtras";
 
+const record = ({ count, winRate }: { count: number; winRate: number }) => `${count} ${count === 1 ? "trade" : "trades"} · ${formatPct(winRate)} win rate`;
 const pnlTone = (v: number) => (v >= 0 ? "text-accent" : "text-red-400");
 
 function TrendLine({ trend, monthName, className }: { trend: { currency: string; totalPnl: number; points: number[] }; monthName: string; className: string }) {
@@ -34,8 +35,7 @@ export function TradesWidget({ onClick, ...card }: HomeCardProps) {
     const month = filterPositions(positions, { from: monthStart }, trades.data.journal);
     const recent = positions
       .filter((p) => p.status !== "open" && !p.incomplete)
-      .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""))
-      .slice(0, 20);
+      .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""));
     const closed = month
       .filter((p) => p.status !== "open" && !p.incomplete)
       .sort((a, b) => (a.closedAt ?? "").localeCompare(b.closedAt ?? ""));
@@ -52,7 +52,7 @@ export function TradesWidget({ onClick, ...card }: HomeCardProps) {
   const [main, ...rest] = summary?.stats ?? [];
   const trends = (summary?.stats ?? []).map((s) => ({ ...s, points: summary!.trend(s.currency) })).filter((s) => s.points.length > 1);
   const beside = isBeside(w, h);
-  const line = big ? undefined : trends[0];
+  const line = big || (w * h === 1 && rest.length > 0) ? undefined : trends[0];
   const open = summary?.open ? `${summary.open} open ${summary.open === 1 ? "position" : "positions"}` : "";
 
   return (
@@ -78,14 +78,18 @@ export function TradesWidget({ onClick, ...card }: HomeCardProps) {
                     </span>
                     <span className="truncate text-sm text-muted-foreground">in {monthName}</span>
                   </p>
+                  <p className="mt-1 truncate text-xs tabular-nums text-muted-foreground">
+                    {record(main)}
+                    {open && ` · ${open}`}
+                  </p>
                   {rest.map((s) => (
-                    <p key={s.currency} data-private className={`truncate text-sm font-semibold tabular-nums ${pnlTone(s.totalPnl)}`}>
-                      {formatMoney(s.totalPnl, s.currency, true)}
+                    <p key={s.currency} className="flex h-5 items-baseline gap-2 text-xs tabular-nums text-muted-foreground">
+                      <span data-private className={`text-sm font-semibold ${pnlTone(s.totalPnl)}`}>
+                        {formatMoney(s.totalPnl, s.currency, true)}
+                      </span>
+                      <span className="truncate">{record(s)}</span>
                     </p>
                   ))}
-                  <p className="mt-1 truncate text-xs tabular-nums text-muted-foreground">
-                    {main.count} {main.count === 1 ? "trade" : "trades"} · {formatPct(main.winRate)} win rate{open && ` · ${open}`}
-                  </p>
                 </>
               ) : (
                 <>
