@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appUi } from "@/lib/appUi";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CardGrid } from "@/components/cards/CardGrid";
@@ -147,7 +148,12 @@ describe("The Voyage's cards", () => {
       </Wrap>,
     );
     fireEvent.click(await screen.findByText("You owe a reply"));
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(appUi.getState().openItem).toMatchObject({ kind: "job", id: (state.jobs[0] as { path: string }).path });
+    appUi.setOpenItem(null);
+    fireEvent.click((await screen.findAllByText("Fern")).map((el) => el.closest("button")).filter(Boolean).at(-1)!);
+    expect(appUi.getState().openItem).toMatchObject({ kind: "job", id: (state.jobs[0] as { path: string }).path });
+    appUi.setOpenItem(null);
+    expect(open).not.toHaveBeenCalled();
     expect(await screen.findByRole("tab", { name: /Applied/ })).toHaveTextContent("Applied1");
     expect(await screen.findByText("No call is waiting for notes.")).toBeInTheDocument();
     expect(state.page).toEqual([]);

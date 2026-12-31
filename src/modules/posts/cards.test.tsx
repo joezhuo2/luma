@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appUi } from "@/lib/appUi";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CardGrid } from "@/components/cards/CardGrid";
@@ -117,7 +118,9 @@ describe("The Signal's cards", () => {
       </Wrap>,
     );
     fireEvent.click(await screen.findByText("A draft"));
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+    expect(appUi.getState().openItem).toMatchObject({ kind: "post", id: (state.posts[1] as { path: string }).path });
+    appUi.setOpenItem(null);
     expect(await screen.findByText("Nobody is waiting for an answer.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Results" }));
     expect(await screen.findByText("Opens with")).toBeInTheDocument();

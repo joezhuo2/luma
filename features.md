@@ -29,6 +29,8 @@ One card per section, in a grid you arrange yourself: The Orbit (clock and habit
 - The whole page sits on a white-gold black hole in deep navy, with a navy-and-gold sidebar, a white-gold Crystal logo and a matching search bar (Alt+Shift+Space on desktop, Ctrl+K on the web); the cards keep their own looks.
 - **Settings → Backgrounds** swaps the Home, Settings, Horizon, Engine, Orbit, Portal and Archive images for your own and sets their blur and opacity.
 
+**Today in order** puts one day of every section in one list: events, tasks due, bills and renewals, trades, posts due, interviews and follow-ups, habits done and focus sessions. In one cell it shows the next thing; larger, the whole day with past items dimmed. Its settings choose the sections and whether past items show. The Horizon has it too: **Edit layout**, then **Show a hidden card**.
+
 ---
 
 ## The Orbit (reviews and habits)
@@ -976,6 +978,18 @@ With nothing typed, a **Recent** group above Quick Actions lists the last 8 task
 ### Closing overlays
 
 `Escape` closes whichever overlay is on top — the palette, event form, day panel, task form, transaction drawer, or category manager. A form you have changed ignores `Escape` and outside clicks, so nothing typed is lost; close it with **×**. Stacked overlays close one per press, and an open select or date popup inside a form closes before the form does. The event form ignores `Escape` while a save is in flight.
+
+---
+
+## Related, Send to and hints
+
+**Related.** Tasks, events, notes, applications, transactions, trades and Observatory subtopics have a Related list, and posts, wishlist items, subscriptions, emails and the rows of The Vault and The Ledger have it behind their link button. Link any two items: tasks, events, transactions, trades, emails, notes, applications, posts, wishlist items, subscriptions and Observatory topics. The picker searches every section, with what you opened last first. A link shows from both sides, opens the exact item, and can be removed with Undo. An item that was deleted stays in the list as **Gone** until you remove it.
+
+**Send to.** The share button next to Related, and **Send to** in the command palette for the item that is open, make a task, an event, a note, a transaction, a wishlist item or a post idea out of an item, whichever fit it, or start a question to Claude about it. The form opens filled in. Nothing is saved until you confirm, and the new item is linked to where it came from.
+
+**Hints.** A quiet line on an item or page when another section knows something useful: a new email about an application, a wishlist item you seem to have bought, a purchase that matches a subscription, a task due during an event, reviews due before an exam, a call missing from the calendar. They come from plain rules on data Luna already has, never from AI. Each can be dismissed for good, and Settings → Hints has a switch for all and one per kind.
+
+**Older versions.** The first note of an event, transaction, trade or email is saved the way it always was. Other links are kept but not shown by versions before this one.
 
 ---
 

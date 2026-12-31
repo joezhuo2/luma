@@ -326,19 +326,21 @@ describe("agenda", () => {
   it("lists events and each open task once, in order", () => {
     const agenda = buildAgenda(next, {
       events: [
-        { summary: "Dentist", startDate: "2026-10-06", startTime: "09:30", allDay: false },
+        { id: "e1", calendarId: "c", summary: "Dentist", startDate: "2026-10-06", startTime: "09:30", allDay: false },
         { summary: "Holiday", startDate: "2026-10-11", startTime: "", allDay: true },
         { summary: "Later", startDate: "2026-10-20", startTime: "", allDay: true },
       ],
       tasks: [
         { name: "Daily", startDate: "2026-09-01", endDate: "2026-09-01", completed: false, repeat: { kind: "days", every: 1 } },
-        { name: "Report", startDate: "2026-10-08", endDate: "2026-10-09", startTime: "14:00", completed: false },
+        { id: "t1", name: "Report", startDate: "2026-10-08", endDate: "2026-10-09", startTime: "14:00", completed: false },
         { name: "Done", startDate: "2026-10-08", endDate: "2026-10-08", completed: true },
       ],
     });
     expect(agenda.map((a) => a.title)).toEqual(["Daily", "Dentist", "Report", "Holiday"]);
     expect(agenda[0]).toMatchObject({ day: "2026-10-05", repeats: true, kind: "task" });
-    expect(agenda[2]).toMatchObject({ time: "14:00" });
+    expect(agenda[2]).toMatchObject({ time: "14:00", ref: { kind: "task", id: "t1" } });
+    expect(agenda[1].ref).toEqual({ kind: "event", id: "e1", title: "Dentist", meta: { calendarId: "c", date: "2026-10-06" } });
+    expect(agenda[0].ref).toBeUndefined();
   });
 });
 

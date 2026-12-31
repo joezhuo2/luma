@@ -201,6 +201,14 @@ export function cachedCalendarEvents(params: EventsQuery) {
   return hit && Array.isArray(hit.data?.events) && typeof hit.at === "number" ? hit : undefined;
 }
 
+export function savedCalendarRanges(): { params: EventsQuery; events: CalendarEvent[]; at: number }[] {
+  if (!perfSettings.getState().cacheCalendar || !calendarWasConnected()) return [];
+  return Object.entries(loadEventsCache()).flatMap(([key, hit]) => {
+    const [calendarId, timeMin, timeMax] = key.split("|");
+    return Array.isArray(hit?.data?.events) && typeof hit.at === "number" ? [{ params: { calendarId, timeMin, timeMax }, events: hit.data.events.filter((e) => !isPendingDelete(e)), at: hit.at }] : [];
+  });
+}
+
 function saveCalendarEvents(params: EventsQuery, data: { events: CalendarEvent[] }) {
   if (!perfSettings.getState().cacheCalendar) return;
   const next = Object.entries({ ...loadEventsCache(), [cacheKey(params)]: { at: Date.now(), data } })

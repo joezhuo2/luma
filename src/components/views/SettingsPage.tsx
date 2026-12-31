@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
+import { HINT_KINDS, HINT_LABEL } from "@/lib/hints";
+import { hintStore, useHintSettings } from "@/lib/hintStore";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { Home, Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Database, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { Home, Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Database, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, Lightbulb, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -795,6 +797,22 @@ function CourierAiSettings() {
   );
 }
 
+function HintSettings() {
+  const { on, off } = useHintSettings();
+  return (
+    <Section id="hints" icon={Lightbulb} title="Hints">
+      <Row title="Show hints" description="A quiet line on an item or page when another section knows something useful. Worked out on this device, never with AI.">
+        <Switch checked={on} onCheckedChange={(next) => hintStore.setOn(next)} />
+      </Row>
+      {HINT_KINDS.map((kind) => (
+        <Row key={kind} title={HINT_LABEL[kind].title} description={`${HINT_LABEL[kind].description}.`}>
+          <Switch disabled={!on} checked={!off.includes(kind)} onCheckedChange={(next) => hintStore.setKind(kind, next)} />
+        </Row>
+      ))}
+    </Section>
+  );
+}
+
 export default function SettingsPage() {
   const desktop = isDesktop();
   const hotkeys = useGlobalHotkeys();
@@ -1170,6 +1188,8 @@ export default function SettingsPage() {
             </Row>
           </Section>
         )}
+
+        <HintSettings />
 
         <Section id="notifications" icon={Bell} title="Notifications">
           <Row title="Notification sounds" description="Play a chime when a notification arrives.">

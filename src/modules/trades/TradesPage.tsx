@@ -19,6 +19,7 @@ import { LedgerSkeleton } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useDeleteTradeEvent, useImportTradesCsv, useTrades, useTradesSync } from "@/hooks/useTrades";
+import { useOpenRequest } from "@/lib/openItem";
 import { isUnreadFill, ledgerRead, readCutoff, useReadAt } from "@/lib/ledgerRead";
 import { relativeDate } from "@/lib/mail";
 import { instrumentLabel, type TradeEvent, type TradesData } from "@/lib/trades";
@@ -73,6 +74,11 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ event?: TradeEvent; draft?: TradeDraft } | null>(null);
   const [deleting, setDeleting] = useState<TradeEvent | null>(null);
+  useOpenRequest("trade", ({ id }) => {
+    const event = data.events.find((e) => e.id === id);
+    if (event) setDialog({ event });
+    else toast("That trade no longer exists");
+  });
 
   const knownIds = useMemo(() => new Set(data.events.map((e) => e.id)), [data.events]);
   const { accounts, tags: allTags, setups } = useMemo(() => journalNames(data), [data]);
@@ -257,7 +263,7 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
           onAddMissing={actions.addMissing}
         />
       )}
-      {dialog && <TradeDialog event={dialog.event} draft={dialog.draft} accounts={accounts} knownIds={knownIds} suggestions={allTags} onClose={() => setDialog(null)} />}
+      {dialog && <TradeDialog key={dialog.event?.id ?? "new"} event={dialog.event} draft={dialog.draft} accounts={accounts} knownIds={knownIds} suggestions={allTags} onClose={() => setDialog((now) => (now === dialog ? null : now))} />}
       <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

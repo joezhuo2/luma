@@ -56,9 +56,9 @@ async function fetchFinance(): Promise<FinanceData> {
   return data;
 }
 
-export function useFinanceQuery() {
+export function useFinanceQuery(enabled = true) {
   const { user } = useAuth();
-  return useQuery<FinanceData, Error>({ queryKey: FINANCE_QUERY_KEY, queryFn: fetchFinance, staleTime: 5 * 60 * 1000, enabled: !!user });
+  return useQuery<FinanceData, Error>({ queryKey: FINANCE_QUERY_KEY, queryFn: fetchFinance, staleTime: 5 * 60 * 1000, enabled: enabled && !!user });
 }
 
 export function useFinance(): FinanceData {

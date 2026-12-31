@@ -384,3 +384,5 @@ export type EditPart = "text" | "time" | "first";
 export const timePart = (post: Post) => `time:${post.path}`;
 export const firstPart = (post: Post) => `first:${post.path}`;
 export const editingPart = (post: Post, editing: string | null): EditPart | null => (editing === post.path ? "text" : editing === timePart(post) ? "time" : editing === firstPart(post) ? "first" : null);
+
+export const editKey = (path: string | null, part?: EditPart) => `luna-posts-${part === "time" ? "time" : "edit"}:${path ?? "new"}`;

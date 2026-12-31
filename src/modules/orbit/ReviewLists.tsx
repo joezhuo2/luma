@@ -18,6 +18,8 @@ import {
   type AgendaItem,
   type Trend,
 } from "@/lib/orbitReview";
+import { openItem } from "@/lib/openItem";
+import { noteRef } from "@/lib/items";
 import { useStored } from "@/modules/jobs/stored";
 import { itemsOf, MoreRows, NameList, rowsIn, Stat, STATS_PX } from "@/modules/orbit/bits";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
@@ -156,7 +158,7 @@ function Notes({ w, h, settings, view, review }: ReviewCardProps) {
       ) : (
         <div className={w > 1 && h === 1 ? "grid grid-cols-2 gap-6" : "space-y-3"}>
           <Stat value={String(review.stats.notes)} label={`${review.stats.notes === 1 ? "note" : "notes"} added`} />
-          <NameList names={review.noteTitles} empty="No new notes." cap={rowsIn(review.noteTitles.length, room, itemsOf(settings))} />
+          <NameList names={review.noteTitles} onOpen={(i) => openItem({ ...noteRef(review.notePaths[i]), title: review.noteTitles[i] })} empty="No new notes." cap={rowsIn(review.noteTitles.length, room, itemsOf(settings))} />
         </div>
       )}
     </OrbitFrame>
@@ -267,15 +269,23 @@ const agendaTime = (item: AgendaItem) => (item.time ? formatClockTime(item.time)
 const agendaDot = (item: AgendaItem) => <span className={`orbit-agenda-dot shrink-0 ${item.kind === "task" ? "orbit-agenda-dot-task" : ""}`} aria-hidden="true" />;
 
 function AgendaRow({ item }: { item: AgendaItem }) {
+  const { ref } = item;
   return (
     <li className="orbit-agenda-row">
       {agendaDot(item)}
       <span className="orbit-agenda-time">{agendaTime(item)}</span>
       <GlassTip label={item.title} hint={item.repeats ? "Repeats" : undefined} tone="orbit">
-        <span className="truncate">
-          {item.title}
-          {item.repeats && <span className="orbit-agenda-tag">repeats</span>}
-        </span>
+        {ref ? (
+          <button type="button" onClick={() => openItem(ref)} className="min-w-0 truncate rounded-sm text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80">
+            {item.title}
+            {item.repeats && <span className="orbit-agenda-tag">repeats</span>}
+          </button>
+        ) : (
+          <span className="truncate">
+            {item.title}
+            {item.repeats && <span className="orbit-agenda-tag">repeats</span>}
+          </span>
+        )}
       </GlassTip>
     </li>
   );
@@ -307,7 +317,7 @@ function Agenda({ w, h, settings, view, review }: ReviewCardProps) {
           label={`Next ${unitOf(kind)}`}
           items={items}
           row={(item) => (
-            <CardLine key={`${item.day}-${item.kind}-${item.title}-${item.time}`} icon={agendaDot(item)} end={agendaDayLabel(item.day)}>
+            <CardLine key={`${item.day}-${item.kind}-${item.title}-${item.time}`} onClick={item.ref && (() => openItem(item.ref!))} icon={agendaDot(item)} end={agendaDayLabel(item.day)}>
               {item.title}
             </CardLine>
           )}

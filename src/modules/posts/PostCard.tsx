@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CalendarCheck, CalendarClock, CircleCheck, CircleDashed, Clock, ExternalLink, FileText, MessageCircleQuestion, Pencil, PencilLine, RotateCcw, Send, Trash2 } from "lucide-react";
+import { ItemActions } from "@/components/links/Related";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -111,6 +112,7 @@ export function PostCard({ post, actions, editing, onEdit, now, sent = false, sp
           <div className="flex flex-wrap items-center justify-between gap-2">
             {post.status === "posted" ? <ResultFields post={post} onSave={actions.results} /> : editing === "first" ? <span /> : <Counter platform={post.platform} text={post.text} />}
             <div className="flex flex-wrap items-center gap-1.5">
+              <ItemActions item={{ kind: "post", id: post.path, title: firstLine(post.text) || post.idea }} className="flex h-8 w-8 items-center justify-center p-0 [&_svg]:h-4 [&_svg]:w-4" />
               <IconButton icon={MessageCircleQuestion} label="Ask about this post" variant="ghost" onClick={() => actions.ask(post)} />
               <IconButton icon={FileText} label="Open the note" hint={post.path} variant="ghost" onClick={() => actions.open(post)} />
               {post.url && <IconButton icon={ExternalLink} label="Open the post" variant="ghost" onClick={() => openLink(post.url)} />}

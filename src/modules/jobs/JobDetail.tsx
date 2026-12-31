@@ -1,11 +1,14 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ExternalLink, FileText, Pencil, Trash2, X } from "lucide-react";
+import { RelatedList } from "@/components/links/Related";
 import { Markdown } from "@/components/Markdown";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { useVaultNote } from "@/hooks/useVault";
+import { jobItem } from "@/lib/itemSources";
 import { formatDay, type MailItem } from "@/lib/mail";
+import { leaveWhen, useOpened } from "@/lib/openItem";
 import { isDesktop } from "@/lib/platform";
 import { errorText } from "@/modules/observatory/errorText";
 import { Debrief } from "./Debrief";
@@ -29,6 +32,9 @@ export function JobDetail({ job, mail, onSave, onEdit, onDelete, onClose }: { jo
     ["Found through", job.source],
   ];
   const shown = facts.filter(([, v]) => v);
+  const item = jobItem(job);
+  const leave = leaveWhen(false, onClose);
+  useOpened(item, leave);
 
   return (
     <ModalDialog onClose={onClose} className="flex max-h-[90dvh] max-w-3xl flex-col">
@@ -62,6 +68,7 @@ export function JobDetail({ job, mail, onSave, onEdit, onDelete, onClose }: { jo
             ))}
           </dl>
         )}
+        <RelatedList item={item} leave={leave} />
         <Debrief key={job.path} job={job} onSave={(edit) => onSave(edit, "Call notes saved")} />
         {note.isLoading ? (
           <SkeletonLines count={6} />

@@ -7,6 +7,7 @@
  * "YYYY-MM-DD" strings throughout, compared as strings.
  */
 
+import type { ItemRef } from "@/lib/items";
 import type { BudgetLine } from "@/lib/finance";
 import { habitDay, indexChecks, overallRate, summarizeHabits, type Habit, type HabitCheck, type HabitSummary } from "@/lib/habits";
 import { addDays, cleanRepeat, taskFallsOnDate, toLocalDateStr, type RepeatRule } from "@/lib/utils";
@@ -249,6 +250,8 @@ export interface ReviewNote {
 }
 
 export interface ReviewEvent {
+  id?: string;
+  calendarId?: string;
   summary: string;
   startDate: string;
   startTime: string;
@@ -323,6 +326,7 @@ export interface AgendaItem {
   time: string;
   kind: "event" | "task";
   repeats?: boolean;
+  ref?: ItemRef;
 }
 
 /**
@@ -334,7 +338,7 @@ export function buildAgenda(period: { start: string; end: string }, data: Pick<R
   const items: AgendaItem[] = [];
   for (const e of data.events) {
     if (!inPeriod(e.startDate, period)) continue;
-    items.push({ day: e.startDate, title: e.summary || "(No title)", time: e.allDay ? "" : e.startTime, kind: "event" });
+    items.push({ day: e.startDate, title: e.summary || "(No title)", time: e.allDay ? "" : e.startTime, kind: "event", ...(e.id && e.calendarId && { ref: { kind: "event", id: e.id, title: e.summary, meta: { calendarId: e.calendarId, date: e.startDate } } }) });
   }
   const days = daysOf(period);
   for (const t of data.tasks) {
@@ -343,7 +347,7 @@ export function buildAgenda(period: { start: string; end: string }, data: Pick<R
     if (t.completed && !scheduled) continue;
     const day = days.find((d) => taskFallsOnDate(t, d));
     if (!day) continue;
-    items.push({ day, title: t.name, time: t.startTime && day === t.startDate ? t.startTime : "", kind: "task", repeats: !!rule });
+    items.push({ day, title: t.name, time: t.startTime && day === t.startDate ? t.startTime : "", kind: "task", repeats: !!rule, ...(t.id && { ref: { kind: "task", id: t.id, title: t.name } }) });
   }
   return items.sort(
     (a, b) => a.day.localeCompare(b.day) || (a.time || "99").localeCompare(b.time || "99") || a.title.localeCompare(b.title),

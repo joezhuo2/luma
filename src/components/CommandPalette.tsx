@@ -17,6 +17,8 @@ import { themeSettings } from "@/lib/themeSettings";
 import { canSnooze, formatSnoozeDate, ownSnoozed, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/snooze";
 import { toast } from "sonner";
 import { appUi } from "@/lib/appUi";
+import { openEvent, openTask, openTransaction } from "@/lib/openItem";
+import { sendTo, targetsFor } from "@/lib/sendTo";
 import type { BoxMode } from "@/lib/oneBox";
 import { toLocalDateStr, useDebouncedValue } from "@/lib/utils";
 import { useVaultNotes } from "@/hooks/useVault";
@@ -197,7 +199,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
   const taskCategories = useTaskCategories();
   const financialCategories = useFinancialCategories();
   const { rules } = useFinance();
-  const { setShowTaskForm, setShowTransactionForm, setSelectedNotePath, setShowQuickAdd, setQuickAddDraft, setShowEventForm } = appUi;
+  const { setSelectedNotePath, setShowQuickAdd, setQuickAddDraft, setShowEventForm } = appUi;
 
   // The Portal's native webview draws over all page content.
   usePortalOcclusion(true);
@@ -353,14 +355,12 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
 
   const handleOpenTask = (task: Task) => {
     close();
-    appUi.setEditingTask(task);
-    setShowTaskForm(true);
+    openTask(task);
   };
 
   const handleOpenTransaction = (tx: (typeof transactions)[number]) => {
     close();
-    appUi.setEditingTransaction(tx);
-    setShowTransactionForm(true);
+    openTransaction(tx);
   };
 
   const handleInsertPrompt = (body: string) => {
@@ -374,8 +374,8 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
   };
 
   const handleOpenEvent = (event: { id: string; calendarId: string; startDate: string }) => {
-    appUi.setOpenEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate });
-    handleNavigate("calendar");
+    if (openEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate })) handleNavigate("calendar");
+    else close();
   };
 
   const handleOpenMail = (url: string) => {
@@ -530,13 +530,11 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
     if (item.kind === "task") {
       if (!task) return;
       close();
-      appUi.setEditingTask(task);
-      setShowTaskForm(true);
+      openTask(task);
     } else if (item.kind === "note") {
       handleOpenNote(item.id);
     } else {
-      appUi.setOpenEvent({ id: item.id, calendarId: item.calendarId, date: item.date });
-      handleNavigate("calendar");
+      handleOpenEvent({ id: item.id, calendarId: item.calendarId, startDate: item.date });
     }
   };
 
@@ -548,12 +546,12 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
 
   const handleAddTask = () => {
     close();
-    setShowTaskForm(true);
+    openTask(null);
   };
 
   const handleLogExpense = () => {
     close();
-    setShowTransactionForm(true);
+    openTransaction(null);
   };
 
   const handleFreeSlot = () => {
@@ -581,6 +579,33 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
     close();
     appUi.setOneBox({ mode, text });
   };
+
+  const [opened] = useState(() => appUi.getState().opened);
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const sendTargets = !opened || filters.active || addPrefix || logPrefix ? [] : targetsFor(opened.item, { calendar: calendarWasConnected() }).filter((t) => words.every((w) => `send to ${t.label}`.toLowerCase().includes(w)));
+  const sendGroup = opened && sendTargets.length > 0 && (
+    <CommandGroup heading="Send to">
+      {sendTargets.map(({ id, label, icon: Icon }) => (
+        <CommandItem
+          key={id}
+          value={`send-to-${id}`}
+          onSelect={() => {
+            close();
+            sendTo(id, opened.item, opened.leave);
+          }}
+          className={ITEM}
+        >
+          <div className="search-overlay-icon flex items-center justify-center w-8 h-8 rounded-lg shrink-0">
+            <Icon className="w-4 h-4" />
+          </div>
+          <p className="flex-1 min-w-0 text-sm font-medium truncate">{label}</p>
+          <span data-private className="max-w-[45%] truncate text-xs text-muted-foreground">
+            {opened.item.title}
+          </span>
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
 
   const boxGroup = (
     <CommandGroup heading="Log or ask">
@@ -656,7 +681,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
           // chats on their messages, and
           // Quick Add is always offered — neither can pass a local substring
           // test against the raw query, so they opt out of cmdk's filter.
-          if (value === "quick-add-vault" || value.startsWith("one-box-") || value === "free-slot" || value === "run-command" || value.startsWith("task-") || value.startsWith("tx-") || value.startsWith("note-") || value.startsWith("nebula-chat-") || value.startsWith("mail-") || value.startsWith("event-") || value.startsWith("obs-")) return 1;
+          if (value === "quick-add-vault" || value.startsWith("one-box-") || value.startsWith("send-to-") || value === "free-slot" || value === "run-command" || value.startsWith("task-") || value.startsWith("tx-") || value.startsWith("note-") || value.startsWith("nebula-chat-") || value.startsWith("mail-") || value.startsWith("event-") || value.startsWith("obs-")) return 1;
           return text ? fuzzyScore(text, value) : filters.active ? 1 : 0;
         }}
       >
@@ -1018,6 +1043,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
                   </CommandGroup>
                 )}
 
+                {sendGroup}
                 {search && !filters.active && !addPrefix && !logPrefix && boxGroup}
                 {search && !filters.active && vaultGroup}
 
