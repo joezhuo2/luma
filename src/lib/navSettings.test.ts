@@ -19,7 +19,7 @@ describe("parseNavSettings", () => {
     const s = parseNavSettings(JSON.stringify({ order: ["weather", "home", "bogus", "home"], hidden: ["orbit", "settings"], bottom: ["home"] }));
     expect(s.order.slice(0, 4)).toEqual(["weather", "archive", "observatory", "nebula"]);
     expect(s.order).toContain("orbit");
-    expect(s.order).toHaveLength(17);
+    expect(s.order).toHaveLength(16);
     expect(s.hidden).toEqual(["orbit"]);
     expect(s.bottom).toEqual(["home"]);
     expect(parseNavSettings("not json")).toEqual(DEFAULT_NAV_SETTINGS);
@@ -30,7 +30,7 @@ describe("navLayout", () => {
   it("leaves out hidden and unavailable pages", () => {
     const layout = navLayout({ ...DEFAULT_NAV_SETTINGS, hidden: ["weather"] }, (id) => id !== "nebula");
     expect(layout.top).not.toContain("weather");
-    expect(layout.bottom).toEqual(["archive", "nebula", "portal", "fun", "settings"]);
+    expect(layout.bottom).toEqual(["archive", "portal", "fun", "settings"]);
   });
 });
 
