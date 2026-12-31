@@ -5,7 +5,7 @@ import { chartField, DAILY, PAIRS, PARTS } from "@/lib/chartField";
 import type { ReviewKind } from "@/lib/orbitReview";
 
 const big = ({ w, h }: CardSize) => w * h > 1;
-const wideOrTall = (min: number) => ({ w, h }: CardSize) => w * h >= min;
+const tall = ({ h }: CardSize) => h > 1;
 
 const items = (max: number, when?: CardField["when"], label = "Most rows"): CardField => ({ key: "items", type: "number", label, min: 1, max, default: max, when });
 const part = (key: string, label: string, when?: CardField["when"], on = true): CardField => ({ key, type: "switch", label, default: on, when });
@@ -37,7 +37,7 @@ const SPECS = {
   habits: {
     label: "Habits",
     defaultSize: { w: 3, h: 1 },
-    settings: [period(({ h }) => h > 1, "weekly", "monthly"), items(20, ({ w, h }) => h === 1 && w < 3)],
+    settings: [period(tall, "weekly", "monthly"), items(20, ({ w, h }) => h === 1 && w < 3)],
   },
   "mood-year": {
     label: "Year of moods",
@@ -105,7 +105,7 @@ const SPECS = {
   },
   notes: { label: "Vault notes", defaultSize: { w: 1, h: 2 }, settings: [ANY, items(20)] },
   estimates: { label: "Estimates vs actual", defaultSize: { w: 1, h: 1 }, settings: [ANY, items(20)] },
-  "habit-review": { label: "Habit review", defaultSize: { w: 3, h: 2 }, settings: [ANY, items(20), part("note", "Habit note", wideOrTall(2))] },
+  "habit-review": { label: "Habit review", defaultSize: { w: 3, h: 2 }, settings: [ANY, items(20), part("note", "Habit note", tall)] },
   agenda: {
     label: "Looking ahead",
     defaultSize: { w: 2, h: 2 },

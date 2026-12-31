@@ -244,18 +244,18 @@ export function TodayCard({ w, settings }: CardProps) {
               </label>
             )}
             <div className="flex flex-col items-end gap-1.5 min-w-0">
-            <button type="submit" className="orbit-button" disabled={!ready || pending}>
-              {pending || !ready ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <PenLine className="w-4 h-4" aria-hidden="true" />}
-              Save to daily note
-            </button>
-            {path && (
-              <GlassTip label={path} hint={dirty ? "Unsaved changes" : "Daily note"} tone="orbit">
-                <p className="text-[11px] text-muted-foreground truncate max-w-full">
-                  {dirty ? "Unsaved · " : ""}
-                  {path}
-                </p>
-              </GlassTip>
-            )}
+              <button type="submit" className="orbit-button" disabled={!ready || pending}>
+                {pending || !ready ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <PenLine className="w-4 h-4" aria-hidden="true" />}
+                Save to daily note
+              </button>
+              {path && (
+                <GlassTip label={path} hint={dirty ? "Unsaved changes" : "Daily note"} tone="orbit">
+                  <p className="text-[11px] text-muted-foreground truncate max-w-full">
+                    {dirty ? "Unsaved · " : ""}
+                    {path}
+                  </p>
+                </GlassTip>
+              )}
             </div>
           </div>
         </form>
