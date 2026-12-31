@@ -1,0 +1,387 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { EyeOff, SlidersHorizontal } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { useAppActivity } from "@/lib/appActivity";
+import {
+  arrange,
+  cardLayouts,
+  COLS,
+  GAP_PX,
+  moveCard,
+  narrow,
+  readingOrder,
+  resizeCard,
+  ROW_PX,
+  useCardEditing,
+  useCardLayout,
+  type CardRect,
+  type CardValues,
+  type Edge,
+  type Placed,
+} from "@/lib/cardLayout";
+import { cn } from "@/lib/utils";
+import { CardContext, cardAccent, cardSettings, cardTitle, type CardDef } from "./card";
+import { CONTROL } from "./CardFrame";
+import { CardMenu } from "./CardMenu";
+import { CardSettings } from "./CardSettings";
+import { useColumns } from "./useColumns";
+
+const DRAG_THRESHOLD_PX = 6;
+const SCROLL_EDGE_PX = 56;
+const SCROLL_STEP_PX = 12;
+const GLIDE: KeyframeAnimationOptions = { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", composite: "add" };
+
+const HANDLES: [Edge, string][] = [
+  ["n", "inset-x-3 -top-2 h-4 cursor-ns-resize"],
+  ["s", "inset-x-3 -bottom-2 h-4 cursor-ns-resize"],
+  ["w", "inset-y-3 -left-2 w-4 cursor-ew-resize"],
+  ["e", "inset-y-3 -right-2 w-4 cursor-ew-resize"],
+  ["nw", "-left-2 -top-2 h-5 w-5 cursor-nwse-resize"],
+  ["se", "-bottom-2 -right-2 h-5 w-5 cursor-nwse-resize"],
+  ["ne", "-right-2 -top-2 h-5 w-5 cursor-nesw-resize"],
+  ["sw", "-bottom-2 -left-2 h-5 w-5 cursor-nesw-resize"],
+];
+
+const CURSORS: Record<Edge, string> = { n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize", nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize" };
+
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+interface Drag {
+  id: string;
+  edge: Edge | null;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  gridX: number;
+  gridY: number;
+  x: number;
+  y: number;
+  active: boolean;
+  raf: number;
+  unit: number;
+  scroller: Element | null;
+  start: Placed;
+  next: Placed;
+}
+
+const sameRect = (a: CardRect, b: CardRect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+const cell = ({ x, y, w, h }: CardRect): CSSProperties => ({ gridColumn: `${x + 1} / span ${w}`, gridRow: `${y + 1} / span ${h}` });
+const unitOf = (width: number, cols: number) => (width + GAP_PX) / cols;
+
+const CardBody = memo(function CardBody({ card, w, h, saved }: { card: CardDef; w: number; h: number; saved?: CardValues }) {
+  const settings = useMemo(() => cardSettings(card.settings, saved), [card.settings, saved]);
+  const title = cardTitle(card.label, saved);
+  const info = useMemo(() => ({ label: card.label, title, onOpen: card.onOpen }), [card.label, card.onOpen, title]);
+  return <CardContext.Provider value={info}>{card.render({ w, h, settings })}</CardContext.Provider>;
+});
+
+export function CardGrid({ page, cards }: { page: string; cards: readonly CardDef[] }) {
+  const layout = useCardLayout(page);
+  const editing = useCardEditing(page);
+  const cols = useColumns();
+  const { still } = useAppActivity();
+  const wide = cols === COLS;
+  const placed = useMemo(() => arrange(layout, cards), [layout, cards]);
+  const [preview, setPreview] = useState<{ id: string; edge: Edge | null; placed: Placed } | null>(null);
+  const [settingsFor, setSettingsFor] = useState<string | null>(null);
+  const shown = useMemo(() => (preview ? { ...preview.placed, [preview.id]: placed[preview.id] ?? preview.placed[preview.id] } : narrow(placed, cols)), [preview, placed, cols]);
+  const order = useMemo(() => readingOrder(wide ? placed : shown), [wide, placed, shown]);
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+
+  const grid = useRef<HTMLDivElement>(null);
+  const rubber = useRef<HTMLDivElement>(null);
+  const tiles = useRef(new Map<string, HTMLDivElement>());
+  const drag = useRef<Drag | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const dropped = useRef<{ id: string; dx: number; dy: number } | null>(null);
+  const last = useRef<{ cols: number; shown: Placed } | null>(null);
+  const refocus = useRef<string | null>(null);
+
+  useEffect(
+    () => () => {
+      stop.current?.();
+      if (cardLayouts.editing() === page) cardLayouts.setEditing(null);
+    },
+    [page],
+  );
+
+  useLayoutEffect(() => {
+    const before = last.current;
+    const from = dropped.current;
+    last.current = { cols, shown };
+    dropped.current = null;
+    if (refocus.current) tiles.current.get(refocus.current)?.focus();
+    refocus.current = null;
+    if (!before || before.cols !== cols || still) return;
+    const moved = Object.keys(shown).filter((id) => id === from?.id || (before.shown[id] && (before.shown[id].x !== shown[id].x || before.shown[id].y !== shown[id].y)));
+    if (!moved.length || !grid.current) return;
+    const unit = unitOf(grid.current.clientWidth, cols);
+    for (const id of moved) {
+      const old = before.shown[id] ?? shown[id];
+      const dx = (old.x - shown[id].x) * unit + (id === from?.id ? from.dx : 0);
+      const dy = (old.y - shown[id].y) * (ROW_PX + GAP_PX) + (id === from?.id ? from.dy : 0);
+      if (dx || dy) tiles.current.get(id)?.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], GLIDE);
+    }
+  }, [shown, cols, still]);
+
+  const begin = (id: string, e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!wide || e.button !== 0 || !e.isPrimary || drag.current || !grid.current) return;
+    const target = e.target as Element;
+    if (!e.currentTarget.contains(target)) return;
+    const edge = (target.closest("[data-resize]")?.getAttribute("data-resize") ?? null) as Edge | null;
+    const control = edge ? null : target.closest(CONTROL);
+    if (control && !control.hasAttribute("data-card-link")) return;
+
+    const box = grid.current.getBoundingClientRect();
+    const min = byId.get(id)?.minSize;
+    const d: Drag = {
+      id,
+      edge,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      gridX: e.clientX - box.left,
+      gridY: e.clientY - box.top,
+      x: e.clientX,
+      y: e.clientY,
+      active: false,
+      raf: 0,
+      unit: unitOf(box.width, cols),
+      scroller: grid.current.closest("main") ?? document.scrollingElement,
+      start: placed,
+      next: placed,
+    };
+    drag.current = d;
+
+    const offset = () => {
+      const now = grid.current!.getBoundingClientRect();
+      return { dx: d.x - now.left - d.gridX, dy: d.y - now.top - d.gridY };
+    };
+
+    const frame = () => {
+      d.raf = 0;
+      if (drag.current !== d || !d.active || !grid.current) return;
+      const { dx, dy } = offset();
+      const view = d.scroller?.getBoundingClientRect();
+      if (d.edge) {
+        if (rubber.current) {
+          const side = (on: string, by: number) => (d.edge!.includes(on) ? by : 0);
+          rubber.current.style.inset = `${side("n", dy)}px ${side("e", -dx)}px ${side("s", -dy)}px ${side("w", dx)}px`;
+        }
+      } else {
+        const tile = tiles.current.get(id);
+        if (tile) tile.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`;
+      }
+      const right = Math.round(dx / d.unit);
+      const down = Math.round(dy / (ROW_PX + GAP_PX));
+      const from = d.start[id];
+      const next = d.edge ? resizeCard(d.start, id, d.edge, right, down, min) : moveCard(d.start, id, from.x + right, from.y + down);
+      if (!sameRect(next[id], d.next[id])) {
+        d.next = next;
+        setPreview({ id, edge: d.edge, placed: next });
+      }
+      if (!d.scroller || !view?.height) return;
+      const step = d.y < Math.max(view.top, 0) + SCROLL_EDGE_PX ? -SCROLL_STEP_PX : d.y > Math.min(view.bottom, window.innerHeight) - SCROLL_EDGE_PX ? SCROLL_STEP_PX : 0;
+      if (!step) return;
+      const top = d.scroller.scrollTop;
+      d.scroller.scrollTop = top + step;
+      if (d.scroller.scrollTop !== top) schedule();
+    };
+    const schedule = () => {
+      d.raf ||= requestAnimationFrame(frame);
+    };
+
+    const end = (commit: boolean) => {
+      if (commit) frame();
+      cancelAnimationFrame(d.raf);
+      drag.current = null;
+      stop.current = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", schedule, true);
+      document.body.classList.remove("home-dragging", "card-resizing");
+      document.body.style.cursor = "";
+      if (!d.active) return;
+      const tile = tiles.current.get(id);
+      if (tile && !d.edge && grid.current) {
+        dropped.current = { id, ...offset() };
+        tile.style.transform = "";
+      }
+      setPreview(null);
+      if (!commit) return;
+      cardLayouts.place(page, d.next);
+      const swallow = (click: MouseEvent) => {
+        click.stopPropagation();
+        click.preventDefault();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+    };
+
+    const onMove = (move: PointerEvent) => {
+      if (move.pointerId !== d.pointerId) return;
+      d.x = move.clientX;
+      d.y = move.clientY;
+      if (!d.active) {
+        if (Math.hypot(d.x - d.startX, d.y - d.startY) < DRAG_THRESHOLD_PX) return;
+        d.active = true;
+        window.getSelection()?.removeAllRanges();
+        document.body.classList.add(d.edge ? "card-resizing" : "home-dragging");
+        if (d.edge) document.body.style.cursor = CURSORS[d.edge];
+        setPreview({ id, edge: d.edge, placed: d.start });
+      }
+      move.preventDefault();
+      schedule();
+    };
+    const onUp = (up: PointerEvent) => up.pointerId === d.pointerId && end(true);
+    const onCancel = () => end(false);
+    const onKey = (key: globalThis.KeyboardEvent) => key.key === "Escape" && end(false);
+    stop.current = onCancel;
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+  };
+
+  const onKeyDown = (id: string, e: KeyboardEvent<HTMLDivElement>) => {
+    const step = ARROWS[e.key];
+    if (!editing || !wide || !step || e.target !== e.currentTarget || drag.current) return;
+    e.preventDefault();
+    const [dx, dy] = step;
+    const { x, y } = placed[id];
+    refocus.current = id;
+    cardLayouts.place(page, e.shiftKey ? resizeCard(placed, id, "se", dx, dy, byId.get(id)?.minSize) : moveCard(placed, id, x + dx, y + dy));
+  };
+
+  const ghost = preview?.placed[preview.id];
+
+  return (
+    <div ref={grid} className="relative grid gap-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: ROW_PX }}>
+      {ghost && (
+        <div aria-hidden className="pointer-events-none flex items-end justify-end rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 p-3 text-xs font-medium tabular-nums text-primary" style={cell(ghost)} data-card-ghost>
+          {ghost.w} × {ghost.h}
+        </div>
+      )}
+      {order.map((id) => {
+        const card = byId.get(id);
+        const rect = shown[id];
+        if (!card || !rect) return null;
+        return (
+          <CardTile
+            key={id}
+            page={page}
+            card={card}
+            rect={rect}
+            saved={layout.settings[id]}
+            editing={editing}
+            wide={wide}
+            dragging={preview?.id === id}
+            rubber={preview?.id === id && preview.edge ? rubber : undefined}
+            tiles={tiles.current}
+            settingsOpen={settingsFor === id}
+            onSettings={setSettingsFor}
+            onHide={() => cardLayouts.hide(page, id, placed)}
+            onPointerDown={(e) => begin(id, e)}
+            onKeyDown={(e) => onKeyDown(id, e)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function CardTile({
+  page,
+  card,
+  rect,
+  saved,
+  editing,
+  wide,
+  dragging,
+  rubber,
+  tiles,
+  settingsOpen,
+  onSettings,
+  onHide,
+  onPointerDown,
+  onKeyDown,
+}: {
+  page: string;
+  card: CardDef;
+  rect: CardRect;
+  saved?: CardValues;
+  editing: boolean;
+  wide: boolean;
+  dragging: boolean;
+  rubber?: React.RefObject<HTMLDivElement>;
+  tiles: Map<string, HTMLDivElement>;
+  settingsOpen: boolean;
+  onSettings: (id: string | null) => void;
+  onHide: () => void;
+  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void;
+}) {
+  const { id, label } = card;
+  const tile = useRef<HTMLDivElement | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const accent = cardAccent(saved);
+  const setTile = useCallback(
+    (el: HTMLDivElement | null) => {
+      tile.current = el;
+      if (el) tiles.set(id, el);
+      else tiles.delete(id);
+    },
+    [id, tiles],
+  );
+
+  useEffect(() => {
+    if (body.current) body.current.inert = editing;
+  }, [editing]);
+
+  return (
+    <>
+      <CardMenu page={page} card={card} editing={editing} onSettings={() => onSettings(id)} onHide={onHide} onEdit={() => cardLayouts.setEditing(editing ? null : page)}>
+        <div
+          ref={setTile}
+          data-card={id}
+          role="group"
+          aria-label={editing ? `${label}, column ${rect.x + 1}, row ${rect.y + 1}, ${rect.w} by ${rect.h}. Arrow keys move it, Shift and arrow keys resize it.` : label}
+          tabIndex={editing ? 0 : undefined}
+          onPointerDown={onPointerDown}
+          onKeyDown={onKeyDown}
+          className={cn(
+            "relative min-h-0 min-w-0 rounded-xl",
+            editing && "outline-dashed outline-1 outline-offset-2 outline-primary/40 hover:outline-primary/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+            editing && wide && "cursor-grab",
+            dragging && "z-30",
+          )}
+          style={{ ...cell(rect), ...(accent ? ({ "--primary": accent.hsl } as CSSProperties) : null) }}
+        >
+          <div ref={body} className="h-full" onContextMenu={(e) => !e.currentTarget.contains(e.target as Node) && e.stopPropagation()}>
+            <CardBody card={card} w={rect.w} h={rect.h} saved={saved} />
+          </div>
+          {editing && (
+            <>
+              {wide && HANDLES.map(([edge, place]) => <span key={edge} aria-hidden data-resize={edge} className={cn("absolute z-20 touch-none", place)} />)}
+              <div data-no-drag className="absolute right-3 top-3 z-20 flex gap-1 rounded-lg border border-border bg-popover p-1 shadow-lg">
+                <IconButton icon={SlidersHorizontal} variant="ghost" label={`${label} settings`} onClick={() => onSettings(id)} />
+                <IconButton icon={EyeOff} variant="ghost" label={`Hide ${label}`} onClick={onHide} />
+              </div>
+            </>
+          )}
+          {rubber && <div ref={rubber} aria-hidden className="pointer-events-none absolute inset-0 z-20 rounded-xl border-2 border-primary" />}
+        </div>
+      </CardMenu>
+      <Popover open={settingsOpen} onOpenChange={(open) => onSettings(open ? id : null)}>
+        <PopoverAnchor virtualRef={tile as React.RefObject<HTMLDivElement>} />
+        <PopoverContent side="right" align="start" collisionPadding={16} aria-label={`${label} settings`} className="max-h-[--radix-popover-content-available-height] overflow-y-auto rounded-xl scrollbar-thin">
+          <CardSettings page={page} card={card} />
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+}

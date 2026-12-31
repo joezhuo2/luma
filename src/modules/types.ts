@@ -1,4 +1,5 @@
 import type { ComponentType, ElementType } from "react";
+import type { CardDef } from "@/components/cards/card";
 
 export interface ModuleManifest<Id extends string = string> {
   id: Id;
@@ -15,4 +16,5 @@ export interface ModuleManifest<Id extends string = string> {
   bottom?: boolean;
   /** The page; typed loosely so manifests don't depend on TabId (viewLoader narrows it). */
   load: () => Promise<{ default: ComponentType<never> }>;
+  cards?: () => Promise<{ default: readonly CardDef[] }>;
 }
