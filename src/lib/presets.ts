@@ -192,13 +192,16 @@ function writeUnsaved(list: Unsaved[]) {
   }
 }
 
+let undos = 0;
+
 function offer(unsaved: Unsaved, title: string, duration: number) {
   const drop = () => writeUnsaved(readUnsaved().filter((u) => u.id !== unsaved.id));
   const back = () => {
+    undos++;
     if (go(unsaved, "Layout put back")) drop();
     else offer(unsaved, title, Infinity);
   };
-  undoToast(title, back, NOT_SAVED, { id: `unsaved-${unsaved.id}`, duration, onDismiss: drop, onAutoClose: drop });
+  undoToast(title, back, NOT_SAVED, { id: `unsaved-${unsaved.id}-${undos}`, duration, onDismiss: drop, onAutoClose: drop });
 }
 
 function put(to: Place, pages: string[]): boolean {
@@ -236,7 +239,13 @@ function go(to: Place, title: string, start?: number): boolean {
     const unsaved = { ...from, id: crypto.randomUUID() };
     writeUnsaved([...readUnsaved(), unsaved]);
     offer(unsaved, title, start === undefined ? LOST_MS : Infinity);
-  } else undoToast(title, () => go(from, "Layout put back"), undefined, { id: "preset-switch" });
+  } else {
+    const back = () => {
+      undos++;
+      go(from, "Layout put back");
+    };
+    undoToast(title, back, undefined, { id: `preset-switch-${undos}` });
+  }
   return true;
 }
 

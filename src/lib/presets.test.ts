@@ -340,6 +340,32 @@ describe("nothing gets lost", () => {
     expect(localStorage.getItem(UNSAVED_KEY)).toBeNull();
   });
 
+  it("shows a new message when an Undo does not fit in the storage, and when it works", () => {
+    two();
+    cardLayouts.set("home", at(1));
+    presets.switchTo(named("School").id);
+    const first = lastToast()[1].id;
+    const set = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key === "luna-cards-home" && value === JSON.stringify(cardLayouts.get("home")) && x() === 1) throw new Error("full");
+      set.call(this, key, value);
+    });
+    undo();
+    full.mockRestore();
+    expect(said.error).toHaveBeenCalledWith(expect.stringMatching(/could not switch/), expect.anything());
+    expect(x()).toBe(0);
+    const second = lastToast()[1].id;
+    expect(second).not.toBe(first);
+    expect(localStorage.getItem(UNSAVED_KEY)).not.toBeNull();
+    undo();
+    expect(x()).toBe(1);
+    expect(localStorage.getItem(UNSAVED_KEY)).toBeNull();
+    const third = lastToast()[1].id;
+    undo();
+    expect(x()).toBe(0);
+    expect(lastToast()[1].id).not.toBe(third);
+  });
+
   it("changes nothing when the layouts do not fit in the storage", () => {
     two();
     const before = { ...localStorage };
