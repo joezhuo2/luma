@@ -24,7 +24,7 @@ export function PillTabs<T extends string>({
       role={radio ? "radiogroup" : "tablist"}
       aria-label={label}
       onKeyDown={chooseWithArrows}
-      className={`max-w-full glass-card p-1 gap-1 self-start [--cd-spring:cubic-bezier(0.2,0.8,0.2,1)] [--cd-glide-bg:hsl(var(--primary))] [--cd-glide-shadow:none] [--cd-glide-radius:0.5rem] ${even ? "flex" : "inline-flex"} ${className}`}
+      className={`max-w-full glass-card p-1 gap-1 [--cd-spring:cubic-bezier(0.2,0.8,0.2,1)] [--cd-glide-bg:hsl(var(--primary))] [--cd-glide-shadow:none] [--cd-glide-radius:0.5rem] ${even ? "flex w-full" : "inline-flex self-start"} ${className}`}
     >
       {items.map((s) => {
         const active = s.id === value;
