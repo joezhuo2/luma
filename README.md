@@ -24,12 +24,12 @@ Every page and setting is described in **[features.md](features.md)**, and pictu
 
 | Page | What it does |
 |------|--------------|
-| **🏠 [The Pulse](features.md#the-pulse-home)** | Your day at a glance, on cards you can rearrange |
+| **🏠 [The Pulse](features.md#the-pulse-home)** | Your day at a glance, on cards you can move, resize and pin from other pages, with layout presets |
 | **🪐 [The Orbit](features.md#the-orbit-reviews-and-habits)** | Habits, mood, and weekly, monthly and yearly reviews |
 | **📋 [The Engine](features.md#the-engine-tasks)** | Tasks with subtasks, repeats, snoozing, a board, and a Pomodoro timer |
 | **📅 [The Horizon](features.md#the-horizon-google-calendar)** | Google Calendar with several accounts and drag-to-time-block |
-| **📬 [The Courier](features.md#the-courier-mail)** | Gmail and Outlook sorted into bills, job applications, orders and security |
-| **💰 [The Vault](features.md#the-vault-money)** | Spending, budgets, accounts and goals, filled in from your banks and mail |
+| **📬 [The Courier](features.md#the-courier-mail)** | Gmail and Outlook in one search, sorted into bills, subscriptions, orders and security |
+| **💰 [The Vault](features.md#the-vault-money)** | Spending, budgets, accounts and goals, filled in from your banks and mail, and a wishlist that tracks prices |
 | **📈 [The Ledger](features.md#the-ledger-trades)** | A trade journal built from Wealthsimple order emails |
 | **🧭 [The Voyage](features.md#the-voyage-job-hunt)** | Job search, tailored resumes and filled-in forms by chat, applications, follow-ups and call prep |
 | **📡 [The Signal](features.md#the-signal-post-studio)** | Chat about your X and LinkedIn posts, draft and queue new ones, answer replies, and make and track Instagram reels |
@@ -48,7 +48,7 @@ Two native programs carry Luna into Windows itself. Both are optional, and switc
 | **🧷 [Taskbar](features.md#taskbar)** | Replaces the Windows taskbar: Start and search, cards for your day, live system graphs, disk space cleanup, the Recycle Bin, clipboard history, dictation, copying text from the screen, and an uninstaller that removes what apps leave behind |
 | **📁 [Luna Files](features.md#files)** | Replaces File Explorer: tabs, split view and columns, previews with `Space`, instant search and filters, renaming many files at once, archives that open like folders, colour tags, Git marks, and undo |
 
-Across the app: [one box to log or ask anything](features.md#log-or-ask), a [command palette](features.md#command-palette), [global hotkeys and a tray icon](features.md#desktop-app), [notifications](features.md#notifications), [privacy mode](features.md#privacy-mode), and a switch to [uninstall any page](features.md#packages) you do not use.
+Across the app: [links between items of any section, and Send to](features.md#related-send-to-and-hints), [one box to log or ask anything](features.md#log-or-ask), a [command palette](features.md#command-palette), [global hotkeys and a tray icon](features.md#desktop-app), [notifications](features.md#notifications), [privacy mode](features.md#privacy-mode), and a switch to [uninstall any page](features.md#packages) you do not use.
 
 > [!TIP]
 > Press `Alt+Shift+Space` anywhere in Windows to search everything, or type `add Buy milk` or `log 25 for Lunch`.
@@ -62,7 +62,7 @@ Across the app: [one box to log or ask anything](features.md#log-or-ask), a [com
 3. In **The Archive**, choose your Obsidian vault folder if you have one.
 
 > [!WARNING]
-> The installer is not code-signed yet, so Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+> The installer is code signed since v0.24.0, but Windows can still say "Windows protected your PC" until it has seen the new certificate often enough. Click **More info**, then **Run anyway**.
 
 Updates install in place from **Settings → Install & update**.
 
