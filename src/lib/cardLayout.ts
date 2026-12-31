@@ -95,7 +95,9 @@ const fit = ({ x, y, w, h }: CardRect, { minSize = ONE }: Pick<CardSpec, "minSiz
   return { x: clamp(x, 0, COLS - wide), y: Math.max(0, y), w: wide, h: clamp(h, minSize.h, Math.max(MAX_H, minSize.h)) };
 };
 
-export const isHidden = (layout: CardLayout, { id, startHidden }: Pick<CardSpec, "id" | "startHidden">) => layout.hidden.includes(id) || (!!startHidden && !layout.cards[id]);
+export const isHidden = (layout: CardLayout, { id, startHidden }: Pick<CardSpec, "id" | "startHidden">) =>
+  layout.hidden.includes(id) || (!!startHidden && !layout.cards[id] && !layout.waiting?.some((c) => c.id === id));
+
 function closeRows(cards: Placed, absent: CardRect[]): Placed {
   const holds = (y: number) => Object.values(cards).some((c) => c.y <= y && y < c.y + c.h);
   const rows = [...new Set(absent.flatMap((c) => Array.from({ length: c.h }, (_, i) => c.y + i)))].filter((y) => !holds(y));
@@ -242,8 +244,11 @@ export const cardLayouts = {
     const layout = this.get(page);
     this.set(page, { ...layout, settings: { ...layout.settings, [id]: values } });
   },
-  reset(page: string) {
-    this.set(page, { ...EMPTY, settings: this.get(page).settings });
+  reset(page: string, ids: readonly string[]) {
+    const { cards, hidden, settings, waiting } = this.get(page);
+    const other = (id: string) => !ids.includes(id);
+    const kept = waiting?.filter((c) => other(c.id)) ?? [];
+    this.set(page, { cards: Object.fromEntries(Object.entries(cards).filter(([id]) => other(id))), hidden: hidden.filter(other), settings, ...(kept.length && { waiting: kept }) });
   },
   editing: () => editing,
   setEditing(page: string | null) {

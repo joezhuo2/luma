@@ -4,7 +4,8 @@ import { toLocalDateStr } from "@/lib/utils";
 import { TradesWidget } from "./TradesWidget";
 
 const { positions } = vi.hoisted(() => ({ positions: [] as object[] }));
-vi.mock("@/hooks/useTrades", () => ({ useTrades: () => ({ data: { connected: true, events: [], journal: {} } }) }));
+vi.mock("@/hooks/useTrades", () => ({ useTrades: (enabled = true) => ({ data: enabled ? { connected: false, events: [], journal: {} } : undefined }) }));
+vi.mock("@/lib/platform", async (original) => ({ ...(await original<object>()), usesSidecar: () => true }));
 vi.mock("@/lib/tradeLedger", async (original) => ({ ...(await original<object>()), buildLedger: () => ({ positions }) }));
 
 const trade = (id: number, currency: string, realizedPnl: number) => ({ id: `${id}`, symbol: `T${id}`, currency, realizedPnl, status: "closed", openedAt: toLocalDateStr(), closedAt: toLocalDateStr(), holdDays: 0 });

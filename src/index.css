@@ -3978,7 +3978,7 @@ html.perf-still .horizon-dot-cascade {
   }
 }
 
-/* Financials charts (FinanceCharts.tsx): the area and line charts wipe in
+/* Charts (components/charts): the area and line charts wipe in
    from the left, the donut sweeps round from twelve o'clock. Played once on
    mount; the component leaves the class off in performance mode. */
 .fin-chart-wipe {
@@ -4047,20 +4047,6 @@ html.perf-still .horizon-dot-cascade {
   }
 }
 
-.trade-bar-grow {
-  transform-origin: left center;
-  animation: trade-bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes trade-bar-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .feedback-pop {
   animation: feedback-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
@@ -4076,34 +4062,16 @@ html.perf-still .horizon-dot-cascade {
   }
 }
 
-.pnl-cell {
-  position: relative;
-  transition:
-    transform 140ms ease-out,
-    box-shadow 140ms ease-out;
-}
-
-.pnl-cell:hover,
-.pnl-cell[data-active="true"] {
-  z-index: 1;
-  transform: scale(1.4);
-  box-shadow:
-    0 0 0 1px hsl(var(--primary) / 0.8),
-    0 0 10px hsl(var(--primary) / 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fin-chart-wipe,
   .fin-chart-sweep,
   .chart-style-in,
   .chart-hover-halo,
-  .trade-bar-grow,
   .feedback-pop {
     animation: none;
   }
   .graph-glide,
-  .graph-glide :is(rect, circle, path),
-  .pnl-cell {
+  .graph-glide :is(rect, circle, path) {
     transition: none;
   }
 }

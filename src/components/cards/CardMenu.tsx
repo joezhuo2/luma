@@ -5,14 +5,14 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { cardPins, usePins, type Pin as SavedPin } from "@/lib/cardPins";
 import type { CardDef } from "./card";
 
-type Pinnable = Pick<CardDef, "id" | "label" | "defaultSize">;
+type Pinnable = Pick<CardDef, "id" | "label" | "defaultSize" | "pinSize">;
 
 const ITEM = "gap-2";
 const ICON = "h-4 w-4";
 
 export function PinItem({ page, card }: { page: string; card: Pinnable }) {
   const pinned = usePins().some((p) => p.page === page && p.id === card.id);
-  const pin = { page, id: card.id, label: card.label, size: card.defaultSize } as SavedPin;
+  const pin = { page, id: card.id, label: card.label, size: card.pinSize ?? card.defaultSize } as SavedPin;
   return (
     <ContextMenuItem
       className={ITEM}

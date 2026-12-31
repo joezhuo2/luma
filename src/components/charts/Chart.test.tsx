@@ -52,6 +52,25 @@ describe("ChartPlot", () => {
     expect(tip.style.opacity).toBe("0");
   });
 
+  it("stops the halo pulse once the hover marker has faded out, and restarts it on the next hover", () => {
+    const { container } = render(plot(single, "area", 300, true));
+    const hit = [...container.querySelectorAll("rect")].at(-1)!;
+    hit.getBoundingClientRect = () => ({ left: 0, top: 0, width: 232 }) as DOMRect;
+    const halo = () => container.querySelector(".chart-hover-halo");
+    const ended = (propertyName: string) => Object.assign(new Event("transitionend", { bubbles: true }), { propertyName });
+    fireEvent.pointerMove(hit, { clientX: 10 });
+    expect(halo()).not.toBeNull();
+    fireEvent.pointerLeave(hit);
+    const marker = halo()!.closest<SVGGElement>("g[style*='opacity']")!;
+    expect(marker.style.opacity).toBe("0");
+    act(() => void marker.querySelector("line")!.dispatchEvent(ended("transform")));
+    expect(halo()).not.toBeNull();
+    act(() => void marker.dispatchEvent(ended("opacity")));
+    expect(halo()).toBeNull();
+    fireEvent.pointerMove(hit, { clientX: 10 });
+    expect(halo()).not.toBeNull();
+  });
+
   it("keeps the tooltip while the pointer crosses the gaps between dots", () => {
     const { container } = render(plot(single, "dots"));
     const hit = [...container.querySelectorAll("rect")].at(-1)!;
