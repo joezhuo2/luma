@@ -1568,6 +1568,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
             </span>
           ))}
         </HeaderActions>
+        <CardControls page="calendar" cards={HORIZON_CARDS} />
       </div>
 
       {eventsQuery.isError && (

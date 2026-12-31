@@ -413,6 +413,7 @@ const NoteReader = memo(function NoteReader({
   useEffect(() => {
     if (notePath && noteTitle) recordRecent({ kind: "note", id: notePath, title: noteTitle });
   }, [notePath, noteTitle]);
+  useOpened(notePath && noteTitle ? { kind: "note", id: notePath, title: noteTitle } : null);
   const content = note?.content;
   const body = useMemo(
     () => (content === undefined ? "" : resolveWikilinks(content, linkTargets)),
