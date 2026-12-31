@@ -778,7 +778,7 @@ function useHomeCards(onNavigate?: (tab: string) => void): CardDef[] {
         if (!cards) return [{ ...base, render: () => LOADING }];
         if (cards === "failed") return [{ ...base, render: () => <FailedPin page={pin.page} onRetry={() => retry(pin.page)} /> }];
         const card = cards.find((c) => c.id === pin.id);
-        return card ? [{ ...card, id: base.id, onOpen: card.onOpen ?? base.onOpen }] : [];
+        return card ? [{ ...card, id: base.id, startHidden: false, onOpen: card.onOpen ?? base.onOpen }] : [];
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [live, loaded, onNavigate],

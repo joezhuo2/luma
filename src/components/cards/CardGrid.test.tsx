@@ -67,6 +67,29 @@ afterEach(() => {
 });
 
 describe("CardGrid", () => {
+  it("keeps a card that starts hidden out until it is shown, and hides it again on reset", () => {
+    const list = [cards[0], { ...cards[1], startHidden: true, defaultSize: { w: 2, h: 1 } }];
+    view(list);
+    expect(tile("b")).toBeNull();
+    edit();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Show a hidden card" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show Card B" }));
+    expect(screen.getByText(/Box b 2x1/)).toBeInTheDocument();
+    expect(saved().cards.b).toEqual({ x: 0, y: 1, w: 2, h: 1 });
+    act(() => cardLayouts.reset("test"));
+    expect(tile("b")).toBeNull();
+  });
+
+  it("puts the scroll position back when a move changes the order of the cards", () => {
+    view();
+    const box = screen.getByText(/Box a/).parentElement!;
+    box.scrollTop = 120;
+    fireEvent.scroll(box);
+    box.scrollTop = 0;
+    act(() => cardLayouts.place("test", { a: { x: 0, y: 5, w: 1, h: 1 } }));
+    expect(box.scrollTop).toBe(120);
+  });
+
   it("moves a card dragged by its box, pushes what it lands on down, and does not open it", () => {
     view();
     pointer("pointerdown", screen.getByText(/Box a/), 10);
