@@ -1,7 +1,9 @@
 import { CircleHelp, Search, X } from "lucide-react";
-import { IconButton } from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
+import { ICON_LOOK, IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 const HINTS: [string, string][] = [
   ["grade>B  grade<=C  grade:none", "Journal grade, A is best"],
@@ -33,9 +35,9 @@ export function LedgerSearch({ value, onChange }: { value: string; onChange: (v:
       </div>
       <Tooltip delayDuration={150}>
         <TooltipTrigger asChild>
-          <button type="button" aria-label="Search syntax" className="p-1 text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded">
-            <CircleHelp className="w-4 h-4" aria-hidden />
-          </button>
+          <Button type="button" size="icon" variant="ghost" aria-label="Search syntax" className={cn("h-8 w-8 shrink-0", ICON_LOOK.ghost)}>
+            <CircleHelp aria-hidden />
+          </Button>
         </TooltipTrigger>
         <TooltipContent className="max-w-80">
           <p className="mb-1">Words match name, account, notes, tags, grade and dates. Filters:</p>
