@@ -4321,12 +4321,27 @@ html.perf-still .horizon-dot-cascade {
 .graph-glide,
 .graph-glide :is(rect, circle, path) {
   transition: 450ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-property: x, y, width, height, d, stroke-dasharray, stroke-dashoffset;
+  transition-property: x, y, cx, cy, width, height, d, stroke-dasharray, stroke-dashoffset;
 }
 
 .fin-chart-sweep {
   stroke-dasharray: 1;
   animation: fin-chart-sweep 900ms ease-out both;
+}
+
+.chart-style-in {
+  animation: chart-style-in 220ms ease-out both;
+}
+
+@keyframes chart-style-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes fin-chart-wipe {
@@ -4413,6 +4428,7 @@ html.perf-still .horizon-dot-cascade {
 @media (prefers-reduced-motion: reduce) {
   .fin-chart-wipe,
   .fin-chart-sweep,
+  .chart-style-in,
   .chart-hover-halo,
   .trade-bar-grow,
   .feedback-pop {

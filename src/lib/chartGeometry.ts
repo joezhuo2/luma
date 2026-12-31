@@ -95,6 +95,14 @@ export function areaPath(points: Point[], baseline: number): string {
   return `${monotonePath(points)}L${last.x},${baseline}L${first.x},${baseline}Z`;
 }
 
+export function barPath(at: number, thick: number, from: number, to: number, radius: number, across = false): string {
+  const dir = Math.sign(to - from);
+  const r = Math.min(radius, thick / 2, Math.abs(to - from));
+  const p = (band: number, value: number) => (across ? `${value},${band}` : `${band},${value}`);
+  const end = at + thick;
+  return `M${p(at, from)}L${p(at, to - dir * r)}Q${p(at, to)} ${p(at + r, to)}L${p(end - r, to)}Q${p(end, to)} ${p(end, to - dir * r)}L${p(end, from)}Z`;
+}
+
 /** Indexes of the labels to show so neighbours stay `minGap` apart. Always keeps the last. */
 export function labelIndexes(count: number, width: number, minGap: number): number[] {
   if (count <= 0) return [];
