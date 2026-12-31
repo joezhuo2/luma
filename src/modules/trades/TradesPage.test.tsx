@@ -184,6 +184,17 @@ describe("TradesPage", () => {
     expect(screen.getByText(/Benchmark unavailable/)).toBeInTheDocument();
   });
 
+  it("moves between insight tabs with the arrow keys and keeps the Breakdown empty state in R", async () => {
+    ledgerSettings.setUnit("r");
+    render(<TradesPage />);
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    fireEvent.keyDown(tab("Analysis"), { key: "ArrowLeft" });
+    expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tab("Exposure"));
+    fireEvent.click(tab("Breakdown"));
+    expect(await screen.findByText("No trades to break down.")).toBeInTheDocument();
+  });
+
   it("remembers the chosen insights tab and shows an empty state for a tab with no data", async () => {
     const view = render(<TradesPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Fees" }));

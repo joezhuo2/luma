@@ -99,8 +99,10 @@ function ReplyView({ reply, live, label }: { reply: Reply; live: boolean; label:
   );
 }
 
+const offText = (what: string) => `${what} is off. Pick an AI provider in Settings → The Ledger to turn it on.`;
+
 export function AiOffHint({ what }: { what: string }) {
-  return <Empty>{what} is off. Pick an AI provider in Settings → The Ledger to turn it on.</Empty>;
+  return <p className="text-[11px] text-muted-foreground">{offText(what)}</p>;
 }
 
 function AskButton({ live, onAsk, onStop, children }: { live: boolean; onAsk: () => void; onStop: () => void; children: string }) {
@@ -227,7 +229,7 @@ export function JournalAnalysis({ build, count, state }: { build: (ai: { provide
     stream.clear();
   };
 
-  if (!ai && !last) return <AiOffHint what="AI journal analysis" />;
+  if (!ai && !last) return <Empty>{offText("AI journal analysis")}</Empty>;
   return (
     <section aria-label="AI journal analysis" className="p-3 space-y-2 min-w-0">
       <div className="flex flex-wrap items-center gap-2">

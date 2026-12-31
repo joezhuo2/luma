@@ -430,13 +430,12 @@ function Insights({
       );
     }
     if (shown === "breakdown") {
-      if (!rows.length) return <Empty>No trades to break down.</Empty>;
       const groups = breakdown(rows, kind, unit);
       const events = eventVsNormal(rows, unit);
       return (
         <section aria-label="Breakdown" className="p-3 space-y-2">
           <ThemedSelect aria-label="Break down by" value={kind} onChange={(v) => setKind(v as BreakdownKind)} options={BREAKDOWN_OPTIONS} className="w-40" />
-          <SummaryTable label={BREAKDOWN_OPTIONS.find((o) => o.value === kind)?.label ?? ""} fmt={fmt} rows={groups.map((g) => ({ name: g.key, s: g }))} />
+          {groups.length ? <SummaryTable label={BREAKDOWN_OPTIONS.find((o) => o.value === kind)?.label ?? ""} fmt={fmt} rows={groups.map((g) => ({ name: g.key, s: g }))} /> : <Empty>No trades to break down.</Empty>}
           {kind === "event" && (
             <Note>
               Event days {events.event.count ? fmt(events.event.total) : "-"} over {events.event.count} · normal days {events.normal.count ? fmt(events.normal.total) : "-"} over {events.normal.count}.

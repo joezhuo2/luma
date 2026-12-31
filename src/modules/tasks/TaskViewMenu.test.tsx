@@ -92,6 +92,15 @@ describe("Sort & Filter", () => {
     await waitFor(() => expect(visibleNames()).toHaveLength(3));
   });
 
+  it("searches snoozed tasks too", async () => {
+    tasks = [base({ id: "a", name: "Alpha", someday: true }), base({ id: "b", name: "Bravo", someday: true })];
+    taskView.setFilters({ name: "alp" });
+    render(<TasksPage />, { wrapper: TooltipProvider });
+    expect(screen.queryByText("No tasks match the filters.", { exact: false })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Show 1 snoozed/i }));
+    await waitFor(() => expect(visibleNames()).toEqual(["Alpha"]));
+  });
+
   it("shows an empty state when nothing matches", async () => {
     taskView.setFilters({ name: "zzz" });
     render(<TasksPage />, { wrapper: TooltipProvider });

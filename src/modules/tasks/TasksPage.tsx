@@ -43,7 +43,7 @@ import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snoo
 import { useChanged } from "@/hooks/useChanged";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
-import { activeFilterCount, applyTaskView, taskView, useTaskView } from "@/lib/taskView";
+import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/taskView";
 import { TaskSearch, TaskViewMenu } from "./TaskViewMenu";
 import { CompletionCheck, StrikeText } from "./TaskCompletion";
 import { useCompletionHold } from "@/hooks/useCompletionHold";
@@ -1065,6 +1065,16 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
     [top, shownPrefs, today, childrenOf],
   );
   const filtering = activeFilterCount(shownPrefs.filters) > 0;
+  // The search also narrows snoozed tasks; the menu's filters leave them be.
+  const searching = !!shownPrefs.filters.name;
+  const shownSnoozed = useMemo(() => {
+    const { name } = shownPrefs.filters;
+    if (!name) return snoozedTasks;
+    const { dated, someday } = snoozedSections(snoozedTasks);
+    return [...dated, ...someday].filter((t) => matchesFilters(t, { ...DEFAULT_FILTERS, name }, { today, childrenOf }));
+  }, [snoozedTasks, shownPrefs, today, childrenOf]);
+  const someday = snoozedSections(shownSnoozed).someday;
+  const noMatch = view === "someday" ? searching && !someday.length : filtering && !sortedTasks.length && !(searching && shownSnoozed.length);
   // A swap remounts the list, so no card runs an exit or layout animation:
   // those held the leaving cards' space, then slid the rest up while new ones
   // slid in, which read as a bounce.
@@ -1162,7 +1172,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
                 </button>
               </p>
             )}
-            {filtering && sortedTasks.length === 0 && (
+            {noMatch && (
               <p data-fade-unit className="glass-card rounded-xl px-4 py-6 mb-4 text-center text-xs text-muted-foreground">
                 No tasks match the filters.{" "}
                 <button onClick={() => taskView.resetFilters()} className="text-primary hover:underline">
@@ -1245,9 +1255,9 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             ) : view === "upcoming" ? (
               <UpcomingView key={viewKey} tasks={sortedTasks} today={today} card={card} />
             ) : (
-              <SomedayView tasks={snoozedSections(snoozedTasks).someday} card={card} />
+              <SomedayView tasks={someday} card={card} searching={searching} />
             )}
-            {view !== "someday" && <SnoozedSection tasks={snoozedTasks} childrenOf={childrenOf} nesting={nesting} today={today} />}
+            {view !== "someday" && <SnoozedSection tasks={shownSnoozed} childrenOf={childrenOf} nesting={nesting} today={today} />}
           </div>
         </div>
         <div className={view === "kanban" ? "" : "hidden lg:block"}>
