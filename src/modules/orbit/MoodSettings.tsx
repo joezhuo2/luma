@@ -32,7 +32,9 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
             <p className="orbit-card-title">Moods</p>
-            <IconButton icon={RotateCcw} label="Reset mood names" variant="ghost" tone="orbit" onClick={() => orbitStore.setMoodLabels({ ...DEFAULT_MOOD_LABELS })} />
+            <Button type="button" variant="outline" size="sm" aria-label="Reset mood names" onClick={() => orbitStore.setMoodLabels({ ...DEFAULT_MOOD_LABELS })}>
+              <RotateCcw /> Reset
+            </Button>
           </div>
           {MOOD_WORDS.map((mood, i) => (
             <label key={mood} className="flex items-center gap-2">
@@ -52,7 +54,9 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
         <div className="grid gap-2 border-t border-[hsl(var(--orbit-ice)/0.12)] pt-4">
           <div className="flex items-center justify-between">
             <p className="orbit-card-title">Tags</p>
-            <IconButton icon={RotateCcw} label="Reset tags" variant="ghost" tone="orbit" onClick={() => orbitStore.setMoodTags([...MOOD_TAGS])} />
+            <Button type="button" variant="outline" size="sm" aria-label="Reset tags" onClick={() => orbitStore.setMoodTags([...MOOD_TAGS])}>
+              <RotateCcw /> Reset
+            </Button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {moodTags.length === 0 && <p className="orbit-empty">No tags.</p>}
