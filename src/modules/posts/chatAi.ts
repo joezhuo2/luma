@@ -13,7 +13,7 @@ import { CHAT_RULE, cardLabel, withoutCardText } from "./answerCards";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
-import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, MAX_RULES, noDashes, postLine, ruleList, sentText, SKILL_RULE, str, unknownNumbers, VOICE } from "./postsAi";
+import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, LINKEDIN_RULE, MAX_RULES, noDashes, postLine, ruleList, sentText, SKILL_RULE, str, unknownNumbers, VOICE } from "./postsAi";
 import { reelLabel, reelsHome } from "./reels/model";
 import { readReel } from "./reels/useReels";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
@@ -123,6 +123,7 @@ const CODE_RULES = [
   "What you can do before you answer:",
   "- Read the notes of the user's vault, which is your folder, and the project folders you were given. When you have Chrome, read pages there: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. Never post, send, like, follow or submit anything there: the user does that. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
   `- ${SKILL_RULE}`,
+  `- ${LINKEDIN_RULE}`,
   `- When the user asks about new comments, replies, mentions or notifications, or whom to answer: ${NOTIFICATIONS} Save each answer with "reply" when the person is in <replies>, else with "comment".`,
   "- Only your last message is shown, so write the whole answer and the block there, after your last tool.",
 ];
@@ -150,7 +151,7 @@ export const chatSystem = (platform: Platform, now: Date, code = false) =>
     `[{"do": "post", "platform": "x", "idea": "label of up to 8 words", "opening": "${OPENINGS.join("|")}", "text": "...", "media": "...", "first_comment": "..."}]`,
     "```",
     "The block is a JSON array of any of these:",
-    '- {"do": "post", "platform": "x" or "linkedin", "idea", "opening", "text", "media", "first_comment", "best_time"?, "hold_back"?, "hold_until"?, "why"?, "warning"?} saves a new post draft. media is the image or recording to make, or none, then a comma and the reason. first_comment is what the user adds under the post right after posting, or none. best_time is when to post it. hold_back is an answer to post later, and hold_until is when. why and warning are remarks about this post only.',
+    '- {"do": "post", "platform": "x" or "linkedin", "idea", "opening", "text", "media", "first_comment", "best_time"?, "hold_back"?, "hold_until"?, "why"?, "warning"?} saves a new post draft. media is the image or recording to make, or none on X, then a comma and the reason. first_comment is what the user adds under the post right after posting, or none. best_time is when to post it. hold_back is an answer to post later, and hold_until is when. why and warning are remarks about this post only.',
     '- {"do": "reply", "id": id from <replies>, "text", "options"?, "why"?, "warning"?} saves a response to that person. text is the wording you recommend, options is an array of other whole wordings, why says why it is worth answering, and warning what to check before sending.',
     '- {"do": "comment", "platform", "to": who, "link": link to their post when known, "about": what they wrote, "text", "options"?, "why"?, "warning"?} saves a comment on someone else\'s post.',
     '- {"do": "edit", "id": id from <drafts>, "text"?, "status"?: "draft", "queued" or "dropped", "scheduled"?: "YYYY-MM-DDTHH:MM", and any other field above that its kind has} changes a saved draft. queued needs a time that is still ahead, and only posts can be queued. options is only for comments and responses, and media, first_comment, best_time, hold_back and hold_until only for posts. text is always the whole new text.',
