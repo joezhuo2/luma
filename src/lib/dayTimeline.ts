@@ -1,12 +1,13 @@
-import type { Task } from "@/contexts/AppContext";
+import type { Task, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
-import { cardPayments, money, type Account, type Recurring } from "@/lib/finance";
+import { cardPayments, money, recurringSourceId, type Account, type Recurring } from "@/lib/finance";
 import type { Habit, HabitCheck } from "@/lib/habits";
 import { eventItem, jobItem, mailItem, tradeDay, tradeTitle, type QueuedPost } from "@/lib/itemSources";
 import type { ItemRef } from "@/lib/items";
 import type { MailItem } from "@/lib/mail";
 import type { Subscription } from "@/lib/subscriptions";
 import type { TradeEvent } from "@/lib/trades";
+import { holds } from "@/lib/phrases";
 import { cleanRepeat, taskFallsOnDate, toLocalDateStr } from "@/lib/utils";
 import type { Job, Need } from "@/modules/jobs/model";
 import type { TabId } from "@/modules/registry";
@@ -50,6 +51,7 @@ export interface DayInput {
   events: readonly CalendarEvent[];
   tasks: readonly Task[];
   recurring: readonly Recurring[];
+  transactions: readonly Transaction[];
   accounts: readonly Account[];
   mail: readonly MailItem[];
   subscriptions: readonly Subscription[];
@@ -62,7 +64,7 @@ export interface DayInput {
   focus: readonly FocusRun[];
 }
 
-export const NO_DAY: DayInput = { events: [], tasks: [], recurring: [], accounts: [], mail: [], subscriptions: [], trades: [], posts: [], jobs: [], needs: [], habits: [], checks: [], focus: [] };
+export const NO_DAY: DayInput = { events: [], tasks: [], recurring: [], transactions: [], accounts: [], mail: [], subscriptions: [], trades: [], posts: [], jobs: [], needs: [], habits: [], checks: [], focus: [] };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const clockOf = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -90,27 +92,40 @@ const BUILD: Record<DaySection, (day: string, input: DayInput) => DayRow[]> = {
       return [row("tasks", { key: t.id, title: t.name, detail: t.completed ? "Done" : "", time: t.endTime, done: t.completed, ref: { kind: "task", id: t.id, title: t.name } })];
     }),
 
-  bills: (day, { recurring, accounts, mail, subscriptions }) => {
+  bills: (day, { recurring, transactions, accounts, mail, subscriptions }) => {
+    const logged = new Set(transactions.filter((t) => t.date === day).map((t) => t.sourceId));
     const planned = recurring
-      .filter((r) => r.nextDate === day)
+      .filter((r) => r.nextDate === day || logged.has(recurringSourceId(r.id, day)))
       .map((r) => row("bills", { key: `rec:${r.id}`, title: r.name, detail: money(r.amount), ref: { kind: "subscription", id: `rec:${r.id}`, title: r.name } }));
     const cards = cardPayments([...accounts], day)
       .filter((c) => c.dueDate === day)
       .map((c) => row("bills", { key: `card:${c.account.id}`, title: `${c.account.name} payment` }));
+    const own = [...planned.map((r) => ({ name: r.title, key: r.key })), ...cards.map((r) => ({ name: r.title.replace(/ payment$/, ""), key: r.key }))];
+    const covers = (names: { name: string; key: string }[]) => {
+      const used = new Set<string>();
+      return (text: string) => {
+        const by = names.find((n) => !used.has(n.key) && holds(text, n.name));
+        if (by) used.add(by.key);
+        return !!by;
+      };
+    };
+    const renewed = covers(own);
     const renewals = subscriptions
-      .filter((s) => s.next === day)
+      .filter((s) => s.next === day && !renewed(s.service))
       .map((s) => row("bills", { key: `mail:${s.key}`, title: s.service, detail: s.price ?? "", ref: { kind: "subscription", id: `mail:${s.key}`, title: s.service } }));
+    const billed = covers([...own, ...renewals.map((r) => ({ name: r.title, key: r.key }))]);
+    const seen = new Set<string>();
     const bills = mail
-      .filter((m) => m.category === "bill" && m.dueDate === day)
+      .filter((m) => {
+        if (m.category !== "bill" || m.dueDate !== day) return false;
+        const same = [m.subject, m.from, m.amount].join("|").toLowerCase();
+        return !seen.has(same) && !!seen.add(same) && !billed(`${m.from} ${m.subject}`);
+      })
       .map((m) => {
         const item = mailItem(m);
-        return row("bills", { key: `bill:${m.id}`, title: item.title, detail: m.amount ?? "", ref: item });
+        return row("bills", { key: `bill:${m.id}`, title: item.title, detail: [m.from, m.amount].filter(Boolean).join(", "), ref: item });
       });
-    const seen = new Set<string>();
-    return [...planned, ...cards, ...renewals, ...bills].filter((r) => {
-      const name = r.title.trim().toLowerCase();
-      return !seen.has(name) && !!seen.add(name);
-    });
+    return [...planned, ...cards, ...renewals, ...bills];
   },
 
   trades: (day, { trades }) =>

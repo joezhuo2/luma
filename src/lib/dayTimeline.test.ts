@@ -35,6 +35,18 @@ describe("day timeline", () => {
     expect(nextRow([], "10:30")).toBeNull();
   });
 
+  it("keeps a bill that was logged today, and shows each bill once", () => {
+    const rent = { ...input.recurring![0], nextDate: "2027-01-31" };
+    const logged = [{ id: "x", name: "Rent", date: DAY, sourceId: `rec:r1:${DAY}` }] as unknown as DayInput["transactions"];
+    expect(rows({ recurring: [rent], transactions: logged }).map((r) => r.title)).toEqual(["Rent"]);
+    expect(rows({ recurring: [rent] })).toEqual([]);
+
+    const bill = (id: string, from: string, subject: string) => ({ id, from, subject, category: "bill", dueDate: DAY, receivedAt: `${DAY}T08:00:00Z`, url: "" });
+    const mail = [bill("1", "Rogers", "Your Rogers bill is ready"), bill("2", "Hydro", "Your bill is ready"), bill("3", "Water", "Your bill is ready"), bill("4", "Water", "Your bill is ready")] as unknown as DayInput["mail"];
+    const rogers = { ...rent, id: "r2", name: "Rogers", nextDate: DAY };
+    expect(rows({ recurring: [rogers], mail }).map((r) => [r.title, r.detail].join(" "))).toEqual([expect.stringContaining("Rogers"), "Your bill is ready Hydro", "Your bill is ready Water"]);
+  });
+
   it("splits an event at midnight", () => {
     const late = event("Party", "22:00", "01:00", { endDate: "2027-01-01" });
     expect(rows({ events: [late] })[0]).toMatchObject({ time: "22:00", end: "24:00" });

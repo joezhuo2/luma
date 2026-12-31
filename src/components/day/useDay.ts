@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAppLoading, useTasks } from "@/contexts/AppContext";
+import { useAppLoading, useTasks, useTransactions } from "@/contexts/AppContext";
 import { useFinanceQuery } from "@/hooks/useFinance";
 import { useHabitsData } from "@/hooks/useHabits";
 import { mergeEvents, useCachedCalendar, useCachedDigest, useVaultItems } from "@/hooks/useItems";
@@ -23,10 +23,10 @@ async function focusOn(day: string): Promise<FocusRun[]> {
 }
 
 export function useClock(rows: readonly DayRow[]): string {
-  const [now, setNow] = useState(() => new Date());
+  const [turn, setTurn] = useState(0);
   useEffect(() => {
     let timer: number | undefined;
-    const update = () => setNow(new Date());
+    const update = () => setTurn((n) => n + 1);
     const wait = () => {
       window.clearTimeout(timer);
       if (document.visibilityState !== "visible") return;
@@ -40,8 +40,8 @@ export function useClock(rows: readonly DayRow[]): string {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [rows, now]);
-  return clockOf(now);
+  }, [rows, turn]);
+  return clockOf(new Date());
 }
 
 export function useDay(shown: readonly DaySection[]) {
@@ -52,6 +52,7 @@ export function useDay(shown: readonly DaySection[]) {
   const today = useToday();
 
   const tasks = useTasks();
+  const transactions = useTransactions();
   const appLoading = useAppLoading();
   const ranges = useCachedCalendar();
   const finance = useFinanceQuery(has("bills"));
@@ -66,6 +67,7 @@ export function useDay(shown: readonly DaySection[]) {
       ...NO_DAY,
       events: mergeEvents(ranges),
       tasks,
+      transactions,
       recurring: finance.data?.recurring ?? [],
       accounts: finance.data?.accounts ?? [],
       mail: digest?.items ?? [],
@@ -78,7 +80,7 @@ export function useDay(shown: readonly DaySection[]) {
       checks: habits.data?.checks ?? [],
       focus: focus.data ?? [],
     }),
-    [ranges, tasks, finance.data, digest, trades.data, vault, habits.data, focus.data, today],
+    [ranges, tasks, transactions, finance.data, digest, trades.data, vault, habits.data, focus.data, today],
   );
   const rows = useMemo(() => dayRows(today, input, sections), [today, input, sections]);
   const failed = sections.filter(
