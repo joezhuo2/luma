@@ -1,7 +1,7 @@
 import type { Connect, Plugin } from "vite";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { RequireUser } from "../auth/requireUser";
-import { CalendarError } from "./errors";
+import { CalendarError, isRevoked } from "./errors";
 import {
   type CalendarAuth,
   type CalendarConfig,
@@ -357,6 +357,7 @@ export function createCalendarMiddleware(
 
         throw new CalendarError(`Unknown route: ${url.pathname}`, 404);
       } catch (err) {
+        if (isRevoked(err)) auth.recheck();
         sendError(res, err);
       }
     })();

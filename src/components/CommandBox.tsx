@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OneBox } from "@/components/OneBox";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxState } from "@/lib/oneBox";
+import { BOX_BROWSER_EVENT, BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, boxBusy, type BoxState } from "@/lib/oneBox";
 import { readUnloadCommandBox } from "@/lib/perfSettings";
 
 const WIDTH = 640;
@@ -25,7 +25,7 @@ export default function CommandBox() {
   const id = useRef(0);
   const timer = useRef<number>();
   const busy = useRef(false);
-  busy.current = state?.phase === "working" || (state?.phase === "answer" && !state.done);
+  busy.current = boxBusy(state);
 
   useEffect(() => {
     let gone = false;
@@ -107,6 +107,7 @@ export default function CommandBox() {
                 void hideWindow();
               }}
               onClose={() => void hideWindow()}
+              onBrowser={(ask, allow) => void send(BOX_BROWSER_EVENT, { id: ask, allow })}
             />
           </div>
         </TooltipProvider>

@@ -137,7 +137,7 @@ describe("TradesPage", () => {
   it("shows the grade and rules columns and filters the rows as you type", async () => {
     render(<TradesPage />);
     expect(screen.getByRole("columnheader", { name: "Grade" })).toBeInTheDocument();
-    expect(within(screen.getByRole("tabpanel")).getByRole("columnheader", { name: "Rules" })).toBeInTheDocument();
+    expect(within(screen.getByRole("tabpanel", { name: /Closed|Orders|Not taken/ })).getByRole("columnheader", { name: "Rules" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "A" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Followed rules" })).toBeInTheDocument();
 
@@ -165,8 +165,8 @@ describe("TradesPage", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Not taken/ }));
     expect(await screen.findByText("TSLA")).toBeInTheDocument();
     expect(screen.getAllByText("Not taken").length).toBeGreaterThan(0);
-    expect(within(screen.getByRole("tabpanel")).getByText("+US$300.00")).toBeInTheDocument();
-    expect(within(screen.getByRole("tabpanel")).getByText("+3.00R")).toBeInTheDocument();
+    expect(within(screen.getByRole("tabpanel", { name: /Closed|Orders|Not taken/ })).getByText("+US$300.00")).toBeInTheDocument();
+    expect(within(screen.getByRole("tabpanel", { name: /Closed|Orders|Not taken/ })).getByText("+3.00R")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log a trade not taken" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search trades" }), { target: { value: "missed:gut" } });
@@ -175,9 +175,32 @@ describe("TradesPage", () => {
 
   it("shows the stats cards with missed trades and an unavailable benchmark outside the desktop app", async () => {
     render(<TradesPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Missed" }));
     expect(await screen.findByRole("region", { name: "Missed trades" })).toHaveTextContent("Valid signal skipped");
     expect(screen.getByRole("region", { name: "Missed trades" })).toHaveTextContent("+3.00R");
-    expect(screen.getByRole("region", { name: "Rules followed" })).toHaveTextContent("rules:yes");
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    expect(await screen.findByRole("region", { name: "Rules followed" })).toHaveTextContent("rules:yes");
+    expect(screen.queryByRole("region", { name: "Missed trades" })).not.toBeInTheDocument();
     expect(screen.getByText(/Benchmark unavailable/)).toBeInTheDocument();
+  });
+
+  it("moves between insight tabs with the arrow keys and keeps the Breakdown empty state in R", async () => {
+    ledgerSettings.setUnit("r");
+    render(<TradesPage />);
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    fireEvent.keyDown(tab("Analysis"), { key: "ArrowLeft" });
+    expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(tab("Exposure"));
+    fireEvent.click(tab("Breakdown"));
+    expect(await screen.findByText("No trades to break down.")).toBeInTheDocument();
+  });
+
+  it("remembers the chosen insights tab and shows an empty state for a tab with no data", async () => {
+    const view = render(<TradesPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Fees" }));
+    expect(await screen.findByText("No fees or currency conversions found.")).toBeInTheDocument();
+    view.unmount();
+    render(<TradesPage />);
+    expect(screen.getByRole("tab", { name: "Fees" })).toHaveAttribute("aria-selected", "true");
   });
 });

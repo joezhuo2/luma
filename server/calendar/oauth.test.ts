@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ accounts: {} as Record<string, string | Error>, granted: "new" }));
 
@@ -30,7 +30,9 @@ vi.mock("./events", () => ({
 const { createCalendarAuth } = await import("./oauth");
 const { saveEnv } = await import("../ai/config");
 
-const auth = (refreshToken: string, extraRefreshTokens = "") => createCalendarAuth({ clientId: "id", clientSecret: "secret", refreshToken, extraRefreshTokens });
+const root = await mkdtemp(path.join(tmpdir(), "calendar-names-"));
+afterAll(() => rm(root, { recursive: true, force: true }));
+const auth = (refreshToken: string, extraRefreshTokens = "", rootDir = root) => createCalendarAuth({ clientId: "id", clientSecret: "secret", refreshToken, extraRefreshTokens, rootDir });
 const signIn = async (a: ReturnType<typeof auth>) => a.exchangeCode("code", new URL(a.buildConsentUrl()).searchParams.get("state"));
 
 beforeEach(() => {
@@ -64,5 +66,29 @@ describe("calendar sign-in", () => {
   it("stays connected when a live account is offline beside an expired one", async () => {
     expect(await auth("dead", "flaky").getStatus()).toMatchObject({ connected: true, error: "ETIMEDOUT" });
     expect(await auth("dead").getStatus()).toMatchObject({ connected: false });
+  });
+
+  it("names the accounts whose sign-in expired, never the offline ones", async () => {
+    const a = auth("old", "other,flaky");
+    expect(await a.getStatus()).not.toHaveProperty("expired");
+    h.accounts.other = new Error("invalid_grant");
+    a.recheck();
+    expect(await a.getStatus()).toMatchObject({ connected: true, accounts: ["me@x.com"], expired: ["work@x.com"] });
+    expect(await auth("flaky").getStatus()).not.toHaveProperty("expired");
+    expect(await auth("dead").getStatus()).toMatchObject({ connected: false, expired: ["Google Calendar"] });
+  });
+
+  it("still knows the expired accounts after a restart, and tells unknown ones apart", async () => {
+    const dir = await mkdtemp(path.join(root, "restart-"));
+    await auth("old", "other", dir).getStatus();
+    h.accounts.old = h.accounts.other = new Error("invalid_grant");
+    expect((await auth("old", "other", dir).getStatus()).expired).toEqual(["me@x.com", "work@x.com"]);
+    expect(await readFile(path.join(dir, "calendar-accounts.json"), "utf-8")).not.toMatch(/"(old|other)"/);
+    const restarted = auth("old", "other", dir);
+    await restarted.disconnect("work@x.com");
+    expect((await restarted.getStatus()).expired).toEqual(["me@x.com"]);
+    expect(await readFile(path.join(dir, "calendar-accounts.json"), "utf-8")).not.toContain("work@x.com");
+    const unknown = await mkdtemp(path.join(root, "unknown-"));
+    expect((await auth("old", "other", unknown).getStatus()).expired).toEqual(["Google Calendar", "Google Calendar 2"]);
   });
 });

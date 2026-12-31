@@ -1,3 +1,4 @@
+import type { BrowserEvent } from "./browser";
 import { askClaudeCode } from "./claudeCode";
 import type { Account, Plan } from "./accounts";
 import { AI_PROVIDERS, AiError, LABELS, type AiConfig, type AiProvider } from "./config";
@@ -18,6 +19,7 @@ export interface ChatInput {
   messages: ChatMessage[];
   maxTokens?: number;
   effort?: Effort;
+  browser?: boolean;
 }
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -57,6 +59,7 @@ export function parseChatInput(body: unknown): Omit<ChatInput, "apiKey"> {
   if (b.system !== undefined && typeof b.system !== "string") throw new AiError("system must be a string");
   if (b.maxTokens !== undefined && !Number.isInteger(b.maxTokens)) throw new AiError("maxTokens must be a whole number");
   if (b.effort !== undefined && !EFFORTS.includes(b.effort as Effort)) throw new AiError(`effort must be one of ${EFFORTS.join(", ")}`);
+  if (b.browser !== undefined && typeof b.browser !== "boolean") throw new AiError("browser must be true or false");
   if (!Array.isArray(b.messages) || b.messages.length === 0) throw new AiError("messages must be a non-empty array");
   const messages = b.messages.map((raw): ChatMessage => {
     const m = (raw ?? {}) as Record<string, unknown>;
@@ -71,6 +74,7 @@ export function parseChatInput(body: unknown): Omit<ChatInput, "apiKey"> {
     system: b.system as string | undefined,
     maxTokens: b.maxTokens as number | undefined,
     effort: b.effort as Effort | undefined,
+    ...(b.browser === true && { browser: true }),
     messages,
   };
 }
@@ -128,13 +132,15 @@ function usageOf(raw: unknown): Usage | null {
   return input || output ? { input, output } : null;
 }
 
-async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: AbortSignal, account?: Account): Promise<Response> {
+async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: AbortSignal, account?: Account, emit?: (e: BrowserEvent) => void): Promise<Response> {
   const { provider } = input;
   const config = ai.get(provider);
   const apiKey = input.apiKey || config.apiKey;
   if (!ai.configured(provider, input.apiKey)) throw new AiError(MISSING[provider]);
   const model = input.model || config.model;
-  if (account) return askClaudeCode({ model, effort: input.effort, system: input.system, content: oneTurn(input.messages) }, signal, ai.accounts.env(account));
+  const rule = config.browser ?? "never";
+  const browser = input.browser && emit && rule !== "never" ? { rule, write: emit } : undefined;
+  if (account) return askClaudeCode({ model, effort: input.effort, system: input.system, content: oneTurn(input.messages), browser }, signal, ai.accounts.env(account));
   const maxTokens = Math.min(MAX_TOKENS, Math.max(1, input.maxTokens ?? DEFAULT_TOKENS));
 
   const request: { url: string; headers: Record<string, string>; body: unknown } =
@@ -189,7 +195,7 @@ interface SseData {
   choices?: { delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: string }[];
 }
 
-export type StreamEvent = { type: "thinking" | "text"; text: string } | { type: "account"; name: string; limited: string } | ({ type: "usage" } & Usage) | { type: "done"; truncated: boolean };
+export type StreamEvent = { type: "thinking" | "text"; text: string } | { type: "account"; name: string; limited: string } | ({ type: "usage" } & Usage) | { type: "done"; truncated: boolean } | BrowserEvent;
 
 export async function chatStream(ai: AiConfig, input: ChatInput, emit: (e: StreamEvent) => void, signal?: AbortSignal): Promise<void> {
   const plan = planOf(ai, input);
@@ -222,7 +228,7 @@ export async function chatStream(ai: AiConfig, input: ChatInput, emit: (e: Strea
 }
 
 async function streamOnce(ai: AiConfig, input: ChatInput, emit: (e: StreamEvent) => void, signal?: AbortSignal, account?: Account): Promise<void> {
-  const res = await send(ai, input, true, signal, account);
+  const res = await send(ai, input, true, signal, account, emit);
   if (!res.body) throw new AiError(`${LABELS[input.provider]} sent no reply`, 502);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

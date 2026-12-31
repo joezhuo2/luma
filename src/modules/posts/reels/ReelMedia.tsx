@@ -1,7 +1,35 @@
 import { useState } from "react";
-import { Clapperboard, FolderOpen, ImageIcon, Loader2, Play } from "lucide-react";
+import { Clapperboard, ExternalLink, FolderOpen, ImageIcon, Loader2, Play } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
+import { openLink } from "@/modules/jobs/ui";
+import { useCover } from "./covers";
 import { useMedia, type Opening } from "./files";
+
+export function ReelPreview({ code, url, title, post }: { code: string; url: string; title: string; post: boolean }) {
+  const cover = useCover(code);
+  const Icon = post ? ImageIcon : Clapperboard;
+  return (
+    <div className="w-40 shrink-0">
+      <button
+        type="button"
+        aria-label={`Open ${title} on Instagram`}
+        onClick={() => openLink(url)}
+        className={`group relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-border/50 bg-background/40 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${post ? "aspect-[4/5]" : "aspect-[9/16]"}`}
+      >
+        {cover ? (
+          <img src={cover} alt={`Cover of ${title}`} decoding="async" className="h-full w-full object-cover" />
+        ) : (
+          <>
+            <Icon className="h-8 w-8 text-muted-foreground" aria-hidden />
+            <span className="flex items-center gap-1 px-3 text-center text-xs text-muted-foreground group-hover:text-foreground">
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden /> Open on Instagram
+            </span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
 
 export function ReelMedia({ dir, opening, seconds, title, version, onShow }: { dir: string; opening: Opening; seconds: number | null; title: string; version: number; onShow: (path: string) => void }) {
   const [playing, setPlaying] = useState(false);

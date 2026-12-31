@@ -6,15 +6,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
 import { toast } from "sonner";
-import { SidebarNav, BottomNav, pageIds, type TabId } from "@/components/layout/Navigation";
+import { SidebarNav, BottomNav, visibleTabIds, type TabId } from "@/components/layout/Navigation";
 import { AnimatePresence } from "framer-motion";
 import NebulaBackdrop from "@/components/layout/NebulaBackdrop";
 import ObsidianBackdrop from "@/components/layout/ObsidianBackdrop";
 import AtmosphereBackdrop from "@/components/layout/AtmosphereBackdrop";
 import ImageBackdrop from "@/components/layout/ImageBackdrop";
 import BackdropSlot from "@/components/layout/BackdropSlot";
-import { HomeSkeleton } from "@/components/ui/dashboard-skeletons";
+import { HomeSkeleton } from "@/components/cards/HomeSkeleton";
 import FluxLines from "@/components/layout/FluxLines";
+import { look } from "@/lib/look";
 import { useThemeSettings } from "@/lib/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
 import { isDesktop } from "@/lib/platform";
@@ -171,7 +172,7 @@ function OneBoxOverlay() {
   return used ? <OneBoxDialog /> : null;
 }
 
-const GlobalOverlays = memo(function GlobalOverlays() {
+const GlobalOverlays = memo(function GlobalOverlays({ onOpen }: { onOpen: (tab: TabId) => void }) {
   useTrayQuickAdd(() => {
     if (!installedModules.isInstalled("archive")) return;
     appUi.setQuickAddDraft("");
@@ -183,7 +184,7 @@ const GlobalOverlays = memo(function GlobalOverlays() {
     <>
       {has("archive") && <VaultLiveUpdates />}
       <Suspense fallback={null}>
-        <BackgroundJobs />
+        <BackgroundJobs onOpen={onOpen} />
       </Suspense>
       <TaskbarBridge />
       <FilesBridge />
@@ -232,8 +233,8 @@ const Index = () => {
   });
   useDndHotkey();
   usePrivacyHotkey();
-  useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(pageIds(), t, 1)));
-  useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(pageIds(), t, -1)));
+  useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, 1)));
+  useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, -1)));
 
   // Most recent backdrop tabs first. Updated during render, so the new tab's
   // backdrop mounts in the same commit as its page.
@@ -296,6 +297,8 @@ const Index = () => {
   useEffect(() => {
     recordVisit(activeTab);
   }, [activeTab]);
+
+  useLayoutEffect(() => look.setSection(viewTab), [viewTab]);
 
   // Popups (dropdowns, pickers) portal to <body>, outside the page root, so
   // the Portal's, the Horizon's, the Engine's, the Orbit's and the Observatory's palettes go on
@@ -365,7 +368,7 @@ const Index = () => {
 
   return (
     <AppProvider>
-      <div className={`rest-frame h-screen flex isolate overflow-hidden ${rootClass}`} style={rootStyle}>
+      <div data-app-look className={`rest-frame h-screen flex isolate overflow-hidden ${rootClass}`} style={rootStyle}>
         {/* Leaving a tab hides its backdrop instead of unmounting it, so
             coming back skips the WebGL setup, canvas restart or image decode.
             Sorted, so switching never moves a backdrop's DOM node. */}
@@ -378,7 +381,7 @@ const Index = () => {
           {seen ? page : <HomeSkeleton />}
         </main>
         <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
-        <GlobalOverlays />
+        <GlobalOverlays onOpen={setActiveTab} />
         {!uninstalled.includes("orbit") && <OrbitReadyNotifier onOpen={openOrbit} />}
         {/* Inside the page root, so the page's theme reaches it. */}
         <Suspense fallback={null}>

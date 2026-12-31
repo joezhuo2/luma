@@ -24,6 +24,6 @@ export function useStudySummary() {
         .flatMap((c) => c.exams.filter((e) => !e.done && e.date && e.date >= today).map((e) => ({ code: c.code, name: e.name, date: e.date! })))
         .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
     const examDays = exam ? Math.round((Date.parse(exam.date) - Date.parse(today)) / 86_400_000) : null;
-    return { loading, hasCourses: live.length > 0, due: queue.length, next: queue[0] ?? null, stats: studyStats(Object.values(progress), dailyGoal), exam, examDays };
+    return { loading, hasCourses: live.length > 0, due: queue.length, next: queue[0] ?? null, upcoming: queue.slice(1, 21), stats: studyStats(Object.values(progress), dailyGoal), exam, examDays };
   }, [loading, live, topics, progress, newPerDay, dailyGoal]);
 }

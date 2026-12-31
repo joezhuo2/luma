@@ -21,7 +21,7 @@ export function ReaderAi({ image, onClear, scope, onPage, turns, onTurns }: Prop
   if (!image && aiAskResource && scope)
     return (
       <AiChat
-        run={(t, onEvent, onSources, signal) => askScope(scope, t, onEvent, onSources, signal, { extraSystem: PDF_MARKS_PROMPT })}
+        run={(t, onEvent, onSources, signal, browser) => askScope(scope, t, onEvent, onSources, signal, { extraSystem: PDF_MARKS_PROMPT, browser })}
         label="Ask about this PDF"
         placeholder="Ask about this PDF, or drag a box over the page to ask about one region"
         finding
@@ -35,7 +35,7 @@ export function ReaderAi({ image, onClear, scope, onPage, turns, onTurns }: Prop
 
   return (
     <AiChat
-      run={(t, onEvent, _onSources, signal) => streamCapture(image, t, onEvent, signal, REGION_MARKS_PROMPT)}
+      run={(t, onEvent, _onSources, signal, browser) => streamCapture(image, t, onEvent, signal, REGION_MARKS_PROMPT, browser)}
       label="Ask about the captured region"
       placeholder="What do you want to know? Leave blank for a general explanation"
       defaultAsk={DEFAULT_ASK}

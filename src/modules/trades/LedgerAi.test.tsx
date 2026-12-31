@@ -9,7 +9,7 @@ const streamAi = vi.fn(async (_input: AskAiInput, onEvent: (e: AiStreamEvent) =>
 });
 vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), streamAi: (...a: Parameters<typeof streamAi>) => streamAi(...a) }));
 
-import { ANALYSIS_KEY, JournalAnalysis, TradeFeedback } from "./LedgerAi";
+import { ANALYSIS_KEY, JournalAnalysis, useJournalAnalysis, TradeFeedback } from "./LedgerAi";
 
 const input = (ai: { provider: AskAiInput["provider"]; model: string }): AskAiInput => ({ provider: ai.provider, model: ai.model || undefined, messages: [{ role: "user", content: "trade" }] });
 
@@ -19,12 +19,16 @@ beforeEach(() => {
   streamAi.mockClear();
 });
 
+function Analysis() {
+  return <JournalAnalysis state={useJournalAnalysis()} build={input} count={3} />;
+}
+
 describe("Ledger AI", () => {
   it("shows only a hint and sends nothing while the provider is None", () => {
     render(
       <>
         <TradeFeedback build={input} onSave={vi.fn()} />
-        <JournalAnalysis build={input} count={3} />
+        <Analysis />
       </>,
     );
     expect(screen.queryByRole("button", { name: /AI feedback|Analyze my journal/ })).not.toBeInTheDocument();
@@ -58,12 +62,12 @@ describe("Ledger AI", () => {
 
   it("analyzes the journal and keeps the last analysis", async () => {
     act(() => ledgerSettings.setAiProvider("nim"));
-    const { unmount } = render(<JournalAnalysis build={input} count={3} />);
+    const { unmount } = render(<Analysis />);
     fireEvent.click(screen.getByRole("button", { name: "Analyze my journal" }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(ANALYSIS_KEY) ?? "null")).toMatchObject({ text: "**Well done** on the stop." }));
     expect(await screen.findByText("Well done")).toBeInTheDocument();
     unmount();
-    render(<JournalAnalysis build={input} count={3} />);
+    render(<Analysis />);
     expect(screen.getByText("Well done")).toBeInTheDocument();
     expect(screen.getByText(/Last run/)).toBeInTheDocument();
   });

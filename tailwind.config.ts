@@ -2,6 +2,13 @@ import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 import typography from "@tailwindcss/typography";
 
+const scaledSpacing = ({ theme }: { theme: (path: string) => Record<string, string> }) =>
+  Object.fromEntries(
+    Object.entries(theme("spacing"))
+      .filter(([, size]) => size.endsWith("rem") && Number.parseFloat(size) >= 0.5)
+      .map(([key, size]) => [key, `calc(${size} * var(--space-scale, 1))`]),
+  );
+
 export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
@@ -79,10 +86,17 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      padding: scaledSpacing,
+      margin: scaledSpacing,
+      gap: scaledSpacing,
+      space: scaledSpacing,
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        xl: "calc(0.75rem * var(--radius-scale, 1))",
+        "2xl": "calc(1rem * var(--radius-scale, 1))",
+        "3xl": "calc(1.5rem * var(--radius-scale, 1))",
       },
       keyframes: {
         "accordion-down": {

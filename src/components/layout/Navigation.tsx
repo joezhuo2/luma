@@ -31,8 +31,6 @@ export const visibleTabIds = (): TabId[] => {
   return [...top, ...bottom];
 };
 
-export const pageIds = (): TabId[] => visibleTabIds().filter((id) => id !== "terminal");
-
 /** The phone bar has room for the views, not the tools. */
 const PHONE_TABS = new Set<TabId>(MODULE_IDS.filter((id) => moduleById[id].phone));
 
@@ -304,7 +302,7 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
         : button(TAB_INFO[id]);
 
   return (
-    <div ref={shellRef} className="sidebar-shell rest-keep hidden md:block">
+    <div ref={shellRef} data-app-look className="sidebar-shell rest-keep hidden md:block">
       <aside
         ref={asideRef}
         onMouseEnter={() => setExpanded(true)}
@@ -350,7 +348,7 @@ export function BottomNav({ activeTab, onTabChange }: SidebarNavProps) {
   const { top, bottom } = navLayout(useNavSettings(), tabAvailable);
   const phoneTabs = [...top, ...bottom].filter((id) => PHONE_TABS.has(id)).map((id) => TAB_INFO[id]);
   return (
-    <nav className="rest-keep md:hidden fixed bottom-0 left-0 right-0 z-50 glass-card rounded-none border-l-0 border-r-0 border-b-0 px-2 py-1 flex justify-around">
+    <nav data-app-look className="rest-keep md:hidden fixed bottom-0 left-0 right-0 z-50 glass-card rounded-none border-l-0 border-r-0 border-b-0 px-2 py-1 flex justify-around">
       {phoneTabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (

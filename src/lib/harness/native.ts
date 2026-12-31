@@ -2,6 +2,7 @@
  * Webview side of the Nebula native module (src-tauri/src/harness/). Desktop
  * only: nothing from `@tauri-apps/*` loads until a function here is called.
  */
+import type { BrowserRule } from "@/lib/claudeBrowser";
 import type { ChangedFile } from "./diffReview";
 import type { ProbeResult } from "./modelRouter";
 import type { Effort, Mode, NebulaConfig } from "./types";
@@ -65,6 +66,7 @@ export interface ClaudeStartOpts {
   mode: Mode;
   sessionId: string;
   resume: boolean;
+  browser: BrowserRule;
 }
 
 export interface LineEvent {

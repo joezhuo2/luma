@@ -31,6 +31,7 @@ import {
   type BoardTarget,
 } from "@/lib/boardColumns";
 import PomodoroTimer from "./PomodoroTimer";
+import { HeaderActions } from "@/components/layout/HeaderActions";
 import { CategoryManagerButton } from "@/components/views/CategoryManager";
 import { CapacityCard } from "./CapacityBar";
 import { canNest, MAX_NOTES, nestTargets, splitByParent, subtaskProgress, taskDrag, type ChecklistItem } from "@/lib/subtasks";
@@ -43,8 +44,8 @@ import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snoo
 import { useChanged } from "@/hooks/useChanged";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
-import { activeFilterCount, applyTaskView, taskView, useTaskView } from "@/lib/taskView";
-import { TaskViewMenu } from "./TaskViewMenu";
+import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/taskView";
+import { TaskSearch, TaskViewMenu } from "./TaskViewMenu";
 import { CompletionCheck, StrikeText } from "./TaskCompletion";
 import { useCompletionHold } from "@/hooks/useCompletionHold";
 import type { TabId } from "@/components/layout/Navigation";
@@ -1065,6 +1066,16 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
     [top, shownPrefs, today, childrenOf],
   );
   const filtering = activeFilterCount(shownPrefs.filters) > 0;
+  // The search also narrows snoozed tasks; the menu's filters leave them be.
+  const searching = !!shownPrefs.filters.name;
+  const shownSnoozed = useMemo(() => {
+    const { name } = shownPrefs.filters;
+    if (!name) return snoozedTasks;
+    const { dated, someday } = snoozedSections(snoozedTasks);
+    return [...dated, ...someday].filter((t) => matchesFilters(t, { ...DEFAULT_FILTERS, name }, { today, childrenOf }));
+  }, [snoozedTasks, shownPrefs, today, childrenOf]);
+  const someday = snoozedSections(shownSnoozed).someday;
+  const noMatch = view === "someday" ? searching && !someday.length : filtering && !sortedTasks.length && !(searching && shownSnoozed.length);
   // A swap remounts the list, so no card runs an exit or layout animation:
   // those held the leaving cards' space, then slid the rest up while new ones
   // slid in, which read as a bounce.
@@ -1128,11 +1139,12 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             </button>
           ))}
         </GlideEffect>
-        <CategoryManagerButton mode="task" />
-        <TaskViewMenu />
-        <button onClick={() => setShowTaskForm(true)} className="ml-auto glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary hover:bg-none transition-colors flex items-center gap-1">
-          <Plus className="w-3.5 h-3.5" /> Add Task
-        </button>
+        <TaskSearch />
+        <div className="flex items-center gap-2">
+          <CategoryManagerButton mode="task" iconOnly />
+          <TaskViewMenu />
+        </div>
+        <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
       </div>
 
       {/* The Board always shows the Pomodoro on the right (minmax(0, 1fr) lets
@@ -1159,7 +1171,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
                 </button>
               </p>
             )}
-            {filtering && sortedTasks.length === 0 && (
+            {noMatch && (
               <p data-fade-unit className="glass-card rounded-xl px-4 py-6 mb-4 text-center text-xs text-muted-foreground">
                 No tasks match the filters.{" "}
                 <button onClick={() => taskView.resetFilters()} className="text-primary hover:underline">
@@ -1242,9 +1254,9 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             ) : view === "upcoming" ? (
               <UpcomingView key={viewKey} tasks={sortedTasks} today={today} card={card} />
             ) : (
-              <SomedayView tasks={snoozedSections(snoozedTasks).someday} card={card} />
+              <SomedayView tasks={someday} card={card} searching={searching} />
             )}
-            {view !== "someday" && <SnoozedSection tasks={snoozedTasks} childrenOf={childrenOf} nesting={nesting} today={today} />}
+            {view !== "someday" && <SnoozedSection tasks={shownSnoozed} childrenOf={childrenOf} nesting={nesting} today={today} />}
           </div>
         </div>
         <div className={view === "kanban" ? "" : "hidden lg:block"}>

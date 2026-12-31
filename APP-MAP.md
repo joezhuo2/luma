@@ -52,20 +52,29 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +----------------------------------------------+
-| Clock/greeting  | Weather   | Vault sticker  |
+| The Pulse                    [Edit layout]   |
+| OnboardingCard, NowCard strip                |
 +-----------------+-----------+----------------+
-| Engine tasks    | Horizon   | Courier/Ledger |
+| Orbit (clock)   | Weather   | Vault          |
+| Engine          | Horizon   | Courier        |
+| Ledger          | Voyage    | Signal         |
+| Observatory     | Archive   | Nebula         |
+| Portal          | Arcade    | pinned cards   |
 +-----------------+-----------+----------------+
-| Observatory | Archive | Nebula/Portal/Terminal/Arcade spaces |
-+----------------------------------------------+
- (NowCard strip, OnboardingCard; draggable grid)
+ (default order; cards sit where the user puts them)
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page + widget list/order | Registers every widget id (clock, weather, vault, engine, horizon, mail, ledger, observatory, archive, nebula, portal, terminal, arcade) | `src/components/views/HomePage.tsx` | `HomePage` |
-| Draggable grid | Layout, drag, span | `src/components/views/HomeGrid.tsx` | `HomeGrid` |
-| Clock | Greeting, time, week | `src/components/views/HomePage.tsx` | `Clock` |
+| Page + card list | Registers every card (clock, weather, vault, engine, horizon, mail, ledger, voyage, signal, observatory, archive, nebula, portal, arcade) and adds the pinned ones | `src/components/views/HomePage.tsx` | `HomePage`, `HOME_CARDS`, `useHomeCards` |
+| Edit layout, reset, show hidden | Icon buttons at the top right | `src/components/cards/CardControls.tsx` | `CardControls` |
+| Card grid | Free placement, drag, resize, drop preview, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
+| Card that failed | "This card could not be shown." with Try again, in place of that card only | `src/components/cards/CardBoundary.tsx` (late loading in `lazyCard.tsx`) | `CardBoundary`, `CardFailed` |
+| Card settings | Popover: title, accent, the card's own fields that do something at its size | `src/components/cards/CardSettings.tsx` | `CardSettings` |
+| Card right-click menu | Settings, pin, hide, edit layout | `src/components/cards/CardMenu.tsx` (pins in `src/lib/cardPins.ts`) | `CardMenu`, `PinMenu` |
+| Card look | Header, body, list rows with "+N more", small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` (row maths in `cardRows.ts`) | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
+| Section backdrops | The section's picture behind a home card, when switched on in Settings | `src/components/views/HomeCard.tsx` | `HomeCard` |
+| Clock | Time, date, habits, week | `src/components/views/HomePage.tsx` | `Clock` |
 | Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
 | Vault sticker | Money summary | `src/components/views/HomePage.tsx` | `VaultSticker` |
 | Engine widget | Upcoming tasks | `src/components/views/HomePage.tsx` | `EngineWidget` |
@@ -74,10 +83,12 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Courier widget | Mail summary | `src/modules/mail/MailWidget.tsx` | `MailWidget` |
 | Ledger widget | Trades summary | `src/modules/trades/TradesWidget.tsx` | `TradesWidget` |
 | Observatory widget | Study summary | `src/modules/observatory/ObservatoryWidget.tsx` | `ObservatoryWidget` |
-| Space tiles | Nebula/Portal/Arcade/Terminal tiles | `src/components/views/HomeSpaces.tsx` | `NebulaSpace`, `PortalSpace`, `ArcadeSpace`, `TerminalSpace` |
+| Voyage card | Jobs that need you, stages | `src/modules/jobs/VoyageWidget.tsx` | `VoyageWidget` |
+| Signal card | Queued posts, drafts, views | `src/modules/posts/SignalWidget.tsx` | `SignalWidget` |
+| Nebula, Portal, Arcade cards | Chats, apps, games | `src/components/views/HomeSpaces.tsx` | `NebulaSpace`, `PortalSpace`, `ArcadeSpace` |
 | Now card | Current-focus strip | `src/components/views/NowCard.tsx` | `NowCard` |
 | Capacity strip | Day load bar | `src/modules/tasks/CapacityBar.tsx` | `CapacityStrip` |
-| Skeletons | Loading placeholders | `src/components/ui/dashboard-skeletons.tsx` | `*Skeleton` |
+| Skeletons | Loading placeholders | `src/components/ui/dashboard-skeletons.tsx` | `SkeletonLines` |
 
 ## 3. The Orbit (reviews/analytics)
 
@@ -99,6 +110,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Focus pie | Focus breakdown | `src/modules/orbit/FocusPie.tsx` | `FocusPie` |
 | Today / habits / mood / study | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsToday.tsx`, `MoodCard.tsx`, `StudyCard.tsx` | same names |
 | Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
+| Pinnable cards | Habits (right-click: Pin to home) | `src/modules/orbit/cards.tsx` | `HABITS_CARD` |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
 | Mood bar and tags, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `MoodBar.tsx`, `SleptFields.tsx` | same names |
@@ -110,7 +122,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +--------------------------------------------------+
-| title | view tabs List/Board/Today/Upcoming/Someday | view menu |
+| title | view tabs | search | categories, sort/filter icons | Add |
 | Pomodoro | capacity bar | bulk bar                 |
 +--------------------------------------------------+
 | task groups (list) or kanban columns             |
@@ -127,7 +139,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Add/edit form | Task drawer | `src/modules/tasks/TasksPage.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/viewLoader.ts`, `TaskFormOverlay` in `src/pages/Index.tsx`) |
 | Snoozed list | Hidden-until tasks | `src/modules/tasks/TasksPage.tsx`, `src/modules/tasks/TaskSnooze.tsx` | `SnoozedSection` |
 | Today/Upcoming/Someday | Day views | `src/modules/tasks/TaskDayViews.tsx` | `TodayView`, `UpcomingView`, `SomedayView` |
-| View/sort/filter menu | Popover | `src/modules/tasks/TaskViewMenu.tsx` | `TaskViewMenu` |
+| Search bar, sort/filter icon and popover | Toolbar, between the view tabs and Add Task | `src/modules/tasks/TaskViewMenu.tsx` | `TaskSearch`, `TaskViewMenu` |
+| Header actions | Add Task and the more menu | `src/modules/tasks/TasksPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
 | Bulk actions | Selection bar | `src/modules/tasks/TaskBulkBar.tsx` | `TaskBulkBar` |
 | Pomodoro | Timer | `src/modules/tasks/PomodoroTimer.tsx`, `PomodoroTask.tsx` | `PomodoroTimer` |
 | Capacity bar | Load vs. work day | `src/modules/tasks/CapacityBar.tsx` | `CapacityCard` |
@@ -137,7 +150,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +--------------------------------------------------+
-| header: prev/next, month title, Month/Week/Day/Agenda, Connect |
+| header: Month/Week/Day/Agenda, calendar, accounts, header actions, more |
 +---------------------------------+----------------+
 | MonthGrid | TimeGrid | AgendaList | DayPanel      |
 +---------------------------------+----------------+
@@ -147,26 +160,30 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Page, header, view switch | Layout | `src/modules/calendar/CalendarPage.tsx` | `CalendarPage` |
+| Header actions | Add account, Reconnect, Disconnect, New Event and the more menu | `src/modules/calendar/CalendarPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
 | Month view | Day grid with dots | `src/modules/calendar/CalendarPage.tsx` | `MonthGrid`, `MonthDays` |
 | Week/Day view | Hour grid | `src/modules/calendar/TimeGrid.tsx` | `TimeGrid` |
 | Agenda view | List | `src/modules/calendar/CalendarPage.tsx` | `AgendaList`, `EventRow`, `TaskRow` |
 | Side panel | Selected day | `src/modules/calendar/CalendarPage.tsx` | `DayPanel` |
 | Event editor / delete confirm | Dialogs | `src/modules/calendar/CalendarPage.tsx` | `EventForm`, `DeleteEventDialog` |
-| Google connect | Connect prompt; on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
+| Signed out account | A row with **Reconnect** above the toolbar for each expired Google account | `src/modules/calendar/CalendarPage.tsx` | `CalendarPage` |
+| Google connect | Connect prompt (**Reconnect** after an expired sign-in); on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
 
 ## 6. The Courier (mail)
 
 ```
 +----------------------------------------------+
 | header: accounts / connect / fetch           |
-+--------------------+-------------------------+
-| Bills & payments   | Job applications        |
-| Orders & deliveries| Security alerts         |
-+--------------------+-------------------------+
++----------------------------------------------+
+| bills due | subscriptions | orders | security |
++----------------------------------------------+
 | search bar (width of the 4 summary cards)    |
 +----------------------------------------------+
 | All mail card (every cached email, scrolls)  |
-+----------------------------------------------+
++--------------------+-------------------------+
+| Bills & payments   | Subscriptions           |
+| Orders & deliveries| Security alerts         |
++--------------------+-------------------------+
 ```
 
 Mark all as read and Refresh in the header are icon-only `IconButton`s with a themed tooltip. New mail has an `UnreadDot`. Every card scrolls and lazy-loads rows 30 at a time (`LazyList`).
@@ -175,7 +192,9 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 |---|---|---|---|
 | Page and cards | All mail cards | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard`, `Card`, `ItemRow` |
 | Search bar + All mail card | Filters and lists every cached email | `src/modules/mail/MailPage.tsx`, `src/components/ui/lazy-list.tsx` | `Dashboard`, `MailRow`, `Card`, `LazyList` |
-| Accounts/connect | Gmail/Outlook buttons, or **Enter Google keys** on desktop without keys | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
+| Subscriptions card | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/MailPage.tsx`, `src/lib/subscriptions.ts` | `SubscriptionRow`, `useSubscriptionActions`, `subscriptions` |
+| Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
+| Expired login toast | "... is signed out" with **Open**, for The Courier and The Horizon | `src/components/LoginAlerts.tsx`, `src/lib/announce.ts` | `LoginAlerts`, `announce` |
 | Background fetch | Invisible | `src/modules/mail/MailAutoFetch.tsx` | `MailAutoFetch` |
 
 ## 7. The Vault (financials)
@@ -183,7 +202,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 ```
 +---------------------------------------------------+
 | SummaryTiles                                      |
-| CashFlowChart | CategoryDonut | SavingsTrend      |
+| CashFlowChart | CategoryChart | SavingsTrend      |
 | Budgets | Upcoming | Accounts | Goals               |
 | TransactionList                                   |
 +---------------------------------------------------+
@@ -192,12 +211,21 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page layout | Header and sections | `src/modules/financials/FinancialsPage.tsx` | `FinancialsPage`, `SummaryTiles` |
+| Money and Wishlist tabs | Top of the page; the last one opened is remembered (`luna-vault-tab`) | `src/modules/financials/FinancialsPage.tsx` | `FinancialsPage` |
+| Page layout | Header and sections of the Money tab | `src/modules/financials/FinancialsPage.tsx` | `MoneyView`, `SummaryTiles` |
+| Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; Wanted, Carts and Bought tabs; one card per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView` |
+| Wishlist item | Picture, price, discount, lowest and highest since the first day, target, budget fit; check, edit, bought and delete buttons | `src/modules/financials/wishlist/WishlistView.tsx` | `ItemRow` |
+| Imported cart | One card per store: total, read again, remove from Luna; each line can join the wishlist | `src/modules/financials/wishlist/WishlistView.tsx` | `CartCard`, `CartRow` |
+| Wishlist dialogs | Edit item, mark as bought, import a cart | `src/modules/financials/wishlist/WishlistDialogs.tsx` | `EditItemDialog`, `BoughtDialog`, `CartDialog` |
+| Wishlist card | Compact summary for other pages; not shown anywhere yet | `src/modules/financials/wishlist/WishlistSummary.tsx` | `WishlistSummary` |
+| Wishlist auto-run | Invisible; checks one due price every 3 minutes, each item about once a day, and sends price alerts | `src/modules/financials/wishlist/WishlistAutomation.tsx` | `WishlistAutomation` |
 | Header buttons | Icon-only Categories, Rules, Recurring, Import CSV, Sync (themed tooltips, press animation); Quick Add stays text | `src/modules/financials/FinancialsPage.tsx`, `src/components/ui/icon-button.tsx` | `IconButton`, `CategoryManagerButton iconOnly` |
 | Sync | Scans 365 days of Gmail for card alerts and e-Transfers, then fetches connected banks | `src/modules/financials/useMailSync.ts`, `src/modules/financials/mailImport.ts`, `src/hooks/useBanks.ts` | `useMailSync`, `importMailTransactions`, `useBankSync` |
 | Connected banks | Bottom of the Accounts card: connect, sign in again, disconnect (Plaid); synced accounts have no delete button | `src/modules/financials/BankLinks.tsx`, `src/hooks/useBanks.ts`, `src/modules/financials/bankImport.ts`, `src/lib/bank.ts` | `BankLinks`, `useConnectBank`, `importBank`, `planBankImport` |
-| Charts | Cash flow, donut, savings | `src/modules/financials/FinancialsPage.tsx` | `CashFlowChart`, `CategoryDonut`, `SavingsTrend` |
-| Chart primitives | Axes, tooltip | `src/modules/financials/FinanceCharts.tsx` | `LineAreaChart`, `DonutChart`, `ChartFrame` |
+| Charts | Cash flow, spending, savings, and net worth in the Accounts card; an icon at the top right of each opens its style picker | `src/modules/financials/VaultCharts.tsx` | `CashFlowChart`, `CategoryChart`, `SavingsTrend`, `NetWorthChart` |
+| Chart kit | Plots, axes, legend, tooltip, empty and loading looks | `src/components/charts/Chart.tsx`, `plots.tsx`, `axis.ts`, `Tip.tsx` | `Chart`, `ChartPlot`, `ChartFrame`, `axisLabels`, `Tip` |
+| Chart style picker | Icon row with only the styles that fit the data | `src/components/charts/StylePicker.tsx`, `data.ts`, `chartStyles.ts` | `StylePicker`, `StyleButton`, `fittingStyles`, `useChartStyle` |
+| Ledger line charts | Wrapper that draws through the kit | `src/modules/financials/FinanceCharts.tsx` | `LineAreaChart` |
 | Currency bar | All / USD / CAD pills beside Period, shown once a USD transaction exists; scopes the summary tiles, charts and list (All converts USD to CAD) | `src/modules/financials/FinancialsPage.tsx`, `src/components/ui/pill-tabs.tsx`, `src/lib/fx.ts` | `FinancialsPage`, `PillTabs`, `inView`, `useUsdCad` |
 | Transactions | Table and add/edit drawer (USD/CAD select); each row's currency badge flips USD/CAD, USD rows show the CAD amount muted | `src/modules/financials/FinancialsPage.tsx` | `TransactionList`, `TransactionDrawer` |
 | Panels | Budgets, bills, accounts, goals (always CAD, USD converted) | `src/modules/financials/VaultPanels.tsx` | `BudgetsCard`, `UpcomingCard`, `AccountsCard`, `GoalsCard` |
@@ -212,7 +240,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | StatsStrip                                   |
 | Show results in + 8 stat tiles               |
 | Cumulative P/L | P/L by ticker | calendar    |
-| Fixed-height scrollable stat cards (2 cols)  |
+| Benchmark card                               |
+| PillTabs (journal insights) + panel          |
 | PillTabs (sections)                          |
 | Closed / Open / Not taken / Orders / Tags / FX / Dividends / ACB tables |
 +----------------------------------------------+
@@ -224,7 +253,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Page, tabs, stats | Layout, icon-only Sync and Import CSV (`src/components/ui/icon-button.tsx`), tabs from `src/components/ui/pill-tabs.tsx`; loading screen `LedgerSkeleton` in `src/components/ui/dashboard-skeletons.tsx` | `src/modules/trades/TradesPage.tsx` | `TradesPage`, `Ledger`, `StatsStrip`, `PillTabs` |
 | Tables | Closed, open, orders, tags, FX | `src/modules/trades/TradesPage.tsx` | `ClosedTable`, `OpenTable`, `OrdersTable`, `TagsTable`, `FxTable` |
 | Not taken tab | Paper trades skipped or passed on, "Not taken" badge, add/edit/delete | `src/modules/trades/MissedTrades.tsx` | `MissedTrades`, `MissedTradeDialog`, `NotTakenBadge` |
-| Stat tiles and cards | Between the StatsStrip and the section tabs: unit dropdown and 8 tiles above the charts, equal-height (h-60) scrollable cards below the calendar, filled when scrolled near (`src/components/ui/when-near.tsx`). R, expectancy, drawdown, rules split, missed trades, adherence, after-loss, breakdowns, fees/FX, open exposure by sector, benchmark | `src/modules/trades/LedgerStats.tsx` | `LedgerStats`, `Benchmark`, `SectorInput` |
+| Stat tiles and benchmark | Between the StatsStrip and the insights tabs: unit dropdown and 8 tiles above the charts, the benchmark card (h-60) below the calendar | `src/modules/trades/LedgerStats.tsx` | `LedgerStats`, `Benchmark` |
+| Journal insights panel | Above the section tabs: tabs Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure over one panel like the trades list's; the chosen tab is remembered | `src/modules/trades/LedgerStats.tsx`, `src/modules/trades/shared.tsx` | `Insights`, `SectorInput`, `TabPanel` |
 | Dividends, ACB | Tax sections | `src/modules/trades/LedgerSections.tsx` | `DividendsTable`, `AcbSection` |
 | Charts | Performance charts | `src/modules/trades/TradesCharts.tsx` | exports in file |
 | Search | Ledger search | `src/modules/trades/LedgerSearch.tsx` | file |
@@ -266,8 +296,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Post card and editor | Text, why, best time, image, first comment, held back answer, warnings, count, Edit, Queue, Send, Mark as posted (after Send), results | `src/modules/posts/PostCard.tsx`, `CardDetails.tsx`, `PostEditor.tsx`, `TextEditor.tsx` | file, `PostDetails` |
 | Last run and Priorities tabs | Newest day of the log, priorities note | `src/modules/posts/RoutineCards.tsx` | `LastRun`, `Priorities` |
 | Results and Lessons tabs | Medians, best and worst, your rules, lessons | `src/modules/posts/Insights.tsx` | `Results`, `Lessons` |
-| Instagram: reels panel | Set up card, permission to film, tabs Ideas, Ready, Posted, Comments, Dropped, Inspiration, Last run, Results, Lessons; releases without a reel on top of Ideas | `src/modules/posts/reels/ReelsPanel.tsx`, `ReelSetup.tsx` (state and actions: `useReelStudio.ts`, notes: `useReels.ts`, `model.ts`) | `ReelsPanel`, `Allow`, `Released` |
-| Instagram: reel card | Cover and video, buttons to show both in Luna Files, openings, caption, pinned comment, link message, location, collaborators, AI label, alt text, stars, numbers, Remix, Reuse, Write what is missing, Make this reel, Send | `src/modules/posts/reels/ReelCard.tsx`, `ReelMedia.tsx`, `ReelEditor.tsx` | file |
+| Instagram: reels panel | Set up card, permission to film, tabs Ideas, Ready, Reels, Posts, Comments, Dropped, Inspiration, Last run, Results, Lessons; releases without a reel on top of Ideas | `src/modules/posts/reels/ReelsPanel.tsx`, `ReelSetup.tsx` (state and actions: `useReelStudio.ts`, notes: `useReels.ts`, `model.ts`) | `ReelsPanel`, `Allow`, `Released` |
+| Instagram: reel card | Cover and video (or, with no file, the synced cover or a placeholder that opens Instagram), buttons to show both in Luna Files, openings, caption, pinned comment, link message, location, collaborators, AI label, alt text, stars, numbers, Remix, Reuse, Write what is missing, Make this reel, Send | `src/modules/posts/reels/ReelCard.tsx`, `ReelMedia.tsx`, `ReelEditor.tsx` | file |
 | Instagram: comments and inspiration | Who commented, who wants the link, drafted answers; links with what makes them work | `src/modules/posts/reels/ReelComments.tsx`, `ReelInspiration.tsx` | `ReelCommentCard`, `DraftAnswers` |
 | Instagram: results | Every reel with its numbers, medians by project, length and style | `src/modules/posts/reels/ReelResults.tsx` | file |
 | Settings | Drafts at a time, project folders Run today may read, reels folder, Instagram name, Let Claude film and render | `src/components/views/SettingsPage.tsx` (section `signal`), `src/modules/posts/ProjectFolders.tsx`, `src/modules/posts/reels/ReelSetup.tsx` | `ProjectFolders`, `ReelsFolder`, `InstagramName` |
@@ -296,6 +326,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Page layout | Panes | `src/modules/archive/ArchivePage.tsx` | `ArchivePage` |
+| Header actions | Quick Add and the more menu | `src/modules/archive/ArchivePage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
 | Tags | Tag cloud/chips | `src/modules/archive/ArchivePage.tsx` | `TagCloud`, `TagChip` |
 | List | Note rows | `src/modules/archive/ArchivePage.tsx` | `NoteList`, `NoteRow`, `QuickNotes` |
 | Reader and links | Rendered note, backlinks | `src/modules/archive/ArchivePage.tsx` | `NoteReader`, `NoteConnectionsPanel` |
@@ -370,7 +401,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Sidebar icon, Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
+| Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
 | Title bar and tabs | Tabs, new tab, other shells, settings, window buttons | `src-taskbar/src/term/view.rs` (tab strip shared with Luna Files: `src-taskbar/src/files/views/chrome.rs`) | file |
 | Panes | Shell output, colours, cursor, links, failed-command marks | `src-taskbar/src/term/paint.rs` | file |
 | Find bar, suggestions, stopped shell, questions | Drawn over the panes | `src-taskbar/src/term/view.rs` | file |
@@ -399,10 +430,13 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 |---|---|---|---|
 | Page, search, left nav | Frame | `src/components/views/SettingsPage.tsx` | `SettingsPage`, `Section`, `Row`, `SECTION_ICONS` |
 | Section titles/search index | Names used by nav and search | `src/lib/settingsSections.ts` | file |
+| The Pulse | Section backdrops switch | `src/components/views/SettingsPage.tsx` (section `home`) | `HomeBackdropsSwitch` |
 | Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
-| Theme / Backgrounds | Theme, image, blur | `src/components/views/SettingsPage.tsx` | `ThemeSettings`, `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
-| In-app shortcuts | Keymap editor | `src/components/views/SettingsPage.tsx` | `KeymapSettings`, `KeyForm` |
-| AI / API keys | Provider settings | `src/components/views/SettingsPage.tsx` | `AiSettings`, `CourierAiSettings`, `SetupKeysRow` |
+| Appearance | Theme, Flux Lines, preview, look of the app or one section | `src/components/views/settings/AppearanceSettings.tsx` | `AppearanceSettings`, `LookSettings`, `Preview` |
+| Backgrounds | Image, blur, opacity | `src/components/views/SettingsPage.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
+| In-app shortcuts | Keymap editor, asks when a key is taken | `src/components/views/settings/KeymapSettings.tsx` | `KeymapSettings` |
+| Data | Export, import with a list of changes, undo | `src/components/views/settings/DataSettings.tsx` | `DataSettings` |
+| AI / API keys | Provider settings, Claude may use the browser | `src/components/views/SettingsPage.tsx` | `AiSettings`, `CourierAiSettings`, `SetupKeysRow` |
 | AI plans and accounts | Claude, Codex and Gemini plans, the accounts of each | `src/components/AiPlans.tsx` | `AiPlans`, `PlanRow` |
 | AI per feature | An AI and model for each assistant feature | `src/components/AssistantFeatures.tsx` | `AssistantFeatures` |
 | Notifications | Reminders, DND | `src/components/views/SettingsPage.tsx` | `EventLeadInput`, `TestNotificationButton` |
@@ -498,7 +532,8 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 |---|---|---|---|
 | Command palette | Ctrl+K search overlay inside main window | `src/components/CommandPalette.tsx` | `CommandPalette`, `SearchOverlay` |
 | Palette entries | Items/commands | `src/components/PaletteCommands.tsx`, `src/components/GitHubCommands.tsx`, `src/lib/paletteCommand.ts`, `src/lib/paletteSearch.ts` | files |
-| Log or ask | Text field, Log/Ask switch, microphone, what was saved, answer with sources | `src/components/OneBox.tsx` | `OneBox` |
+| Log or ask | Text field, Log/Ask switch, microphone, what was saved, answer with sources, browser request | `src/components/OneBox.tsx` | `OneBox` |
+| Browser request | Allow and Deny for Claude in Chrome, Allow this time and Not now when the setting is Never, or what to do when Chrome is missing; shown in The Signal, The Voyage, Observatory chats and the log or ask box (The Nebula uses its own permission card) | `src/components/BrowserAsk.tsx`; rules in `src/lib/claudeBrowser.ts` and `server/ai/browser.ts`, tools and tab sites in `src/lib/chromeTools.ts` | `BrowserAskCard`, `BrowserAsk` |
 | Log or ask, where it shows | Hotkey window (lite) and in-app dialog | `src/components/CommandBox.tsx`, `src/components/OneBoxDialog.tsx`; the work is in `src/hooks/useOneBox.ts` | file |
 | Quick add | Add note/task dialog | `src/components/QuickAddDialog.tsx` | `QuickAddDialog` |
 | Quick commands | Typed shortcuts | `src/hooks/useQuickCommands.ts`, `src/lib/quickCommand.ts` | files |
@@ -513,6 +548,9 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Page enter fade | `src/lib/viewFade.ts` |
 | Global CSS, Tailwind layers, per-page roots (`home-root`, `orbit-root`, ...) | `src/index.css`, `src/lite.css` |
 | Theme tokens and themes | `src/theme.css`, `tailwind.config.ts`, `src/lib/themeSettings.ts` |
+| Look (accent, corners, glass, spacing, text, animation), whole app and per section | `src/lib/look.ts`, `src/lib/lookMotion.ts` (framer-motion), `postcss-look.js` (adds the scale variables to the CSS); `data-app-look` marks what keeps the app's look, such as the sidebar; fixed heights use `calc(<size> * var(--card-scale, 1))` |
+| Header action choice per section | `src/lib/headerActions.ts` |
+| Settings file: the list of what is a setting (a new `luna-` key goes there, or on the not-a-setting list in its test), export, import, undo | `src/lib/settingsFile.ts` |
 | Shared UI primitives (shadcn + custom) | `src/components/ui/` (`button`, `dialog`, `alert-dialog`, `dropdown-menu`, `popover`, `select`, `switch`, `slider`, `input`, `tooltip`, `glass-tooltip`, `native-tips` (shows any `title` as the themed tooltip), `toast`/`toaster`/`sonner`, `command`, `calendar`, `color-picker` (`ColorPicker`, `ColorSwatchButton`: themed HSV popover, conversions in `src/lib/hsv.ts`), `field-controls`, `number-input`, `animated-number`, `dashboard-skeletons`, `modal-dialog`). Home cards open their page through `CardLink` (`src/components/views/CardLink.tsx`) |
 | App data context (tasks, transactions, categories) | `src/contexts/AppContext.tsx` |
 | Auth context | `src/contexts/AuthContext.tsx` |
@@ -520,7 +558,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Settings stores | `src/lib/navSettings.ts`, `installedModules.ts`, `perfSettings.ts`, `privacySettings.ts`, `notifySettings.ts`, `backdropSettings.ts` (all in `src/lib/`) |
 | Page-specific stores | `src/lib/orbitStore.ts`, `src/lib/portalStore.ts`, `src/lib/atmosphereStore.ts`, `src/lib/harness/store.ts` |
 | Keybinds: matching and parsing | `src/lib/keymap.ts`, `src/lib/hotkey.ts`, `src/lib/keymapConflicts.ts` |
-| Keybinds: per-page default maps | `src/lib/keymaps/` (`general.ts`, `engine.ts`, `horizon.ts`, `archive.ts`, `orbit.ts`, `observatory.ts`, `nebula.ts`) |
+| Keybinds: per-page default maps | `src/lib/keymaps/` (a file per page) |
 | Keybinds: hooks | `src/hooks/useGlobalHotkey.ts`, `src/hooks/useShortcut.ts`, `src/hooks/usePrivacyHotkey.ts` |
 | Global hotkey registration (OS level) | `src-tauri/src/hotkey.rs` |
 | Toasts | `src/components/ui/toaster.tsx`, `src/components/ui/sonner.tsx` |

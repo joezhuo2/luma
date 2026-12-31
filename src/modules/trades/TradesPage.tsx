@@ -1,6 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { m } from "framer-motion";
 import { toast } from "sonner";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, FileUp, Mail, NotebookPen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
@@ -8,10 +7,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { LedgerSkeleton, SkeletonLines } from "@/components/ui/dashboard-skeletons";
-import { useAppActivity } from "@/lib/appActivity";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { PillTabs } from "@/components/ui/pill-tabs";
-import { WhenNear } from "@/components/ui/when-near";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
@@ -36,7 +33,7 @@ import type { TabId } from "@/modules/registry";
 import { CumulativeChart, PnlCalendar, TickerBars } from "./TradesCharts";
 import { PositionDialog } from "./PositionDialog";
 import { TradeDialog, type TradeDraft } from "./TradeDialog";
-import { DataTable, EmailLink, Empty, Td, Th } from "./shared";
+import { TabPanel, DataTable, EmailLink, Empty, Td, Th } from "./shared";
 import { AcbSection, DividendsTable } from "./LedgerSections";
 import { ContributionRoom } from "./ContributionRoom";
 import { LedgerSearch } from "./LedgerSearch";
@@ -663,7 +660,6 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
   const syncing = sync.isPending || !!data.syncing;
   const counts: Record<Section, number> = { closed: closedRows.length, open: openRows.length, missed: missedRows.length, orders: orders.length, tags: 0, fx: data.fx.length, dividends: dividends.length, acb: 0, room: 0 };
   const shownSection = useDeferredValue(section);
-  const { still } = useAppActivity();
   const statsTitle = view === "ALL" && currencies.length > 1 ? `All in USD (C$1 = US$${rate.toFixed(3)})` : undefined;
 
   // Built once per data change, so opening a dialog or syncing does not re-render the charts and lists; keyed by view so switching currency replays the entrances.
@@ -816,17 +812,9 @@ function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType
           {chartsView}
 
           <PillTabs<Section> label="Ledger sections" value={section} onChange={setSection} items={SECTIONS.map((s) => ({ ...s, count: counts[s.id] }))} />
-          <div role="tabpanel" aria-label={SECTIONS.find((s) => s.id === section)?.label} aria-busy={section !== shownSection} className="glass-card h-[26rem] overflow-y-auto overscroll-auto overflow-x-hidden scrollbar-thin pb-8">
-            {section !== shownSection ? (
-              <div className="p-4">
-                <SkeletonLines count={8} />
-              </div>
-            ) : (
-              <m.div key={shownSection} initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }}>
-                <WhenNear fallback={<SkeletonLines className="p-4" count={8} />}>{panelView}</WhenNear>
-              </m.div>
-            )}
-          </div>
+          <TabPanel tab={section} shown={shownSection} label={SECTIONS.find((s) => s.id === section)?.label ?? ""}>
+            {panelView}
+          </TabPanel>
         </>
       )}
 

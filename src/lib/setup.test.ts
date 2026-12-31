@@ -4,6 +4,7 @@ import { checklist, type ChecklistState, type EnvStatus } from "./setup";
 const env = (over: Partial<EnvStatus> = {}): EnvStatus => ({
   GOOGLE_CLIENT_ID: true,
   GOOGLE_CLIENT_SECRET: true,
+  MICROSOFT_CLIENT_ID: false,
   PLAID_CLIENT_ID: false,
   PLAID_SECRET: false,
   ...over,

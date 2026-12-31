@@ -15,7 +15,7 @@ export const MAX_EVENT_LEAD = 1440;
 /** Minutes before a task's end time that its "Due soon" reminder shows, by default. */
 export const DEFAULT_TASK_LEAD = 30;
 
-type Flag = "sounds" | "doNotDisturb" | "dndSchedule" | "tasks" | "calendar" | "pomodoro" | "portal" | "reviews" | "taskReminders" | "habitReminders" | "habitReminderStartup" | "pulse" | "weatherAlerts" | "budgetAlerts" | "billReminders" | "jobFollowUps";
+type Flag = "sounds" | "doNotDisturb" | "dndSchedule" | "tasks" | "calendar" | "pomodoro" | "portal" | "reviews" | "taskReminders" | "habitReminders" | "habitReminderStartup" | "pulse" | "weatherAlerts" | "budgetAlerts" | "billReminders" | "wishlistAlerts" | "jobFollowUps" | "loginAlerts";
 
 export interface NotifySettings {
   sounds: boolean;
@@ -58,7 +58,9 @@ export interface NotifySettings {
   budgetAlerts: boolean;
   /** A toast the day before and on the day a bill found in mail is due, until it is logged or dismissed. */
   billReminders: boolean;
+  wishlistAlerts: boolean;
   jobFollowUps: boolean;
+  loginAlerts: boolean;
 }
 
 export const DEFAULT_NOTIFY_SETTINGS: NotifySettings = {
@@ -84,7 +86,9 @@ export const DEFAULT_NOTIFY_SETTINGS: NotifySettings = {
   weatherAlerts: true,
   budgetAlerts: true,
   billReminders: true,
+  wishlistAlerts: true,
   jobFollowUps: true,
+  loginAlerts: true,
 };
 
 /** Whole minutes within range. Anything unreadable falls back to the default. */
@@ -149,7 +153,9 @@ export function parseNotifySettings(raw: string | null): NotifySettings {
     weatherAlerts: flag("weatherAlerts"),
     budgetAlerts: flag("budgetAlerts"),
     billReminders: flag("billReminders"),
+    wishlistAlerts: flag("wishlistAlerts"),
     jobFollowUps: flag("jobFollowUps"),
+    loginAlerts: flag("loginAlerts"),
   };
 }
 

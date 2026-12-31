@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Send, X } from "lucide-react";
 import { toast } from "sonner";
+import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +16,7 @@ import { selectedText, splitQuote, withQuote } from "./quote";
 const PAINT_MS = 60;
 const SELECT_MS = 120;
 
-export type ChatRun = (turns: AskTurn[], onEvent: (e: AiStreamEvent) => void, onSources: (sent: AskSource[]) => void, signal: AbortSignal) => Promise<void>;
+export type ChatRun = (turns: AskTurn[], onEvent: (e: AiStreamEvent) => void, onSources: (sent: AskSource[]) => void, signal: AbortSignal, browser: string) => Promise<void>;
 
 function Reply({ turn, live, finding, onSource, stripMarks }: { turn: AskTurn; live: boolean; finding: boolean; onSource?: (s: AskSource) => void; stripMarks: boolean }) {
   const shown = stripMarks ? splitMarks(turn.text, live).text : turn.text;
@@ -90,6 +91,7 @@ export function AiChat({ run, label, placeholder, defaultAsk, autoAsk, finding =
   });
   const [turns, setTurns] = useState<AskTurn[]>(() => (unanswered ? initialTurns!.slice(0, -1) : (initialTurns ?? [])));
   const [live, setLive] = useState<AskTurn | null>(null);
+  const [browser] = useState(() => `study:${crypto.randomUUID()}`);
   const [draft, setDraft] = useState(unanswered?.text ?? "");
   const [quote, setQuote] = useState(unanswered?.quote ?? "");
   const started = useRef(!!initialTurns?.length);
@@ -191,6 +193,7 @@ export function AiChat({ run, label, placeholder, defaultAsk, autoAsk, finding =
           paint();
         },
         ctl.signal,
+        browser,
       );
       if (!reply.text.trim()) throw new Error("The AI reply was empty");
       const done = [...next, { ...reply, text: reply.text.trim() }];
@@ -224,6 +227,7 @@ export function AiChat({ run, label, placeholder, defaultAsk, autoAsk, finding =
           t.role === "user" ? <Asked key={i} turn={t.text} /> : <Reply key={i} turn={t} live={false} finding={finding} onSource={onSource} stripMarks={stripMarks} />,
         )}
         {live && <Reply turn={live} live finding={finding} onSource={onSource} stripMarks={stripMarks} />}
+        {live && <BrowserAsk chat={browser} />}
       </div>
       <form
         className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-end gap-2 bg-background/90 px-1 pb-3 pt-2 backdrop-blur-sm"

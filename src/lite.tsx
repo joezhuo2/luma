@@ -4,9 +4,13 @@ import "@fontsource-variable/inter";
 import "./lite.css";
 import CommandBox from "./components/CommandBox";
 import { installGlobalErrorHandlers } from "./lib/diagnostics";
+import { installLook } from "./lib/look";
+import { installMotionSpeed } from "./lib/lookMotion";
 import { readTheme, THEME_KEY } from "./lib/themeSettings";
 
 installGlobalErrorHandlers();
+installLook();
+installMotionSpeed();
 
 const showTheme = () => {
   document.documentElement.dataset.theme = readTheme();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arcPath, areaPath, labelIndexes, linear, monotonePath, nearestIndex, niceTicks, pieAngles } from "./chartGeometry";
+import { arcPath, areaPath, barPath, linear, monotonePath, niceTicks, pieAngles } from "./chartGeometry";
 
 describe("niceTicks", () => {
   it("covers the range with round steps", () => {
@@ -50,24 +50,14 @@ describe("monotonePath", () => {
   });
 });
 
-describe("labelIndexes", () => {
-  it("keeps every label when there is room", () => {
-    expect(labelIndexes(6, 500, 44)).toEqual([0, 1, 2, 3, 4, 5]);
+describe("barPath", () => {
+  it("rounds only the data end, whichever way the bar points", () => {
+    expect(barPath(10, 20, 100, 50, 4)).toBe("M10,100L10,54Q10,50 14,50L26,50Q30,50 30,54L30,100Z");
+    expect(barPath(10, 20, 100, 150, 4, true)).toBe("M100,10L146,10Q150,10 150,14L150,26Q150,30 146,30L100,30Z");
   });
 
-  it("thins crowded labels and always keeps the last", () => {
-    const picked = labelIndexes(30, 300, 44);
-    expect(picked[picked.length - 1]).toBe(29);
-    for (let i = 1; i < picked.length; i++) expect((picked[i] - picked[i - 1]) * (300 / 29)).toBeGreaterThanOrEqual(44);
-  });
-});
-
-describe("nearestIndex", () => {
-  it("snaps to the closest point and clamps at the edges", () => {
-    expect(nearestIndex(0, 100, 5)).toBe(0);
-    expect(nearestIndex(30, 100, 5)).toBe(1);
-    expect(nearestIndex(140, 100, 5)).toBe(4);
-    expect(nearestIndex(-5, 100, 5)).toBe(0);
+  it("stays flat for a zero bar", () => {
+    expect(barPath(0, 10, 50, 50, 4)).toBe("M0,50L0,50Q0,50 0,50L10,50Q10,50 10,50L10,50Z");
   });
 });
 

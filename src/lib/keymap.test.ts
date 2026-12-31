@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { bindingFromEvent, formatBinding, isSearchShortcut, searchShortcutLabel, setBinding, shortcutBlocked } from "./keymap";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { KEYMAP, bindingFromEvent, bindingProblem, formatBinding, isSearchShortcut, searchShortcutLabel, setBinding, shortcutBlocked } from "./keymap";
 
 const key = (code: string, mods: Partial<Record<"ctrlKey" | "altKey" | "shiftKey" | "metaKey", boolean>> = {}) => ({
   code,
@@ -79,5 +79,28 @@ describe("isSearchShortcut", () => {
     expect(isSearchShortcut(press("Slash"))).toBe(true);
     expect(isSearchShortcut(press("Slash", {}, input))).toBe(false);
     input.remove();
+  });
+});
+
+describe("saved shortcuts", () => {
+  it("drops the ones that would block typing or buttons, and keeps the rest", async () => {
+    const saved = {
+      "archive.saveNote": "KeyE", "settings.find": "Shift+KeyF", "general.nextPage": "Enter", "general.previousPage": "Shift+Tab", "engine.newTask": "not a key",
+      "engine.sort": "ControlLeft", "no.such": "KeyX", "horizon.newEvent": "KeyQ", "engine.cycleView": "", "portal.next": "Alt+ArrowRight", "observatory.review": 4,
+    };
+    localStorage.setItem("luna-keymap", JSON.stringify(saved));
+    vi.resetModules();
+    const { KEYMAP: actions, bindingFor } = await import("./keymap");
+    const changed = actions.filter((a) => bindingFor(a.id) !== a.defaultKey).map((a) => [a.id, bindingFor(a.id)]);
+    expect(Object.fromEntries(changed)).toEqual({ "horizon.newEvent": "KeyQ", "engine.cycleView": "", "portal.next": "Alt+ArrowRight" });
+    localStorage.clear();
+  });
+
+  it("allows every default", () => {
+    expect(KEYMAP.filter((a) => bindingProblem(a, a.defaultKey))).toEqual([]);
+  });
+
+  it("reads the number pad's Enter as Enter", () => {
+    expect(bindingFromEvent(key("NumpadEnter", { ctrlKey: true }))).toBe("Ctrl+Enter");
   });
 });

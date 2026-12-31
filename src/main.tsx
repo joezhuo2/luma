@@ -19,6 +19,8 @@ import { initTrayBridge } from "./lib/tray";
 import { initNotificationBridges } from "./lib/notifications";
 import { ambient } from "./lib/ambient";
 import { startAppActivity } from "./lib/appActivity";
+import { installLook } from "./lib/look";
+import { installMotionSpeed } from "./lib/lookMotion";
 import { installGlobalErrorHandlers } from "./lib/diagnostics";
 import { installButtonFx } from "./lib/buttonFx";
 import { installSmoothScroll } from "./lib/smoothScrollAll";
@@ -35,6 +37,8 @@ initNotificationBridges();
 ambient.init();
 // Pauses animation and polling while the window is hidden.
 startAppActivity();
+installLook();
+installMotionSpeed();
 installButtonFx();
 installSmoothScroll();
 installCardGlow();

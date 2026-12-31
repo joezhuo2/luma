@@ -25,6 +25,9 @@ describe("parseAmount", () => {
   it("reads the number out of a money string", () => {
     expect(parseAmount("CA$1,234.50")).toBe(1234.5);
     expect(parseAmount("45 CAD")).toBe(45);
+    expect(parseAmount("€9,99/month")).toBe(9.99);
+    expect(parseAmount("€1.234,56")).toBe(1234.56);
+    expect(parseAmount("$1,234")).toBe(1234);
     expect(parseAmount("$0.00")).toBeNull();
     expect(parseAmount("free")).toBeNull();
     expect(parseAmount(undefined)).toBeNull();

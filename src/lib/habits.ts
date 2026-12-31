@@ -124,6 +124,9 @@ export function dueToday(habits: Habit[], checks: HabitCheck[], today: string): 
   return { due, done: due.filter((h) => index.get(h.id)?.has(today)).length };
 }
 
+export const openFirst = (habits: readonly Habit[], index: ReturnType<typeof indexChecks>, today: string) =>
+  [...habits].sort((a, b) => Number(!!index.get(a.id)?.has(today)) - Number(!!index.get(b.id)?.has(today)));
+
 /**
  * The days a habit may be left unticked without breaking its streak: the
  * weekdays it is not for, or any day of a week that met its weekly target

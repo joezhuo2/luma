@@ -10,11 +10,16 @@ Everything Luna does, page by page. For a short overview and how to install it, 
 
 ## The Pulse (home)
 
-A 3×3 grid: the greeting and clock (on The Orbit's black hole, with this week's tasks done and focus time; opens The Orbit), weather (with a one-line nudge such as "Rain from 4 PM, take an umbrella"), and a Vault card (this month's net, in/out, top spend); the Engine (top 3 open tasks with quick-complete and add, a free-time bar with today's planned work and a nudge toward the next task ("Want to start Write report?"), or once today is clear the next 14 days' tasks, highest priority first, with a nudge to get a head start on one), today's calendar events, the Archive, and The Ledger (this month's realized P/L, win rate, open positions and your last trade); then Nebula, Portal and Terminal boxes.
+One card per section, in a grid you arrange yourself: The Orbit (clock and habits), The Atmosphere, The Vault, The Engine, The Horizon, The Courier, The Ledger, The Voyage, The Signal, The Observatory, The Archive, The Nebula, The Portal and The Arcade.
 
-- The weather, Engine, Horizon, Archive, Nebula, Portal and Terminal boxes are each themed like their page (a small Living Sky with your Atmosphere settings, the Engine's red black hole, the Horizon's black hole, the Archive's violet black hole, your Nebula palette, the Portal's warm black hole).
-- Every card opens its page; each loading widget has its own shimmer skeleton.
-- Drag a widget by its box to move it; **Edit layout** resizes (1–3 columns), hides, shows and resets them, saved per device.
+- **Free placement.** Each card sits on whole cells, 3 columns wide; empty cells stay empty. Drag a card by its box to move it: a dashed preview shows where it lands, and cards in the way move down. In a window under 1024 px the cards pack into 2 columns or 1, and the wide layout is kept as it was.
+- **Edit layout** (the icon at the top right) lets you drag any border or corner to resize (the card and the ones it pushes glide into place), hide cards, show them again and reset the layout (with Undo). With the keyboard, arrow keys move the focused card and Shift with an arrow key resizes it. Escape or switching windows gives up a drag. A card that cannot be shown says so and offers **Try again**; the others stay.
+- **Size decides detail.** One cell shows the key number, then as many whole rows as fit and "+N more". More height or width adds rows, and three or more cells add a chart or extra actions. The pinned Habits card lists today's habits to tick at one cell, and adds the week or month grid from two cells tall. At one cell, The Engine uses the "+N more" line for a third task.
+- **Card settings** (in edit mode, or right-click a card) change its title, accent colour, how many items it lists and whether it shows charts.
+- **Pin to home.** Right-click a card on a page that offers it, such as Habits in The Orbit, to put it on the home screen. **Unpin from home** takes it off. Home loads a page's cards only when one of them is pinned.
+- Layouts and card settings are saved per page and device (`luna-cards-<page>` and `luna-home-pins` in `localStorage`). The layout from before v0.24.0 is taken over.
+- Every card has the same dark gray glass. **Settings → The Pulse → Section backdrops** gives the cards their section's picture and colours back (a small Living Sky, the black holes, your Nebula palette); it is off by default.
+- Every card opens its page.
 - The whole page sits on a white-gold black hole in deep navy, with a navy-and-gold sidebar, a white-gold Crystal logo and a matching search bar (Alt+Shift+Space on desktop, Ctrl+K on the web); the cards keep their own looks.
 - **Settings → Backgrounds** swaps the Home, Settings, Horizon, Engine, Orbit, Portal and Archive images for your own and sets their blur and opacity.
 
@@ -28,7 +33,7 @@ Weekly, monthly and yearly reviews, between Home and the Engine.
 - **Habits**: the Today card has a chip per habit to tick off today, a streak on hover, and a grid of this week (or this month, with the Monthly switch) lit by how many were done each day; the gear opens a manager to add, rename, recolour, reorder, set a reminder time for and remove them.
 - Each review gets a Habits card (days done, rate, longest streak and streak at the end per habit, plus an optional note) and a habit completion trend.
 - Pick an optional reflection prompt, add a note, and **Export to vault** writes `Reviews/Weekly/2026-W40.md`, `Reviews/Monthly/2026-10.md` or `Reviews/Yearly/2026.md`, asking before overwriting.
-- A dot on the nav icon and a chip on Home mark a review you have not opened yet, and a toast announces it once when it becomes ready (or on the next launch), with **Open** to go straight to it; **Settings → The Orbit → Auto-export reviews** writes each one, yearly included, when it is ready.
+- A dot on the nav icon and one on the Home card mark a review you have not opened yet, and a toast announces it once when it becomes ready (or on the next launch), with **Open** to go straight to it; **Settings → The Orbit → Auto-export reviews** writes each one, yearly included, when it is ready.
 - The year loads its history (three years) only the first time Yearly is picked, and until 6 PM on December 31 the running year can be browsed as "so far".
 - The Today card is also a journal: a note box per habit, a **Trading notes** box when The Ledger is installed, and a gear to rename the moods and choose the tags. Mood is a bar from 1 to 10 to drag or click; each of the five names covers two steps, and notes that hold only a name count as 2, 4, 6, 8 or 10. An entry left unsaved on an earlier day (up to two weeks back) shows at the top of the card with **Save** and **Discard**.
 - Unsaved entries are kept on the device, and **Settings → The Orbit → Auto-save daily note** writes them to that day's note at midnight or on the next launch.
@@ -36,7 +41,7 @@ Weekly, monthly and yearly reviews, between Home and the Engine.
 - **A year of moods**: the yearly review opens with every logged day as a dot in the colour of its mood, from dark plum to moonlight, in twelve months around a moon. Point at a day, or use the arrow keys, to read its mood, tags and note in the middle; otherwise the middle shows the average. Browse to earlier years with the page arrows. Only today can be changed, in Today.
 - While a review loads (on opening the page, switching Weekly, Monthly or Yearly, or browsing periods), a shimmer skeleton of its cards stands in until all its data is in, and the Mood card shows skeleton bars while it reads daily notes.
 - **Keyboard shortcuts**: `V` cycles Weekly, Monthly and Yearly.
-- Its own pale black hole backdrop and ice-and-lavender liquid glass, also on the Home greeting card, which opens it.
+- Its own pale black hole backdrop and ice-and-lavender liquid glass, also on its Home card while Section backdrops is on.
 - **A day that writes itself**: from 8 PM, and from 5 AM the next morning, a card offers a draft of the day's note from commits, releases, merged pull requests, closed issues, trades, calendar, completed tasks, focus and screen time, and says which source was missing. Fix the text, set a mood and tags, correct the sleep times, add notes, then **Accept**, **Redo** or **Dismiss**. Nothing is written before Accept, and then only in its own section of the note. Up to three missed days are offered, one at a time. With an assistant picked in Settings it writes a few sentences; otherwise it is a plain list. **Settings → The Orbit → Draft my day** turns it off.
 - **Habits that tick themselves**: the lightning button in the habit manager ticks a habit when an application is sent, on the first PC use by a set time, on a commit, or after some minutes of focus. A small mark says why. A habit you untick stays unticked that day.
 - **Finished**: each review lists releases, merged pull requests, closed issues, tasks, exams written and applications sent, with links; the exported note lists them too. GitHub is read on desktop, for recent periods only.
@@ -79,7 +84,7 @@ Full CRUD task management with categories, due dates, priorities, and completion
 
 **Estimates.** The task form has an **Estimate** row: chips for 15m, 30m, 1h, 2h and 4h (tap the lit one again to clear it) and a minutes box for anything else, up to 1440. It is effort, not scheduling: start and end still say when a task is due. Estimates are stored in `tasks.estimate_minutes` ([migration 0005](supabase/migrations/0005_task_estimates.sql)).
 
-**Fits today?** A card at the top of The Engine, and a slim bar on Home's Engine card, compare two numbers (`todayCapacity` in `src/lib/capacity.ts`):
+**Fits today?** A card at the top of The Engine, and a slim bar on Home's Engine card from three cells up, compare two numbers (`todayCapacity` in `src/lib/capacity.ts`):
 
 - **Planned:** the estimates of today's open tasks, repeats included. Overdue tasks are left out. Tasks without an estimate add nothing and are counted instead ("2 tasks without an estimate").
 - **Free:** the work window (**Settings → The Engine**, 9 AM to 5 PM by default, per device) from now until it ends, minus timed events in the Google calendar picked in The Horizon. Overlapping events count once, events that cross midnight are clipped to today, and all-day events are ignored. Without a connected calendar, free time is the window alone and the card says so.
@@ -138,21 +143,22 @@ Stored in `tasks.snoozed_until` and `tasks.someday` ([migration 0007](supabase/m
 
 ### Sorting and filtering
 
-**Keyboard shortcuts (The Engine).** **V** switches between List and Board, **N** opens the new task form, **C** opens the task categories, and **S** opens Sort & Filter. They are single keys, ignored while typing or with a dialog open.
+**Keyboard shortcuts (The Engine).** **V** switches between List and Board, **N** opens the new task form, **C** opens the task categories, **S** opens Sort & Filter and **/** jumps to the search bar. They are single keys, ignored while typing or with a dialog open.
 
-**Sort & Filter.** A themed button directly right of **Categories** on The Engine's toolbar opens a glass popover (it fades and scales open and closed, like the themed selects). Click outside or press Escape to close it; Escape closes a select inside it first. The button shows the active sort ("· Name ↓") when it is not the default, and a badge with the number of active filters.
+**Search.** A search bar sits on The Engine's toolbar between the view tabs and the buttons. It matches task names, ignoring case, applies together with the filters, and is remembered. At narrow widths it shrinks, then wraps to its own line.
+
+**Sort & Filter.** An icon button directly right of the **Categories** icon opens a glass popover (it fades and scales open and closed, like the themed selects). Click outside or press Escape to close it; Escape closes a select inside it first. The icon carries a small arrow when the sort is not the default (the tooltip names it) and a badge with the number of active filters.
 
 **Sort.** Default (open before done, then priority: the old order), Due date, Start date, Priority, Estimate, Name or Created, ascending or descending. Tasks with no estimate or no created date always sort last.
 
 **Filters.** All of them apply together (AND):
 
-- **Name** contains, ignoring case.
 - **Category** and **Priority**, as multi-select chips.
 - **Estimate** in minutes with ≤, ≥ or =. Tasks with no estimate are left out while it is active.
 - **Due:** Any, Today, This week (Mon–Sun), Overdue, or a Custom from–to range. A repeating task counts if one of its occurrences falls in the range.
 - **Status:** Hide done, Has checklist, Has notes, Has subtasks.
 
-**Reset** clears the filters and keeps the sort. If the filters hide everything, the page says "No tasks match the filters" with a **Reset filters** link.
+**Reset** clears the filters and keeps the sort and the search text. If the filters hide everything, the page says "No tasks match the filters" with a **Reset filters** link.
 
 **Rules.**
 
@@ -204,7 +210,7 @@ Your real Google Calendar, live, in month, week, day and agenda views.
 
 The calendar tab reads and writes your real Google Calendar. The client secret and refresh token must never reach the browser, so every Google call happens in a Vite middleware plugin and the bundle only ever sees JSON.
 
-**Look.** A black hole with a blue accretion disk sits behind the page (`src/components/layout/ImageBackdrop.tsx`), and the "Today on the Horizon" box on Home wears it too. The image ships in `src/assets/horizon-backdrop.webp` and is blurred with the Atmosphere's baked blur (`blurImage`), at 15% for the page and 25% for the Home box, once per session (`src/lib/imageBackdrop.ts`), so neither runs a live CSS blur. **Settings → Backgrounds** changes this per page: pick the page, then choose a PNG or JPEG of your own (checked, scaled and stored in IndexedDB on this device like the Atmosphere's), the page blur, the Home box blur and the image opacity, or **Reset** the amounts to their defaults (`src/lib/backdropSettings.ts`). The page's palette is electric blue over deep navy: logo, buttons, sidebar, event dots, dark blue glass panels, and the dropdowns and date pickers, which render into `<body>` and so read the palette from a `horizon-theme` class set there while the tab is open. The Engine gets the same treatment with a red black hole (`src/assets/engine-backdrop.webp`) and an ember palette (orange buttons and rings, dark ember glass, `engine-theme` on `<body>`), with the same blur and glass opacity.
+**Look.** A black hole with a blue accretion disk sits behind the page (`src/components/layout/ImageBackdrop.tsx`), and the Horizon card on Home wears it too while Section backdrops is on. The image ships in `src/assets/horizon-backdrop.webp` and is blurred with the Atmosphere's baked blur (`blurImage`), at 15% for the page and 25% for the Home box, once per session (`src/lib/imageBackdrop.ts`), so neither runs a live CSS blur. **Settings → Backgrounds** changes this per page: pick the page, then choose a PNG or JPEG of your own (checked, scaled and stored in IndexedDB on this device like the Atmosphere's), the page blur, the Home box blur and the image opacity, or **Reset** the amounts to their defaults (`src/lib/backdropSettings.ts`). The page's palette is electric blue over deep navy: logo, buttons, sidebar, event dots, dark blue glass panels, and the dropdowns and date pickers, which render into `<body>` and so read the palette from a `horizon-theme` class set there while the tab is open. The Engine gets the same treatment with a red black hole (`src/assets/engine-backdrop.webp`) and an ember palette (orange buttons and rings, dark ember glass, `engine-theme` on `<body>`), with the same blur and glass opacity.
 
 ### Setup
 
@@ -250,12 +256,13 @@ The consent flow carries a random `state` nonce that is verified on callback and
 
 Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 
-- **Four cards.** Bills & payments, Job applications, Orders & deliveries and Security alerts. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
+- **Four cards.** Bills & payments, Subscriptions, Orders & deliveries and Security alerts, under the search bar and the All mail card. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
 - **New mail** has a small dot. **Mark all as read** clears the dots and the counts on The Pulse and the taskbar, in Luna only.
 - **All mail.** A search bar and a card with every cached email, newest first. Typing filters by sender, subject and preview.
 - **Job applications** move through Applied, Interview, Offer and Rejected. One with no email for a week shows **Follow up** and reminds you once.
 - **Bills** can be logged in The Vault, and remind you the day before they are due and on the day.
-- **Accounts.** Connect several Gmail and Outlook accounts, and reconnect or disconnect each one.
+- **Subscriptions.** Services that renew by themselves, found in your mail, with the price, the period and what comes next first: the next renewal (worked out from the period when no mail names it), a trial about to end or a price change. One-off receipts are left out, and a cancelled subscription drops off. Open a row to log the renewal in The Vault, to remove it until a new email arrives, or to hide a wrong one for good. Luna remembers a subscription after its emails are gone, so a yearly one still shows, and drops it once its renewal is long past with no new email.
+- **Accounts.** Connect several Gmail and Outlook accounts, and reconnect or disconnect each one. Outlook takes work, school and personal accounts, and needs a free Microsoft app ID, with the steps in the keys dialog. Luna says so when a school or company has to approve it first.
 - **Background mail.** **Settings → The Courier → Auto fetch in the background** refreshes on an interval, even from the tray, and notifies you of new mail with the sender, the subject and the first lines. Off by default.
 
 > [!NOTE]
@@ -268,6 +275,7 @@ Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 Transactions, budgets, accounts and goals, filled in from your banks and your mail.
 
 - **Overview.** Income, spending and net for the period, with cash flow, spending by category and savings charts.
+- **Chart styles.** The icon at the top right of each chart switches its style: line, area, bars, stacked bars, dots, radial, lollipop, ridgeline or sparkline. Only styles that suit the data are offered, and each chart remembers its own. With a chart focused, the arrow keys, Home and End move through its points.
 - **CSV amounts and dates.** Decimal commas, minus signs on either side and brackets for negatives are read as amounts. Dates like 03/04 are read in one order for the whole file, and the preview says which.
 - **Transactions.** Add by hand, by CSV import, from mail or from a connected bank, with receipts and a link to a vault note. Deleting one asks first, and an imported one you delete does not come back on the next sync.
 - **USD and CAD.** Each transaction has a currency, flipped from its badge. USD amounts are converted to CAD at the current rate, and an **All / USD / CAD** bar filters the page once you have a USD transaction.
@@ -297,6 +305,24 @@ Connect your banks and their accounts, balances and transactions appear in The V
 
 ---
 
+### Wishlist
+
+The **Wishlist** tab in The Vault keeps things you want to buy, grouped by store with a total for each.
+
+- **Add by link.** Paste a product link and Luna fills in the name, picture, store, currency, price, list price, discount and availability. It reads the product data that stores put in their pages (schema.org, Open Graph and product tags) and has its own reader for Amazon.
+- **When a page cannot be read,** the link is kept and a form opens to type the details. Many large stores refuse automated reading, so expect this. What you type is never overwritten by a later check, except the price.
+- **Price history.** Prices are tracked from the day you add an item, so lowest, highest and biggest discount are shown with "Since" and that date; they are not all-time values. Luna checks each price about once a day while it runs, one item at a time, and **Check all prices** does it at once. A check that fails never records a price, and neither does a price without a currency.
+- **When a link opens another page,** an item with a typed or imported price or name stays as it is. The row shows the other address, and you can accept it if it is the same product.
+- **Price alerts.** One notification when a price falls to your target or below every price seen so far (**Settings → Notifications → Wishlist prices**).
+- **Budgets.** Give an item a budget category to see whether it fits what is left of that budget this month. CAD and USD prices only.
+- **Bought.** Marking an item as bought can log it as a Vault expense. Delete has Undo.
+- **Import a cart** (desktop app). Luna opens your cart page with the sign-in you made in [The Portal](#the-portal-web-apps), reads the items and shows them by store with totals. It never changes a cart and never buys anything. Amazon, Shopify and WooCommerce carts have their own readers; other stores get a general one that may find nothing.
+
+> [!WARNING]
+> Some stores, Amazon among them, forbid automated reading in their terms. Importing a cart is your choice.
+
+The list is kept in the app's own storage on this computer (`luna-wishlist` in `localStorage`), not in The Vault's database. If that list is ever damaged, Luna starts a new one, says so and keeps a copy of the old data.
+
 ## The Ledger (trades)
 
 A trade journal built from your Wealthsimple order emails.
@@ -307,8 +333,8 @@ A trade journal built from your Wealthsimple order emails.
 - Options left open past expiry close as expired at 0, partial fills are de-duplicated, a sale with no buy in your email history is flagged with **Add the missing buy**, and possible superficial losses and the estimated 1.5% FX fee are marked as estimates.
 - Each trade has a journal: a plan (thesis, target, stop), a review (reflection, followed my rules, grade A–F) and tags, also addable when you add a trade by hand; the Tags list shows which habits make or lose money.
 - A **Not taken** tab logs skipped signals and gut calls you did not trade, with their would-be P/L, kept out of your real numbers.
-- Below the summary, the page shows results in R or dollars (**Settings → The Ledger**), drawdowns, rule adherence, trades after a loss, slippage and MAE/MFE, breakdowns by setup, hour, weekday and event day, fees and FX, open exposure by ticker and sector, and a buy-and-hold benchmark, as tiles above the charts and same-height cards below them.
-- With an AI provider picked in **Settings → The Ledger** (off by default), each trade can get AI feedback saved to its journal, and **Analyze my journal** in the stats cards looks for patterns across your trades.
+- Below the summary, the page shows results in R or dollars (**Settings → The Ledger**), drawdowns, rule adherence, trades after a loss, slippage and MAE/MFE, breakdowns by setup, hour, weekday and event day, fees and FX, open exposure by ticker and sector, and a buy-and-hold benchmark, as tiles above the charts and the benchmark below them. One panel above the trades list holds the rest, with its own tabs (Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure). The chosen tab is remembered, and a tab with no data says so.
+- With an AI provider picked in **Settings → The Ledger** (off by default), each trade can get AI feedback saved to its journal, and **Analyze my journal** in the Analysis tab looks for patterns across your trades.
 - Trades can be added, edited, hidden or imported from a Wealthsimple CSV.
 - Unrealized P/L is not tracked (it needs live prices).
 - Data stays on your machine in `trades.json`.
@@ -322,7 +348,7 @@ A trade journal built from your Wealthsimple order emails.
 - One note per application in your vault (`career/jobs`, or `Jobs`), with status, contact, dates, who owes a reply, a log and prep.
 - **Needs you** comes first: no answer for 7 days, a next step due, a reply you owe, a call coming up or one to write down.
 - **The chat** at the top runs an [ai-job-application](https://github.com/joezhuo2/ai-job-application) folder through your own Claude Code, on your Claude plan (`server/ai/jobSkill.ts`). Ask, paste a posting, type a command with a keyword (`/search embedded`), or tell it something about you to save in your profile. **Score**, **Tailor resume** and **Apply** under the box type their command. Past chats and new chats work as in The Signal. Answers are short, and link to the cards of the postings they added or changed.
-- **Search**, **Apply**, **Sync profile** and **Clear cache** are buttons in the header, each in a chat of its own. Chrome with the Claude extension opens first when a run needs it. **Apply** tailors resumes and fills in the forms, then leaves them open: Luna is told never to submit one. Claude can change only the folder's `me/`, and reads your vault to sync the profile.
+- **Search**, **Apply**, **Sync profile** and **Clear cache** are buttons in the header, each in a chat of its own. They use Chrome only when **Claude may use the browser** (Settings → AI) is Ask or Always; on Never, **Apply** first asks in the chat: **Allow this time** opens the browser for that run only, **Not now** goes on without it. **Apply** tailors resumes and fills in the forms, then leaves them open: Luna is told never to submit one. Claude can change only the folder's `me/`, and reads your vault to sync the profile.
 - **Import resume** takes a .tex or .pdf. A .tex with the skill's `%%BEGIN` marks replaces the master at once; Claude rewrites anything else into that layout. The old master is kept in `me/backups`.
 - **Job search settings** change the folder's `me/preferences.md` and `me/companies.json`: lowest score, batch size, how long seen postings are remembered, LinkedIn search, cover letters, targets, deal-breakers, scoring points, form answers and company job boards.
 - Tabs by state: Found, Prepared, Applied, Interviews, Offers, Rejected (with no reply), Skipped, and your Profile, with counts and search. They show the folder's `me/tracker.csv` together with your notes. Each card opens the posting, finds its emails in The Courier, updates its state, and asks about it in the chat.
@@ -341,7 +367,7 @@ A trade journal built from your Wealthsimple order emails.
 
 - One note per post in your vault (`career/posts`, or `Posts`).
 - **X**, **LinkedIn** and **Instagram** at the top switches the whole page: drafts, queue, posted, comments, replies, results and what the AI writes for. A number shows posts due now. Instagram has its own cards and tabs, see [Instagram reels](#instagram-reels).
-- The **Chat** card answers questions about your posts and writes with you. It reads your posts and numbers, drafts, comments, replies, rules, lessons, priorities and your last 7 days on GitHub. Ask it for posts, comments or responses and they land in the lists, linked under its answer; one press opens the card, also when it was dropped or posted. The chat itself holds only what is on no card, such as what to skip today and why, the look back and what failed to load. While it writes, card text is held back behind **Writing the cards…**, and anything that got no card shows at the end. It can also rewrite, queue or drop a draft. Every change has an Undo, and it never posts. With the Claude subscription on, it runs in your own Claude Code (`src/modules/posts/viaClaude.ts`, mode `chat` in `server/ai/claudeRun.ts`): it can read your vault, project folders, GitHub and pages in Chrome, and uses your writing skills. Ask about new comments or replies and it opens Chrome and reads your X and LinkedIn notifications. It changes no file itself.
+- The **Chat** card answers questions about your posts and writes with you. It reads your posts and numbers, drafts, comments, replies, rules, lessons, priorities and your last 7 days on GitHub. Ask it for posts, comments or responses and they land in the lists, linked under its answer; one press opens the card, also when it was dropped or posted. The chat itself holds only what is on no card, such as what to skip today and why, the look back and what failed to load. While it writes, card text is held back behind **Writing the cards…**, and anything that got no card shows at the end. It can also rewrite, queue or drop a draft. Every change has an Undo, and it never posts. With the Claude subscription on, it runs in your own Claude Code (`src/modules/posts/viaClaude.ts`, mode `chat` in `server/ai/claudeRun.ts`): it can read your vault, project folders and GitHub, and uses your writing skills. When **Claude may use the browser** allows it, ask about new comments or replies and it reads your X and LinkedIn notifications in Chrome. It changes no file itself.
 - **Images in the chat.** Paste, drop or pick up to 10 per message. Thumbnails show above the box and in the chat; a click enlarges one, the arrow keys step through the rest. They are kept in `_chats/images` in the posts folder (`src/components/ChatImages.tsx`, `src/lib/chatImages.ts`). The Voyage's chat has the same.
 - **Ask about this** on any post, comment or reply attaches it to your next question. When you correct its writing, it offers a rule you can save for all later drafts.
 - Chats are saved in `_chats` in your posts folder (or in the app, if Observatory chats are set to that). Past chats can be searched, pinned, renamed and deleted. An answer goes on when you leave the page.
@@ -374,7 +400,8 @@ Desktop app only for films, files and numbers. Each reel is one note in `reels` 
 - **Run today** syncs, looks at what the numbers say, picks one idea or says to skip, and then films, cuts and finishes it with the [video-machine](https://github.com/joezhuo2/skills) skill. It never posts.
 - **Draft reel ideas** writes ideas first: about half original, half copying a format that already works, one of yours or someone else's. Press **Make this reel** on one, or tell the chat which ones to make. Only those get rendered.
 - **Let Claude film and render** (Settings → The Signal, off by default) is asked for the first time. Filming needs programs, so Claude may then run them and change files on your computer without asking. Pages are read in one Claude session and programs run in another, and the second works from your notes. It has no browser and may not push or publish.
-- **Sync** also reads your public Instagram page without a sign-in: views, likes, comments, captions, location and who commented. If Instagram asks for a sign-in, it uses the one from The Portal. It matches a posted reel to its card by project, length and words, and makes a new card when it is not sure.
+- **Sync** also reads your public Instagram page without a sign-in: views, likes, comments, captions, location and who commented. If Instagram asks for a sign-in, it uses the one from The Portal. It matches a posted reel to its card by project, length and words, and makes a new card when it is not sure. It saves a small cover of each, so a reel with no video file still shows a picture; without one the card links to Instagram.
+- **Posts and Reels** are separate tabs. Ordinary posts (pictures and carousels), told apart by their type, go under **Posts** and stay out of reel results and lessons.
 - **Watch time, shares and saves** are not on the public page. Run today reads them from your insights in Chrome, or type them on the card.
 - **Stars.** Each posted reel shows the new stars of its project on GitHub in the first day and week, next to the usual number a day before it. It is a hint, not proof.
 - **Comments** marks who wrote the word for the link, with the message ready to copy, and drafts answers to the others.
@@ -388,7 +415,7 @@ Desktop app only for films, files and numbers. Each reel is one note in `reels` 
 
 Current conditions + 7-day forecast for any of ~840 Canadian locations (searchable city picker, or **Use my location** for the nearest one), the Air Quality Health Index from the nearest station with its 24 h peak, the UV index with advice, and how much daylight is left, over a Living Sky backdrop that follows the time of day and the weather (see [The Atmosphere](#the-atmosphere-weather)).
 
-The weather tab draws a Living Sky behind its panels (`src/components/layout/AtmosphereBackdrop.tsx`), and the weather box on Home wears a small CSS-only version of it. The panels and sidebar switch to deep night glass so text stays readable over a bright sky.
+The weather tab draws a Living Sky behind its panels (`src/components/layout/AtmosphereBackdrop.tsx`), and the weather card on Home wears a small CSS-only version of it while Section backdrops is on. The panels and sidebar switch to deep night glass so text stays readable over a bright sky.
 
 - **The sky, always on.** The gradient follows the time of day for the chosen city: dawn and dusk run 45 minutes either side of that day's sunrise and sunset, with day between them and night outside. Phases cross-fade over four seconds. The sun glows high by day and low on the horizon at dawn and dusk; the moon is drawn in its current phase and illumination; stars twinkle at night and faintly at twilight. Without usable sunrise and sunset times, 6:30 and 19:30 are used.
 - **Weather effects** (Settings → The Atmosphere, on by default). The current Environment Canada icon code sets cloud cover, rain, snow, sleet, fog and lightning (`skyWeather` in `src/lib/atmosphereScene.ts`). Two tiled cloud bands drift across the sky, an overcast layer darkens it, and one canvas draws rain, snow and lightning at 30 fps. A strike flashes the sky, draws a bolt, and briefly lights up the clouds and the aurora.
@@ -540,7 +567,7 @@ The download button between the token chip and the look button saves the open ch
 ### How it works
 
 - **Low and Medium** talk to one `dsh --profile acp` process per project folder over the Agent Client Protocol (`src/lib/harness/acpClient.ts`). Model and effort are set on every turn, and if a model fails before answering, the turn moves on to the next one.
-- **High** drives `claude -p` in stream-json mode (`src/lib/harness/claudeStream.ts`). In Manual mode, approval requests arrive as `can_use_tool` control requests and appear as Allow / Deny cards.
+- **High** drives `claude -p` in stream-json mode (`src/lib/harness/claudeStream.ts`). In Manual mode, approval requests arrive as `can_use_tool` control requests and appear as Allow / Deny cards. Chrome requests show a card in every mode while the browser setting is Ask.
 - **Skills and MCP servers** are read from `~/.claude/skills`, enabled Claude Code plugins, Claude Desktop, and `~/.claude.json` (`src-tauri/src/harness/discovery.rs`). You can turn individual servers off in Settings.
 - **Storage.** Everything is under the app config folder:
   - `harness/state.json`: projects, the chat index, and all-time token totals.
@@ -553,7 +580,8 @@ The download button between the token chip and the look button saves the open ch
 - Claude Code is launched:
   - without any `ANTHROPIC_*` or `CLAUDE*` variables inherited from Luna;
   - with an override that points it back at api.anthropic.com;
-  - with arguments built only from validated enums, ids, and paths.
+  - with arguments built only from validated enums, ids, and paths;
+  - with a rule that refuses edits of Luna's own `.env.local`. A script it runs could still write that file.
 
   `bypassPermissions` is never used.
 - Every agent process joins a kill-on-close Windows Job Object. Closing Luna or reloading the page ends the agents and everything they started.
@@ -576,7 +604,7 @@ The orbit icon above Terminal opens **The Portal**, where web apps such as Disco
 - **Background cost.** An app you are not looking at is throttled — its timers and animations are slowed, but it is not suspended, so its connection stays open and messages still arrive. After 30 seconds off screen it also drops its render caches, and picks them back up when you return to it. Hiding Luna to the tray does both at once, for every app and for Luna's own interface. If an app needs full speed while hidden, for a voice call or a live notification stream, right-click its pill and turn on **Keep live in background**; that costs CPU for as long as it is on, so it is off by default. Toggling it rebuilds that app's page, which does not sign you out.
 - **Keep loaded in background** (on by default). Turn it off for an app you only check now and then, and its page is closed once it has been off screen for the **Portal unload delay** (**Settings → Performance**, 60 seconds by default, 0 closes it as soon as you switch away). That frees the app's whole WebView2 process. Reopening it loads it again, still signed in, but anything that lived only in the page is gone: unsent drafts, scroll position, open threads. Its unread badge disappears while it is closed, because a closed page reports no title. Menus and dialogs opened over the Portal never start the countdown, and turning the setting off for an app that is already in the background starts it at once. **Keep live** is greyed out while **Keep loaded** is off.
 - **Look.** A warm black hole (cream photon ring, peach and dusty-rose disk) sits blurred behind the page, and the app sits in a glass bezel with a soft peach glow. The navbar, sidebar, dialogs and the Home box take the same cream, peach and rose palette. There is no theme setting.
-- **Keyboard shortcuts (desktop).** While a Portal app is on screen: **Ctrl+Tab** cycles to the next app, **Ctrl+Shift+Tab** cycles to the previous one, **Ctrl+W** opens the Remove confirmation, and **Ctrl+R** reloads the active app. They also work while you are typing inside an app page (Windows): the app's webview catches them before the page does. In Luna's own UI they are disabled while a dialog is open or the focus is inside a text field. `Ctrl+R` prevents Tauri's default full-page reload, which would otherwise drop you to the Home tab.
+- **Keyboard shortcuts (desktop, can be changed under Settings → In-app shortcuts).** While a Portal app is on screen: **Ctrl+Tab** cycles to the next app, **Ctrl+Shift+Tab** cycles to the previous one, **Ctrl+W** opens the Remove confirmation, and **Ctrl+R** reloads the active app. They also work while you are typing inside an app page (Windows): the app's webview catches them before the page does. In Luna's own UI they are disabled while a dialog is open or the focus is inside a text field. `Ctrl+R` prevents Tauri's default full-page reload, which would otherwise drop you to the Home tab.
 - **Web build.** Browsers refuse to embed these sites in another page, so there the Portal keeps your app list and opens each app in a new tab.
 - The app pages draw above Luna's own UI, so menus and dialogs (such as the pill right-click menu or the Quick Add dialog) hide the app while they are open. A still picture of the page stays in its place behind them. The pages get no access to Luna commands. The view talks to Rust through the `portal_*` commands in `src/lib/portalNative.ts`.
 
@@ -592,7 +620,7 @@ Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as p
 
 ## Terminal
 
-**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The terminal icon in Luna's sidebar, the taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
+**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
 
 - **Shells.** PowerShell (7 if installed), Command Prompt, Git Bash and WSL. The arrow beside the tabs lists the ones on this PC, opens a new window, or a window as administrator. Settings picks the shell it starts with.
 - **Suggestions while typing.** Commands, subcommands, flags, folders and files, and lines from your own history. `Ctrl+Space` asks for them. History is read from the shell's own file on this PC and goes nowhere.
@@ -628,10 +656,19 @@ Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as p
 Dedicated sidebar page for every preference: hotkeys, launch at login, notifications, vault folder, Nebula keys, models and look, and downloading or building an installer.
 
 - A search box (Ctrl+F) hides sections that don't match and unfolds the ones that do.
-- **In-app shortcuts** lists every single-key shortcut by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it, a Reset per row and a **Reset all**.
+- **Appearance** holds the theme and the look: accent colour, card corners, glass strength (blur and transparency together, more solid as the blur goes away), spacing, text size and animation speed (Off is the same switch as in Performance). **Look of** picks the whole app or one section, which follows the app until you change something there; the icon next to a value goes back. A preview shows the choice first. A dark accent is lightened until it reads well, and small text never shrinks. Page art, terminals, the note editor, the taskbar and Luna Files keep their own look.
+- **Header buttons.** The more menu (three dots) in the headers of The Engine, The Horizon and The Archive picks which buttons show. A hidden button moves into that menu, so nothing is lost. The Engine's Categories and Sort & Filter always stay in place.
+- **Data** exports all settings and layouts to one JSON file and imports it again. Import lists what will change, replaces the current settings, reloads Luna and keeps a copy for **Undo last import**; a broken file changes nothing. The file holds only settings on a fixed list, never API keys, tokens, sign-ins, mail, chats, journal drafts or the wishlist; a setting with a password or key in it (also in a web address) is left out and named, and import never touches it. It also leaves out the taskbar, Luna Files, the converter, global hotkeys, and your own background images. The focus timer brings only its lengths, and a session in progress keeps its own until it ends.
+- **In-app shortcuts** lists every shortcut of the main window by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it. Keys of the global hotkeys, editing keys such as Ctrl+C, and Enter, Space or Tab alone are refused, and a global hotkey cannot take a key an in-app shortcut uses. There is a Reset per row and a **Reset all**.
 - Shortcuts are single keys and are ignored while you type or a dialog is open; rebinds are saved in localStorage (`luna-keymap`).
 - Click a section's header to fold it away (remembered on this device); switches and sliders glide instead of snapping.
-- **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in Luna Terminal. At most two requests run at once, with no tools, settings, history or file mentions. An area's own API key still wins.
+- **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in Luna Terminal. At most two requests run at once (chats that may use the browser do not count), with no tools except the browser when you allow it, and no settings, history or file mentions. An area's own API key still wins.
+- **Claude may use the browser** (Settings → AI: Never, Ask or Always; Never by default) covers every chat that runs on Claude Code: The Nebula on High, The Signal's chat, The Voyage, asking in The Observatory, and the log or ask box (`server/ai/browser.ts`, `src/lib/claudeBrowser.ts`).
+  - **Never** loads no Chrome tools. **Ask** shows Allow and Deny in the chat the first time Claude wants to read a page, and again before each click, entry or upload. **Always** does not ask. Allowing a click does not allow reading. The question names the site the tab is on, or says it is not known, and a browser tool Luna does not know is refused in every mode.
+  - On **Never**, applying in The Voyage, or asking The Signal's chat about notifications or new comments, shows **Allow this time** and **Not now**. A yes counts for reading in that run only; clicks and entries still ask, and the setting stays as it is.
+  - A request nobody answers is refused: after 5 minutes, or when you stop the answer (in The Nebula it waits until you answer or stop).
+  - Once it is allowed, Luna opens Chrome when it is not running, and says in the chat what to do when Chrome or the Claude extension is missing or signed out. It needs the Claude in Chrome extension, signed in to the same account as Claude Code.
+  - The Signal's Run today and reel runs use Chrome whatever you pick here, for reading only. Other providers never get the browser.
 - **Codex and Gemini plans** (Settings → AI) work the same way. Codex runs through your own Codex on your ChatGPT plan, and Gemini through Google's Antigravity CLI on your Google plan, since the older Gemini CLI no longer takes personal plans (`server/ai/planCli.ts`). Both run without tools. Gemini reads text only.
 - **Several accounts.** Claude and Codex can each hold up to 8 accounts, each with its own sign-in folder in `~/.luna/accounts`. The first in the list is used. **Try the next account at a limit** (on by default) moves to the next one of the same plan when it reaches its limit, and says which one answered. Luna never moves to another provider by itself. Antigravity keeps one account per computer (`server/ai/accounts.ts`).
 - **An AI per feature.** Settings → The assistant sets one AI for everything, and Log anything, the evening draft, The Voyage, The Signal and Downloads can each use another. The Courier, The Vault, The Ledger and The Observatory pick theirs in their own sections.
@@ -947,10 +984,12 @@ Luna shows native toasts (Windows notifications on desktop through `tauri-plugin
 - **Portal messages.** When a Portal app's unread count goes up while Luna is not focused, even if it was left on The Portal, or while you are in a different Portal app (not in the app itself, where a rise is your own send or read; and not while a Pomodoro focus phase is running: see [Pomodoro and tasks](#pomodoro-and-tasks)) ("Discord: 2 new · 5 unread", or "New activity" for a site that only shows a dot). The count an app opens with is not announced. Only loaded apps report, so an app with **Keep loaded in background** off stays quiet once it closes. Turn it off for one app with **Notify on new messages** in its right-click menu.
 - **Orbit reviews.** When a weekly, monthly or yearly review becomes ready (6 PM on Sunday, the month's last day or December 31), or the next time the app opens if it was closed then and the review has not been opened. Each review is announced once, as an in-app toast ("Weekly review ready", with the period) whose **Open** goes to The Orbit on that review, plus a native notification while Luna is not focused. Reviews ready together, such as a week and a month ending the same Sunday, share one toast ("Weekly and monthly reviews ready"). While the switch or Do Not Disturb is off, nothing is announced or recorded, so a review still unopened is announced once they allow it again. Announced periods are kept in `localStorage` (`luna-orbit-notified`).
 - **Budget alerts.** When a category reaches 80% of its monthly budget in The Vault, and again when it is used up, once each per month.
-- **Bill reminders.** The day before and on the day a bill found in your mail is due, until it is logged or dismissed in The Vault.
+- **Bill reminders.** The day before and on the day a bill found in your mail is due, until it is logged or dismissed in The Vault, or its receipt arrives. A bill or renewal you logged by hand is not counted again when its receipt (same service and amount, within 3 days) comes in.
 - **Card payments.** When a credit card account's payment in The Vault is three days away or less, and again on its due day ("Visa payment due in 3 days"). They follow the **Bill reminders** switch.
+- **Wishlist prices.** When a price on your wishlist in The Vault falls to your target, or below every price seen since you added the item.
 - **New mail.** With **Settings → The Courier → Auto fetch in the background** set to a number of minutes (0, the default, is off), mail is fetched on that interval, even from the tray, and one toast announces what is new: the sender and subject, or a count.
-- **Job follow-up reminders.** When a job application or interview found in your mail has had no reply for a week ("Follow up with Acme"), shown when you open The Courier.
+- **Job follow-up reminders.** When a job application or interview found in your mail has had no reply for a week ("Follow up with Acme"), shown when you open The Courier. **Open** goes to The Voyage.
+- **Expired logins.** When the sign-in of a mail or calendar account has expired or was revoked, at most once a day per account until it is connected again. **Open** goes to The Courier or The Horizon, where **Reconnect** is. Being offline never counts.
 - **Habit reminders.** Set a time on a habit with the bell in The Orbit's habit manager ("Habit: Read", "Not ticked yet today · reminder set for 8:00 PM"). From that time it reminds once an hour while the habit is not ticked today, up to its **times a day** (1 by default, 0 for no limit until midnight). **Remind habits on every startup** also reminds once on each launch for every habit past its time and not ticked, even after its count for the day. Reminder times are kept on this device in `localStorage` (`luna-habit-reminders`); archived habits stay quiet.
 
 What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/components/NotificationScheduler.tsx` checks tasks and events every 30 s while signed in, and the Pomodoro and Portal stores are watched from `main.tsx`. Each task and event reminder is shown once: its key is kept in `localStorage` (`luna-notified`, two days), so a restart does not repeat it. Settings are saved in `luna-notifications`.

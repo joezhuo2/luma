@@ -74,9 +74,20 @@ function startTicking() {
   timer = endsAt === null ? null : setTimeout(tick, (endsAt - Date.now()) % 1000 || 1000);
 }
 
+type Lengths = Pick<PomodoroState, "workDuration" | "breakDuration">;
+let pending: Partial<Lengths> | null = null;
+
+function withPending(next: PomodoroState): PomodoroState {
+  const full = next.phase === "focus" ? next.workDuration : next.breakDuration;
+  if (!pending || next.running || next.remaining !== full) return next;
+  const lengths = { workDuration: pending.workDuration ?? next.workDuration, breakDuration: pending.breakDuration ?? next.breakDuration };
+  pending = null;
+  return { ...next, ...lengths, remaining: next.phase === "focus" ? lengths.workDuration : lengths.breakDuration };
+}
+
 function set(next: PomodoroState, keep = true) {
-  state = next;
-  if (keep) writeStored(STORE_KEY, { ...state, endsAt, focusStartedAt, focusLogged });
+  state = withPending(next);
+  if (keep) writeStored(STORE_KEY, { ...state, endsAt, focusStartedAt, focusLogged, ...(pending && { pending }) });
   listeners.forEach((l) => l());
 }
 
@@ -156,12 +167,22 @@ function restore() {
   const linked = saved.task as Partial<FocusTask> | null | undefined;
   const task = typeof linked?.id === "string" && typeof linked.title === "string" ? { id: linked.id, title: linked.title } : null;
   state = { phase, running: false, remaining, workDuration, breakDuration, task };
+  if (saved.pending && typeof saved.pending === "object") {
+    const next = saved.pending as Record<string, unknown>;
+    pending = {
+      workDuration: secondsUpTo(next.workDuration, MAX_DURATION, workDuration),
+      breakDuration: secondsUpTo(next.breakDuration, MAX_DURATION, breakDuration),
+    };
+  }
   const now = Date.now();
   if (phase === "focus" && typeof saved.focusStartedAt === "number" && saved.focusStartedAt <= now) {
     focusStartedAt = saved.focusStartedAt;
     focusLogged = secondsUpTo(saved.focusLogged, workDuration, 0);
   }
-  if (saved.running !== true || typeof saved.endsAt !== "number" || saved.endsAt - now > remaining * 1000) return;
+  if (saved.running !== true || typeof saved.endsAt !== "number" || saved.endsAt - now > remaining * 1000) {
+    if (pending) set(state);
+    return;
+  }
   if (saved.endsAt > now) {
     endsAt = saved.endsAt;
     state = { ...state, running: true, remaining: secondsLeft() };
@@ -232,6 +253,7 @@ export const pomodoro = {
     if (state.running || seconds <= 0) return;
     const key = state.phase === "focus" ? "workDuration" : "breakDuration";
     logFocus(state.remaining);
+    if (pending) delete pending[key];
     set({ ...state, [key]: seconds, remaining: seconds });
   },
 

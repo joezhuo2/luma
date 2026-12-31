@@ -16,6 +16,7 @@ import { focusManager } from "@tanstack/react-query";
 import { perfSettings } from "@/lib/perfSettings";
 import { privacySettings } from "@/lib/privacySettings";
 import { themeSettings } from "@/lib/themeSettings";
+import { look, transitionsOff } from "@/lib/look";
 import { isDesktop } from "@/lib/platform";
 import { wakeSidecar } from "@/lib/sidecarNative";
 
@@ -46,7 +47,7 @@ function compute(): AppActivity {
     seen,
     resting: rested && !windowShown,
     visible: windowShown && (typeof document === "undefined" || !document.hidden),
-    still: osReducedMotion() || perfSettings.getState().reduceTransitions,
+    still: osReducedMotion() || transitionsOff(perfSettings.getState().reduceTransitions),
     backdropStill: osReducedMotion() || perfSettings.getState().stillBackdrops,
   };
 }
@@ -134,7 +135,7 @@ export function startAppActivity() {
   const apply = () => {
     root.classList.toggle("app-hidden", !state.visible);
     root.classList.toggle("app-resting", state.resting);
-    root.classList.toggle("perf-still", perfSettings.getState().reduceTransitions);
+    root.classList.toggle("perf-still", transitionsOff(perfSettings.getState().reduceTransitions));
     root.classList.toggle("perf-backdrop-still", perfSettings.getState().stillBackdrops);
     root.classList.toggle("perf-no-blur", perfSettings.getState().blur === "off");
     root.classList.toggle("perf-reduced-blur", perfSettings.getState().blur === "reduced");
@@ -146,10 +147,12 @@ export function startAppActivity() {
   appActivity.subscribe(apply);
   privacySettings.subscribe(apply);
   themeSettings.subscribe(apply);
-  perfSettings.subscribe(() => {
+  const updateAndApply = () => {
     update();
     apply();
-  });
+  };
+  perfSettings.subscribe(updateAndApply);
+  look.subscribe(updateAndApply);
   apply();
 
   document.addEventListener("visibilitychange", update);

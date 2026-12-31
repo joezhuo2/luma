@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Briefcase, ClipboardCheck, FileText, Gauge, History, Send, SquarePen, Square, X, type LucideIcon } from "lucide-react";
 import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
+import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
 import { MicButton } from "@/components/MicButton";
 import { Button } from "@/components/ui/button";
@@ -156,6 +157,7 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
                   {answering.step}
                 </p>
               )}
+              <BrowserAsk chat={id} />
             </div>
           )}
         </div>

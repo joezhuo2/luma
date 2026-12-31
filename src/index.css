@@ -12,7 +12,7 @@
      chain, so backdrop-* utilities on a card still combine with it. */
   .glass-card {
     @apply relative rounded-xl border backdrop-blur-md;
-    --tw-backdrop-blur: var(--glass-card-blur, blur(12px));
+    --tw-backdrop-blur: var(--glass-card-blur, blur(calc(12px * var(--blur-scale, 1))));
     background: var(--glass-card-bg, hsl(var(--glass-bg) / 0.05));
     border-color: var(--glass-card-border, hsl(var(--glass-border) / 0.1));
     box-shadow: var(--glass-card-shadow, 0 8px 32px hsl(var(--background) / 0.4),
@@ -21,7 +21,7 @@
 
   .glass-card-hover {
     @apply relative rounded-xl border backdrop-blur-md transition-[background-color,border-color,box-shadow,transform] duration-300;
-    --tw-backdrop-blur: var(--glass-card-blur, blur(12px));
+    --tw-backdrop-blur: var(--glass-card-blur, blur(calc(12px * var(--blur-scale, 1))));
     background: var(--glass-hover-bg, hsl(var(--glass-bg) / 0.05));
     border-color: var(--glass-hover-border, hsl(var(--glass-border) / 0.1));
     box-shadow: var(--glass-hover-shadow, 0 8px 32px hsl(var(--background) / 0.4),
@@ -151,135 +151,10 @@
     --terminal-soft: 0 0% 83.1%;
     --terminal-muted: 0 0% 63.9%;
     --terminal-dim: 0 0% 45.1%;
-    --terminal-glitch-red: 345.9 100% 50%;
-    --terminal-glitch-cyan: 183.5 100% 50%;
   }
 
   .terminal-font {
     font-family: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
-  }
-
-  .terminal-glitch-frame {
-    position: relative;
-    border-radius: 0.375rem;
-    background-color: hsl(var(--terminal-screen));
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 2px,
-      hsl(var(--glass-bg) / 0.025) 3px
-    );
-    box-shadow: 0 0 0 2px hsl(var(--terminal-black)), 0 0 0 3px hsl(var(--glass-bg) / 0.1), 0 16px 48px hsl(var(--glass-shadow) / 0.65);
-  }
-
-  /* Thick black slices of the border tear off and jump sideways. */
-  .terminal-glitch-frame::before,
-  .terminal-glitch-frame::after {
-    content: "";
-    position: absolute;
-    inset: -6px;
-    border-radius: 0.5rem;
-    pointer-events: none;
-  }
-
-  /* Faint white edges keep the black tears readable on the black backdrop. */
-  .terminal-glitch-frame::before {
-    border: 5px solid hsl(var(--terminal-black));
-    box-shadow: 0 0 0 1px hsl(var(--glass-bg) / 0.3), inset 0 0 0 1px hsl(var(--glass-bg) / 0.18);
-    animation: terminal-glitch-slice 2.6s steps(1, end) infinite;
-  }
-
-  /* A thin, faint chromatic echo flickering on a different rhythm. */
-  .terminal-glitch-frame::after {
-    inset: -9px;
-    border: 1px solid hsl(var(--glass-bg) / 0.28);
-    box-shadow: -2px 0 0 hsl(var(--terminal-glitch-red) / 0.35), 2px 0 0 hsl(var(--terminal-glitch-cyan) / 0.35);
-    animation: terminal-glitch-echo 1.9s steps(1, end) infinite;
-  }
-
-  @keyframes terminal-glitch-slice {
-    0%   { clip-path: inset(0 0 0 0);       transform: translate(0, 0); }
-    7%   { clip-path: inset(12% 0 71% 0);   transform: translate(-3px, 0); }
-    11%  { clip-path: inset(64% 0 18% 0);   transform: translate(3px, 0); }
-    15%  { clip-path: inset(0 0 0 0);       transform: translate(0, 0); }
-    38%  { clip-path: inset(40% 0 44% 0);   transform: translate(2px, -1px); }
-    41%  { clip-path: inset(0 0 0 0);       transform: translate(0, 0); }
-    62%  { clip-path: inset(82% 0 3% 0);    transform: translate(-4px, 0); }
-    65%  { clip-path: inset(22% 0 60% 0);   transform: translate(3px, 1px); }
-    68%  { clip-path: inset(0 0 0 0);       transform: translate(0, 0); }
-    86%  { clip-path: inset(0 0 88% 0);     transform: translate(-2px, 0); }
-    89%  { clip-path: inset(0 0 0 0);       transform: translate(0, 0); }
-  }
-
-  @keyframes terminal-glitch-echo {
-    0%   { opacity: 0;   clip-path: inset(0 0 0 0);     transform: translate(0, 0); }
-    9%   { opacity: 1;   clip-path: inset(30% 0 55% 0); transform: translate(4px, 0); }
-    13%  { opacity: 0; }
-    47%  { opacity: 0.8; clip-path: inset(70% 0 12% 0); transform: translate(-5px, 0); }
-    50%  { opacity: 0.4; clip-path: inset(5% 0 80% 0);  transform: translate(3px, 0); }
-    54%  { opacity: 0; }
-    78%  { opacity: 1;   clip-path: inset(48% 0 40% 0); transform: translate(-3px, 0); }
-    81%  { opacity: 0; }
-  }
-
-  /* Title with monochrome split copies (bright and dim ghosts) that slice in
-     and out. The copies are clipped away at rest, so they stay hidden
-     whenever the animation is not running: performance mode (which jumps
-     animations to their end), reduced motion, or a paused window. */
-  .terminal-glitch-text {
-    position: relative;
-    display: inline-block;
-    color: hsl(var(--terminal-fg));
-  }
-
-  .terminal-glitch-text::before,
-  .terminal-glitch-text::after {
-    content: attr(data-text);
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    clip-path: inset(0 0 100% 0);
-  }
-
-  .terminal-glitch-text::before {
-    color: hsl(var(--glass-bg) / 0.9);
-    text-shadow: 0 0 6px hsl(var(--glass-bg) / 0.35);
-    animation: terminal-glitch-text-a 3.1s steps(1, end) infinite;
-  }
-
-  .terminal-glitch-text::after {
-    color: hsl(var(--terminal-dim) / 0.9);
-    animation: terminal-glitch-text-b 2.3s steps(1, end) infinite;
-  }
-
-  @keyframes terminal-glitch-text-a {
-    0%   { clip-path: inset(0 0 100% 0); transform: translate(0, 0); }
-    12%  { clip-path: inset(15% 0 55% 0); transform: translate(-2px, 0); }
-    15%  { clip-path: inset(0 0 100% 0); }
-    58%  { clip-path: inset(60% 0 10% 0); transform: translate(2px, 0); }
-    61%, 100% { clip-path: inset(0 0 100% 0); }
-  }
-
-  @keyframes terminal-glitch-text-b {
-    0%   { clip-path: inset(0 0 100% 0); transform: translate(0, 0); }
-    31%  { clip-path: inset(50% 0 25% 0); transform: translate(2px, 0); }
-    34%  { clip-path: inset(0 0 100% 0); }
-    83%  { clip-path: inset(5% 0 70% 0);  transform: translate(-2px, 0); }
-    86%, 100% { clip-path: inset(0 0 100% 0); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .terminal-glitch-frame::before,
-    .terminal-glitch-frame::after,
-    .terminal-glitch-text::before,
-    .terminal-glitch-text::after {
-      animation: none;
-    }
-    .terminal-glitch-frame::after,
-    .terminal-glitch-text::before,
-    .terminal-glitch-text::after {
-      opacity: 0;
-    }
   }
 }
 
@@ -858,11 +733,11 @@
       0 8px 32px hsl(var(--obsidian-shadow) / 0.55),
       0 0 36px hsl(var(--obsidian-purple) / 0.08),
       inset 0 1px 0 hsl(var(--obsidian-pink) / 0.08);
-    --glass-card-blur: blur(6px);
+    --glass-card-blur: blur(calc(6px * var(--blur-scale, 1)));
   }
 
   html.perf-backdrop-still .obsidian-root main {
-    --glass-card-blur: blur(12px);
+    --glass-card-blur: blur(calc(12px * var(--blur-scale, 1)));
   }
 
   .obsidian-chip {
@@ -1359,11 +1234,11 @@
       0 8px 32px hsl(var(--atmo-shadow) / 0.5),
       0 0 36px hsl(var(--atmo-teal) / 0.06),
       inset 0 1px 0 hsl(var(--atmo-highlight) / 0.07);
-    --glass-card-blur: blur(6px) saturate(1.2);
+    --glass-card-blur: blur(calc(6px * var(--blur-scale, 1))) saturate(1.2);
   }
 
   html.perf-backdrop-still .atmosphere-root main {
-    --glass-card-blur: blur(14px) saturate(1.2);
+    --glass-card-blur: blur(calc(14px * var(--blur-scale, 1))) saturate(1.2);
   }
 
   .sidebar-atmosphere {
@@ -1513,7 +1388,7 @@
     --border: 214 45% 24%;
     --input: 214 45% 24%;
     --primary: 213 94% 58%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 222 70% 4%;
     --ring: 205 95% 65%;
     --accent: 199 89% 55%;
     --glow-indigo: 210 95% 62%;
@@ -1608,7 +1483,7 @@
     --border: 18 42% 24%;
     --input: 18 42% 24%;
     --primary: 22 95% 55%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 10 45% 4%;
     --ring: 30 95% 62%;
     --accent: 40 95% 58%;
     --glow-indigo: 20 95% 58%;
@@ -1710,7 +1585,7 @@
     --border: 232 30% 26%;
     --input: 232 30% 26%;
     --primary: 232 82% 68%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 235 60% 8%;
     --ring: 220 60% 80%;
     --accent: 215 35% 82%;
     --glow-indigo: 232 85% 66%;
@@ -1910,7 +1785,7 @@
     --border: 330 30% 28%;
     --input: 330 30% 28%;
     --primary: 350 85% 72%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 280 45% 9%;
     --ring: 18 90% 74%;
     --accent: 345 75% 62%;
     --accent-foreground: 0 0% 100%;
@@ -1935,7 +1810,7 @@
   /* Panels: dark rose-indigo glass, so text reads over the bright core. Same
      opacity as the Engine's panels. */
   .settings-root main {
-    --glass-card-blur: blur(14px) saturate(1.25);
+    --glass-card-blur: blur(calc(14px * var(--blur-scale, 1))) saturate(1.25);
     --glass-card-bg: linear-gradient(160deg, hsl(var(--settings-glass-top) / 0.6), hsl(var(--settings-glass-deep) / 0.7));
     --glass-card-border: hsl(var(--settings-frost) / 0.16);
     --glass-card-shadow: 0 8px 32px hsl(var(--settings-shadow) / 0.45), inset 0 1px 0 hsl(var(--settings-highlight) / 0.1);
@@ -3511,14 +3386,22 @@
 }
 
 /* ------------------------------------------------------------------
- * Home grid (views/HomeGrid.tsx): dragging a widget by its box, and the
- * dashed outline each widget wears while the layout is being edited.
+ * Card grid (components/cards/CardGrid.tsx): dragging or resizing a card.
  * ------------------------------------------------------------------ */
 @layer components {
   body.home-dragging,
   body.home-dragging * {
     cursor: grabbing !important;
     user-select: none !important;
+  }
+
+  body.card-resizing,
+  body.card-resizing * {
+    user-select: none !important;
+  }
+
+  body.card-resizing * {
+    cursor: inherit !important;
   }
 
   /* Horizon view switch (CalendarPage): the outermost glass cards fade
@@ -3530,18 +3413,11 @@
   .horizon-view .glass-card:not(.glass-card .glass-card) {
     opacity: var(--view-fade);
   }
-
-  .home-tile-editing {
-    outline: 1px dashed hsl(var(--primary) / 0.45);
-    outline-offset: 3px;
-    border-radius: 1rem;
-  }
 }
 
 /* ------------------------------------------------------------------
- * Home spaces (views/HomeSpaces.tsx, and the Atmosphere and Archive boxes
- * in HomePage.tsx): the Nebula, Portal, Terminal, Atmosphere and Archive
- * boxes on the Home tab. `.home-space` paints the page's backdrop behind its box
+ * Home spaces (views/HomeCard.tsx), shown only while Settings > The Pulse > Section
+ * backdrops is on. `.home-space` paints the page's backdrop behind its box
  * and 8px past it, half the grid gap, so the box and the space around it
  * both wear the page's look. Colours come from --nebula-a/b/c (inline, the
  * user's palette); the Portal box takes the Portal's fixed palette (--portal-*
@@ -3609,16 +3485,6 @@
     box-shadow:
       inset 0 1px 0 hsl(var(--glass-bg) / 0.08),
       0 0 34px color-mix(in srgb, var(--nebula-b) 32%, transparent);
-  }
-
-  .home-nebula-icon {
-    color: var(--nebula-c);
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nebula-c) 70%, transparent));
-  }
-
-  .home-nebula-pulse {
-    color: var(--nebula-c);
-    animation: portal-shimmer 1.6s ease-in-out infinite;
   }
 
   /* Portal: its black hole behind the box, already blurred at 25% Image blur
@@ -3719,11 +3585,6 @@
       0 8px 32px hsl(var(--obsidian-box-shadow) / 0.45),
       0 0 30px hsl(var(--obsidian-iris) / 0.25),
       inset 0 1px 0 hsl(var(--obsidian-iris-mist) / 0.14);
-  }
-
-  .home-archive-gem {
-    color: hsl(var(--obsidian-lilac));
-    filter: drop-shadow(0 0 6px hsl(var(--obsidian-violet) / 0.75));
   }
 
   /* Atmosphere: a small Living Sky. The sky and palette follow data-phase
@@ -4000,60 +3861,6 @@
       inset 0 1px 0 hsl(var(--orbit-box-highlight) / 0.14);
   }
 
-  .orbit-teaser {
-    font-size: 0.75rem;
-    color: hsl(var(--orbit-ice) / 0.9);
-    text-shadow: 0 0 10px hsl(var(--orbit-cyan) / 0.45), 0 1px 8px hsl(var(--orbit-night) / 0.75);
-  }
-
-  .orbit-ready-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    font-size: 0.68rem;
-    font-weight: 600;
-    white-space: nowrap;
-    text-shadow: none;
-    color: hsl(var(--orbit-ink));
-    background: linear-gradient(120deg, hsl(var(--orbit-ice)), hsl(var(--orbit-mauve)));
-    box-shadow: 0 0 14px hsl(var(--orbit-cyan) / 0.45);
-  }
-
-  .orbit-daily-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    font-size: 0.68rem;
-    font-weight: 600;
-    white-space: nowrap;
-    color: hsl(var(--orbit-ice));
-    background: hsl(var(--orbit-slate) / 0.18);
-    border: 1px solid hsl(var(--orbit-ice) / 0.22);
-    transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
-  }
-
-  .orbit-daily-button:hover {
-    background: linear-gradient(120deg, hsl(var(--orbit-cyan) / 0.24), hsl(var(--orbit-mauve) / 0.22));
-    border-color: hsl(var(--orbit-ice) / 0.5);
-    box-shadow: 0 0 14px hsl(var(--orbit-cyan) / 0.35);
-  }
-
-  .orbit-daily-button:focus-visible {
-    outline: 2px solid hsl(var(--orbit-cyan));
-    outline-offset: 2px;
-  }
-
-  .orbit-ready-dot {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 999px;
-    background: hsl(var(--orbit-ink));
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .home-backdrop-image {
       animation: none;
@@ -4091,35 +3898,6 @@
     }
   }
 
-  /* Terminal: black scanlines around a glitching frame. */
-  .home-space-terminal::before {
-    border-radius: 0.6rem;
-    background-color: hsl(var(--terminal-black));
-    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, hsl(var(--glass-bg) / 0.035) 3px);
-    box-shadow:
-      0 0 0 1px hsl(var(--glass-bg) / 0.06),
-      0 0 30px hsl(var(--glass-shadow) / 0.6);
-  }
-
-  .home-card-terminal {
-    color: hsl(var(--terminal-text));
-  }
-
-  .home-card-terminal:hover {
-    box-shadow: 0 0 0 2px hsl(var(--terminal-black)), 0 0 0 3px hsl(var(--glass-bg) / 0.3), 0 0 24px hsl(var(--glass-bg) / 0.08);
-  }
-
-  .home-terminal-cursor {
-    margin-left: 0.15rem;
-    animation: home-blink 1s steps(1, end) infinite;
-  }
-
-  @keyframes home-blink {
-    50% {
-      opacity: 0;
-    }
-  }
-
   @keyframes home-twinkle {
     from {
       opacity: 0.45;
@@ -4134,9 +3912,7 @@
     .home-space-atmosphere::after,
     .home-atmo-aurora,
     .home-atmo-precip,
-    .home-atmo-flash,
-    .home-nebula-pulse,
-    .home-terminal-cursor {
+    .home-atmo-flash {
       animation: none;
       will-change: auto;
     }
@@ -4257,10 +4033,43 @@ html.perf-no-blur *::after {
 
 html.perf-reduced-blur {
   --blur-scale: 0.35;
+  --perf-blur: 0.35;
 }
 
 html.perf-no-blur .obsidian-crystal-reflect {
   backdrop-filter: brightness(1.9) saturate(1.8) contrast(1.1) !important;
+}
+
+@layer base {
+  body,
+  body > *,
+  main {
+    font-size: 1rem;
+  }
+}
+
+@layer components {
+  :where(html.look-glass) .glass-card {
+    background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  :where(html.look-glass) .glass-card-hover {
+    background: var(--glass-hover-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  html.look-glass :is([class*="home-card-"], .orbit-card):not(.home-card-nebula) {
+    background-color: hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  html.look-glass :is(.nebula-panel, .home-card-nebula) {
+    background-color: hsl(var(--nebula-glass) / calc(0.55 + 0.4 * var(--glass-solid, 0)));
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"].look-glass :is([class*="home-card-"], .orbit-card, .nebula-panel) {
+    background: linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05)), hsl(var(--background) / var(--glass-solid, 0));
+  }
 }
 
 @layer components {
@@ -4341,12 +4150,27 @@ html.perf-still .horizon-dot-cascade {
 .graph-glide,
 .graph-glide :is(rect, circle, path) {
   transition: 450ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-property: x, y, width, height, d, stroke-dasharray, stroke-dashoffset;
+  transition-property: x, y, cx, cy, width, height, d, stroke-dasharray, stroke-dashoffset;
 }
 
 .fin-chart-sweep {
   stroke-dasharray: 1;
   animation: fin-chart-sweep 900ms ease-out both;
+}
+
+.chart-style-in {
+  animation: chart-style-in 220ms ease-out both;
+}
+
+@keyframes chart-style-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes fin-chart-wipe {
@@ -4433,6 +4257,7 @@ html.perf-still .horizon-dot-cascade {
 @media (prefers-reduced-motion: reduce) {
   .fin-chart-wipe,
   .fin-chart-sweep,
+  .chart-style-in,
   .chart-hover-halo,
   .trade-bar-grow,
   .feedback-pop {
@@ -4581,10 +4406,6 @@ html.perf-still .horizon-dot-cascade {
     backdrop-filter: blur(calc(12px * var(--blur-scale, 1)));
   }
 
-  html[data-theme="default"] :is(.home-archive-gem, .home-nebula-icon) {
-    color: inherit;
-    filter: none;
-  }
 }
 
 @layer utilities {
