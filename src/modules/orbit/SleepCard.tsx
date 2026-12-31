@@ -18,7 +18,7 @@ import { usePcTimes } from "@/modules/orbit/sources";
 import { useDayEntries } from "@/modules/orbit/useDayEntries";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
 
-const LINK_PX = 41;
+const LINK_PX = 47;
 const GAP_PX = 12;
 const NOTE_PX = 17;
 
@@ -30,20 +30,26 @@ const driftText = (minutes: number | null) => {
 
 function Link({ title, c, format, hidden }: { title: string; c: Correlation; format: (n: number) => string; hidden?: boolean }) {
   return (
-    <li className="flex items-baseline justify-between gap-3">
-      <span className="min-w-0">
-        <span className="block text-xs">{title}</span>
-        {c.lowMood !== null && c.highMood !== null && (
-          <span data-private={hidden || undefined} className="block text-[11px] text-muted-foreground tabular-nums">
-            {format(c.lowMood)} after short nights · {format(c.highMood)} after long ones
+    <li>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="shrink-0 text-xs">{title}</span>
+        <GlassTip
+          label={c.r === null ? "No correlation yet" : `${c.label}, r = ${c.r.toFixed(2)}`}
+          hint={`${c.paired} ${c.paired === 1 ? "day" : "days"} with both`}
+          tone="orbit"
+        >
+          <span className="orbit-stat orbit-stat-sm min-w-0 truncate" tabIndex={0}>
+            {c.label}
           </span>
-        )}
-      </span>
-      <GlassTip label={c.r === null ? "No correlation yet" : `r = ${c.r.toFixed(2)}`} hint={`${c.paired} ${c.paired === 1 ? "day" : "days"} with both`} tone="orbit">
-        <span className="orbit-stat orbit-stat-sm shrink-0" tabIndex={0}>
-          {c.label}
-        </span>
-      </GlassTip>
+        </GlassTip>
+      </div>
+      {c.lowMood !== null && c.highMood !== null && (
+        <GlassTip label={`${format(c.lowMood)} after short nights`} hint={`${format(c.highMood)} after long ones`} tone="orbit">
+          <p tabIndex={0} data-private={hidden || undefined} className="truncate text-[11px] leading-4 text-muted-foreground tabular-nums">
+            Short nights {format(c.lowMood)} · long {format(c.highMood)}
+          </p>
+        </GlassTip>
+      )}
     </li>
   );
 }
@@ -132,9 +138,9 @@ function Sleep({ w, h, settings, review }: ReviewCardProps) {
             <div className="min-w-0 space-y-3">
               {links && (
                 <ul className="space-y-2">
-                  <Link title="Sleep and mood" c={mood} format={(n) => `${n.toFixed(1)} of 10`} />
-                  {result && <Link title="Sleep and trading result" c={result} format={(n) => `${formatMoney(n)} USD`} hidden />}
-                  <Link title="Sleep and focus" c={focus} format={formatMinutes} />
+                  <Link title="Mood" c={mood} format={(n) => `${n.toFixed(1)} of 10`} />
+                  {result && <Link title="Trading result" c={result} format={(n) => `${formatMoney(n)} USD`} hidden />}
+                  <Link title="Focus" c={focus} format={formatMinutes} />
                 </ul>
               )}
               <MoreRows
@@ -148,7 +154,7 @@ function Sleep({ w, h, settings, review }: ReviewCardProps) {
                   </CardLine>
                 )}
               />
-              <p className="text-[11px] text-muted-foreground">Estimated from PC use, unless you set the times.</p>
+              <p className="truncate text-[11px] text-muted-foreground">From PC use, unless set in Today.</p>
             </div>
           )}
         </div>
