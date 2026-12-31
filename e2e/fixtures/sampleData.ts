@@ -346,21 +346,23 @@ const mailSeeds: MailSeed[] = [
 ];
 
 export function mailDigest(): MailDigest {
+  const items = mailSeeds.map(({ hoursAgo, ...m }, i) => ({
+    id: `sample-mail-${i + 1}`,
+    accountId: "sample-account",
+    provider: "google" as const,
+    account: SAMPLE_EMAIL,
+    confident: true,
+    classifiedBy: "rules" as const,
+    receivedAt: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+    url: "https://mail.example.com/",
+    ...m,
+  }));
   return {
     generatedAt: NOW.toISOString(),
     errors: [],
     transfers: [],
-    items: mailSeeds.map(({ hoursAgo, ...m }, i) => ({
-      id: `sample-mail-${i + 1}`,
-      accountId: "sample-account",
-      provider: "google",
-      account: SAMPLE_EMAIL,
-      confident: true,
-      classifiedBy: "rules",
-      receivedAt: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
-      url: "https://mail.example.com/",
-      ...m,
-    })),
+    subscriptions: items.filter((i) => i.subscription),
+    items,
   };
 }
 

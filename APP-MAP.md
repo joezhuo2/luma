@@ -178,7 +178,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 |---|---|---|---|
 | Page and cards | All mail cards | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard`, `Card`, `ItemRow` |
 | Search bar + All mail card | Filters and lists every cached email | `src/modules/mail/MailPage.tsx`, `src/components/ui/lazy-list.tsx` | `Dashboard`, `MailRow`, `Card`, `LazyList` |
-| Subscriptions card | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault or hide it | `src/modules/mail/MailPage.tsx`, `src/lib/subscriptions.ts` | `SubscriptionRow`, `useSubscriptionVault`, `subscriptions` |
+| Subscriptions card | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/MailPage.tsx`, `src/lib/subscriptions.ts` | `SubscriptionRow`, `useSubscriptionActions`, `subscriptions` |
 | Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
 | Expired login toast | "... is signed out" with **Open**, for The Courier and The Horizon | `src/components/LoginAlerts.tsx`, `src/lib/announce.ts` | `LoginAlerts`, `announce` |
 | Background fetch | Invisible | `src/modules/mail/MailAutoFetch.tsx` | `MailAutoFetch` |

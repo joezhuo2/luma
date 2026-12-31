@@ -8,7 +8,7 @@ import { ItemNoteLink } from "@/components/ItemNoteLink";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { isUnreadMail, mailRead, useMailReadAt } from "@/lib/mailRead";
 import { useAppActions, useTaskCategories, useTransactions } from "@/contexts/AppContext";
-import { AlertTriangle, Check, CheckCheck, ChevronDown, ExternalLink, EyeOff, ListPlus, Mail, Package, RefreshCw, Receipt, Repeat, Search, ShieldAlert, Wallet, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, ChevronDown, ExternalLink, EyeOff, ListPlus, Trash2, Mail, Package, RefreshCw, Receipt, Repeat, Search, ShieldAlert, Wallet, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -27,25 +27,26 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTradesSync } from "@/hooks/useTrades";
-import { useDisconnectMail, useMailDigest, useMailMessages, useMailStatus, useRefreshMailDigest } from "@/hooks/useMail";
+import { useChangeSubscription, useDisconnectMail, useMailDigest, useMailMessages, useMailStatus, useRefreshMailDigest } from "@/hooks/useMail";
 import { AI_PROVIDER_LABELS } from "@/lib/ai";
 import { isDesktop, openExternal } from "@/lib/platform";
 import { announce } from "@/lib/announce";
 import { categorise } from "@/lib/finance";
-import { useFinance, useFinanceActions } from "@/hooks/useFinance";
+import { useFinance } from "@/hooks/useFinance";
 import { useIsInstalled } from "@/lib/installedModules";
 import { parseAmount, subscriptionCharge } from "@/lib/mailPurchases";
-import { hiddenSubscriptionId, subscriptions, type Subscription } from "@/lib/subscriptions";
+import { subscriptionKey, subscriptions, type Subscription } from "@/lib/subscriptions";
 import { undoToast } from "@/lib/undo";
 import { useKnownSources } from "@/modules/financials/shared";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { useNotifySettings } from "@/lib/notifySettings";
-import { toLocalDateStr } from "@/lib/utils";
+import { addDays, toLocalDateStr } from "@/lib/utils";
 import {
   ORDER_STATUS_LABEL,
   formatDay,
   PROVIDER_LABEL,
   dueLabel,
+  type SubscriptionAction,
   isOverdue,
   jobFollowUpAlerts,
   mailSummary,
@@ -211,9 +212,9 @@ function ItemRow({ item, now, showAccount, title, note, actions, children }: Ite
     if (await addTask(task)) toast.success("Task added to The Engine", { description: `${task.name} · due ${task.endDate}` });
   };
   const details = [
-    ...(title ? [{ label: "Email", value: item.subject || "(no subject)" }] : []),
+    ...(title && !item.kept ? [{ label: "Email", value: item.subject || "(no subject)" }] : []),
     ...(item.details ?? []),
-    { label: "From", value: item.fromAddress },
+    ...(item.kept ? [] : [{ label: "From", value: item.fromAddress }]),
     { label: "Received", value: new Date(item.receivedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) },
   ];
   return (
@@ -289,28 +290,30 @@ function ItemRow({ item, now, showAccount, title, note, actions, children }: Ite
   );
 }
 
-type SubscriptionVault = { known: ReadonlySet<string>; log: ((s: Subscription) => Promise<void>) | null; hide: (s: Subscription) => void };
+type Charge = ReturnType<typeof subscriptionCharge>;
+interface SubscriptionActions {
+  log: ((s: Subscription, charge: NonNullable<Charge>) => Promise<void>) | null;
+  drop: (s: Subscription, action: Exclude<SubscriptionAction, "restore">) => void;
+}
 
-function useSubscriptionVault(): SubscriptionVault {
+function useSubscriptionActions(accounts: MailAccount[]): SubscriptionActions {
   const installed = useIsInstalled("financials");
-  const known = useKnownSources();
   const { rules } = useFinance();
   const transactions = useTransactions();
   const { addTransaction } = useAppActions();
-  const { skip, unskip } = useFinanceActions();
-  const log = async (s: Subscription) => {
-    const charge = subscriptionCharge(s, known, toLocalDateStr());
-    if (!charge || charge.logged) return;
-    const { logged: _logged, ...entry } = charge;
+  const change = useChangeSubscription(accounts);
+  const log = async (s: Subscription, { logged: _logged, ...entry }: NonNullable<Charge>) => {
     if (await addTransaction({ ...entry, type: "expense", categoryId: categorise(entry.name, rules, transactions) })) {
       toast.success(`${s.service} logged in The Vault`);
     }
   };
-  const hide = async (s: Subscription) => {
-    const id = hiddenSubscriptionId(s.key);
-    if (await skip(id)) undoToast(`${s.service} is hidden from your subscriptions`, () => void unskip(id));
-  };
-  return { known, log: installed ? log : null, hide: (s) => void hide(s) };
+  const send = (key: string, action: SubscriptionAction, onSuccess?: () => void) =>
+    change.mutate({ key, action }, { onSuccess, onError: (err) => toast.error("Could not change your subscriptions", { description: `${err.message}. Try again.` }) });
+  const drop: SubscriptionActions["drop"] = (s, action) =>
+    send(s.key, action, () =>
+      undoToast(action === "hide" ? `${s.service} is hidden from your subscriptions` : `${s.service} removed until a new email arrives`, () => send(s.key, "restore")),
+    );
+  return { log: installed ? log : null, drop };
 }
 
 function priceNews({ priceChange }: Subscription): string | null {
@@ -320,14 +323,14 @@ function priceNews({ priceChange }: Subscription): string | null {
   return `Price goes ${drops ? "down" : "up"}${to ? ` to ${to}` : ""}${date ? ` on ${formatDay(date)}` : ""}`;
 }
 
-function SubscriptionRow({ subscription: s, now, showAccount, vault }: { subscription: Subscription; now: Date; showAccount: boolean; vault: SubscriptionVault }) {
+function SubscriptionRow({ subscription: s, charge, now, showAccount, actions }: { subscription: Subscription; charge: Charge; now: Date; showAccount: boolean; actions: SubscriptionActions }) {
   const [saving, setSaving] = useState(false);
   const today = toLocalDateStr(now);
-  const charge = subscriptionCharge(s, vault.known, today);
   const news = priceNews(s);
   const log = async () => {
+    if (!charge) return;
     setSaving(true);
-    await vault.log?.(s).finally(() => setSaving(false));
+    await actions.log?.(s, charge).finally(() => setSaving(false));
   };
   const Icon = charge?.logged ? Check : Wallet;
   return (
@@ -336,10 +339,10 @@ function SubscriptionRow({ subscription: s, now, showAccount, vault }: { subscri
       now={now}
       showAccount={showAccount}
       title={s.service}
-      note={news ? <span className="text-amber-400">{news}</span> : <span data-private>{s.item.subject || "(no subject)"}</span>}
+      note={news ? <span className="text-amber-400">{news}</span> : s.item.kept ? `Last email ${relativeDate(s.item.receivedAt, now)}` : <span data-private>{s.item.subject || "(no subject)"}</span>}
       actions={
         <>
-          {vault.log && charge && (
+          {actions.log && charge && (
             <button type="button" onClick={() => void log()} disabled={charge.logged || saving} className={PANEL_ACTION}>
               {charge.logged ? "Logged in The Vault" : "Log in The Vault"}
               <m.span key={String(charge.logged)} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.2 }} className="inline-flex">
@@ -347,7 +350,10 @@ function SubscriptionRow({ subscription: s, now, showAccount, vault }: { subscri
               </m.span>
             </button>
           )}
-          <button type="button" onClick={() => vault.hide(s)} className={PANEL_ACTION}>
+          <button type="button" onClick={() => actions.drop(s, "remove")} className={PANEL_ACTION}>
+            Remove <Trash2 className="w-3 h-3" aria-hidden />
+          </button>
+          <button type="button" onClick={() => actions.drop(s, "hide")} className={PANEL_ACTION}>
             Not a subscription <EyeOff className="w-3 h-3" aria-hidden />
           </button>
         </>
@@ -362,7 +368,7 @@ function SubscriptionRow({ subscription: s, now, showAccount, vault }: { subscri
         )}
         {s.next && (
           <p className={`text-xs ${s.trial ? "font-medium text-amber-400" : "text-muted-foreground"}`}>
-            {s.trial ? "Trial ends" : s.estimated ? "Renews about" : "Renews"} {s.next === today ? "today" : formatDay(s.next)}
+            {s.trial ? "Trial ends" : s.estimated ? "Renews about" : "Renews"} {s.next === today ? "today" : `${formatDay(s.next)}${s.next > addDays(today, 180) ? `, ${s.next.slice(0, 4)}` : ""}`}
           </p>
         )}
       </div>
@@ -436,7 +442,8 @@ function Card({
 function Dashboard({ status }: { status: MailStatus }) {
   const digest = useMailDigest(status.accounts);
   const queryClient = useQueryClient();
-  const vault = useSubscriptionVault();
+  const subscriptionActions = useSubscriptionActions(status.accounts);
+  const known = useKnownSources();
   const navigate = useContext(NoteNavigateContext);
   const hasJobs = useIsInstalled("jobs");
   const items = digest.data?.items;
@@ -463,12 +470,11 @@ function Dashboard({ status }: { status: MailStatus }) {
   const showAccount = status.accounts.length > 1;
   const days = status.cache.retainDays;
   const data = digest.data;
-  const { known } = vault;
   const lists = useMemo(() => {
     if (!data) return undefined;
-    const subs = subscriptions(data.items, known, today);
-    const shown = new Set(subs.flatMap((s) => s.mailIds));
-    const rest = data.items.filter((i) => i.category !== "order" || !shown.has(i.id));
+    const subs = subscriptions(data.subscriptions, data.items, today).map((s) => ({ s, charge: subscriptionCharge(s, data.items, known, today) }));
+    const keys = new Set(subs.map(({ s }) => s.key));
+    const rest = data.items.filter((i) => i.category !== "order" || !i.subscription || !keys.has(subscriptionKey(i.subscription.service)));
     return { rest, subs, bills: sortBills(rest), orders: newestFirst(rest, "order"), security: newestFirst(rest, "security") };
   }, [data, known, today]);
 
@@ -592,7 +598,7 @@ function Dashboard({ status }: { status: MailStatus }) {
         emptyText={messages.isLoading ? "Loading mail..." : deferredQuery ? "No emails match your search." : "No emails cached yet."}
         rows={allMail.map((m) => <MailRow key={m.id} item={m} now={now} showAccount={showAccount} />)}
       />
-      {data.items.length === 0 ? (
+      {data.items.length === 0 && subs.length === 0 ? (
         <div className="glass-card p-8 text-center text-sm text-muted-foreground">No bills, subscriptions, orders or security alerts in the last {days} days.</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -618,8 +624,8 @@ function Dashboard({ status }: { status: MailStatus }) {
             title="Subscriptions"
             icon={Repeat}
             days={days}
-            emptyText={`No subscriptions found in the last ${days} days.`}
-            rows={subs.map((s) => <SubscriptionRow key={s.key} subscription={s} now={now} showAccount={showAccount} vault={vault} />)}
+            emptyText="No subscriptions found in your mail."
+            rows={subs.map(({ s, charge }) => <SubscriptionRow key={s.key} subscription={s} charge={charge} now={now} showAccount={showAccount} actions={subscriptionActions} />)}
           />
           <Card
             title="Orders & deliveries"

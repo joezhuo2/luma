@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MailItem, MailSubscription } from "./mail";
-import { mailPurchases, subscriptionCharge } from "./mailPurchases";
-import { hiddenSubscriptionId, subscriptions } from "./subscriptions";
+import { mailPurchases, paymentSourceId, subscriptionCharge, upcomingBills } from "./mailPurchases";
+import { subscriptions } from "./subscriptions";
 
 let n = 0;
 const mail = (day: string, subscription: MailSubscription | undefined, over: Partial<MailItem> = {}): MailItem => ({
@@ -25,7 +25,7 @@ const TODAY = "2026-12-10";
 const none = new Set<string>();
 
 describe("subscriptions", () => {
-  it("lists each service once, what comes next first, and leaves out one-off, ended and hidden ones", () => {
+  it("lists each service once, what comes next first, and leaves out one-off and ended ones", () => {
     const items = [
       mail("2026-12-01", { kind: "renewal", service: "Acme Music", price: "$9.99", period: "month", date: "2027-01-05" }),
       mail("2026-11-05", { kind: "receipt", service: "ACME Music", price: "$8.99" }, { category: "order" }),
@@ -33,10 +33,9 @@ describe("subscriptions", () => {
       mail("2026-12-02", { kind: "receipt", service: "Undated" }, { category: "order" }),
       mail("2026-12-03", { kind: "ended", service: "Gone" }),
       mail("2026-11-03", { kind: "renewal", service: "Gone", date: "2026-12-20" }),
-      mail("2026-12-03", { kind: "renewal", service: "Wrong", date: "2026-12-11" }),
       mail("2026-12-04", undefined, { category: "order" }),
     ];
-    const list = subscriptions(items, new Set([hiddenSubscriptionId("wrong")]), TODAY);
+    const list = subscriptions(items, items, TODAY);
     expect(list.map((s) => [s.key, s.next, s.trial, s.price])).toEqual([
       ["acme docs", "2026-12-12", true, "$79"],
       ["acme music", "2027-01-05", false, "$9.99"],
@@ -45,36 +44,77 @@ describe("subscriptions", () => {
   });
 
   it("works out the next renewal from the period, also at the end of a month", () => {
-    const [s] = subscriptions([mail("2026-10-31", { kind: "receipt", service: "Acme", period: "month" }, { category: "order" })], none, "2026-11-10");
+    const [s] = subscriptions([mail("2026-10-31", { kind: "receipt", service: "Acme", period: "month" }, { category: "order" })], [], "2026-11-10");
     expect(s).toMatchObject({ next: "2026-11-30", estimated: true });
-    const [year] = subscriptions([mail("2026-10-31", { kind: "renewal", service: "Acme", period: "year", date: "2026-11-05" })], none, TODAY);
+    const [year] = subscriptions([mail("2026-10-31", { kind: "renewal", service: "Acme", period: "year", date: "2026-11-05" })], [], TODAY);
     expect(year).toMatchObject({ next: "2027-11-05", estimated: true });
   });
 
   it("shows the old price until an increase starts", () => {
     const items = [mail("2026-12-05", { kind: "price", service: "Acme", price: "$12.99", oldPrice: "$9.99", date: "2027-02-03" })];
-    expect(subscriptions(items, none, TODAY)[0]).toMatchObject({ price: "$9.99", priceChange: { from: "$9.99", to: "$12.99", date: "2027-02-03" } });
-    expect(subscriptions(items, none, "2027-02-10")[0]).toMatchObject({ price: "$12.99" });
+    expect(subscriptions(items, items, TODAY)[0]).toMatchObject({ price: "$9.99", priceChange: { from: "$9.99", to: "$12.99", date: "2027-02-03" } });
+    expect(subscriptions(items, items, "2027-02-10")[0]).toMatchObject({ price: "$12.99" });
   });
 });
 
-describe("logging a renewal", () => {
+describe("logging by hand", () => {
+  const charge = (item: MailItem, items = [item], known: ReadonlySet<string> = none, today = TODAY) => subscriptionCharge(subscriptions([item], items, today)[0], items, known, today);
   const notice = mail("2026-12-01", { kind: "renewal", service: "Acme Music", price: "$9.99", date: "2026-12-05" });
+  const receipt = (day: string, amount = "$9.99", over: Partial<MailItem> = {}) => mail(day, { kind: "receipt", service: "Acme Music", price: amount }, { category: "order", from: "Acme Music Billing", amount, ...over });
 
-  it("logs a renewal once, and not again from its receipt", () => {
-    const [s] = subscriptions([notice], none, TODAY);
-    const charge = subscriptionCharge(s, none, TODAY);
-    expect(charge).toEqual({ sourceId: "renewal:acme music:2026-12-05", name: "Acme Music", amount: 9.99, date: "2026-12-05", logged: false });
-    const known = new Set([charge!.sourceId]);
-    expect(subscriptionCharge(s, known, TODAY)?.logged).toBe(true);
-    const receipt = mail("2026-12-06", { kind: "receipt", service: "Acme Music", price: "$9.99" }, { category: "order", amount: "$9.99" });
-    expect(mailPurchases([receipt], none)).toHaveLength(1);
-    expect(mailPurchases([receipt], known)).toHaveLength(0);
+  it("counts a logged renewal once when its receipt arrives, also with tax on it", () => {
+    const logged = charge(notice)!;
+    expect(logged).toMatchObject({ name: "Acme Music", amount: 9.99, date: "2026-12-05", logged: false });
+    const known = new Set([logged.sourceId]);
+    expect(charge(notice, [notice], known)?.logged).toBe(true);
+    for (const r of [receipt("2026-12-06"), receipt("2026-12-06", "$11.29")]) {
+      expect(mailPurchases([notice, r], none)).toHaveLength(1);
+      expect(mailPurchases([notice, r], known)).toHaveLength(0);
+      expect(charge(r, [notice, r], known)?.logged).toBe(true);
+    }
   });
 
-  it("shares the bill's own id, dates a future one today, and needs a price", () => {
-    const bill = mail("2026-12-09", { kind: "receipt", service: "Acme", price: "$5", date: "2026-12-20" }, { category: "bill" });
-    expect(subscriptionCharge(subscriptions([bill], none, TODAY)[0], none, TODAY)).toMatchObject({ sourceId: `mail:${bill.id}`, date: TODAY });
-    expect(subscriptionCharge(subscriptions([mail("2026-12-09", { kind: "renewal", service: "Acme" })], none, TODAY)[0], none, TODAY)).toBeNull();
+  it("offers nothing to log when the receipt came first", () => {
+    const early = receipt("2026-12-04");
+    expect(charge(notice, [notice, early], new Set([`mail:${early.id}`]))?.logged).toBe(true);
+    expect(charge(notice, [notice, receipt("2026-11-05")])?.logged).toBe(false);
+  });
+
+  it("keeps separate purchases: another shop, amount, week, or a second one the same day", () => {
+    const known = new Set([charge(notice)!.sourceId]);
+    const separate = [
+      mail("2026-12-05", undefined, { category: "order", from: "Other Shop", amount: "$9.99" }),
+      mail("2026-12-05", undefined, { category: "order", from: "Acme Music", amount: "$11.29" }),
+      receipt("2026-12-15"),
+      receipt("2026-12-05", "$25.00"),
+    ];
+    for (const item of separate) expect(mailPurchases([item], known)).toHaveLength(1);
+    const first = receipt("2026-12-05");
+    const second = receipt("2026-12-06");
+    expect(mailPurchases([first, second], known).map((p) => p.sourceId)).toEqual([`mail:${second.id}`]);
+    expect(mailPurchases([first, second], new Set([...known, `mail:${first.id}`])).map((p) => p.sourceId)).toEqual([`mail:${second.id}`]);
+  });
+
+  it("treats bills the same way in both directions", () => {
+    const bill = mail("2026-12-09", undefined, { category: "bill", from: "Acme Power", amount: "$80.10", dueDate: "2026-12-20" });
+    const paid = (day: string, amount = "$80.10", from = "Acme Power Billing") => mail(day, undefined, { category: "order", from, amount });
+    const [open] = upcomingBills([bill], none);
+    const known = new Set([paymentSourceId(open.name, open.amount!, TODAY, open.dueDate, open.mailId)]);
+    expect(upcomingBills([bill], known)).toHaveLength(0);
+    expect(mailPurchases([bill, paid("2026-12-11")], known)).toHaveLength(0);
+    expect(mailPurchases([bill, paid("2026-12-21")], known)).toHaveLength(0);
+    expect(mailPurchases([bill, paid("2026-12-15")], known)).toHaveLength(1);
+    expect(mailPurchases([bill, paid("2026-12-11", "$81.00")], known)).toHaveLength(1);
+    expect(mailPurchases([bill, paid("2026-12-11")], new Set([`mail:${bill.id}`]))).toHaveLength(1);
+
+    expect(upcomingBills([bill, paid("2026-12-19")], none)).toHaveLength(0);
+    for (const other of [paid("2026-12-10"), paid("2026-12-19", "$20.00"), paid("2026-12-19", "$80.10", "Other Shop")]) expect(upcomingBills([bill, other], none)).toHaveLength(1);
+  });
+
+  it("offers a remembered subscription only near its renewal, and needs a price", () => {
+    const kept = mail("2026-01-05", { kind: "receipt", service: "Acme", price: "$50", period: "year", date: "2027-01-05" }, { kept: true });
+    expect(charge(kept, [])).toBeNull();
+    expect(charge(kept, [], none, "2027-01-02")).toMatchObject({ amount: 50, date: "2027-01-02", logged: false });
+    expect(charge(mail("2026-12-09", { kind: "renewal", service: "Acme" }))).toBeNull();
   });
 });

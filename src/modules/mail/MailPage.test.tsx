@@ -6,9 +6,10 @@ import type { MailItem } from "@/lib/mail";
 
 const h = vi.hoisted(() => ({
   items: [] as unknown[],
+  notes: undefined as unknown[] | undefined,
   known: new Set<string>(),
   add: vi.fn(async () => true),
-  skip: vi.fn(async () => true),
+  change: vi.fn(),
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 const account = { id: "a1", provider: "google", email: "me@example.com" };
@@ -25,13 +26,14 @@ vi.mock("@/hooks/useMail", () => ({
     },
     refetch: vi.fn(),
   }),
-  useMailDigest: () => ({ data: { generatedAt: new Date().toISOString(), items: h.items, transfers: [], errors: [] } }),
+  useMailDigest: () => ({ data: { generatedAt: new Date().toISOString(), items: h.items, transfers: [], subscriptions: h.notes ?? h.items, errors: [] } }),
   useMailMessages: () => ({ data: { items: h.items } }),
   useRefreshMailDigest: () => ({ mutate: vi.fn() }),
+  useChangeSubscription: () => ({ mutate: h.change }),
   useDisconnectMail: () => ({ mutate: vi.fn() }),
 }));
 vi.mock("@/contexts/AppContext", () => ({ useAppActions: () => ({ addTask: vi.fn(), addTransaction: h.add }), useTaskCategories: () => [], useTransactions: () => [] }));
-vi.mock("@/hooks/useFinance", () => ({ useFinance: () => ({ rules: [], skips: [] }), useFinanceActions: () => ({ skip: h.skip, unskip: vi.fn() }) }));
+vi.mock("@/hooks/useFinance", () => ({ useFinance: () => ({ rules: [], skips: [] }) }));
 vi.mock("@/modules/financials/shared", () => ({ useKnownSources: () => h.known }));
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
 
@@ -70,6 +72,7 @@ const show = () =>
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  h.notes = undefined;
   h.items = [mail({ subscription: { kind: "renewal", service: "Acme Music", price: "$9.99", period: "month", date: "2099-01-05" } })];
 });
 
@@ -77,7 +80,7 @@ describe("The Courier", () => {
   it("shows subscriptions instead of job applications, with all mail above the detail cards", () => {
     show();
     expect(screen.queryByText(/applications/i)).toBeNull();
-    expect(screen.getByText(/Renews Jan 5/)).toBeTruthy();
+    expect(screen.getByText("Renews Jan 5, 2099")).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((e) => e.textContent)).toEqual(["All mail", "Bills & payments", "Subscriptions", "Orders & deliveries", "Security alerts"]);
     expect(screen.getByRole("button", { name: /Connect Outlook/ })).toBeTruthy();
   });
@@ -86,9 +89,20 @@ describe("The Courier", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: /Acme Music/, expanded: false }));
     fireEvent.click(screen.getByRole("button", { name: "Log in The Vault" }));
-    await waitFor(() => expect(h.add).toHaveBeenCalledWith(expect.objectContaining({ name: "Acme Music", amount: 9.99, type: "expense", sourceId: "renewal:acme music:2099-01-05" })));
+    await waitFor(() => expect(h.add).toHaveBeenCalledWith(expect.objectContaining({ name: "Acme Music", amount: 9.99, type: "expense", sourceId: expect.stringMatching(/^paid:acmemusic:999:.+:2099-01-05:m1$/) })));
     fireEvent.click(screen.getByRole("button", { name: "Not a subscription" }));
-    await waitFor(() => expect(h.skip).toHaveBeenCalledWith("subscription:acme music"));
+    expect(h.change).toHaveBeenCalledWith({ key: "acme music", action: "hide" }, expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(h.change).toHaveBeenCalledWith({ key: "acme music", action: "remove" }, expect.anything());
+  });
+
+  it("still shows a subscription whose mail is gone", () => {
+    h.items = [];
+    h.notes = [mail({ kept: true, subject: "Acme Docs", subscription: { kind: "renewal", service: "Acme Docs", period: "year", date: "2099-03-01" } })];
+    show();
+    expect(screen.getByText("Acme Docs")).toBeTruthy();
+    expect(screen.getByText("Renews Mar 1, 2099")).toBeTruthy();
+    expect(screen.getByText(/Last email/)).toBeTruthy();
   });
 
   it("takes a search from elsewhere and scrolls to it", async () => {

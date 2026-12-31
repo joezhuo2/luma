@@ -1,4 +1,4 @@
-import { newestFirst, type MailItem, type SubscriptionPeriod } from "@/lib/mail";
+import { type MailItem, type SubscriptionPeriod } from "@/lib/mail";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 export interface Subscription {
@@ -11,14 +11,12 @@ export interface Subscription {
   trial: boolean;
   priceChange?: { from?: string; to?: string; date?: string };
   item: MailItem;
-  mailIds: string[];
 }
 
 const PRICE_NEWS_DAYS = 60;
 const MONTHS: Partial<Record<SubscriptionPeriod, number>> = { month: 1, quarter: 3, year: 12 };
 
 export const subscriptionKey = (service: string) => service.trim().toLowerCase();
-export const hiddenSubscriptionId = (key: string) => `subscription:${key}`;
 
 function addPeriods(date: string, period: SubscriptionPeriod, count: number): string {
   const months = MONTHS[period];
@@ -59,18 +57,19 @@ function build(key: string, mails: MailItem[], today: string): Subscription | nu
     trial,
     ...(change && { priceChange: { from: change.oldPrice, to: change.price, date: change.date } }),
     item: latest,
-    mailIds: mails.map((m) => m.id),
   };
 }
 
-export function subscriptions(items: MailItem[], hidden: ReadonlySet<string>, today: string): Subscription[] {
+export function subscriptions(notes: MailItem[], items: MailItem[], today: string): Subscription[] {
+  const full = new Map(items.map((i) => [i.id, i]));
   const groups = new Map<string, MailItem[]>();
-  for (const item of (["bill", "order", "subscription"] as const).flatMap((c) => newestFirst(items, c)).sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))) {
-    if (!item.subscription) continue;
-    const key = subscriptionKey(item.subscription.service);
-    groups.set(key, [...(groups.get(key) ?? []), item]);
+  for (const note of [...notes].sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))) {
+    if (!note.subscription) continue;
+    const key = subscriptionKey(note.subscription.service);
+    const item = full.get(note.id);
+    groups.set(key, [...(groups.get(key) ?? []), item ? { ...item, subscription: note.subscription } : note]);
   }
   return [...groups]
-    .flatMap(([key, mails]) => (hidden.has(hiddenSubscriptionId(key)) ? [] : (build(key, mails, today) ?? [])))
+    .flatMap(([key, mails]) => build(key, mails, today) ?? [])
     .sort((a, b) => (a.next ?? "9999").localeCompare(b.next ?? "9999") || Date.parse(b.item.receivedAt) - Date.parse(a.item.receivedAt));
 }

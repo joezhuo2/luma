@@ -74,6 +74,7 @@ export interface MailItem {
   orderStatus?: OrderStatus;
   subscription?: MailSubscription;
   details?: { label: string; value: string }[];
+  kept?: true;
 }
 
 export interface MailTransfer {
@@ -90,6 +91,7 @@ export interface MailDigest {
   generatedAt: string;
   items: MailItem[];
   transfers: MailTransfer[];
+  subscriptions: MailItem[];
   errors: { accountId: string; account: string; message: string; expired?: boolean }[];
 }
 
@@ -137,6 +139,10 @@ export const saveMailCache = (body: Partial<MailCacheSettings>) =>
   request<MailCacheSettings>("/api/mail/cache", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export const fetchMailDigest = (refresh = false) => request<MailDigest>(`/api/mail/digest${refresh ? "?refresh=1" : ""}`);
+
+export type SubscriptionAction = "hide" | "remove" | "restore";
+export const changeSubscription = (body: { key: string; action: SubscriptionAction }) =>
+  request<Pick<MailDigest, "subscriptions">>("/api/mail/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export const fetchMailMessages = () => request<{ items: MailListItem[] }>("/api/mail/messages");
 
