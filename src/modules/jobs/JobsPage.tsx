@@ -19,17 +19,21 @@ import { VOYAGE_CHATS } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { chatsKey } from "@/modules/observatory/PastChats";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
-import { Applications, type CardActions, type VoyageTab } from "./Applications";
+import { CardControls } from "@/components/cards/CardControls";
+import { CardGrid } from "@/components/cards/CardGrid";
+import { Applications, type CardActions } from "./Applications";
+import { VOYAGE_CARDS } from "./cards";
 import { useVoyageRunning, voyageChat } from "./chatStore";
 import { ImportDialog, type CsvFile } from "./ImportDialog";
 import { importedNote, readJobsCsv, type ImportPlan } from "./importCsv";
+import { NeedsCard, NextCard } from "./JobCards";
 import { JobDetail } from "./JobDetail";
 import { JobDialog } from "./JobDialog";
 import { companyKey, mailSuggestions, openRows, type MailSuggestion } from "./fromMail";
 import { MailSuggestions } from "./MailSuggestions";
 import { editJob, jobNote, jobSlug, needs, type Job, type JobEdit, type JobFields, type Need } from "./model";
-import { NeedsYou } from "./NeedsYou";
 import { createNote } from "./noteBody";
+import { PageCards, reveal, useRevealChat, type PageSlots } from "./pageCards";
 import { SkillHint, VaultProblem } from "./shared";
 import { sendResume, useSkill } from "./skill";
 import { SkillSettings } from "./SkillSettings";
@@ -41,6 +45,7 @@ import { applyMail, useMailUpdates } from "./useMailUpdates";
 import { useNoteActions } from "./useNoteActions";
 import { patchByKey, useTrackerSync } from "./useTrackerSync";
 import { VoyageChat } from "./VoyageChat";
+import type { VoyageTab } from "./voyageTabs";
 
 type Open = { kind: "new" } | { kind: "edit" | "detail"; path: string } | { kind: "import"; file: CsvFile } | { kind: "state"; card: Card } | { kind: "settings" } | null;
 
@@ -97,8 +102,9 @@ export default function JobsPage() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const ready = !loading && !error;
+  useRevealChat(voyageChat, "jobs", VOYAGE_CARDS);
   useShortcut("voyage.new", () => setOpen({ kind: "new" }), ready);
-  useShortcut("voyage.search", () => searchRef.current?.select(), ready);
+  useShortcut("voyage.search", () => (searchRef.current ? searchRef.current.select() : reveal("jobs", VOYAGE_CARDS, "applications")), ready);
 
   const due = useMemo(() => needs(jobs, now), [jobs, now]);
   const rows = useMemo(() => readTracker(files?.tracker ?? ""), [files?.tracker]);
@@ -142,6 +148,7 @@ export default function JobsPage() {
   const show = (key: string, place?: Tab) => {
     const card = cards.find((c) => c.key === key);
     if (!card && !place) return void toast.error("That posting is no longer in your tracker");
+    reveal("jobs", VOYAGE_CARDS, "applications");
     setQuery("");
     setTab(card ? tabOf(card) : place!);
     setFront(key);
@@ -276,6 +283,49 @@ export default function JobsPage() {
       if (moved) actions.undoable([moved], `${job.company} updated`);
     });
 
+  const slots: PageSlots = {
+    chat: (card) => (
+      <VoyageChat
+        {...card}
+        folder={folder}
+        ready={!!files}
+        onRan={refresh}
+        onOpen={(key) => show(key)}
+        setup={missing ? <SkillHint /> : skillError ? <p role="alert" className="text-xs text-destructive">Your job folder could not be read. {errorText(skillError)}</p> : null}
+      />
+    ),
+    needs: (card) => <NeedsCard {...card} busy={busy} onOpen={(n) => setOpen({ kind: "detail", path: n.job.path })} onDone={finish} />,
+    next: (card) => <NextCard {...card} onOpen={(job) => setOpen({ kind: "detail", path: job.path })} />,
+    applications: ({ settings }) => (
+      <Applications
+        settings={settings}
+        notice={<MailSuggestions items={unclear} now={now} busy={busy} onMove={moveFromMail} onDismiss={(s) => handled([s.item.id])} />}
+        cards={cards}
+        profile={files?.profile ?? ""}
+        tab={tab}
+        onTab={pickTab}
+        query={query}
+        onQuery={(q) => {
+          setFront(null);
+          setQuery(q);
+        }}
+        searchRef={searchRef}
+        front={front}
+        spot={spot}
+        actions={cardActions}
+        welcome={
+          <div className="m-auto space-y-3 text-center">
+            <Compass className="mx-auto h-8 w-8 text-primary" aria-hidden />
+            <p className="text-sm font-semibold">Track your first application</p>
+            <p className="mx-auto max-w-md text-xs text-muted-foreground">
+              Each application is one note in <span className="break-all">{folder}</span>. Press Search to find postings, add one by hand or import a CSV.
+            </p>
+          </div>
+        }
+      />
+    ),
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -306,6 +356,7 @@ export default function JobsPage() {
             <Button size="sm" onClick={() => setOpen({ kind: "new" })}>
               <Plus /> Add application
             </Button>
+            <CardControls page="jobs" cards={VOYAGE_CARDS} />
           </div>
         )}
       </div>
@@ -322,41 +373,9 @@ export default function JobsPage() {
       ) : error ? (
         <VaultProblem error={error} what="Applications" />
       ) : (
-        <>
-          <VoyageChat
-            folder={folder}
-            ready={!!files}
-            onRan={refresh}
-            onOpen={(key) => show(key)}
-            setup={missing ? <SkillHint /> : skillError ? <p role="alert" className="text-xs text-destructive">Your job folder could not be read. {errorText(skillError)}</p> : null}
-          />
-          {jobs.length > 0 && <NeedsYou needs={due} now={now} busy={busy} onOpen={(n) => setOpen({ kind: "detail", path: n.job.path })} onDone={finish} />}
-          <MailSuggestions items={unclear} now={now} busy={busy} onMove={moveFromMail} onDismiss={(s) => handled([s.item.id])} />
-          <Applications
-            cards={cards}
-            profile={files?.profile ?? ""}
-            tab={tab}
-            onTab={pickTab}
-            query={query}
-            onQuery={(q) => {
-              setFront(null);
-              setQuery(q);
-            }}
-            searchRef={searchRef}
-            front={front}
-            spot={spot}
-            actions={cardActions}
-            welcome={
-              <div className="m-auto space-y-3 text-center">
-                <Compass className="mx-auto h-8 w-8 text-primary" aria-hidden />
-                <p className="text-sm font-semibold">Track your first application</p>
-                <p className="mx-auto max-w-md text-xs text-muted-foreground">
-                  Each application is one note in <span className="break-all">{folder}</span>. Press Search to find postings, add one by hand or import a CSV.
-                </p>
-              </div>
-            }
-          />
-        </>
+        <PageCards.Provider value={slots}>
+          <CardGrid page="jobs" cards={VOYAGE_CARDS} />
+        </PageCards.Provider>
       )}
 
       <AnimatePresence>

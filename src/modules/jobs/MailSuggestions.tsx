@@ -11,13 +11,13 @@ import { JOB_LABEL, type Job } from "./model";
 export function MailSuggestions({ items, now, busy, onMove, onDismiss }: { items: MailSuggestion[]; now: Date; busy: boolean; onMove: (s: MailSuggestion, job: Job) => void; onDismiss: (s: MailSuggestion) => void }) {
   if (!items.length) return null;
   return (
-    <section className="glass-card space-y-3 p-5">
+    <section className="shrink-0 space-y-2 rounded-lg border border-border/50 bg-background/20 p-4">
       <div className="flex items-center justify-between">
         <SectionTitle>Which role is this about?</SectionTitle>
         <Mail className="h-4 w-4 text-primary" aria-hidden />
       </div>
       <LazyList
-        className="max-h-72"
+        className="max-h-32"
         rows={items.map((s) => (
           <li key={s.item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2 py-2">
             <div className="min-w-0 flex-1 basis-56">

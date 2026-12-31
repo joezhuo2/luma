@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/apiRequest";
 import { splitNote } from "@/lib/frontmatter";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), state: "ok" as "ok" | "loading" | "missing" | "broken" }));
-const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[], once: [] as unknown[] }));
+const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[], hold: null as Promise<void> | null, once: [] as unknown[] }));
 const claude = vi.hoisted(() => ({ browser: "never" }));
 vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), fetchAiStatus: async () => ({ claude }) }));
 const inbox = vi.hoisted(() => ({ items: undefined as object[] | undefined }));
@@ -80,6 +80,7 @@ vi.mock("./skill", async (original) => {
     },
     streamSkill: async (input: { text: string; once?: boolean }, onEvent: (e: object) => void) => {
       skill.asked.push(input.text);
+      await skill.hold;
       skill.once.push(input.once);
       skill.files!.tracker += "2026-12-29,Fern,Dev,https://f.co/1,web,91,found,,,\n";
       onEvent({ type: "done", text: "Found one." });
@@ -88,6 +89,7 @@ vi.mock("./skill", async (original) => {
 });
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<typeof import("@/modules/observatory/askChats")>()), listChats: async () => [], saveChat: async () => undefined }));
 
+import { cardLayouts } from "@/lib/cardLayout";
 import JobsPage from "./JobsPage";
 import { voyageChat } from "./chatStore";
 import type { SkillFiles } from "./skill";
@@ -105,6 +107,8 @@ const render = () =>
 beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => undefined;
   localStorage.clear();
+  cardLayouts._reset();
+  skill.hold = null;
   vault.files.clear();
   vault.state = "ok";
   inbox.items = undefined;
@@ -247,6 +251,27 @@ describe("The Voyage", () => {
     expect(await screen.findByText("Found one.")).toBeInTheDocument();
     expect(skill.asked).toEqual(["/apply"]);
     expect(skill.once).toEqual([once]);
+  });
+
+  it("keeps a running search and the typed text while its card moves, shrinks and hides", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,furthest_round,resume,notes\n", preferences: "", companies: "", profile: "", resume: true };
+    let finish = () => {};
+    skill.hold = new Promise((resolve) => (finish = resolve));
+    render();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute("aria-disabled", "false"));
+    const before = skill.asked.length;
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const box = await screen.findByLabelText("Ask about your job hunt");
+    fireEvent.change(box, { target: { value: "half a thought" } });
+    act(() => cardLayouts.place("jobs", { chat: { x: 1, y: 4, w: 1, h: 2 } }));
+    expect(screen.getByLabelText("Ask about your job hunt")).toBe(box);
+    act(() => cardLayouts.hide("jobs", "chat", {}));
+    expect(voyageChat.running()).toBeTruthy();
+    act(() => cardLayouts.show("jobs", "chat", {}));
+    expect(screen.getByLabelText("Ask about your job hunt")).toHaveValue("half a thought");
+    await act(async () => finish());
+    expect(await screen.findByText("Found one.")).toBeInTheDocument();
+    expect(skill.asked).toHaveLength(before + 1);
   });
 
   it("points to Settings while no job folder is known", async () => {
