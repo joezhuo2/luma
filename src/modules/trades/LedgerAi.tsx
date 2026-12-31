@@ -7,6 +7,7 @@ import { streamAi, type AskAiInput } from "@/lib/ai";
 import { clipFeedback } from "@/lib/ledgerAi";
 import { useLedgerAi } from "@/lib/ledgerSettings";
 import { dateTime, shortDate } from "./format";
+import { Empty } from "./shared";
 
 const PAINT_MS = 60;
 const PROSE = "prose prose-invert prose-sm max-w-none prose-headings:tracking-tight prose-headings:text-sm prose-a:text-primary";
@@ -99,7 +100,7 @@ function ReplyView({ reply, live, label }: { reply: Reply; live: boolean; label:
 }
 
 export function AiOffHint({ what }: { what: string }) {
-  return <p className="text-[11px] text-muted-foreground">{what} is off. Pick an AI provider in Settings → The Ledger to turn it on.</p>;
+  return <Empty>{what} is off. Pick an AI provider in Settings → The Ledger to turn it on.</Empty>;
 }
 
 function AskButton({ live, onAsk, onStop, children }: { live: boolean; onAsk: () => void; onStop: () => void; children: string }) {
@@ -206,10 +207,15 @@ function storeAnalysis(value: { text: string; at: string }) {
   }
 }
 
-export function JournalAnalysis({ build, count }: { build: (ai: { provider: AskAiInput["provider"]; model: string }) => AskAiInput; count: number }) {
-  const ai = useLedgerAi();
+export function useJournalAnalysis() {
   const stream = useAiStream();
   const [last, setLast] = useState(readAnalysis);
+  return { stream, last, setLast };
+}
+
+export function JournalAnalysis({ build, count, state }: { build: (ai: { provider: AskAiInput["provider"]; model: string }) => AskAiInput; count: number; state: ReturnType<typeof useJournalAnalysis> }) {
+  const ai = useLedgerAi();
+  const { stream, last, setLast } = state;
 
   const ask = async () => {
     if (!ai) return;
@@ -223,9 +229,8 @@ export function JournalAnalysis({ build, count }: { build: (ai: { provider: AskA
 
   if (!ai && !last) return <AiOffHint what="AI journal analysis" />;
   return (
-    <section aria-label="AI journal analysis" className="rounded-xl border border-border/40 p-3 space-y-2 min-w-0">
+    <section aria-label="AI journal analysis" className="p-3 space-y-2 min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-xs text-muted-foreground uppercase tracking-widest">AI journal analysis</h3>
         <span className="text-[11px] text-muted-foreground">
           {last && !stream.reply ? `Last run ${dateTime(last.at)}. ` : ""}
           {ai ? `Sends the stats, up to 50 recent closed trades in this view (${count} here) and trades not taken.` : ""}
