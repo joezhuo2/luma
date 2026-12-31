@@ -7,7 +7,8 @@ import type { ItemRef } from "@/lib/items";
 import type { MailItem } from "@/lib/mail";
 import type { Subscription } from "@/lib/subscriptions";
 import type { TradeEvent } from "@/lib/trades";
-import { holds } from "@/lib/phrases";
+import { currencyIn, parseAmount } from "@/lib/mailPurchases";
+import { holds, phrase, words } from "@/lib/phrases";
 import { cleanRepeat, taskFallsOnDate, toLocalDateStr } from "@/lib/utils";
 import type { Job, Need } from "@/modules/jobs/model";
 import type { TabId } from "@/modules/registry";
@@ -72,6 +73,33 @@ export const clockOf = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}
 type Loose = Partial<DayRow> & Pick<DayRow, "key" | "title">;
 const row = (section: DaySection, r: Loose): DayRow => ({ section, time: "", end: "", detail: "", ref: null, done: false, ...r, key: `${section}:${r.key}` });
 
+interface Owed {
+  key: string;
+  name: string;
+  amount?: number;
+}
+
+const dollars = (text: string | undefined) => ((currencyIn(text) ?? "CAD") === "CAD" ? (parseAmount(text) ?? undefined) : undefined);
+
+const startsAlike = (one: string, two: string) => {
+  const [a, b] = [phrase(one), phrase(two)];
+  return !!a && !!b && (a.startsWith(b) || b.startsWith(a));
+};
+
+const covers = (owed: readonly Owed[]) => {
+  const used = new Set<string>();
+  return (from: string, text: string, price: string | undefined) => {
+    const amount = dollars(price);
+    const free = owed.filter((o) => !used.has(o.key));
+    const by =
+      free.find((o) => amount !== undefined && o.amount === amount && (holds(text, o.name) || holds(o.name, from))) ??
+      free.find((o) => words(o.name) === words(from)) ??
+      free.find((o) => (amount === undefined || o.amount === undefined) && (startsAlike(o.name, from) || (o.amount === undefined && holds(text, o.name))));
+    if (by) used.add(by.key);
+    return !!by;
+  };
+};
+
 const BUILD: Record<DaySection, (day: string, input: DayInput) => DayRow[]> = {
   events: (day, { events }) =>
     events.flatMap((e) => {
@@ -100,26 +128,20 @@ const BUILD: Record<DaySection, (day: string, input: DayInput) => DayRow[]> = {
     const cards = cardPayments([...accounts], day)
       .filter((c) => c.dueDate === day)
       .map((c) => row("bills", { key: `card:${c.account.id}`, title: `${c.account.name} payment` }));
-    const own = [...planned.map((r) => ({ name: r.title, key: r.key })), ...cards.map((r) => ({ name: r.title.replace(/ payment$/, ""), key: r.key }))];
-    const covers = (names: { name: string; key: string }[]) => {
-      const used = new Set<string>();
-      return (text: string) => {
-        const by = names.find((n) => !used.has(n.key) && holds(text, n.name));
-        if (by) used.add(by.key);
-        return !!by;
-      };
-    };
+    const own: Owed[] = [
+      ...recurring.map((r) => ({ key: `bills:rec:${r.id}`, name: r.name, amount: r.amount })).filter((o) => planned.some((r) => r.key === o.key)),
+      ...cards.map((r) => ({ key: r.key, name: r.title.replace(/ payment$/, "") })),
+    ];
     const renewed = covers(own);
-    const renewals = subscriptions
-      .filter((s) => s.next === day && !renewed(s.service))
-      .map((s) => row("bills", { key: `mail:${s.key}`, title: s.service, detail: s.price ?? "", ref: { kind: "subscription", id: `mail:${s.key}`, title: s.service } }));
-    const billed = covers([...own, ...renewals.map((r) => ({ name: r.title, key: r.key }))]);
+    const renewing = subscriptions.filter((s) => s.next === day && !renewed(s.service, s.service, s.price));
+    const renewals = renewing.map((s) => row("bills", { key: `mail:${s.key}`, title: s.service, detail: s.price ?? "", ref: { kind: "subscription", id: `mail:${s.key}`, title: s.service } }));
+    const billed = covers([...own, ...renewing.map((s) => ({ key: `bills:mail:${s.key}`, name: s.service, amount: dollars(s.price) }))]);
     const seen = new Set<string>();
     const bills = mail
       .filter((m) => {
         if (m.category !== "bill" || m.dueDate !== day) return false;
         const same = [m.subject, m.from, m.amount].join("|").toLowerCase();
-        return !seen.has(same) && !!seen.add(same) && !billed(`${m.from} ${m.subject}`);
+        return !seen.has(same) && !!seen.add(same) && !billed(m.from, `${m.from} ${m.subject}`, m.amount);
       })
       .map((m) => {
         const item = mailItem(m);

@@ -47,6 +47,18 @@ describe("day timeline", () => {
     expect(rows({ recurring: [rogers], mail }).map((r) => [r.title, r.detail].join(" "))).toEqual([expect.stringContaining("Rogers"), "Your bill is ready Hydro", "Your bill is ready Water"]);
   });
 
+  it("compares bills by amount, and by name either way round", () => {
+    const planned = (id: string, name: string, amount: number) => ({ ...input.recurring![0], id, name, amount, nextDate: DAY });
+    const bill = (from: string, amount?: string) => ({ id: from, from, subject: "Your bill is ready", amount, category: "bill", dueDate: DAY, receivedAt: `${DAY}T08:00:00Z`, url: "" });
+    const count = (recurring: unknown, mail: unknown) => rows({ recurring, mail: [mail] } as Partial<DayInput>).length;
+    expect(count([planned("a", "Rent", 900)], bill("City Rent-A-Car", "$212.40"))).toBe(2);
+    expect(count([planned("a", "Rent", 900)], bill("City Rent-A-Car"))).toBe(2);
+    expect(count([planned("a", "Rogers Wireless", 80)], bill("Rogers", "$80.00"))).toBe(1);
+    expect(count([planned("a", "Rogers Wireless", 80)], bill("Rogers"))).toBe(1);
+    expect(count([planned("a", "Rogers Wireless", 80)], bill("Rogers", "$45.00"))).toBe(2);
+    expect(count([planned("a", "Hydro", 80)], bill("Hydro", "$92.10"))).toBe(1);
+  });
+
   it("splits an event at midnight", () => {
     const late = event("Party", "22:00", "01:00", { endDate: "2027-01-01" });
     expect(rows({ events: [late] })[0]).toMatchObject({ time: "22:00", end: "24:00" });
