@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { assistantSettings } from "@/lib/assistantSettings";
+import { browserDesk } from "@/lib/claudeBrowser";
 import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
@@ -253,10 +254,10 @@ it("holds a draft back while it is written, and keeps it out of the saved reply"
   expect(screen.queryByText("Writing the cards…")).toBeNull();
 });
 
-type CodeRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => Promise<void>;
+type CodeRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal, chat?: string) => Promise<void>;
 const IMAGE = "Posts/_chats/images/a1.png";
 
-it("answers through Claude Code on a Claude plan, and opens Chrome to look for replies", async () => {
+it("answers through Claude Code on a Claude plan, and leaves the browser to the setting", async () => {
   fake.subscription = true;
   applyActions.mockResolvedValue({ changes: [], problems: [], refs: [{ key: "Posts/r.md", code: "comment", label: "LinkedIn response to Ann" }] });
   const run = vi.fn<CodeRun>(async (_, onEvent) => {
@@ -271,7 +272,8 @@ it("answers through Claude Code on a Claude plan, and opens Chrome to look for r
   await waitFor(() => expect(signalChat.get().live).toBeNull());
   expect(screen.getByText("Ann is waiting.")).toBeInTheDocument();
   expect(screen.queryByText("Let me look")).toBeNull();
-  expect(fake.chrome).toHaveBeenCalledTimes(1);
+  expect(fake.chrome).not.toHaveBeenCalled();
+  expect(run.mock.calls[0]![3]).toBe(signalChat.get().chat.id);
   expect(fake.stream).not.toHaveBeenCalled();
   const input = run.mock.calls[0]![0];
   expect(input).toMatchObject({ mode: "chat", folder: "Posts", dir: "C:\\vault", images: [] });
@@ -279,13 +281,22 @@ it("answers through Claude Code on a Claude plan, and opens Chrome to look for r
   expect(applyActions.mock.calls[0]![0]).toMatchObject([{ do: "comment", to: "Ann", checked: "7.21" }]);
 });
 
-it("does not open Chrome for a plain question", async () => {
+it("shows a browser request in the chat, and hides it once answered", async () => {
   fake.subscription = true;
-  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
+  const reply = vi.fn(async () => undefined);
+  let finish = () => undefined as void;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, _signal: AbortSignal, chat: string) => {
+    browserDesk.run(chat).event({ type: "browser", id: "1", tool: "navigate", input: { url: "https://x.com" }, always: false }, reply);
+    await new Promise<void>((resolve) => (finish = resolve));
+    onEvent({ type: "done", text: "Fine" });
+  });
   render();
-  ask("Write a post about Nova");
+  ask("Look at x.com");
+  fireEvent.click(await screen.findByRole("button", { name: "Deny" }));
+  await waitFor(() => expect(reply).toHaveBeenCalledWith("1", expect.objectContaining({ allow: false })));
+  expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+  finish();
   expect(await screen.findByText("Fine")).toBeInTheDocument();
-  expect(fake.chrome).not.toHaveBeenCalled();
 });
 
 it("sends attached images, shows them in the chat, enlarges them, and gives them back when it fails", async () => {

@@ -217,9 +217,9 @@ export function AskWorkspace({ scopeId, courses, label }: { scopeId: string; cou
     if (e.type === "usage") spend(e, context);
     onEvent(e);
   };
-  const run: ChatRun = (turns, onEvent, onSources, signal) =>
-    askScope(scope, turns, metered(onEvent, true), onSources, signal, { ai, files, map: aiTopicMap, visuals: true });
-  const runSide: ChatRun = (turns, onEvent, _onSources, signal) => askAboutChat(chats.current.get(chat.id)?.turns ?? chat.turns, turns, metered(onEvent, false), signal, ai);
+  const run: ChatRun = (turns, onEvent, onSources, signal, browser) =>
+    askScope(scope, turns, metered(onEvent, true), onSources, signal, { ai, files, map: aiTopicMap, visuals: true, browser });
+  const runSide: ChatRun = (turns, onEvent, _onSources, signal, browser) => askAboutChat(chats.current.get(chat.id)?.turns ?? chat.turns, turns, metered(onEvent, false), signal, ai, browser);
 
   return (
     <div

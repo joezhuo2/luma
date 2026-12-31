@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import { streamAi, streamRun } from "@/lib/ai";
 import type { AssistantAi } from "@/lib/assistantSettings";
 import { cleanImages, loadImage, ONLY_IMAGES } from "@/lib/chatImages";
-import { isDesktop } from "@/lib/platform";
 import { readStored, writeStored } from "@/modules/jobs/stored";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modules/observatory/askChats";
@@ -26,7 +25,6 @@ const DRAFT_KEY = "luna-posts-chat-draft";
 const QUOTE_KEY = "luna-posts-chat-quote";
 const LAST_KEY = "luna-posts-chat-last";
 const IMAGES_KEY = "luna-posts-chat-images";
-const USES_CHROME = /https?:\/\/|\b(notifications?|comments|commented|repl(?:y|ies|ied)|respond\w*|responses?|answer\w*|mention(?:s|ed)?|waiting|chrome|browser)\b/i;
 const PAINT_MS = 60;
 const STOPPED = "This stopped before it was done. Ask it to go on, or press Run today to start again.";
 
@@ -72,7 +70,6 @@ let state: ChatState = { chat: fresh(), live: null, draft: readStored(DRAFT_KEY,
 let stop: AbortController | null = null;
 const listeners = new Set<() => void>();
 const open = new Map<string, AskChat>();
-const inChrome = new Set<string>();
 
 const set = (patch: Partial<ChatState>) => {
   state = { ...state, ...patch };
@@ -296,12 +293,6 @@ async function send(job: ChatJob) {
       }, PAINT_MS);
     };
     if (await onClaudeCode(ai)) {
-      if (isDesktop() && (inChrome.has(chat.id) || USES_CHROME.test(ask))) {
-        doing = "Opening Chrome…";
-        live();
-        await Promise.race([showChrome(), aborted(ctl.signal)]);
-        inChrome.add(chat.id);
-      }
       doing = "Thinking…";
       live();
       const answer = await askInVault({
@@ -315,6 +306,7 @@ async function send(job: ChatJob) {
           paint();
         },
         signal: ctl.signal,
+        chat: chat.id,
       });
       text = answer || text;
     } else {

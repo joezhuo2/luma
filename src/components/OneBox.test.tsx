@@ -7,13 +7,23 @@ import type { BoxState } from "@/lib/oneBox";
 vi.mock("@/lib/voice", () => ({ VOICE_LABEL: { off: "Speak" }, useVoice: () => ({ phase: "off", toggle: vi.fn(), cancel: vi.fn() }) }));
 
 const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: TooltipProvider });
-const spies = () => ({ onRun: vi.fn(), onUndo: vi.fn(), onStop: vi.fn(), onOpen: vi.fn(), onClose: vi.fn() });
+const spies = () => ({ onRun: vi.fn(), onUndo: vi.fn(), onStop: vi.fn(), onOpen: vi.fn(), onClose: vi.fn(), onBrowser: vi.fn() });
 const saved = (more: Partial<Extract<BoxState, { phase: "saved" }>> = {}): BoxState => ({ phase: "saved", lines: [{ icon: "habit", label: "Habit", text: "Gym" }], ask: null, rest: "", canUndo: true, hint: null, ...more });
 const box = () => screen.getByRole("textbox") as HTMLTextAreaElement;
 
 beforeEach(() => localStorage.clear());
 
 describe("OneBox", () => {
+  it("shows a browser request with Allow and Deny while it is busy", () => {
+    const on = spies();
+    render(<OneBox state={{ phase: "browser", ask: { id: "1", title: "Claude wants to read pages in your Chrome", detail: "url: https://example.com" }, problem: "" }} {...on} />);
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Deny" }));
+    expect(on.onBrowser).toHaveBeenCalledWith("1", false);
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    expect(on.onBrowser).toHaveBeenLastCalledWith("1", true);
+  });
+
   it("logs with Enter and asks when the text ends as a question", () => {
     const on = spies();
     render(<OneBox state={null} {...on} />);

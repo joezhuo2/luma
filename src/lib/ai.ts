@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiRequest, apiResponse } from "@/lib/apiRequest";
+import { browserDesk, type BrowserEvent, type BrowserRule } from "@/lib/claudeBrowser";
 
 export const AI_PLANS = ["claude", "codex", "gemini"] as const;
 export type AiPlan = (typeof AI_PLANS)[number];
@@ -26,7 +27,7 @@ export const CLAUDE_MODELS = [
 ];
 
 export interface AiStatus {
-  claude: { configured: boolean; hasKey: boolean; subscription: boolean; model: string };
+  claude: { configured: boolean; hasKey: boolean; subscription: boolean; browser: BrowserRule; model: string };
   codex: { configured: boolean; model: string };
   gemini: { configured: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
@@ -38,6 +39,7 @@ interface ProviderPatch {
   baseUrl?: string;
   model?: string;
   subscription?: boolean;
+  browser?: BrowserRule;
 }
 
 export type AiConfigPatch = Partial<Record<AiProvider, ProviderPatch>>;
@@ -56,6 +58,7 @@ export interface AskAiInput {
   messages: AiMessage[];
   maxTokens?: number;
   effort?: AiEffort;
+  browser?: string;
 }
 
 export const AI_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -143,7 +146,8 @@ export async function askAi(input: AskAiInput): Promise<string> {
 
 export type AiStreamEvent = { type: "thinking" | "text"; text: string } | ({ type: "usage" } & AiUsage) | { type: "done"; truncated: boolean };
 
-export const streamAi = (input: AskAiInput, onEvent: (e: AiStreamEvent) => void, signal?: AbortSignal) => streamEvents("/api/ai/chat/stream", input, onEvent, signal);
+export const streamAi = ({ browser, ...input }: AskAiInput, onEvent: (e: AiStreamEvent) => void, signal?: AbortSignal) =>
+  streamEvents("/api/ai/chat/stream", { ...input, ...(browser && { browser: true }) }, onEvent, signal, browser);
 
 export interface ClaudeRunInput {
   dir: string;
@@ -160,9 +164,20 @@ export interface ClaudeRunInput {
 
 export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };
 
-export const streamRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal) => streamEvents("/api/ai/run", input, onEvent, signal);
+export const streamRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal, chat?: string) => streamEvents("/api/ai/run", input, onEvent, signal, chat);
 
-export async function streamEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, signal?: AbortSignal): Promise<void> {
+const replyToBrowser = (id: string, answer: { allow: boolean; message?: string }) => post<{ ok: true }>("/api/ai/browser", { id, ...answer });
+
+export async function streamEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, signal?: AbortSignal, chat?: string): Promise<void> {
+  const browser = chat ? browserDesk.run(chat) : null;
+  try {
+    await readEvents(url, input, onEvent, (e) => browser?.event(e, replyToBrowser), signal);
+  } finally {
+    browser?.end();
+  }
+}
+
+async function readEvents<E extends { type: string }>(url: string, input: unknown, onEvent: (e: E) => void, onBrowser: (e: BrowserEvent) => void, signal?: AbortSignal): Promise<void> {
   const res = await apiResponse(
     url,
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal },
@@ -181,6 +196,10 @@ export async function streamEvents<E extends { type: string }>(url: string, inpu
       if (!line.trim()) continue;
       const e = JSON.parse(line) as E | { type: "error"; error: string } | ({ type: "account" } & OtherAccount);
       if (e.type === "error") throw new Error((e as { error: string }).error);
+      if (e.type === "browser" || e.type === "browser_end") {
+        onBrowser(e as unknown as BrowserEvent);
+        continue;
+      }
       if (e.type === "account") {
         tellAccount(e as unknown as OtherAccount);
         continue;

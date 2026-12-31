@@ -121,7 +121,7 @@ export function studioText(s: Studio): string {
 
 const CODE_RULES = [
   "What you can do before you answer:",
-  "- Read the notes of the user's vault, which is your folder, and the project folders you were given. Read pages in Chrome: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. You cannot click, type or scroll there. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
+  "- Read the notes of the user's vault, which is your folder, and the project folders you were given. When you have Chrome, read pages there: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. Never post, send, like, follow or submit anything there: the user does that. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
   `- ${SKILL_RULE}`,
   `- When the user asks about new comments, replies, mentions or notifications, or whom to answer: ${NOTIFICATIONS} Save each answer with "reply" when the person is in <replies>, else with "comment".`,
   "- Only your last message is shown, so write the whole answer and the block there, after your last tool.",

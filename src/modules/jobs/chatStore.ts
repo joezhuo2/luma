@@ -1,12 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { cleanImages, ONLY_IMAGES } from "@/lib/chatImages";
-import { isDesktop } from "@/lib/platform";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, VOYAGE_CHATS, type AskChat } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { withQuote } from "@/modules/observatory/quote";
-import { openChrome, vaultFolder } from "@/modules/posts/routine";
+import { vaultFolder } from "@/modules/posts/routine";
 import { readSkill, skillChoice, streamSkill } from "./skill";
 import { readStored, writeStored } from "./stored";
 import { cardKey, cardName, changedCards } from "./tracker";
@@ -18,8 +17,6 @@ const IMAGES_KEY = "luna-jobs-chat-images";
 const PAINT_MS = 60;
 const MAX_LINKS = 30;
 const STOPPED = "This stopped before it was done. Ask it to go on, or start again.";
-const NO_CHROME = /^\/(clear-cache|batch-size|score-cutoff|scoring|linkedin-search|cover-letter|outcome)\b/;
-const USES_CHROME = /^\/|https?:\/\/|\b(search|find|look for|apply|applying|application|score|tailor|sync|submit|fill|linkedin|chrome)\b/i;
 
 export interface LiveReply {
   chat: string;
@@ -48,7 +45,6 @@ let state: ChatState = { chat: fresh(), live: null, draft: readStored(DRAFT_KEY,
 let stop: AbortController | null = null;
 const listeners = new Set<() => void>();
 const open = new Map<string, AskChat>();
-const inChrome = new Set<string>();
 
 const set = (patch: Partial<ChatState>) => {
   state = { ...state, ...patch };
@@ -66,8 +62,6 @@ const keep = (chat: AskChat) => {
 const save = (folder: string, chat: AskChat, onSaved: () => void) =>
   saveChat(folder, chat).then(onSaved, (err: unknown) => void toast.error("Could not save the chat", { description: errorText(err) }));
 
-export const wantsChrome = (said: string, already: boolean) => !NO_CHROME.test(said) && (already || USES_CHROME.test(said));
-
 /** A command has to come first for Claude Code to run it, so the posting asked about goes behind it. */
 export const promptOf = (said: string, quote: string) => (said.startsWith("/") && quote ? `${said}\n\nThe posting:\n${quote}` : withQuote(quote, said));
 
@@ -78,14 +72,6 @@ export function linksTo(before: string, after: string): AskSource[] {
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
     .slice(0, MAX_LINKS)
     .map((r) => ({ key: cardKey(r), code: "job", label: cardName(r) }));
-}
-
-async function showChrome() {
-  try {
-    if (!(await openChrome())) toast.warning("Claude in Chrome did not answer", { description: "Check that the Claude extension is on and signed in. This goes on without it." });
-  } catch (err) {
-    toast.error("Could not open Chrome", { description: errorText(err) });
-  }
 }
 
 async function ask(job: ChatJob, before: AskChat, text: string, quote: string, restore: () => void, images: string[] = []) {
@@ -118,11 +104,6 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
   try {
     const [files, vault] = await Promise.race([Promise.all([readSkill(), vaultFolder().catch(() => "")]), stopped]);
     ({ dir, tracker } = files);
-    if (isDesktop() && wantsChrome(text, inChrome.has(chat.id))) {
-      say("Opening Chrome…");
-      await Promise.race([showChrome(), stopped]);
-      inChrome.add(chat.id);
-    }
     say("Thinking…");
     await streamSkill(
       { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, model: skillChoice.get().model, vault, images },
@@ -139,6 +120,7 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
         }, PAINT_MS);
       },
       ctl.signal,
+      chat.id,
     );
     window.clearTimeout(timer);
     await finish({ role: "assistant", text: answer.trim() || said.trim() || "Done." });
