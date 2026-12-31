@@ -3,7 +3,7 @@ import { Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import type { AiStreamEvent } from "@/lib/ai";
 import { stickBottom } from "@/lib/stickBottom";
@@ -239,9 +239,7 @@ export function AiChat({ run, label, placeholder, defaultAsk, autoAsk, finding =
         {quote && (
           <div className="flex w-full items-start gap-2 rounded-md bg-primary/10 px-2 py-1 text-xs text-muted-foreground">
             <p className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap">{quote}</p>
-            <button type="button" aria-label="Do not ask about the highlighted text" className="shrink-0 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setQuote("")}>
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <IconButton icon={X} label="Do not ask about the highlighted text" variant="ghost" small onClick={() => setQuote("")} />
           </div>
         )}
         <Textarea
@@ -259,9 +257,7 @@ export function AiChat({ run, label, placeholder, defaultAsk, autoAsk, finding =
             }
           }}
         />
-        <Button type="submit" size="icon" className="h-8 w-8 shrink-0" disabled={!!live} aria-label="Ask the AI">
-          <Send className="h-4 w-4" />
-        </Button>
+        <IconButton icon={Send} label="Ask the AI" variant="default" type="submit" disabled={!!live} />
       </form>
       <div ref={end} />
     </div>

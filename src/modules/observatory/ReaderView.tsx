@@ -5,6 +5,7 @@ import { m } from "framer-motion";
 import { ArrowLeft, ChevronDown, Eye, EyeOff, FileText, FolderOpen, Maximize2, Minimize2, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
@@ -22,7 +23,6 @@ import { errorText } from "./errorText";
 import { anchorPdfMarks, cleanCapture, dragRect, edgeCursor, edgesAt, loadMarks, mergeMarks, parseMarkBlocks, regionMarks, saveMarks, splitMarks, turnRect, type Capture, type Mark, type Rect } from "./marks";
 import type { Topic } from "./model";
 import { FindQuestionsButton } from "./FindQuestions";
-import { IconAction } from "./IconAction";
 import { here, type Place, type Spot } from "./places";
 import { PoolView } from "./PoolView";
 import { ReaderAi } from "./ReaderAi";
@@ -524,13 +524,12 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
       transition={still ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Resources
-        </Button>
+        <IconButton icon={ArrowLeft} label="Resources" variant="ghost" onClick={onBack} />
         <h3 className="font-medium truncate">{resource.title || resource.name}</h3>
         <FindQuestionsButton jobs={[{ resource, code, topics }]} label={`Find questions in ${resource.name} with AI`} />
         {isDesktop() && (
-          <IconAction
+          <IconButton
+            variant="ghost"
             icon={FolderOpen}
             label="Show in File Explorer"
             hint="Opens its folder with the file selected"
@@ -540,7 +539,8 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
             }}
           />
         )}
-        <IconAction
+        <IconButton
+          variant="ghost"
           icon={full ? Minimize2 : Maximize2}
           label={full ? "Exit full screen" : "Full screen"}
           hint="F"
@@ -551,7 +551,8 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
           }}
         />
         {marks.length > 0 && (
-          <IconAction
+          <IconButton
+            variant="ghost"
             icon={showMarks ? EyeOff : Eye}
             label={showMarks ? "Hide AI marks" : "Show AI marks"}
             hint={`${marks.length} on this PDF`}
@@ -562,9 +563,9 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
             }}
           />
         )}
-        <IconAction icon={RotateCcw} label="Rotate left" hint="90° counterclockwise" action={() => (setTurns((t) => (t + 1) % 4), false)} />
-        <IconAction icon={ZoomOut} label="Zoom out" hint={`${keyLabel("observatory.zoomOut")}, or Ctrl + scroll`} disabled={zoom <= 0.5} action={() => (zoomBy(0.8), false)} />
-        <IconAction icon={ZoomIn} label="Zoom in" hint={`${keyLabel("observatory.zoomIn")}, or Ctrl + scroll`} disabled={zoom >= 3} action={() => (zoomBy(1.25), false)} />
+        <IconButton variant="ghost" icon={RotateCcw} label="Rotate left" hint="90° counterclockwise" action={() => (setTurns((t) => (t + 1) % 4), false)} />
+        <IconButton variant="ghost" icon={ZoomOut} label="Zoom out" hint={`${keyLabel("observatory.zoomOut")}, or Ctrl + scroll`} disabled={zoom <= 0.5} action={() => (zoomBy(0.8), false)} />
+        <IconButton variant="ghost" icon={ZoomIn} label="Zoom in" hint={`${keyLabel("observatory.zoomIn")}, or Ctrl + scroll`} disabled={zoom >= 3} action={() => (zoomBy(1.25), false)} />
         {zoom !== 1 && (
           <Button variant="ghost" size="sm" className="tabular-nums" aria-label="Reset zoom" onClick={() => zoomBy(1 / zoomTarget.current)}>
             {Math.round(zoom * 100)}%

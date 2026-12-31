@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { FileText, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { imageFromFile, imageUrl, isAiImage } from "./aiImages";
@@ -67,25 +67,31 @@ export function WorkInput({ work, onChange, label, placeholder, pdf = false }: {
           {work.docs.map((d, i) => (
             <li key={`d${i}`} className="flex items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-xs">
               <FileText className="h-3.5 w-3.5" aria-hidden="true" /> {d.name}
-              <button type="button" aria-label={`Remove ${d.name}`} className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => onChange({ ...work, docs: work.docs.filter((_, j) => j !== i) })}>
-                <X className="h-3 w-3" />
-              </button>
+              <IconButton icon={X} label={`Remove ${d.name}`} variant="ghost" small onClick={() => onChange({ ...work, docs: work.docs.filter((_, j) => j !== i) })} />
             </li>
           ))}
           {work.images.map((img, i) => (
             <li key={`i${i}`} className="relative">
               <img src={urls[i]} alt={img.name} className="h-16 w-16 rounded-md border border-border/60 object-cover" />
-              <button type="button" aria-label={`Remove ${img.name}`} className="absolute -right-1.5 -top-1.5 rounded-full bg-background p-0.5 text-muted-foreground hover:text-foreground" onClick={() => onChange({ ...work, images: work.images.filter((_, j) => j !== i) })}>
-                <X className="h-3 w-3" />
-              </button>
+              <IconButton
+                icon={X}
+                label={`Remove ${img.name}`}
+                small
+                className="absolute -right-1.5 -top-1.5 bg-background"
+                onClick={() => onChange({ ...work, images: work.images.filter((_, j) => j !== i) })}
+              />
             </li>
           ))}
         </ul>
       )}
       <div className="flex items-center gap-2">
-        <Button type="button" size="sm" variant="ghost" disabled={reading > 0} onClick={() => input.current?.click()}>
-          <Paperclip className="h-3.5 w-3.5 mr-1" /> {reading > 0 ? "Reading" : pdf ? "Attach PDF or images" : "Attach images"}
-        </Button>
+        <IconButton
+          icon={Paperclip}
+          label={pdf ? "Attach PDF or images" : "Attach images"}
+          variant="ghost"
+          spinning={reading > 0}
+          onClick={() => input.current?.click()}
+        />
         <span className="text-xs text-muted-foreground">or paste or drop {pdf ? "files" : "images"} here</span>
       </div>
       <input

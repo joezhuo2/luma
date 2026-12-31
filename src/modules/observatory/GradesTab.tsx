@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } fro
 import { AlertTriangle, Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";
@@ -97,9 +98,7 @@ function ScoreRow({
         Missed
       </span>
       {score && (
-        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${label}`} onClick={onRemove}>
-          <X className="h-3.5 w-3.5" />
-        </Button>
+        <IconButton icon={X} label={`Remove ${label}`} variant="ghost" danger onClick={onRemove} />
       )}
     </div>
   );
@@ -302,9 +301,7 @@ export const GradesTab = forwardRef<GradesHandle, { course: Course; onEdit: () =
               />
             ))}
             {!group && !single && blanks === 0 && (
-              <Button variant="ghost" size="sm" onClick={() => setAdding((a) => ({ ...a, [key]: true }))}>
-                <Plus className="h-3.5 w-3.5 mr-1" /> Add score
-              </Button>
+              <IconButton icon={Plus} label="Add score" variant="ghost" onClick={() => setAdding((a) => ({ ...a, [key]: true }))} />
             )}
             {scores.some((sc) => sc.excused) && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">

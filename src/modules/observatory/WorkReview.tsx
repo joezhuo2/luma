@@ -3,7 +3,7 @@ import { FileCheck2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ActionButton } from "./ActionButton";
 import { AiHistory } from "./AiHistory";
@@ -41,9 +41,7 @@ export function WorkReview({ topic, courseName }: { topic: Topic; courseName: st
   return (
     <>
       {ai && (
-        <Button variant="outline" size="sm" className="ml-2" onClick={() => setOpen(true)}>
-          <FileCheck2 className="h-3.5 w-3.5 mr-1" /> Review my work
-        </Button>
+        <IconButton icon={FileCheck2} label="Review my work" onClick={() => setOpen(true)} />
       )}
       <AiHistory code={topic.course} filter={{ kind: "work review", source }} label="Past work reviews" />
       <Dialog open={open} onOpenChange={setOpen}>

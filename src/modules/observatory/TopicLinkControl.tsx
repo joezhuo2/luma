@@ -2,6 +2,7 @@ import { useContext, useMemo } from "react";
 import { Star, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { appUi } from "@/lib/appUi";
 import { errorText } from "./errorText";
@@ -45,9 +46,7 @@ function Chips({ kind, id }: { kind: LinkKind; id: string }) {
             <Star className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
             <span className="truncate" data-private>{t.title} · {t.course}</span>
           </button>
-          <button type="button" className="rounded-full p-0.5 hover:bg-muted" aria-label={`Unlink ${t.title}`} onClick={(e) => { e.stopPropagation(); void write(t, false); }}>
-            <X className="h-3 w-3" />
-          </button>
+          <IconButton icon={X} label={`Unlink ${t.title}`} variant="ghost" small onClick={(e) => { e.stopPropagation(); void write(t, false); }} />
         </span>
       ))}
     </div>

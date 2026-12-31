@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText, FolderInput } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { isDesktop } from "@/lib/platform";
 import { undoToast } from "@/lib/undo";
@@ -38,9 +38,7 @@ export function InboxView({ courses, onClose }: { courses: Course[]; onClose: ()
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" onClick={onClose}>
-        <ArrowLeft className="h-4 w-4 mr-1" /> Back
-      </Button>
+      <IconButton icon={ArrowLeft} label="Back" variant="ghost" onClick={onClose} />
       <h2 className="text-lg font-semibold">_inbox</h2>
       {!desktop && <p className="text-sm text-muted-foreground">Filing PDFs needs the desktop app.</p>}
       {!loading && resources.length === 0 ? (
@@ -67,9 +65,7 @@ export function InboxView({ courses, onClose }: { courses: Course[]; onClose: ()
                     onChange={(code) => void move(r, code, r.type)}
                     aria-label={`Move ${r.name} to`}
                   />
-                  <Button size="sm" variant="outline" onClick={() => setFiling(r)}>
-                    File…
-                  </Button>
+                  <IconButton icon={FolderInput} label="File…" hint="Choose the topic for this PDF" onClick={() => setFiling(r)} />
                 </>
               )}
             </li>

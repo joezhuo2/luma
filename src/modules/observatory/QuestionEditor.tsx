@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";
@@ -79,14 +80,10 @@ export function QuestionEditor({
                 value={o.text}
                 onChange={(e) => set({ options: f.options.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })}
               />
-              <Button type="button" variant="ghost" size="icon" aria-label={`Remove option ${i + 1}`} onClick={() => set({ options: f.options.filter((_, j) => j !== i) })}>
-                <X className="h-4 w-4" />
-              </Button>
+              <IconButton icon={X} label={`Remove option ${i + 1}`} variant="ghost" danger onClick={() => set({ options: f.options.filter((_, j) => j !== i) })} />
             </div>
           ))}
-          <Button type="button" variant="ghost" size="sm" onClick={() => set({ options: [...f.options, { text: "", correct: false }] })}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add option
-          </Button>
+          <IconButton icon={Plus} label="Add option" variant="ghost" onClick={() => set({ options: [...f.options, { text: "", correct: false }] })} />
         </div>
       )}
 
@@ -102,14 +99,10 @@ export function QuestionEditor({
                 value={s}
                 onChange={(e) => set({ steps: f.steps.map((x, j) => (j === i ? e.target.value : x)) })}
               />
-              <Button type="button" variant="ghost" size="icon" aria-label={`Remove step ${i + 1}`} onClick={() => set({ steps: f.steps.filter((_, j) => j !== i) })}>
-                <X className="h-4 w-4" />
-              </Button>
+              <IconButton icon={X} label={`Remove step ${i + 1}`} variant="ghost" danger onClick={() => set({ steps: f.steps.filter((_, j) => j !== i) })} />
             </div>
           ))}
-          <Button type="button" variant="ghost" size="sm" onClick={() => set({ steps: [...f.steps, ""] })}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add step
-          </Button>
+          <IconButton icon={Plus} label="Add step" variant="ghost" onClick={() => set({ steps: [...f.steps, ""] })} />
         </div>
       )}
 

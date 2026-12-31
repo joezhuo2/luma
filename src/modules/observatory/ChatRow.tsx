@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { ChatHead } from "./askChats";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 
 export function ChatRow({ head, active, onOpen, onRename, onPin, onDelete }: { head: ChatHead; active: boolean; onOpen: () => void; onRename: (title: string) => void; onPin: () => void; onDelete: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -39,9 +39,9 @@ export function ChatRow({ head, active, onOpen, onRename, onPin, onDelete }: { h
       </button>
       <div className="flex items-center gap-0.5 px-1 pb-0.5">
         <span className="mr-auto pl-1 text-[10px] text-muted-foreground">{new Date(head.used).toLocaleDateString()}</span>
-        <IconAction icon={head.pinned ? PinOff : Pin} label={`${head.pinned ? "Unpin" : "Pin"} ${head.title}`} className={`h-6 w-6 ${head.pinned ? "text-primary" : ""}`} action={() => { onPin(); return false; }} />
-        <IconAction icon={Pencil} label={`Rename ${head.title}`} className="h-6 w-6" action={() => { setDraft(head.title); return false; }} />
-        <IconAction icon={Trash2} label={`Delete ${head.title}`} className="h-6 w-6 hover:text-destructive" action={() => { onDelete(); return false; }} />
+        <IconButton variant="ghost" icon={head.pinned ? PinOff : Pin} label={`${head.pinned ? "Unpin" : "Pin"} ${head.title}`} className={`h-6 w-6 ${head.pinned ? "text-primary" : ""}`} action={() => { onPin(); return false; }} />
+        <IconButton variant="ghost" icon={Pencil} label={`Rename ${head.title}`} className="h-6 w-6" action={() => { setDraft(head.title); return false; }} />
+        <IconButton variant="ghost" icon={Trash2} label={`Delete ${head.title}`} className="h-6 w-6 hover:text-destructive" action={() => { onDelete(); return false; }} />
       </div>
     </li>
   );

@@ -16,7 +16,7 @@ import { AI_PROVIDER_LABELS } from "@/lib/ai";
 import { isDesktop } from "@/lib/platform";
 import { DEEP_SKY } from "./deepsky/deepsky";
 import { errorText } from "./errorText";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import { plural } from "./model";
 import { countPages, findQuestions, type FindJob } from "./resources/find";
 import { useCourseResources } from "./resources/ingest";
@@ -90,7 +90,8 @@ export function FindQuestionsButton({ jobs, label, confirm = false }: { jobs: Fi
 
   return (
     <>
-      <IconAction
+      <IconButton
+        variant={confirm ? "outline" : "ghost"}
         icon={ScanSearch}
         label={confirm ? `${label} (${jobs.length})` : label}
         hint="Sends the PDF to the selected AI provider and adds the questions it finds to the review pool"

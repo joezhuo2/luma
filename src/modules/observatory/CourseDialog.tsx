@@ -3,6 +3,7 @@ import { useDialogExit } from "@/hooks/useDialogExit";
 import { Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -196,9 +197,7 @@ export function CourseDialog({ initial, topics, onClose }: { initial?: Partial<C
                 </div>
                 <div className="flex items-center gap-2">
                   <Switch aria-label={`Exam ${i + 1} done`} checked={!!x.done} onCheckedChange={(v) => patchExam(i, { done: v })} />
-                  <Button type="button" variant="ghost" size="icon" aria-label={`Remove exam ${i + 1}`} onClick={() => setExams((xs) => xs.filter((_, j) => j !== i))}>
-                    <X className="h-4 w-4" />
-                  </Button>
+                  <IconButton icon={X} label={`Remove exam ${i + 1}`} variant="ghost" danger onClick={() => setExams((xs) => xs.filter((_, j) => j !== i))} />
                 </div>
               </div>
             ))}
@@ -220,9 +219,7 @@ export function CourseDialog({ initial, topics, onClose }: { initial?: Partial<C
                   value={+(a.weight * 100).toFixed(2)}
                   onChange={(e) => patchAssessment(i, { weight: Number(e.target.value) / 100 })}
                 />
-                <Button type="button" variant="ghost" size="icon" aria-label={`Remove assessment ${i + 1}`} onClick={() => setAssessments((xs) => xs.filter((_, j) => j !== i))}>
-                  <X className="h-4 w-4" />
-                </Button>
+                <IconButton icon={X} label={`Remove assessment ${i + 1}`} variant="ghost" danger onClick={() => setAssessments((xs) => xs.filter((_, j) => j !== i))} />
               </div>
             ))}
           </div>}

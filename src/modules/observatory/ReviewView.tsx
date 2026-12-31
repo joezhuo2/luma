@@ -4,6 +4,7 @@ import { ArrowLeft, Check, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
@@ -348,9 +349,7 @@ export function ReviewView({ courses, onClose, initialFilter, compact, source }:
       className={`space-y-4 outline-none ${compact ? "text-sm" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          <ArrowLeft className="h-3.5 w-3.5 mr-1" /> {compact ? "Back" : source ?? "Topics"}
-        </Button>
+        <IconButton icon={ArrowLeft} label={compact ? "Back" : source ?? "Topics"} variant="ghost" onClick={onClose} />
         {!compact && <h2 className="text-lg font-semibold">Review</h2>}
         {!compact && !source && <ThemedSelect
           className="w-44 ml-auto"

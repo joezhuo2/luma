@@ -3,9 +3,7 @@ import { Pencil, Plus, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
-import { Button } from "@/components/ui/button";
 import { vaultErrorCode } from "@/hooks/useVault";
-import { ActionButton } from "./ActionButton";
 import { markAi, recordAi } from "./resources/aiRecord";
 import { DraftCard } from "./DraftCard";
 import { draftQuestions, draftsMarkdown, draftSummary, withSummary, type DraftQuestion } from "./draft";
@@ -17,6 +15,7 @@ import { useObservatoryAi, useObservatorySettings } from "./settings";
 import { releaseFocus, requestFocus } from "./focus";
 import { editTopicBody, saveQuestion } from "./store";
 import { TopicLinks } from "./TopicLinks";
+import { IconButton } from "@/components/ui/icon-button";
 import { WorkReview } from "./WorkReview";
 
 type Logged = DraftQuestion & { log?: string };
@@ -111,12 +110,14 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
         </div>
       )}
       {!summary && canDraft && summaryDraft === null && (
-        <ActionButton variant="outline" size="sm" pending="Drafting" done="Drafted" action={() => draft("a summary", async () => {
+        <IconButton
+          icon={Sparkles}
+          label="Draft summary"
+          action={() => draft("a summary", async () => {
           const text = await draftSummary(course, topic);
           return { text, log: await record("draft summary", text) };
-        }, setSummaryDraft)}>
-          <Sparkles className="h-3.5 w-3.5 mr-1" /> Draft summary
-        </ActionButton>
+        }, setSummaryDraft)}
+        />
       )}
       {summaryDraft !== null && (
         <DraftCard label="Drafted summary" onAccept={() => acceptSummary(summaryDraft)} onDiscard={() => {
@@ -138,9 +139,14 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
             <li key={q.id} className="rounded-lg border border-border/60 p-3 space-y-2">
               <div className="flex items-center gap-2">
                 <QuestionTypeLabel type={q.type} />
-                <Button variant="ghost" size="icon" className="ml-auto h-7 w-7" aria-label={`Edit question ${q.id}`} disabled={editing !== null} onClick={() => setEditing(q.id)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
+                <IconButton
+                  icon={Pencil}
+                  label={`Edit question ${q.id}`}
+                  variant="ghost"
+                  className="ml-auto"
+                  disabled={editing !== null}
+                  onClick={() => setEditing(q.id)}
+                />
               </div>
               <div className={PROSE}>
                 <Markdown>{q.prompt}</Markdown>
@@ -157,21 +163,21 @@ export function TopicPanel({ topic, due = 0, courseName = "" }: { topic: Topic; 
       {editing === "" ? (
         <QuestionEditor pending={pending} onSave={(d) => void save(d)} onCancel={() => setEditing(null)} />
       ) : (
-        <Button variant="outline" size="sm" disabled={editing !== null} onClick={() => setEditing("")}>
-          <Plus className="h-3.5 w-3.5 mr-1" /> Add question
-        </Button>
+        <IconButton icon={Plus} label="Add question" disabled={editing !== null} onClick={() => setEditing("")} />
       )}
       {canDraft && (
-        <ActionButton variant="outline" size="sm" className="ml-2" pending="Drafting" done="Drafted" action={() => draft("questions", async () => {
+        <IconButton
+          icon={Sparkles}
+          label="Draft questions"
+          action={() => draft("questions", async () => {
           const qs = await draftQuestions(course, topic);
           const log = qs.length ? await record("draft questions", draftsMarkdown(qs)) : undefined;
           return qs.map((q) => ({ ...q, log }));
         }, (qs) => {
           if (!qs.length) toast.error("The AI did not suggest any usable questions");
           setDrafts((ds) => [...ds, ...qs.filter((q) => !ds.some((x) => x.prompt === q.prompt))]);
-        })}>
-          <Sparkles className="h-3.5 w-3.5 mr-1" /> Draft questions
-        </ActionButton>
+        })}
+        />
       )}
       <WorkReview topic={topic} courseName={courseName} />
       {drafts.map((d, i) => (

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, ListChecks } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AiModelInput, AiProviderSelect } from "@/components/AiAreaFields";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -227,9 +227,7 @@ export function AskWorkspace({ scopeId, courses, label }: { scopeId: string; cou
       style={{ "--ask-left": `${layout.left}px`, "--ask-right": `${layout.right}px`, "--ask-top": `${layout.side}%` } as React.CSSProperties}
     >
       <nav aria-label="Past chats" className={`${PANEL} max-h-48 shrink-0 space-y-2 lg:max-h-none lg:w-[var(--ask-left)]`}>
-        <Button size="sm" variant="outline" className="w-full" onClick={() => show(newChat(scopeId, chat.ai))}>
-          <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> New chat
-        </Button>
+        <IconButton icon={Plus} label="New chat" onClick={() => show(newChat(scopeId, chat.ai))} />
         <Input className="h-8 text-xs" aria-label="Search chats" placeholder="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} />
         {shown.length ? (
           <ul className="space-y-1">
@@ -278,7 +276,7 @@ export function AskWorkspace({ scopeId, courses, label }: { scopeId: string; cou
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium">Files</h3>
-              {files.length > 0 && <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => patch(chat.id, { files: [] })}>Use all</Button>}
+              {files.length > 0 && <IconButton icon={ListChecks} label="Use all" variant="ghost" onClick={() => patch(chat.id, { files: [] })} />}
             </div>
             <p className="text-muted-foreground">{files.length ? `The AI reads only the ${plural(files.length, "ticked file")}.` : "The AI can read every file. Tick some to limit it."}</p>
             <ul className="space-y-1.5">
