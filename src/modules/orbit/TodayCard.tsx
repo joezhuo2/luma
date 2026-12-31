@@ -10,7 +10,7 @@ import { SleptFields } from "@/modules/orbit/SleptFields";
 import { usePcTimes } from "@/modules/orbit/sources";
 import { OrbitFrame, useOrbitPage } from "@/modules/orbit/view";
 import { useHabitsData } from "@/hooks/useHabits";
-import { useSeenNow } from "@/hooks/useSeenNow";
+import { useToday } from "@/hooks/useToday";
 import { useCreateNote, useRawNote, useSaveNote, useVaultNotes, vaultErrorCode } from "@/hooks/useVault";
 import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/dailyNote";
 import { isActiveOn } from "@/lib/habits";
@@ -18,14 +18,12 @@ import { useIsInstalled } from "@/lib/installedModules";
 import { estimateSlept } from "@/lib/sleep";
 import { orbitStore } from "@/lib/orbitStore";
 import { readDrafts, writeDraft } from "@/lib/todayDraft";
-import { toLocalDateStr } from "@/lib/utils";
 
 const landOnToday = () => orbitStore.land("today");
 
 export function TodayCard({ w, settings }: CardProps) {
   const focusOnMount = !!useOrbitPage()?.focusToday;
-  const now = useSeenNow();
-  const day = toLocalDateStr(now);
+  const day = useToday();
   // Same query as the review's note count, so the list is shared, not refetched.
   const notes = useVaultNotes({ limit: 1_000_000 });
   const folder = notes.data ? pickDailyFolder(notes.data.notes.map((n) => n.path)) : null;
@@ -137,7 +135,7 @@ export function TodayCard({ w, settings }: CardProps) {
       land={landOnToday}
       actions={
         <>
-          <span className="text-[11px] text-muted-foreground">{now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
+          <span className="text-[11px] text-muted-foreground">{new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
           <GlassTip label="Moods and tags" hint="Rename moods, add or remove tags" tone="orbit">
             <button type="button" className="orbit-icon-button" onClick={() => setMoodSettings(true)} aria-label="Manage moods and tags">
               <Settings2 className="w-3.5 h-3.5" />
