@@ -129,7 +129,8 @@ export default function JobsPage() {
     const path = await run("Could not add the application", () => createNote(folder, jobSlug(fields), jobNote(fields), paths));
     if (path) {
       toast.success(`${fields.company} added`, { description: path });
-      point(cardKey(fields), tabOf({ state: JOB_STATE[fields.status] }));
+      const key = cardKey(fields);
+      point(key, tabOf(cards.find((c) => c.key === key) ?? { state: JOB_STATE[fields.status] }));
     }
     return !!path;
   };

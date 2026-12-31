@@ -1,5 +1,6 @@
 import type { CardDef, CardField, CardProps } from "@/components/cards/card";
 import { lazyCard } from "@/components/cards/lazyCard";
+import { columns } from "@/components/cards/useColumns";
 import { PageCard } from "./pageCards";
 import { WEEK_FIELDS } from "./weekChart";
 
@@ -29,7 +30,7 @@ export const VOYAGE_CARDS: readonly CardDef[] = [
     pinnable: true,
     settings: [
       { key: "follow", type: "switch", label: "Follow-ups", default: true },
-      items("Items at most", ({ w, h }) => w * h === 1),
+      items("Items at most", ({ w, h }) => w * h === 1 && columns() > 1),
     ],
     render: (card) => <PageCard id="needs" {...card} fallback={<NeedsCard {...card} />} />,
   },

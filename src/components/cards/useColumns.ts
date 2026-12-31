@@ -12,6 +12,6 @@ function subscribe(listener: () => void) {
   return () => lists.forEach((l) => l.removeEventListener("change", listener));
 }
 
-const columns = () => STEPS.find((s) => window.matchMedia(s.query).matches)?.cols ?? 1;
+export const columns = () => STEPS.find((s) => window.matchMedia(s.query).matches)?.cols ?? 1;
 
 export const useColumns = () => useSyncExternalStore(subscribe, columns);

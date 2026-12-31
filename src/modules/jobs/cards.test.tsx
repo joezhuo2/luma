@@ -75,6 +75,10 @@ describe("The Voyage's cards", () => {
     );
     const buttons = await screen.findAllByRole("button", { name: /^(I replied|Done):/ });
     expect(buttons).toHaveLength(7);
+    const limit = card("needs").settings!.find((f) => f.key === "items")!;
+    expect(limit.when!({ w: 1, h: 1 })).toBe(false);
+    state.wide = true;
+    expect(limit.when!({ w: 1, h: 1 })).toBe(true);
     fireEvent.click(buttons[6]);
     expect(done).toHaveBeenCalledTimes(1);
   });
