@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Task } from "@/contexts/AppContext";
 import { taskSelection } from "@/lib/taskSelection";
 import { toLocalDateStr } from "@/lib/utils";
@@ -33,7 +32,7 @@ vi.mock("@/contexts/AppContext", () => ({
 }));
 vi.mock("./CapacityBar", () => ({ CapacityCard: () => null }));
 vi.mock("./PomodoroTimer", () => ({ default: () => null }));
-vi.mock("@/components/views/CategoryManager", () => ({ default: () => null }));
+vi.mock("@/components/views/CategoryManager", () => ({ CategoryManagerButton: () => null }));
 
 const { default: TasksPage } = await import("./TasksPage");
 
@@ -47,7 +46,7 @@ describe("The Engine's bulk edit", () => {
   });
 
   it("shows no bar until a card is Ctrl-clicked, and a plain click selects nothing", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByText("Alpha"));
     expect(screen.queryByRole("toolbar", { name: "Selected tasks" })).toBeNull();
     fireEvent.click(screen.getByText("Alpha"), { ctrlKey: true });
@@ -56,7 +55,7 @@ describe("The Engine's bulk edit", () => {
   });
 
   it("completes a Shift-click range in one call and clears the selection", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByText("Alpha"), { ctrlKey: true });
     fireEvent.click(screen.getByText("Gamma"), { shiftKey: true });
     expect(screen.getByText("3 selected")).toBeTruthy();
@@ -67,7 +66,7 @@ describe("The Engine's bulk edit", () => {
   });
 
   it("deletes the selected tasks in one call", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByText("Beta"), { ctrlKey: true });
     fireEvent.click(screen.getByText("Delta"), { ctrlKey: true });
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -77,7 +76,7 @@ describe("The Engine's bulk edit", () => {
 
 describe("The Engine's inline quick edit", () => {
   it("changes the priority from the card's chip without expanding the card", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByRole("button", { name: "Change the priority of Alpha" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Urgent" }));
     expect(screen.getByRole("button", { name: "Show details of Alpha" }).getAttribute("aria-expanded")).toBe("false");
@@ -87,7 +86,7 @@ describe("The Engine's inline quick edit", () => {
 
 describe("The Engine's day views", () => {
   it("shows today's tasks under a week strip", async () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
     const strip = await screen.findByRole("group", { name: "Week" });
     expect(strip.querySelectorAll("button")).toHaveLength(7);

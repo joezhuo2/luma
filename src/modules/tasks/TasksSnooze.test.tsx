@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr, addDays } from "@/lib/utils";
 
@@ -25,7 +24,7 @@ vi.mock("@/contexts/AppContext", () => ({
 // The capacity bar and the timer read the calendar and the Pomodoro store; not under test here.
 vi.mock("./CapacityBar", () => ({ CapacityCard: () => null }));
 vi.mock("./PomodoroTimer", () => ({ default: () => null }));
-vi.mock("@/components/views/CategoryManager", () => ({ default: () => null }));
+vi.mock("@/components/views/CategoryManager", () => ({ CategoryManagerButton: () => null }));
 
 const { default: TasksPage } = await import("./TasksPage");
 
@@ -56,7 +55,7 @@ describe("The Engine with snoozed tasks", () => {
   });
 
   it("keeps snoozed tasks out of the list and counts them in the Snoozed section", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     expect(screen.getByText("Awake")).toBeTruthy();
     expect(screen.getByText("Woke")).toBeTruthy();
     expect(screen.queryByText("Later")).toBeNull();
@@ -66,7 +65,7 @@ describe("The Engine with snoozed tasks", () => {
   });
 
   it("opens the section, and Unsnooze clears the snooze", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByRole("button", { name: "Show 2 snoozed" }));
     expect(screen.getByRole("button", { name: "Hide 2 snoozed" }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Later")).toBeTruthy();
@@ -76,14 +75,14 @@ describe("The Engine with snoozed tasks", () => {
   });
 
   it("snoozes from the menu on an awake card", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByRole("button", { name: "Snooze Awake" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /Tomorrow/ }));
     expect(updateTask).toHaveBeenCalledWith("a", { snoozedUntil: addDays(today, 1), someday: undefined });
   });
 
   it("sends a task to Someday", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByRole("button", { name: "Snooze Awake" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /Someday/ }));
     expect(updateTask).toHaveBeenCalledWith("a", { snoozedUntil: undefined, someday: true });
@@ -92,7 +91,7 @@ describe("The Engine with snoozed tasks", () => {
   });
 
   it("drops focus from the clock after a mouse-opened menu closes on Escape", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     const clock = screen.getByRole("button", { name: "Snooze Awake" });
     clock.focus();
     fireEvent.click(clock, { detail: 1 });
@@ -102,7 +101,7 @@ describe("The Engine with snoozed tasks", () => {
   });
 
   it("keeps focus on the clock when the menu was opened from the keyboard", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     const clock = screen.getByRole("button", { name: "Snooze Awake" });
     clock.focus();
     fireEvent.click(clock, { detail: 0 });
@@ -112,7 +111,7 @@ describe("The Engine with snoozed tasks", () => {
 
   it("hides the section when nothing is snoozed", () => {
     tasks = [base({ id: "a", name: "Awake" })];
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     expect(screen.queryByRole("button", { name: /snoozed/ })).toBeNull();
   });
 });
@@ -128,7 +127,7 @@ describe("The Engine with completed tasks", () => {
   });
 
   it("folds completed tasks under a button above the snoozed one", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     expect(screen.getByText("Open")).toBeTruthy();
     expect(screen.queryByText("Done one")).toBeNull();
     expect(screen.queryByText("Done two")).toBeNull();
@@ -138,7 +137,7 @@ describe("The Engine with completed tasks", () => {
   });
 
   it("shows the completed tasks when expanded, and folds them again", () => {
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     fireEvent.click(screen.getByRole("button", { name: "Show 2 completed" }));
     expect(screen.getByText("Done one")).toBeTruthy();
     expect(screen.getByText("Done two")).toBeTruthy();
@@ -149,7 +148,7 @@ describe("The Engine with completed tasks", () => {
 
   it("has no button when nothing is completed", () => {
     tasks = [base({ id: "a", name: "Open" })];
-    render(<TasksPage />, { wrapper: TooltipProvider });
+    render(<TasksPage />);
     expect(screen.queryByRole("button", { name: /completed/ })).toBeNull();
   });
 });

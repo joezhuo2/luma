@@ -110,7 +110,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +--------------------------------------------------+
-| view tabs List/Board/Today/Upcoming/Someday | header actions, more |
+| title | view tabs List/Board/Today/Upcoming/Someday | view menu |
 | Pomodoro | capacity bar | bulk bar                 |
 +--------------------------------------------------+
 | task groups (list) or kanban columns             |
@@ -127,8 +127,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Add/edit form | Task drawer | `src/modules/tasks/TasksPage.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/viewLoader.ts`, `TaskFormOverlay` in `src/pages/Index.tsx`) |
 | Snoozed list | Hidden-until tasks | `src/modules/tasks/TasksPage.tsx`, `src/modules/tasks/TaskSnooze.tsx` | `SnoozedSection` |
 | Today/Upcoming/Someday | Day views | `src/modules/tasks/TaskDayViews.tsx` | `TodayView`, `UpcomingView`, `SomedayView` |
-| Header actions | Categories, Sort & Filter, Add Task and the more menu | `src/modules/tasks/TasksPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
-| View/sort/filter menu | Popover, opened from its header action | `src/modules/tasks/TaskViewMenu.tsx` | `useTaskViewAction` |
+| Header actions | Add Task and the more menu | `src/modules/tasks/TasksPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
+| View/sort/filter menu | Popover | `src/modules/tasks/TaskViewMenu.tsx` | `TaskViewMenu` |
 | Bulk actions | Selection bar | `src/modules/tasks/TaskBulkBar.tsx` | `TaskBulkBar` |
 | Pomodoro | Timer | `src/modules/tasks/PomodoroTimer.tsx`, `PomodoroTask.tsx` | `PomodoroTimer` |
 | Capacity bar | Load vs. work day | `src/modules/tasks/CapacityBar.tsx` | `CapacityCard` |

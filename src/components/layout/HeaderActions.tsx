@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { Loader2, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GlassTip } from "@/components/ui/glass-tooltip";
@@ -11,11 +11,8 @@ export interface HeaderAction {
   label: string;
   onSelect: (anchor: HTMLElement) => void;
   hint?: string;
-  badge?: ReactNode;
   primary?: boolean;
   danger?: boolean;
-  active?: boolean;
-  expanded?: boolean;
   disabled?: boolean;
   busy?: boolean;
 }
@@ -32,19 +29,16 @@ function ActionButton({ section, action, tipColors }: { section: string; action:
       onClick={(e) => action.onSelect(e.currentTarget)}
       disabled={action.disabled || action.busy}
       aria-label={action.primary ? undefined : action.label}
-      aria-expanded={action.expanded}
-      aria-haspopup={action.expanded === undefined ? undefined : "dialog"}
       className={cn(
         BUTTON,
         action.primary ? "px-3" : "px-2.5",
         action.primary
           ? "text-primary hover:bg-primary hover:bg-none hover:text-primary-foreground"
-          : cn(action.active ? "text-foreground" : "text-muted-foreground", action.danger ? "hover:text-destructive" : "hover:text-foreground"),
+          : cn("text-muted-foreground", action.danger ? "hover:text-destructive" : "hover:text-foreground"),
       )}
     >
       <Icon className={cn("h-3.5 w-3.5", action.busy && "animate-spin")} aria-hidden="true" />
       {action.primary && action.label}
-      {action.badge}
     </button>
   );
   if (action.primary) return button;
@@ -67,19 +61,18 @@ export function HeaderActions({ section, actions, tipColors }: { section: string
         <ActionButton key={action.id} section={section} action={action} tipColors={tipColors} />
       ))}
       <DropdownMenu modal={false}>
-        <GlassTip label="More" side="bottom" colors={tipColors}>
-          <DropdownMenuTrigger asChild>
-            <button
-              ref={more}
-              type="button"
-              data-header-more={section}
-              aria-label="More actions"
-              className={cn(BUTTON, "px-2.5 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground")}
-            >
-              <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </DropdownMenuTrigger>
-        </GlassTip>
+        <DropdownMenuTrigger asChild>
+          <button
+            ref={more}
+            type="button"
+            data-header-more={section}
+            title="More actions"
+            aria-label="More actions"
+            className={cn(BUTTON, "px-2.5 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground")}
+          >
+            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
           onCloseAutoFocus={(e) => {
@@ -99,7 +92,6 @@ export function HeaderActions({ section, actions, tipColors }: { section: string
             >
               <action.icon className="h-4 w-4" aria-hidden="true" />
               {action.label}
-              {action.badge}
             </DropdownMenuItem>
           ))}
           {tucked.length > 0 && <DropdownMenuSeparator />}

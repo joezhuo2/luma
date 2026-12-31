@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useState, useRef } fro
 import { useAppActions, useLoadError, useTaskCategories, useTasks, type Task, type Priority } from "@/contexts/AppContext";
 import { appUi } from "@/lib/appUi";
 import { m, AnimatePresence } from "framer-motion";
-import { Plus, Check, Trash2, LayoutList, Columns, Sun, CalendarDays, Infinity as InfinityIcon, X, Pencil, Repeat, Settings, AlertTriangle, CalendarClock, ChevronDown, StickyNote, AlarmClock } from "lucide-react";
+import { Plus, Check, Trash2, LayoutList, Columns, Sun, CalendarDays, Infinity as InfinityIcon, X, Pencil, Repeat, AlertTriangle, CalendarClock, ChevronDown, StickyNote, AlarmClock } from "lucide-react";
 import {
   cleanRepeat,
   describeRepeat,
@@ -31,8 +31,8 @@ import {
   type BoardTarget,
 } from "@/lib/boardColumns";
 import PomodoroTimer from "./PomodoroTimer";
-import CategoryManager from "@/components/views/CategoryManager";
 import { HeaderActions } from "@/components/layout/HeaderActions";
+import { CategoryManagerButton } from "@/components/views/CategoryManager";
 import { CapacityCard } from "./CapacityBar";
 import { canNest, MAX_NOTES, nestTargets, splitByParent, subtaskProgress, taskDrag, type ChecklistItem } from "@/lib/subtasks";
 import { NoteLinkButton, NoteNavigateContext, NotePicker } from "./TaskNoteLink";
@@ -45,7 +45,7 @@ import { useChanged } from "@/hooks/useChanged";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
 import { activeFilterCount, applyTaskView, taskView, useTaskView } from "@/lib/taskView";
-import { useTaskViewAction } from "./TaskViewMenu";
+import { TaskViewMenu } from "./TaskViewMenu";
 import { CompletionCheck, StrikeText } from "./TaskCompletion";
 import { useCompletionHold } from "@/hooks/useCompletionHold";
 import type { TabId } from "@/components/layout/Navigation";
@@ -1035,9 +1035,6 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
 
   useShortcut("engine.cycleView", () => switchView(VIEWS[(VIEWS.findIndex((v) => v.id === selected) + 1) % VIEWS.length].id));
   useShortcut("engine.newTask", () => setShowTaskForm(true));
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
-  useShortcut("engine.editCategories", () => setCategoriesOpen(true));
-  const { action: sortAction, panel: sortPanel } = useTaskViewAction();
 
   // Child tasks show inside their parent, not in the lists. Sort & Filter
   // (src/lib/taskView.ts) picks and orders the top-level tasks for both views.
@@ -1132,18 +1129,11 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             </button>
           ))}
         </GlideEffect>
+        <CategoryManagerButton mode="task" />
+        <TaskViewMenu />
         <div className="ml-auto">
-          <HeaderActions
-            section="engine"
-            actions={[
-              { id: "categories", icon: Settings, label: "Categories", onSelect: () => setCategoriesOpen(true) },
-              sortAction,
-              { id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) },
-            ]}
-          />
+          <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
         </div>
-        {sortPanel}
-        <AnimatePresence>{categoriesOpen && <CategoryManager mode="task" onClose={() => setCategoriesOpen(false)} />}</AnimatePresence>
       </div>
 
       {/* The Board always shows the Pomodoro on the right (minmax(0, 1fr) lets

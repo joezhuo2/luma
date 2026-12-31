@@ -53,7 +53,7 @@ Full CRUD task management with categories, due dates, priorities, and completion
 - Each task can carry a time estimate (15m, 30m, 1h, 2h, 4h or any number of minutes), shown on its card, and a **Fits today?** bar at the top of the page weighs today's open estimates against the free time left in your work day, minus timed events in your Horizon calendar.
 - Tasks also carry notes and subtasks: a checklist on the task, and other tasks nested under it, with a **+N subtasks** count on the card.
 - Any open task can be snoozed until a later date or to Someday, and stays out of the way until it wakes.
-- A **Sort & Filter** icon next to Categories sorts List and Board (due date, start date, priority, estimate, name, created) and filters them by name, category, priority, estimate, due date and status.
+- A **Sort & Filter** button next to Categories sorts List and Board (due date, start date, priority, estimate, name, created) and filters them by name, category, priority, estimate, due date and status.
 - Changing the sort or a filter fades the list out and back in (instantly in performance mode).
 - The Engine page has its own red black hole backdrop and ember palette, matching the Horizon's look.
 - Switching between List and Board fades one view out and the other in (instantly in performance mode).
@@ -140,7 +140,7 @@ Stored in `tasks.snoozed_until` and `tasks.someday` ([migration 0007](supabase/m
 
 **Keyboard shortcuts (The Engine).** **V** switches between List and Board, **N** opens the new task form, **C** opens the task categories, and **S** opens Sort & Filter. They are single keys, ignored while typing or with a dialog open.
 
-**Sort & Filter.** An icon button next to **Categories** in The Engine's header opens a glass popover (it fades and scales open and closed, like the themed selects). Click outside or press Escape to close it; Escape closes a select inside it first. The button shows the active sort ("Name ↓") when it is not the default, and a badge with the number of active filters.
+**Sort & Filter.** A themed button directly right of **Categories** on The Engine's toolbar opens a glass popover (it fades and scales open and closed, like the themed selects). Click outside or press Escape to close it; Escape closes a select inside it first. The button shows the active sort ("· Name ↓") when it is not the default, and a badge with the number of active filters.
 
 **Sort.** Default (open before done, then priority: the old order), Due date, Start date, Priority, Estimate, Name or Created, ascending or descending. Tasks with no estimate or no created date always sort last.
 
@@ -629,7 +629,7 @@ Dedicated sidebar page for every preference: hotkeys, launch at login, notificat
 
 - A search box (Ctrl+F) hides sections that don't match and unfolds the ones that do.
 - **Appearance** holds the theme and the look: accent colour, card corners, glass strength (blur and transparency together, more solid as the blur goes away), spacing, text size and animation speed (Off is the same switch as in Performance). **Look of** picks the whole app or one section, which follows the app until you change something there; the icon next to a value goes back. A preview shows the choice first. A dark accent is lightened until it reads well, and small text never shrinks. Page art, the taskbar and Luna Files keep their own look.
-- **Header buttons.** The more menu (three dots) in the headers of The Engine, The Horizon and The Archive picks which buttons show. A hidden button moves into that menu, so nothing is lost.
+- **Header buttons.** The more menu (three dots) in the headers of The Engine, The Horizon and The Archive picks which buttons show. A hidden button moves into that menu, so nothing is lost. The Engine's Categories and Sort & Filter always stay in place.
 - **Data** exports all settings and layouts to one JSON file and imports it again. Import lists what will change, replaces the current settings, reloads Luna and keeps a copy for **Undo last import**; a broken file changes nothing. The file never holds API keys, tokens, sign-ins, mail or chats. It also leaves out the taskbar, Luna Files, the converter, global hotkeys, your own background images and the focus timer.
 - **In-app shortcuts** lists every shortcut of the main window by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it, a Reset per row and a **Reset all**.
 - Shortcuts are single keys and are ignored while you type or a dialog is open; rebinds are saved in localStorage (`luna-keymap`).

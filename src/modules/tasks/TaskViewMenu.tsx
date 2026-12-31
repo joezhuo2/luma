@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { useTaskCategories, type Priority } from "@/contexts/AppContext";
 import { DateField, Popup, ThemedSelect, usePopupPosition } from "@/components/ui/field-controls";
-import type { HeaderAction } from "@/components/layout/HeaderActions";
 import { NumberInput } from "@/components/ui/number-input";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShortcut } from "@/hooks/useShortcut";
@@ -241,22 +240,15 @@ function TaskViewPanel() {
   );
 }
 
-function headerAnchor(): HTMLElement | null {
-  return document.querySelector<HTMLElement>('[data-header-action="engine.sort"]') ?? document.querySelector<HTMLElement>('[data-header-more="engine"]');
-}
-
-/** "Sort & Filter" for the Engine task list: its header action and its popover. */
-export function useTaskViewAction(): { action: HeaderAction; panel: ReactNode } {
+/** "Sort & Filter" for the Engine task list: a button and its popover. */
+export function TaskViewMenu() {
   const [open, setOpen] = useState(false);
   const { sort, filters } = useTaskView();
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pos = usePopupPosition(open, triggerRef, panelRef, false, filters.due.range === "custom");
   const close = useCallback(() => setOpen(false), []);
-  useShortcut("engine.sort", () => {
-    triggerRef.current = headerAnchor();
-    setOpen(true);
-  });
+  useShortcut("engine.sort", () => setOpen(true));
   // Escape goes through the overlay stack, so it closes an open select inside
   // the panel first and the panel on the next press.
   useEscapeKey(close, open);
@@ -278,38 +270,35 @@ export function useTaskViewAction(): { action: HeaderAction; panel: ReactNode } 
   const count = activeFilterCount(filters);
   const sorted = sort.key !== "default" || sort.dir !== "asc";
 
-  const badge = (sorted || count > 0) && (
+  return (
     <>
-      {sorted && (
-        <span className="text-[11px] text-muted-foreground">
-          {SORT_LABELS[sort.key]} {sort.dir === "asc" ? "↑" : "↓"}
-        </span>
-      )}
-      {count > 0 && (
-        <span aria-label={`${count} filter${count === 1 ? "" : "s"} active`} className="min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] leading-4 text-center">
-          {count}
-        </span>
-      )}
-    </>
-  );
-
-  return {
-    action: {
-      id: "sort",
-      icon: SlidersHorizontal,
-      label: "Sort & Filter",
-      expanded: open,
-      active: open || sorted || count > 0,
-      badge,
-      onSelect: (anchor) => {
-        triggerRef.current = anchor;
-        setOpen((o) => !o);
-      },
-    },
-    panel: (
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={cn(
+          "glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1",
+          open || count || sorted ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5" />
+        Sort &amp; Filter
+        {sorted && (
+          <span className="text-[11px] text-muted-foreground" title={`${SORT_LABELS[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}`}>
+            · {SORT_LABELS[sort.key]} {sort.dir === "asc" ? "↑" : "↓"}
+          </span>
+        )}
+        {count > 0 && (
+          <span aria-label={`${count} filter${count === 1 ? "" : "s"} active`} className="ml-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] leading-4 text-center">
+            {count}
+          </span>
+        )}
+      </button>
       <Popup open={open} pos={pos} panelRef={panelRef} role="dialog">
         <TaskViewPanel />
       </Popup>
-    ),
-  };
+    </>
+  );
 }
