@@ -83,7 +83,7 @@ function Checklist({ onNavigate, onDismiss }: { onNavigate?: (tab: string) => vo
   const left = items.filter((item) => !item.done).length;
 
   return (
-    <section className="glass-card p-6 mb-4" aria-label="Finish setting up">
+    <section className="glass-card p-6" aria-label="Finish setting up">
       <div className="flex items-start justify-between gap-4 mb-3">
         <div>
           <p className="text-xs uppercase tracking-widest text-primary">Finish setting up</p>

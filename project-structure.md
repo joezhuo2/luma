@@ -53,11 +53,12 @@ src/
 │   ├── ui/                     # shadcn/ui components in use, plus app controls (25 files)
 │   │   ├── field-controls.tsx  # ThemedSelect, ThemedCombobox, DateField, TimeField (portalled popups)
 │   │   ├── glass-tooltip.tsx   # GlassTip: gradient-bordered tooltip used in place of `title`, drawn above the page
-│   │   └── dashboard-skeletons.tsx # Per-widget loading skeletons for the home page
+│   │   └── dashboard-skeletons.tsx # Loading lines for cards, and The Ledger's skeleton
+│   ├── cards/                  # The shared card grid: CardGrid, CardControls, CardFrame, card settings and right-click menu
 │   ├── views/                  # Core pages and shared view components
-│   │   ├── HomePage.tsx        # Clock, weather, Vault, Engine, today's events, themed weather, Horizon and Archive widgets (the Engine box themed too)
-│   │   ├── HomeGrid.tsx        # Home's rearrangeable grid: drag to move, edit mode to resize, hide and reset
-│   │   ├── HomeSpaces.tsx      # Home's themed Nebula, Portal and Terminal boxes
+│   │   ├── HomePage.tsx        # Home's list of cards, pinned cards, and the Orbit, weather, Archive, Horizon, Engine and Vault cards
+│   │   ├── HomeCard.tsx        # Shared props and settings of the home cards, and the optional section backdrops
+│   │   ├── HomeSpaces.tsx      # The Nebula, Portal and Arcade cards
 │   │   ├── SettingsPage.tsx    # Hotkeys, launch at login, notifications, vault folder, Atmosphere effects and image, page Backgrounds, Install & update
 │   │   ├── InstallerSection.tsx# Check for updates, release picker, installer download, build-from-source log
 │   │   └── CategoryManager.tsx # Category CRUD for tasks/finances
@@ -172,7 +173,8 @@ src/
 │   ├── capacitySettings.ts     # The Engine's work window (localStorage)
 │   ├── boardColumns.ts         # The Board's columns (every category, Overdue, Done), priority rows, and what a drop does
 │   ├── taskView.ts             # The Engine's sort and filters, applied to List and Board, saved per device in localStorage
-│   ├── homeLayout.ts           # Home grid order, hidden widgets and sizes, saved in localStorage
+│   ├── cardLayout.ts           # Card grid positions: collisions, narrow windows, migration, saved per page in localStorage
+│   ├── cardPins.ts             # Cards pinned to Home, and the lazy loading of a page's cards
 │   ├── timeGrid.ts             # Week/day view dates and overlapping-event layout
 │   ├── atmosphereScene.ts      # Living Sky maths: sky phase, weather codes → effects, aurora/star strength, moon, pine ridge
 │   ├── atmosphereStore.ts      # Atmosphere settings: city, weather effects, aurora, background image and its blur

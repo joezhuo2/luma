@@ -60,6 +60,7 @@ const KEYMAP_CHILDREN: SettingsChildEntry[] = KEYMAP_CATEGORIES.map((category) =
 
 export const SETTINGS_SECTIONS: readonly SettingsSectionEntry[] = [
   { id: "shortcuts", title: "Keyboard shortcuts", hint: "Global hotkeys, search bar", keywords: ["hotkey", "keybinding", "show hide", "open search bar", "go to home", "do not disturb", "dnd", "ctrl k"] },
+  { id: "home", title: "The Pulse", hint: "Home cards and their backdrops", keywords: ["home", "pulse", "cards", "section backdrops", "card colours", "colors", "neutral", "gray", "layout"] },
   { id: "modules", title: "Packages", hint: "Install or uninstall sections", keywords: ["packages", "modules", "install", "uninstall", "add-ons", "addons", "sections", "pages"] },
   { id: "navbar", title: "Navigation", hint: "Sidebar order, hidden pages, top or bottom", keywords: ["navbar", "sidebar", "navigation", "reorder", "hide pages", "pin to bottom", "menu"] },
   { id: "keymap", title: "In-app shortcuts", hint: "Single-key shortcuts, rebind keys", keywords: ["keyboard shortcuts", "keybinding", "rebind", "hotkey", "keymap", "reset shortcuts"], children: KEYMAP_CHILDREN },

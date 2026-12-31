@@ -1,71 +1,77 @@
-import { ChevronRight, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
+import { CardBars } from "@/components/cards/CardBars";
+import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
-import { CardLink } from "@/components/views/CardLink";
+import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { usesSidecar } from "@/lib/platform";
+import { dueLabel, mailWasConnected, sortBills, type MailItem } from "@/lib/mail";
 import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
-import { toLocalDateStr } from "@/lib/utils";
-import { JOB_STATUS_LABEL, dueLabel, jobCompany, latestJobs, mailWasConnected, sortBills } from "@/lib/mail";
+import { usesSidecar } from "@/lib/platform";
+import { addDays, toLocalDateStr } from "@/lib/utils";
 
-export function MailWidget({ onClick }: { onClick?: () => void }) {
+function NewMail({ count }: { count: number }) {
+  return (
+    <p className="flex items-baseline gap-2">
+      <AnimatedNumber className="text-3xl font-bold" value={count} />
+      <span className="truncate text-sm text-muted-foreground">new mail{count !== 1 ? "s" : ""}</span>
+    </p>
+  );
+}
+
+function BillLine({ bill, today }: { bill: MailItem; today: string }) {
+  return (
+    <CardLine
+      end={
+        <>
+          <span data-private>{bill.amount}</span> {dueLabel(bill.dueDate!, today)}
+        </>
+      }
+    >
+      {bill.from}
+    </CardLine>
+  );
+}
+
+function MailWeek({ items, today }: { items: MailItem[]; today: string }) {
+  return (
+    <CardBars
+      label="Mail, last 7 days"
+      bars={Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((day) => ({
+        label: new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }),
+        value: items.filter((m) => toLocalDateStr(new Date(m.receivedAt)) === day).length,
+      }))}
+    />
+  );
+}
+
+export function MailWidget({ onClick, ...card }: HomeCardProps) {
+  const { w, h, max, big } = homeSize(card);
   const status = useMailStatus(!usesSidecar() || mailWasConnected());
   const accounts = status.data?.accounts ?? [];
   const digest = useMailDigest(accounts);
   const today = toLocalDateStr();
-  const bills = digest.data ? sortBills(digest.data.items).filter((b) => b.dueDate && b.dueDate >= today).slice(0, 3) : [];
-  const jobs = digest.data ? latestJobs(digest.data.items).slice(0, 2) : [];
+  const items = digest.data?.items ?? [];
   const readAt = useMailReadAt();
-  const fresh = digest.data?.items.filter((m) => isUnreadMail(m, readAt)).length ?? 0;
-
+  const fresh = items.filter((m) => isUnreadMail(m, readAt)).length;
+  const bills = sortBills(items).filter((b) => b.dueDate && b.dueDate >= today);
   return (
-    <div className="glass-card-hover p-6 group h-full">
-      <CardLink label="Open The Courier" onClick={onClick} />
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs uppercase tracking-widest text-primary">The Courier</p>
-        <span className="flex items-center gap-2">
-          {fresh > 0 && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums"><AnimatedNumber value={fresh} /> new</span>}
-          <Mail className="w-4 h-4 text-primary" aria-hidden />
-        </span>
-      </div>
-
-      {status.isLoading || digest.isLoading ? (
-        <SkeletonLines count={4} />
-      ) : accounts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Connect Gmail to see bills and job updates here.</p>
+    <CardFrame icon={Mail} onOpen={onClick} loading={status.isLoading || digest.isLoading}>
+      {accounts.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Connect Gmail in The Courier to see your bills here.</p>
       ) : digest.isError ? (
         <p className="text-sm text-muted-foreground">Could not load your mail: {(digest.error as Error).message}</p>
-      ) : bills.length === 0 && jobs.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No bills due or job updates.</p>
       ) : (
-        <ul className="space-y-1.5 text-sm">
-          {bills.map((b) => (
-            <li key={b.id} className="flex items-center gap-3">
-              <span data-private className="truncate flex-1 min-w-0">
-                {b.from}
-              </span>
-              {b.amount && (
-                <span data-private className="tabular-nums">
-                  {b.amount}
-                </span>
-              )}
-              <span className="text-xs shrink-0 text-muted-foreground">{dueLabel(b.dueDate!, today)}</span>
-            </li>
-          ))}
-          {jobs.map((j) => (
-            <li key={j.id} className="flex items-center gap-3">
-              <span data-private className="truncate flex-1 min-w-0">
-                {jobCompany(j)}
-              </span>
-              <span className="text-xs text-muted-foreground shrink-0">{JOB_STATUS_LABEL[j.jobStatus ?? "update"]}</span>
-            </li>
-          ))}
-        </ul>
+        <CardSections
+          w={w}
+          h={h}
+          max={max}
+          top={<NewMail count={fresh} />}
+          items={bills}
+          empty="No bills due."
+          row={(bill) => <BillLine key={bill.id} bill={bill} today={today} />}
+          extra={big && <MailWeek items={items} today={today} />}
+        />
       )}
-
-      <p className="flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary transition-colors mt-3">
-        Open The Courier <ChevronRight className="w-3.5 h-3.5" />
-      </p>
-    </div>
+    </CardFrame>
   );
 }

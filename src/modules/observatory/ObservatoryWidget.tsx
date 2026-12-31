@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState, type DragEvent } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { CalendarClock, FileUp, Flame, GraduationCap, Telescope } from "lucide-react";
+import { FileUp, GraduationCap, Telescope } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
-import { CardLink } from "@/components/views/CardLink";
+import { IconButton } from "@/components/ui/icon-button";
+import { Progress } from "@/components/ui/progress";
+import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
+import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useAppActivity } from "@/lib/appActivity";
 import { isDesktop } from "@/lib/platform";
 import { DEEP_SKY_COURSE } from "./deepsky/deepsky";
@@ -19,7 +21,8 @@ const inDays = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${
 const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
 const SKY = [DEEP_SKY_COURSE];
 
-export function ObservatoryWidget({ onClick, onDeepSky }: { onClick?: () => void; onDeepSky?: () => void }) {
+export function ObservatoryWidget({ onClick, onDeepSky, ...card }: HomeCardProps & { onDeepSky?: () => void }) {
+  const { w, h, max, big } = homeSize(card);
   const s = useStudySummary();
   const { courses } = useCourses();
   const live = useMemo(() => courses.map((e) => e.course), [courses]);
@@ -33,6 +36,15 @@ export function ObservatoryWidget({ onClick, onDeepSky }: { onClick?: () => void
   const due = s.due || sky.due;
   const [over, setOver] = useState(false);
   const depth = useRef(0);
+
+  const next = s.next ? { title: s.next.topic.title, from: s.next.course } : sky.next ? { title: sky.next.topic.title, from: "Deep Sky" } : null;
+  const facts: [string, string][] = [
+    ["Reviewed today", `${s.stats.today} of ${s.stats.goal}`],
+    ["Streak", `${s.stats.streak} day${s.stats.streak === 1 ? "" : "s"}`],
+    ...(s.exam && s.examDays != null ? [[`${s.exam.code} ${s.exam.name}`, inDays(s.examDays)] as [string, string]] : []),
+  ];
+
+  const upcoming = s.upcoming.map((q) => [q.topic.title, q.course] as [string, string]);
 
   const leave = () => {
     depth.current = 0;
@@ -63,87 +75,76 @@ export function ObservatoryWidget({ onClick, onDeepSky }: { onClick?: () => void
         leave();
         void handle([...e.dataTransfer.files]);
       }}
-      className={`glass-card-hover p-6 group h-full relative ${over ? "ring-2 ring-primary/70 border-primary/60" : ""}`}
+      className={`relative h-full rounded-xl ${over ? "ring-2 ring-primary/70" : ""}`}
     >
-      <CardLink label="Open The Observatory" onClick={onClick} />
       {over && (
         <div data-testid="observatory-widget-drop" className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[inherit] bg-background/70 ${still ? "" : "backdrop-blur-sm"}`}>
           <FileUp className="h-6 w-6 text-primary" aria-hidden />
           <p className="text-sm font-medium">Drop PDFs to file them</p>
         </div>
       )}
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs uppercase tracking-widest text-primary">The Observatory</p>
-        <Telescope className="w-4 h-4 text-primary" aria-hidden />
-      </div>
-      {s.loading ? (
-        <SkeletonLines count={3} />
-      ) : !s.hasCourses && !sky.next ? (
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">No topics yet. Open The Observatory to add one or import an outline.</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="relative z-10"
-            onClick={onDeepSky}
-          >
-            Deep Sky
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <div className="flex items-baseline gap-2">
-            <AnimatedNumber className="text-3xl font-bold" value={due} />
-            <span className="text-sm text-muted-foreground">card{due === 1 ? "" : "s"} to review</span>
-          </div>
-          {s.next ? (
-            <p className="text-sm truncate" data-private>
-              Next: {s.next.topic.title} <span className="text-muted-foreground">({s.next.course})</span>
-            </p>
-          ) : sky.next ? (
-            <p className="text-sm truncate" data-private>
-              Next: {sky.next.topic.title} <span className="text-muted-foreground">(Deep Sky)</span>
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              All caught up{s.exam ? `. Get ahead on ${s.exam.code} before its ${s.exam.name}.` : "."}{" "}
-              <button
-                type="button"
-                className="relative z-10 text-primary underline-offset-2 hover:underline"
-                onClick={onDeepSky}
-              >
-                Deep Sky
-              </button>
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <span aria-label={`Daily goal: ${s.stats.today} of ${s.stats.goal}`} className={s.stats.met ? "text-primary" : undefined}>
-              {Math.min(s.stats.today, s.stats.goal)}/{s.stats.goal} today
-            </span>
-            <span className="inline-flex items-center gap-1" aria-label={`Streak: ${s.stats.streak} days`}>
-              <Flame className={`h-3.5 w-3.5 ${s.stats.streak ? "text-primary" : ""}`} aria-hidden /> {s.stats.streak}
-            </span>
-            {s.exam && s.examDays != null && (
-              <span className="inline-flex items-center gap-1" data-private>
-                <CalendarClock className="h-3.5 w-3.5" aria-hidden /> {s.exam.code} {s.exam.name} {inDays(s.examDays)}
-              </span>
-            )}
-          </div>
-          {due > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="relative z-10 mt-1"
-              onClick={() => {
-                setReviewSky(s.due === 0);
-                setReviewing(true);
-              }}
-            >
-              <GraduationCap className="h-3.5 w-3.5 mr-1" /> Review
+      <CardFrame icon={Telescope} onOpen={onClick} loading={s.loading}>
+        {!s.hasCourses && !sky.next ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">No topics yet. Open The Observatory to add one or import an outline.</p>
+            <Button size="sm" variant="outline" onClick={onDeepSky}>
+              Deep Sky
             </Button>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          <CardSections
+            w={w}
+            h={h}
+            max={max}
+            top={
+              <>
+                <div className="flex items-center gap-2">
+                  <AnimatedNumber className="text-3xl font-bold" value={due} />
+                  <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">card{due === 1 ? "" : "s"} to review</span>
+                  {due > 0 && (
+                    <IconButton
+                      icon={GraduationCap}
+                      label="Review"
+                      onClick={() => {
+                        setReviewSky(s.due === 0);
+                        setReviewing(true);
+                      }}
+                    />
+                  )}
+                </div>
+                {next ? (
+                  <p className="mt-1 truncate text-sm" data-private>
+                    Next: {next.title} <span className="text-muted-foreground">({next.from})</span>
+                  </p>
+                ) : (
+                  <div className="mt-1 flex gap-2 text-sm text-muted-foreground">
+                    <p className="min-w-0 truncate">All caught up{s.exam ? `. Get ahead on ${s.exam.code} before its ${s.exam.name}.` : "."}</p>
+                    <button type="button" className="shrink-0 rounded-sm text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60" onClick={onDeepSky}>
+                      Deep Sky
+                    </button>
+                  </div>
+                )}
+              </>
+            }
+            topPx={60}
+            items={w * h === 1 ? facts : [...facts, ...upcoming]}
+            row={([name, value]) => (
+              <CardLine key={`${name} ${value}`} end={value}>
+                {name}
+              </CardLine>
+            )}
+            extraPx={32}
+            extra={
+              big && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">Daily goal</p>
+                  <Progress value={Math.min(100, (s.stats.today / Math.max(1, s.stats.goal)) * 100)} aria-label="Daily goal" />
+                </div>
+              )
+            }
+          />
+        )}
+      </CardFrame>
     </div>
     {popup}
     </>
