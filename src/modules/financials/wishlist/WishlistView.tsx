@@ -1,0 +1,336 @@
+import { useMemo, useRef, useState } from "react";
+import { AnimatePresence, m } from "framer-motion";
+import { Check, ImageOff, Pencil, Plus, RefreshCw, ShoppingBag, ShoppingCart, Trash2, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
+import { PillTabs } from "@/components/ui/pill-tabs";
+import { useFinancialCategories, useTransactions } from "@/contexts/AppContext";
+import { useFinance } from "@/hooks/useFinance";
+import { budgetLines, categorise, money } from "@/lib/finance";
+import { useBaseTransactions, useUsdCad } from "@/lib/fx";
+import { EASE_OUT } from "@/lib/motion";
+import { openExternal } from "@/lib/platform";
+import { undoToast } from "@/lib/undo";
+import { toLocalDateStr } from "@/lib/utils";
+import { CARD_TITLE, FIELD } from "../shared";
+import { cartStore, readCart } from "./cart";
+import { atTarget, AVAILABILITY_LABEL, budgetFit, byStore, newItem, price, priceStats, safeLink, sumByCurrency, type BudgetFit, type Cart, type CartLine, type Money, type WishItem } from "./model";
+import { useReading, useWishlist, wishlist } from "./store";
+import { useDraft } from "./useDraft";
+import { BoughtDialog, CartDialog, EditItemDialog } from "./WishlistDialogs";
+
+type Tab = "wishlist" | "carts" | "bought";
+type Dialog = { kind: "edit" | "bought"; id: string } | { kind: "cart"; start?: string } | null;
+
+const ROW = { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto" }, exit: { opacity: 0, height: 0 }, transition: { duration: 0.2, ease: EASE_OUT } };
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
+const moment = (iso: string) => new Date(iso).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+function Picture({ src }: { src: string | null }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  return (
+    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary/50 text-muted-foreground">
+      {src && broken !== src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(src)} className="h-full w-full object-contain" /> : <ImageOff className="h-4 w-4" aria-hidden="true" />}
+    </div>
+  );
+}
+
+function Name({ name, url }: { name: string; url: string | null }) {
+  if (!url) return <p className="truncate text-sm font-medium">{name}</p>;
+  return (
+    <button type="button" title={name} onClick={() => void openExternal(url).catch(() => toast.error("The store could not be opened"))} className="block max-w-full truncate rounded text-left text-sm font-medium transition-colors hover:text-primary active:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+      {name}
+    </button>
+  );
+}
+
+function Totals({ totals, unpriced }: { totals: Money[]; unpriced: number }) {
+  return (
+    <span className="shrink-0 text-right text-sm font-semibold tabular-nums">
+      {totals.map((t) => price(t.total, t.currency)).join(" + ")}
+      {unpriced > 0 && <span className="ml-2 text-xs font-normal text-muted-foreground">{unpriced} without a price</span>}
+    </span>
+  );
+}
+
+function ItemRow({ item, fit, busy, onDialog }: { item: WishItem; fit: BudgetFit | null; busy: boolean; onDialog: (d: Dialog) => void }) {
+  const stats = priceStats(item);
+  const show = (n: number) => price(n, stats!.current.currency);
+  const remove = () => undoToast(`${item.name} deleted`, wishlist.remove(item.id));
+  return (
+    <m.li {...ROW} className="overflow-hidden">
+      <div className="flex flex-wrap items-start gap-3 py-3">
+        <Picture src={item.image} />
+        <div className="min-w-0 flex-1 basis-56 space-y-1">
+          <Name name={item.name} url={item.url} />
+          <p className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
+            {stats ? <span className="font-semibold">{show(stats.current.price)}</span> : <span className="text-muted-foreground">{busy ? "Reading the page" : "No price yet"}</span>}
+            {!!stats?.discount && (
+              <>
+                <s className="text-xs text-muted-foreground">{show(stats.current.listPrice as number)}</s>
+                <span className="text-xs font-semibold text-accent">{stats.discount}% off</span>
+              </>
+            )}
+            {item.availability && item.availability !== "in" && <span className="text-xs text-muted-foreground">{AVAILABILITY_LABEL[item.availability]}</span>}
+            {item.priority !== "normal" && <span className="text-xs text-muted-foreground">{item.priority === "high" ? "High priority" : "Low priority"}</span>}
+          </p>
+          {stats && (
+            <p className="text-xs tabular-nums text-muted-foreground">
+              Since {day(stats.since)}: lowest {show(stats.lowest)} · highest {show(stats.highest)}
+              {stats.bestDiscount > 0 && ` · biggest discount ${stats.bestDiscount}%`}
+            </p>
+          )}
+          {(item.target !== null || fit) && (
+            <p className="flex flex-wrap gap-x-3 text-xs">
+              {item.target !== null && <span className={atTarget(item) ? "text-accent" : "text-muted-foreground"}>{stats ? `Target ${show(item.target)}` : `Target ${item.target}`}</span>}
+              {fit && (
+                <span className={fit.fits ? "text-accent" : "text-destructive"}>
+                  {fit.fits ? "Fits" : "Over"} your {fit.name} budget, <span data-private>{fit.left >= 0 ? `${money(fit.left)} left` : `${money(-fit.left)} overspent`}</span>
+                </span>
+              )}
+            </p>
+          )}
+          {item.notes && <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">{item.notes}</p>}
+          {item.error && !busy && (
+            <p className="text-xs text-destructive">
+              {item.error}. {stats ? `Showing the price from ${day(item.checkedAt ?? stats.current.at)}.` : "Your link is kept. Use Edit to type the details."}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          {item.boughtAt ? (
+            <IconButton icon={Undo2} label="Back to the wishlist" hint="An expense you logged stays in The Vault" variant="ghost" onClick={() => wishlist.change(item.id, (i) => ({ ...i, boughtAt: null }))} />
+          ) : (
+            <>
+              {item.url && <IconButton icon={RefreshCw} label="Check the price" hint={item.checkedAt ? `Last read ${moment(item.checkedAt)}` : undefined} variant="ghost" spinning={busy} disabled={busy} onClick={() => void wishlist.check(item.id)} />}
+              <IconButton icon={Pencil} label="Edit" variant="ghost" onClick={() => onDialog({ kind: "edit", id: item.id })} />
+              <IconButton icon={ShoppingBag} label="Mark as bought" variant="ghost" onClick={() => onDialog({ kind: "bought", id: item.id })} />
+            </>
+          )}
+          <IconButton icon={Trash2} label="Delete" variant="ghost" onClick={remove} />
+        </div>
+      </div>
+    </m.li>
+  );
+}
+
+function CartRow({ line, store }: { line: CartLine; store: string }) {
+  const { items } = useWishlist();
+  const listed = items.some((i) => (line.url ? i.url === line.url : i.name === line.name && i.store === store));
+  const add = () => {
+    const now = new Date();
+    const known = line.price !== null && line.currency;
+    wishlist.add([newItem(line.url, now, { name: line.name, image: line.image, store, points: known ? [{ at: now.toISOString(), price: line.price as number, listPrice: null, currency: line.currency as string }] : [] })]);
+  };
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <Picture src={line.image} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <Name name={line.name} url={line.url} />
+        <p className="text-sm tabular-nums">
+          {line.price !== null && line.currency ? price(line.price, line.currency) : <span className="text-muted-foreground">No price</span>}
+          {line.quantity > 1 && <span className="text-xs text-muted-foreground"> × {line.quantity}</span>}
+        </p>
+      </div>
+      <IconButton icon={listed ? Check : Plus} label={listed ? "On your wishlist" : "Add to the wishlist"} variant="ghost" disabled={listed} onClick={add} />
+    </li>
+  );
+}
+
+function CartCard({ cart, onDialog }: { cart: Cart; onDialog: (d: Dialog) => void }) {
+  const [busy, setBusy] = useState(false);
+  const again = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await readCart(cart.url);
+      if (result.state === "signed-out") onDialog({ kind: "cart", start: cart.url });
+      else if (result.state === "changed") toast.error(`Luna found no cart at ${cartStore(cart.url)}`, { description: "The last cart it read is still shown." });
+    } catch (err) {
+      toast.error(`Your ${cart.store} cart could not be read`, { description: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-label={`${cart.store} cart`} className="glass-card p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="min-w-0 flex-1 truncate font-medium">
+          {cart.store} <span className="ml-1 text-xs font-normal text-muted-foreground">Read {moment(cart.at)}</span>
+        </p>
+        <Totals {...sumByCurrency(cart.lines)} />
+        <div className="flex items-center gap-1">
+          <IconButton icon={RefreshCw} label="Read the cart again" variant="ghost" spinning={busy} disabled={busy} onClick={() => void again()} />
+          <IconButton icon={Trash2} label="Remove from Luna" hint="The cart in the store stays as it is" variant="ghost" onClick={() => undoToast(`${cart.store} cart removed from Luna`, wishlist.removeCart(cart.id))} />
+        </div>
+      </div>
+      {cart.lines.length === 0 ? (
+        <p className="pt-3 text-sm text-muted-foreground">This cart was empty.</p>
+      ) : (
+        <ul className="divide-y divide-border/40">
+          {cart.lines.map((line, i) => (
+            <CartRow key={`${line.url ?? line.name}:${i}`} line={line} store={cart.store} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default function WishlistView() {
+  const { items, carts } = useWishlist();
+  const reading = useReading();
+  const [tab, setTab] = useState<Tab>("wishlist");
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const { value: draft, change, forget } = useDraft("link", { link: "" });
+  const [wrong, setWrong] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const running = useRef(false);
+  const transactions = useBaseTransactions();
+  const history = useTransactions();
+  const categories = useFinancialCategories();
+  const { rules } = useFinance();
+  const rate = useUsdCad();
+  const budgets = useMemo(() => budgetLines(transactions, categories, toLocalDateStr().slice(0, 7)), [transactions, categories]);
+
+  const open = items.filter((i) => !i.boughtAt);
+  const bought = items.filter((i) => i.boughtAt);
+  const shown = tab === "bought" ? bought : open;
+  const groups = byStore(shown);
+  const fits = open.map((i) => budgetFit(i, budgets, rate)).filter((f) => f !== null);
+  const editing = dialog && dialog.kind !== "cart" ? items.find((i) => i.id === dialog.id) : undefined;
+
+  const add = async () => {
+    const url = safeLink(draft.link);
+    if (!url) return setWrong(true);
+    change({ link: "" });
+    forget();
+    setTab("wishlist");
+    const known = items.find((i) => i.url === url && !i.boughtAt);
+    if (known) return void toast.info("Already on your wishlist", { description: known.name });
+    const item = newItem(url, new Date());
+    wishlist.add([item]);
+    const read = await wishlist.check(item.id);
+    const now = wishlist.getState().items.find((i) => i.id === item.id);
+    if (!now) return;
+    if (!now.categoryId) {
+      const categoryId = categorise(now.name, rules, history);
+      if (categoryId) wishlist.change(item.id, (i) => ({ ...i, categoryId: i.categoryId || categoryId }));
+    }
+    if (!read) setDialog((d) => d ?? { kind: "edit", id: item.id });
+  };
+
+  const refresh = async () => {
+    if (running.current) return;
+    running.current = true;
+    setRefreshing(true);
+    const due = open.filter((i) => i.url);
+    let failed = 0;
+    for (const item of due) {
+      if (!(await wishlist.check(item.id))) failed++;
+      await new Promise((ok) => setTimeout(ok, 800));
+    }
+    running.current = false;
+    setRefreshing(false);
+    if (failed) toast.error(`${failed} of ${due.length} prices could not be read`, { description: "Their last prices are kept." });
+    else toast.success("Prices are up to date");
+  };
+
+  return (
+    <div className="space-y-4">
+      <form
+        className="space-y-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            aria-label="Product link"
+            aria-invalid={wrong}
+            placeholder="Paste a product link"
+            value={draft.link}
+            onChange={(e) => {
+              change({ link: e.target.value });
+              setWrong(false);
+            }}
+            className={`${FIELD} min-w-0 flex-1 basis-56`}
+          />
+          <Button type="submit" size="sm" disabled={!draft.link.trim()}>
+            <Plus aria-hidden="true" /> Add
+          </Button>
+          <IconButton icon={ShoppingCart} label="Import a cart" onClick={() => setDialog({ kind: "cart" })} className={GLASS_ICON_BUTTON} />
+          <IconButton icon={RefreshCw} label="Check all prices" hint="Luna also checks each price about once a day" spinning={refreshing} disabled={refreshing || !open.some((i) => i.url)} onClick={() => void refresh()} className={GLASS_ICON_BUTTON} />
+        </div>
+        {wrong && <p role="alert" className="text-xs text-destructive">That is not a link. Copy the address of the product page and paste it here.</p>}
+      </form>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PillTabs<Tab>
+          label="Wishlist sections"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "wishlist", label: "Wanted", count: open.length },
+            { id: "carts", label: "Carts", count: carts.length },
+            { id: "bought", label: "Bought", count: bought.length },
+          ]}
+        />
+        {tab === "wishlist" && fits.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {fits.filter((f) => f.fits).length} of {fits.length} fit this month's budgets, each on its own
+          </p>
+        )}
+      </div>
+
+      {tab === "carts" ? (
+        carts.length === 0 ? (
+          <div className="glass-card space-y-3 p-5 text-sm text-muted-foreground">
+            <p>No carts read yet.</p>
+            <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "cart" })}>
+              Import a cart
+            </Button>
+          </div>
+        ) : (
+          carts.map((cart) => <CartCard key={cart.id} cart={cart} onDialog={setDialog} />)
+        )
+      ) : groups.length === 0 ? (
+        <p className="glass-card p-5 text-sm text-muted-foreground">{tab === "bought" ? "Nothing bought yet." : "Nothing on your wishlist yet. Paste a product link above."}</p>
+      ) : (
+        groups.map((group) => (
+          <section key={group.store.toLowerCase()} aria-label={group.store} className="glass-card p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className={`min-w-0 truncate ${CARD_TITLE}`}>{group.store}</p>
+              <Totals totals={group.totals} unpriced={group.unpriced} />
+            </div>
+            <ul className="divide-y divide-border/40">
+              <AnimatePresence initial={false}>
+                {group.items.map((item) => (
+                  <ItemRow key={item.id} item={item} fit={item.boughtAt ? null : budgetFit(item, budgets, rate)} busy={reading.has(item.id)} onDialog={setDialog} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          </section>
+        ))
+      )}
+
+      <AnimatePresence>
+        {dialog?.kind === "edit" && editing && <EditItemDialog key={`edit:${editing.id}`} item={editing} onClose={() => setDialog(null)} />}
+        {dialog?.kind === "bought" && editing && <BoughtDialog key={`bought:${editing.id}`} item={editing} onClose={() => setDialog(null)} />}
+        {dialog?.kind === "cart" && (
+          <CartDialog
+            key="cart"
+            start={dialog.start}
+            onClose={() => setDialog(null)}
+            onDone={() => {
+              setDialog(null);
+              setTab("carts");
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
