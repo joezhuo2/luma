@@ -3,8 +3,8 @@ import { Check, Repeat, Settings2 } from "lucide-react";
 import { CardLine, CardSections } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
 import { useColumns } from "@/components/cards/useColumns";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useHabitActions, useHabitsData } from "@/hooks/useHabits";
 import { useToday } from "@/hooks/useToday";
 import { dueToday, indexChecks, isActiveOn, openFirst } from "@/lib/habits";
@@ -44,11 +44,7 @@ export function HabitsCard({ w, h, settings }: CardProps) {
             </span>
           )}
           {!error && (
-            <GlassTip label="Manage habits" hint="Add, rename, recolour or reorder" tone="orbit">
-              <button type="button" className="orbit-icon-button" onClick={() => setManaging(true)} aria-label="Manage habits">
-                <Settings2 className="w-3.5 h-3.5" />
-              </button>
-            </GlassTip>
+            <IconButton icon={Settings2} label="Manage habits" hint="Add, rename, recolour or reorder" tone="orbit" variant="ghost" onClick={() => setManaging(true)} />
           )}
         </>
       }

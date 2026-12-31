@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import type { CardDef } from "@/components/cards/card";
@@ -36,6 +36,7 @@ import { AgendaCard, EstimatesCard, HabitReviewCard, InsightsCard, NotesCard, Tr
 import { orbitCards } from "@/modules/orbit/specs";
 import { useOfferedDays } from "@/modules/orbit/useDayDraft";
 import { useHasTopics } from "@/modules/orbit/useOrbitStudy";
+import { IconButton } from "@/components/ui/icon-button";
 import { OrbitPageContext, type OrbitPageView } from "@/modules/orbit/view";
 
 const VIEW_FADE_MS = 200;
@@ -282,32 +283,22 @@ export default function OrbitPage() {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <CardControls page="orbit" cards={cards} />
           <div className="orbit-stepper" role="group" aria-label={`Browse ${unit}s`}>
-            <button
-              type="button"
-              className="orbit-icon-button"
+            <IconButton
+              icon={ChevronLeft}
+              label={`Previous ${unitOf(target.kind)}`}
+              variant="ghost"
+              tone="orbit"
               onClick={() => go({ kind: target.kind, offset: target.offset - 1 })}
-              aria-label={`Previous ${unitOf(target.kind)}`}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              className="orbit-icon-button"
-              onClick={() => go({ kind: target.kind, offset: 0 })}
-              disabled={atReady}
-              aria-label="Latest review"
-            >
-              <span className="text-xs font-medium px-1">Latest</span>
-            </button>
-            <button
-              type="button"
-              className="orbit-icon-button"
+            />
+            <IconButton icon={ChevronsRight} label="Latest review" variant="ghost" tone="orbit" onClick={() => go({ kind: target.kind, offset: 0 })} disabled={atReady} />
+            <IconButton
+              icon={ChevronRight}
+              label={`Next ${unitOf(target.kind)}`}
+              variant="ghost"
+              tone="orbit"
               onClick={() => go({ kind: target.kind, offset: target.offset + 1 })}
               disabled={atNewest}
-              aria-label={`Next ${unitOf(target.kind)}`}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            />
           </div>
           <GlideEffect className="orbit-switch" role="tablist" aria-label="Review length">
             {REVIEW_KINDS.map((k) => (

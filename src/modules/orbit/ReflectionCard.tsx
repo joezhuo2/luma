@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download, Loader2, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -85,10 +86,10 @@ function Reflect({ h, settings, review }: ReviewCardProps) {
         placeholder={prompt ? `${promptLabel(prompt, kind)}…` : "A small note…"}
         className="orbit-textarea flex-1 min-h-[72px]"
       />
-      <button type="button" className="orbit-button mt-3" onClick={() => write(false)} disabled={create.isPending || finished.loading}>
-        {create.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
+      <Button size="sm" className="mt-3" onClick={() => write(false)} disabled={create.isPending || finished.loading}>
+        {create.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
         Export to vault
-      </button>
+      </Button>
       <GlassTip label={path} hint="Vault path" tone="orbit">
         <p className="mt-1.5 text-[11px] text-muted-foreground truncate">{path}</p>
       </GlassTip>
