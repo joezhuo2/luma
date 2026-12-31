@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const native = vi.hoisted(() => ({ reinstall: vi.fn(), installUpdate: vi.fn() }));
 vi.mock("@/lib/installerNative", async (original) => ({
@@ -17,7 +18,7 @@ import InstallerSection from "./InstallerSection";
 it("reinstalls the running version once, and can be pressed again after a failure", async () => {
   let fail = (_: Error) => {};
   native.reinstall.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
-  render(<InstallerSection />);
+  render(<InstallerSection />, { wrapper: TooltipProvider });
   const button = await screen.findByRole("button", { name: "Reinstall v1.2.3" });
   fireEvent.click(button);
   await waitFor(() => expect(button).toBeDisabled());

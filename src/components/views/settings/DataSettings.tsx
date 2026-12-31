@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { Download, Undo2, Upload } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { Row } from "@/components/views/settings/rows";
 import { downloadText } from "@/lib/acbReport";
 import { MAX_FILE_BYTES, applyImport, canUndoImport, exportSettings, leftOut, planImport, undoImport, type ImportPlan, type SettingChange } from "@/lib/settingsFile";
@@ -53,19 +54,13 @@ export function DataSettings({ reload = () => window.location.reload() }: { relo
   return (
     <>
       <Row title="Export settings" description="Saves settings and layouts from Luna's pages to one file, without API keys, sign-ins, mail or chats. The taskbar, Luna Files, the converter, global hotkeys and your own background images are not in it.">
-        <Button variant="outline" size="sm" onClick={save}>
-          Export
-        </Button>
+        <IconButton icon={Download} label="Export" onClick={save} />
       </Row>
       <Row title="Import settings" description="Shows what will change first.">
         {undoable && (
-          <Button variant="ghost" size="sm" onClick={() => run("Could not undo the import", undoImport)}>
-            Undo last import
-          </Button>
+          <IconButton icon={Undo2} label="Undo last import" variant="ghost" onClick={() => run("Could not undo the import", undoImport)} />
         )}
-        <Button variant="outline" size="sm" onClick={() => input.current?.click()}>
-          Import
-        </Button>
+        <IconButton icon={Upload} label="Import" onClick={() => input.current?.click()} />
         <input
           ref={input}
           type="file"

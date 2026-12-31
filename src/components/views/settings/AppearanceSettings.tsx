@@ -10,7 +10,7 @@ import { Row } from "@/components/views/settings/rows";
 import { TAB_INFO } from "@/components/layout/Navigation";
 import { HABIT_COLORS } from "@/lib/habits";
 import { useInstalledModules } from "@/lib/installedModules";
-import { DEFAULT_LOOK, GLASS_RANGE, RADIUS_RANGE, TEXT_RANGE, look, lookFor, lookVars, useLook, type Look, type LookPatch, type MotionSpeed, type Spacing } from "@/lib/look";
+import { DEFAULT_LOOK, GLASS_RANGE, RADIUS_RANGE, TEXT_RANGE, look, lookVars, useLook, type Look, type LookPatch, type MotionSpeed, type Spacing } from "@/lib/look";
 import { perfSettings, usePerfSettings } from "@/lib/perfSettings";
 import { themeSettings, useThemeSettings, type Theme } from "@/lib/themeSettings";
 import { cn } from "@/lib/utils";
@@ -125,9 +125,7 @@ function LookSettings() {
     <>
       <Row title="Look of" description="">
         {anyChanged && (
-          <Button variant="ghost" size="sm" onClick={() => reset()}>
-            Reset all
-          </Button>
+          <IconButton icon={RotateCcw} label="Reset all" variant="ghost" onClick={() => reset()} />
         )}
         <Select value={scope} onValueChange={(v) => { setDraft({}); setScope(v as TabId | typeof WHOLE_APP); }}>
           <SelectTrigger className="h-8 w-52" aria-label="Look of">
