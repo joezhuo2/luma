@@ -89,6 +89,29 @@ describe("subscriptions in mail", () => {
     expect(classify(input, ref).subscription).toBeDefined();
   });
 
+  it.each([
+    ["Your Premium subscription renews on January 5", "Keep standing out to hiring managers."],
+    ["Your Premium subscription renews on January 5", "Get an interview: message a hiring manager and see other candidates."],
+    ["Your Acme Pro trial ends in 3 days", "Thanks for your interest in Acme Pro."],
+    ["Your 7-day trial is ending", "See how you compare with other applicants."],
+  ])("lets a clear notice beat job words in the preview: %s, %s", (subject, snippet) => {
+    expect(classify(mail(subject, snippet), ref)).toMatchObject({ category: "subscription", confident: true, subscription: {} });
+  });
+
+  it("asks the AI when a notice with job words has no date", () => {
+    for (const subject of ["Your trial is ending", "Your Premium plan will renew"]) {
+      expect(classify(mail(subject, "Keep standing out to hiring managers."), ref)).toEqual({ category: "subscription", confident: false });
+    }
+  });
+
+  it("keeps real job mail out, also with a date in the subject", () => {
+    for (const input of [
+      mail("Your trial shift ends on January 5", "Thank you for applying."),
+      mail("Internship renewal ends January 5", "Your interest in our membership team"),
+      mail("Interview for the Membership role on January 5", "The Pro plan team renews its interest"),
+    ]) expect(classify(input, ref).subscription).toBeUndefined();
+  });
+
   it("leaves job mail that no rule knows out", () => {
     expect(classify(mail("Thank you for your interest in the Membership Services Intern position", "", { from: "Northwind" }), ref).category).toBeNull();
   });

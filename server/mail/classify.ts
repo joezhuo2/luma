@@ -120,7 +120,7 @@ const JOB_STATUS: [JobStatus, RegExp][] = [
 ];
 
 export const AMOUNT =
-  /(?:(?:US|CA|C|A)?\$|[€£¥]|\b(?:USD|CAD|EUR|GBP)\s?)\s?\d(?:[\d.,]*\d)?|\b\d(?:[\d.,]*\d)?\s?(?:USD|CAD|EUR|GBP)\b/;
+  /(?:(?:US|CA|C|A)?\$|[€£¥]|\b(?:USD|CAD|EUR|GBP)\s?)\s?\d(?:[\d.,]*\d)?(?:\s?(?:USD|CAD|EUR|GBP)\b)?|\b\d(?:[\d.,]*\d)?\s?(?:USD|CAD|EUR|GBP)\b/;
 
 const MONTH = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?`;
 const dateAfter = (prefix: string) =>
@@ -258,6 +258,8 @@ const JOB_TALK = /\byour interest in\b|\b(?:applying|applicants?|candidates?|int
 const SENTENCE = String.raw`(?<!\b(?:if|unless|cancel|trial)\b[^.\n]{0,80})`;
 const ENDS = new RegExp(String.raw`${SENTENCE}\b${PLAN}\b(?:(?!\btrial\b)[^.\n]){0,40}\b(?:will end|will be cancell?ed|ends on|is ending|is set to (?:end|cancel))\b(?![^.\n]{0,80}\b(?:if|unless|renews?)\b)`, "i");
 const NO_MORE_CHARGES = new RegExp(String.raw`${SENTENCE}\b(?:(?:won['’]t|will not) be (?:charged|billed) (?:again|any ?more|any further)|no (?:further|more|future) (?:charges|payments))\b(?!\s+(?:until|before))`, "i");
+const JOB_TRIAL = /\btrial (?:shift|day|task|project|work)\b/i;
+const DAY_COUNT = /\b\d{1,3}[- ](?:day|week)s?\b/i;
 const KEEPS_RENEWING = /\bwill (?:automatically |auto-?)?renew\b|\brenews (?:on|automatically)\b/i;
 const PAID_SUBJECT = /\b(?:receipt|invoice|payment (?:received|confirmation|confirmed|successful))\b/i;
 
@@ -351,6 +353,13 @@ function serviceName(from: string, fromAddress: string): string {
 }
 
 const isJobTalk = (head: string) => JOB_TALK.test(head) && !AMOUNT.test(head);
+const NOTICES = SUBSCRIPTION_KINDS.filter(([kind]) => kind === "renewal" || kind === "trial").map(([, re]) => re);
+const isNotice = (text: string) => NOTICES.some((re) => re.test(text)) && !JOB_TRIAL.test(text) && !TRIAL_OFFER.test(text);
+
+function isClearNotice(rawSubject: string, reference: Date): boolean {
+  const subject = rawSubject.replace(NOT_PLAN, " ");
+  return isNotice(subject) && !JOB_TALK.test(subject) && (DAY_COUNT.test(subject) || !!subscriptionDate(subject, reference));
+}
 
 function isPriceNews({ subject, from, fromAddress }: ClassifyInput): boolean {
   const brand = PRICE_HEADLINE.exec(subject)?.[1];
@@ -369,7 +378,7 @@ export function findSubscription(input: ClassifyInput, reference: Date): MailSub
   const paid = PAID_SUBJECT.test(input.subject);
   if (paid && (kind === "renewal" || kind === "receipt") && PLAN_OFFER.test(head) && !PLAN_WORD.test(input.subject)) kind = undefined;
   if (!kind && paid && (BODY_RENEWAL.test(body) || (BODY_AUTO_RENEWAL.test(body) && !PLAN_OFFER.test(body)))) kind = "receipt";
-  if (!kind || OTHERS_PLAN.test(head) || isJobTalk(head)) return undefined;
+  if (!kind || OTHERS_PLAN.test(head) || (isJobTalk(head) && !isClearNotice(input.subject, reference))) return undefined;
   if (kind !== "ended" && (NOT_PAID_SUBJECT.test(input.subject) || NOT_PAID.test(head))) return undefined;
 
   const text = `${head}\n${body}`;
@@ -401,8 +410,10 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   }
 
   const isAts = domainLabels(input.fromAddress).some((l) => ATS_LABELS.has(l));
+  const clearNotice = !isAts && !RULES.job.sender.test(sender) && !RULES.job.terms.some((term) => term.test(subject)) && isClearNotice(input.subject, reference);
   const scores = CATEGORIES.map((category) => {
     const rule = RULES[category];
+    if (category === "job" && clearNotice) return { category, score: 0 };
     let score = rule.sender.test(sender) ? 2 : 0;
     if (category === "job" && isAts) score += 3;
     for (const term of rule.terms) {
@@ -418,7 +429,7 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   if (subscription && unrelated && top.score < STRONG) return { category: "subscription", confident: true, subscription };
   if (top.score === 0) {
     const head = `${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " ");
-    const mentioned = PLAN_WORD.test(head) && !isJobTalk(head);
+    const mentioned = (PLAN_WORD.test(head) || (JOB_TALK.test(head) && isNotice(head))) && !JOB_TALK.test(input.subject);
     return { category: mentioned ? "subscription" : null, confident: false };
   }
 
