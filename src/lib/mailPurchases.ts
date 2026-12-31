@@ -1,5 +1,5 @@
 import type { MailItem, MailTransfer } from "@/lib/mail";
-import { subscriptionKey, type Subscription } from "@/lib/subscriptions";
+import type { Subscription } from "@/lib/subscriptions";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 const INVESTMENT_SENDER =
@@ -25,9 +25,38 @@ export function purchaseSourceId(item: MailItem): string {
   return order ? `order:${(item.fromAddress.split("@")[1] ?? item.from).toLowerCase()}:${order.toLowerCase()}` : mailSourceId(item);
 }
 
-const NEAR_DAYS = [-3, -2, -1, 0, 1, 2, 3];
-const renewalSourceId = (key: string, date: string) => `renewal:${key}:${date}`;
-const renewalLogged = (known: ReadonlySet<string>, key: string, date: string) => NEAR_DAYS.some((d) => known.has(renewalSourceId(key, addDays(date, d))));
+const NEAR_DAYS = 3;
+const MAX_TAX = 1.2;
+const LOG_AHEAD_DAYS = 7;
+const PAID = /^paid:([^:]+):(\d+):(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2}):(.+)$/;
+const PAYEE_NOISE = /\s*[-|,:]?\s*\b(?:billing|support|payments?|receipts?|invoices?|subscriptions?|memberships?|accounts?|notifications?|team|customer (?:service|care)|no-?reply|inc\.?|ltd\.?|llc)(?:\s.*)?$/i;
+
+const cents = (amount: number) => Math.round(amount * 100);
+const payeeKey = (name: string) => (name.trim().replace(PAYEE_NOISE, "") || name.trim()).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+const receivedDay = (item: MailItem) => toLocalDateStr(new Date(item.receivedAt));
+
+interface Payment {
+  payee: string;
+  cents: number;
+  paidOn: string;
+  due: string;
+  mailId: string;
+}
+
+export const isHandLogged = (sourceId?: string | null) => !!sourceId?.startsWith("paid:");
+
+export const paymentSourceId = (name: string, amount: number, paidOn: string, due: string, mailId: string) =>
+  `paid:${encodeURIComponent(payeeKey(name) || "unknown")}:${cents(amount)}:${paidOn}:${due}:${mailId}`;
+
+function payments(known: ReadonlySet<string>): Payment[] {
+  const out: Payment[] = [];
+  for (const id of known) {
+    const m = PAID.exec(id);
+    if (m) out.push({ payee: decodeURIComponent(m[1]), cents: Number(m[2]), paidOn: m[3], due: m[4], mailId: m[5] });
+  }
+  return out.sort((a, b) => a.paidOn.localeCompare(b.paidOn) || a.mailId.localeCompare(b.mailId));
+}
 
 export interface MailPurchase {
   sourceId: string;
@@ -36,29 +65,74 @@ export interface MailPurchase {
   date: string;
 }
 
-export function mailPurchases(items: MailItem[], known: ReadonlySet<string>): MailPurchase[] {
-  const found = new Map<string, MailPurchase>();
+interface Receipt extends MailPurchase {
+  payees: string[];
+  renews: boolean;
+  taken: boolean;
+  receivedAt: string;
+}
+
+function receipts(items: MailItem[], known: ReadonlySet<string>): Receipt[] {
+  const found = new Map<string, Receipt>();
   for (const item of items) {
     if (item.category !== "order" || isInvestmentMail(item) || detail(item, "Status") === "Refunded") continue;
     const amount = parseAmount(detail(item, "Total") ?? item.amount);
-    const sourceId = purchaseSourceId(item);
-    if (amount === null || known.has(sourceId) || known.has(mailSourceId(item))) continue;
-    const date = toLocalDateStr(new Date(item.receivedAt));
-    if (item.subscription && renewalLogged(known, subscriptionKey(item.subscription.service), date)) continue;
+    if (amount === null) continue;
+    const orderId = purchaseSourceId(item);
+    const own = mailSourceId(item);
+    const sourceId = !known.has(orderId) && known.has(own) ? own : orderId;
+    const date = receivedDay(item);
     const earlier = found.get(sourceId);
-    if (!earlier || date < earlier.date) found.set(sourceId, { sourceId, name: (detail(item, "Merchant") ?? (item.from.trim() || item.subject.trim())).slice(0, 120), amount, date });
+    if (earlier && date >= earlier.date) continue;
+    const merchant = detail(item, "Merchant");
+    const name = (merchant ?? (item.from.trim() || item.subject.trim())).slice(0, 120);
+    const payees = [item.subscription?.service, merchant, item.from].flatMap((n) => (n && payeeKey(n) ? [payeeKey(n)] : []));
+    found.set(sourceId, { sourceId, name, amount, date, payees, renews: !!item.subscription, taken: known.has(sourceId), receivedAt: item.receivedAt });
   }
   return [...found.values()];
 }
 
-export function subscriptionCharge(s: Subscription, known: ReadonlySet<string>, today: string): (MailPurchase & { logged: boolean }) | null {
-  const amount = parseAmount(s.item.subscription?.price ?? s.price);
+const paysFor = (paid: number, receipt: Receipt) => {
+  const charged = cents(receipt.amount);
+  return charged === paid || (receipt.renews && charged > paid && charged <= paid * MAX_TAX);
+};
+
+function claimed(list: Receipt[], known: ReadonlySet<string>): Set<Receipt> {
+  const taken = new Set<Receipt>();
+  for (const p of payments(known)) {
+    const away = (r: Receipt) => Math.min(daysBetween(r.date, p.paidOn), daysBetween(r.date, p.due));
+    const [match] = list
+      .filter((r) => !taken.has(r) && r.payees.includes(p.payee) && paysFor(p.cents, r) && away(r) <= NEAR_DAYS)
+      .sort((a, b) => away(a) - away(b) || a.receivedAt.localeCompare(b.receivedAt));
+    if (match) taken.add(match);
+  }
+  return taken;
+}
+
+export function mailPurchases(items: MailItem[], known: ReadonlySet<string>): MailPurchase[] {
+  const list = receipts(items, known);
+  const paid = claimed(list, known);
+  return list.filter((r) => !r.taken && !paid.has(r)).map(({ sourceId, name, amount, date }) => ({ sourceId, name, amount, date }));
+}
+
+export function subscriptionCharge(s: Subscription, items: MailItem[], known: ReadonlySet<string>, today: string): (MailPurchase & { logged: boolean }) | null {
+  const { item } = s;
+  const amount = parseAmount(item.subscription?.price ?? s.price);
   if (amount === null) return null;
-  const received = toLocalDateStr(new Date(s.item.receivedAt));
-  const day = s.item.category === "order" ? received : (s.item.subscription?.date ?? received);
-  const sourceId = s.item.category === "subscription" ? renewalSourceId(s.key, day) : purchaseSourceId(s.item);
-  const logged = known.has(sourceId) || known.has(mailSourceId(s.item)) || renewalLogged(known, s.key, day);
-  return { sourceId, name: s.service.slice(0, 120), amount, date: day < today ? day : today, logged };
+  if (item.kept && (!s.next || s.next > addDays(today, LOG_AHEAD_DAYS))) return null;
+  const day = item.kept ? s.next! : item.category === "order" ? receivedDay(item) : (item.subscription?.date ?? receivedDay(item));
+  const date = day < today ? day : today;
+  const isReceipt = item.category === "order" && !item.kept;
+  const sourceId = isReceipt ? purchaseSourceId(item) : paymentSourceId(s.service, amount, date, day, item.id);
+  const payee = payeeKey(s.service);
+  const list = receipts(items, known);
+  const paid = claimed(list, known);
+  const logged =
+    known.has(sourceId) ||
+    (!item.kept && known.has(mailSourceId(item))) ||
+    payments(known).some((p) => p.payee === payee && Math.min(daysBetween(p.due, day), daysBetween(p.paidOn, day)) <= NEAR_DAYS) ||
+    (!isReceipt && list.some((r) => !paid.has(r) && r.payees.includes(payee) && paysFor(cents(amount), r) && daysBetween(r.date, day) <= NEAR_DAYS));
+  return { sourceId, name: s.service.slice(0, 120), amount, date, logged };
 }
 
 export interface MailTransferEntry extends MailPurchase {
@@ -80,6 +154,7 @@ export function mailTransfers(transfers: MailTransfer[], known: ReadonlySet<stri
 
 export interface MailBill {
   sourceId: string;
+  mailId: string;
   name: string;
   amount: number | null;
   dueDate: string;
@@ -87,10 +162,20 @@ export interface MailBill {
 }
 
 export function upcomingBills(items: MailItem[], known: ReadonlySet<string>): MailBill[] {
+  const logged = new Set(payments(known).map((p) => p.mailId));
+  const list = receipts(items, known);
+  const used = claimed(list, known);
   return items
-    .filter((i) => i.category === "bill" && i.dueDate && !isInvestmentMail(i) && !known.has(mailSourceId(i)))
-    .map((i) => ({ sourceId: mailSourceId(i), name: (i.from.trim() || i.subject.trim()).slice(0, 120), amount: parseAmount(i.amount), dueDate: i.dueDate!, url: i.url }))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    .filter((i) => i.category === "bill" && i.dueDate && !isInvestmentMail(i) && !known.has(mailSourceId(i)) && !logged.has(i.id))
+    .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
+    .filter((i) => {
+      const amount = parseAmount(i.amount);
+      if (amount === null) return true;
+      const receipt = list.find((r) => !used.has(r) && r.payees.includes(payeeKey(i.from)) && cents(r.amount) === cents(amount) && r.receivedAt > i.receivedAt && daysBetween(r.date, i.dueDate!) <= NEAR_DAYS);
+      if (receipt) used.add(receipt);
+      return !receipt;
+    })
+    .map((i) => ({ sourceId: mailSourceId(i), mailId: i.id, name: (i.from.trim() || i.subject.trim()).slice(0, 120), amount: parseAmount(i.amount), dueDate: i.dueDate!, url: i.url }));
 }
 
 export function billAlerts(bills: MailBill[], today: string, tomorrow: string) {

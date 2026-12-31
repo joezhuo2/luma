@@ -32,6 +32,7 @@ import { CsvImportDialog, ReceiptDialog, RecurringDialog, RulesDialog } from "./
 import { CARD_TITLE, FIELD, ICON_BUTTON, useAccountOptions, useCategoryOptions } from "./shared";
 import { useMailSync } from "./useMailSync";
 import { useBankStatus, useBankSync } from "@/hooks/useBanks";
+import { isHandLogged } from "@/lib/mailPurchases";
 import { isImported, learnedRule } from "./mailImport";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
@@ -321,7 +322,7 @@ export function TransactionDrawer({ onClose, editingTransaction }: { onClose: ()
 function SourceIcon({ sourceId }: { sourceId?: string | null }) {
   if (!sourceId) return null;
   const cls = "w-3.5 h-3.5 text-muted-foreground shrink-0";
-  if (sourceId.startsWith("mail:") || sourceId.startsWith("order:")) return <span title="From an email"><Mail className={cls} /></span>;
+  if (sourceId.startsWith("mail:") || sourceId.startsWith("order:") || isHandLogged(sourceId)) return <span title="From an email"><Mail className={cls} /></span>;
   if (sourceId.startsWith("rec:")) return <span title="Recurring"><Repeat className={cls} /></span>;
   if (sourceId === "csv") return <span title="Imported from CSV"><FileSpreadsheet className={cls} /></span>;
   return null;
