@@ -21,6 +21,7 @@ import { isDesktop } from "@/lib/platform";
 import { hidePortal } from "@/lib/portalNative";
 import QuickAddDialog from "@/components/QuickAddDialog";
 import { useTrayQuickAdd } from "@/hooks/useTrayQuickAdd";
+import { useLayoutPresets } from "@/hooks/useLayoutPresets";
 import { usePrivacyHotkey } from "@/hooks/usePrivacyHotkey";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { useDndHotkey, useHomeHotkey, useOpenTab, usePaletteHotkey } from "@/hooks/useGlobalHotkey";
@@ -237,6 +238,7 @@ const Index = () => {
   });
   useDndHotkey();
   usePrivacyHotkey();
+  useLayoutPresets();
   useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, 1)));
   useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, -1)));
 

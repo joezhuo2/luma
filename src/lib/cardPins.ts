@@ -54,6 +54,7 @@ export const cardPins = {
     };
   },
   find: (homeId: string) => pins.find((p) => pinId(p) === homeId) ?? null,
+  replace: set,
   add(pin: Pin) {
     if (!this.find(pinId(pin))) set([...pins, pin]);
   },

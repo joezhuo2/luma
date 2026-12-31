@@ -117,6 +117,8 @@ export const look = {
     save({ ...state, sections: { ...state.sections, [id]: { ...state.sections[id], ...patch } } });
   },
 
+  replace: save,
+
   clear(id: string | null, field?: keyof Look) {
     if (!id) return save({ ...state, app: field ? { ...state.app, [field]: DEFAULT_LOOK[field] } : DEFAULT_LOOK });
     const patch = { ...state.sections[id] };

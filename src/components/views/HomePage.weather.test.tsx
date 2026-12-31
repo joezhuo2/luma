@@ -4,6 +4,7 @@ import type { CardDef } from "@/components/cards/card";
 
 const h = vi.hoisted(() => ({ cityId: null as string | null }));
 vi.mock("@/components/cards/CardControls", () => ({ CardControls: () => null }));
+vi.mock("@/components/cards/PresetMenu", () => ({ PresetMenu: () => null }));
 vi.mock("@/components/cards/CardGrid", () => ({
   CardGrid: ({ cards }: { cards: CardDef[] }) => <>{cards.find((c) => c.id === "weather")!.render({ w: 1, h: 1, settings: {} })}</>,
 }));

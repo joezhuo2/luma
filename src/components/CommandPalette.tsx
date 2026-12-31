@@ -10,6 +10,7 @@ import { fuzzyRank, fuzzyScore } from "@/lib/fuzzy";
 import { parsePaletteCommand, readRecentCommands, recordRecentCommand, type PaletteCommand } from "@/lib/paletteCommand";
 import { quickTask } from "@/lib/quickCommand";
 import { pomodoro } from "@/lib/pomodoro";
+import { presets } from "@/lib/presets";
 import { privacySettings } from "@/lib/privacySettings";
 import { notifySettings } from "@/lib/notifySettings";
 import { themeSettings } from "@/lib/themeSettings";
@@ -72,6 +73,7 @@ import {
   PanelLeft,
   Mail,
   EyeOff,
+  LayoutTemplate,
   BellOff,
   Palette,
   Timer,
@@ -494,6 +496,13 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
       Icon: Palette,
       run: () => themeSettings.setTheme(themeSettings.getState().theme === "orbit" ? "default" : "orbit"),
     },
+    ...presets.getState().presets.map((p) => ({
+      value: `switch layout preset ${p.name}`,
+      label: `Switch to the “${p.name}” layout`,
+      hint: presets.getState().active === p.id ? "Active" : "Layout preset",
+      Icon: LayoutTemplate,
+      run: () => presets.switchTo(p.id),
+    })),
   ];
 
   const handleUnsnooze = (task: Task) => {

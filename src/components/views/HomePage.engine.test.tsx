@@ -8,6 +8,7 @@ const today = toLocalDateStr();
 const tasks = Array.from({ length: 5 }, (_, i) => ({ id: `t${i}`, name: `Task ${i}`, completed: false, priority: "medium", startDate: today, endDate: today, startTime: "", endTime: "", estimateMinutes: null, recurrence: null }));
 
 vi.mock("@/components/cards/CardControls", () => ({ CardControls: () => null }));
+vi.mock("@/components/cards/PresetMenu", () => ({ PresetMenu: () => null }));
 vi.mock("@/components/cards/CardGrid", () => ({
   CardGrid: ({ cards }: { cards: CardDef[] }) => <>{cards.find((c) => c.id === "engine")!.render({ w: 1, h: 1, settings: {} })}</>,
 }));

@@ -47,6 +47,7 @@ import { HOTKEY_COPY, formatAccelerator, type HotkeyAction } from "@/lib/hotkey"
 import { pressed, searchShortcutLabel, useKeymapOverrides } from "@/lib/keymap";
 import { AppearanceSettings } from "@/components/views/settings/AppearanceSettings";
 import { DataSettings } from "@/components/views/settings/DataSettings";
+import { PresetSettings } from "@/components/views/settings/PresetSettings";
 import { KeymapSettings } from "@/components/views/settings/KeymapSettings";
 import { Row, SearchContext, matchesQuery } from "@/components/views/settings/rows";
 import { isDesktop, openExternal } from "@/lib/platform";
@@ -1051,6 +1052,7 @@ export default function SettingsPage() {
           <Row title="Section backdrops" description="Home cards show their section's own picture and colours. Off gives every card the same dark gray glass.">
             <HomeBackdropsSwitch />
           </Row>
+          <PresetSettings />
         </Section>
 
         <Section id="modules" icon={Package} title="Packages">

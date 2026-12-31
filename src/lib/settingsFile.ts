@@ -18,7 +18,7 @@ const SETTINGS = new Set([
   "luna-perf-cache-minutes", "luna-perf-free-cache", "luna-perf-lazy-views", "luna-perf-no-card-glow", "luna-perf-no-transitions", "luna-perf-reduce-blur",
   "luna-perf-smooth-scroll", "luna-perf-still-backdrops", "luna-perf-still-buttons", "luna-perf-unload-command-box", "luna-performance-mode", "luna-pinned-notes", TIMER_KEY,
   "luna-portal-apps", "luna-portal-unload-delay", "luna-posts-draft-count", "luna-posts-platform", "luna-posts-project-folders", "luna-posts-reel-tab", "luna-posts-reels",
-  "luna-posts-tab", "luna-privacy-mode", "luna-show-changelog", "luna-sounds", "luna-task-view", "luna-theme", "luna-vault", "luna-vault-tab", "luna-weather-city",
+  "luna-posts-tab", "luna-presets", "luna-privacy-mode", "luna-show-changelog", "luna-sounds", "luna-task-view", "luna-theme", "luna-vault", "luna-vault-tab", "luna-weather-city",
 ]);
 const SETTING_GROUP = /^luna-(backdrop|cards)-[a-z0-9]+(-[a-z0-9]+)*$/;
 

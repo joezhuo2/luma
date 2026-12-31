@@ -55,7 +55,7 @@ src/
 │   │   ├── field-controls.tsx  # ThemedSelect, ThemedCombobox, DateField, TimeField (portalled popups)
 │   │   ├── glass-tooltip.tsx   # GlassTip: gradient-bordered tooltip used in place of `title`, drawn above the page
 │   │   └── dashboard-skeletons.tsx # Loading lines for cards, and The Ledger's skeleton
-│   ├── cards/                  # The shared card grid: CardGrid, CardControls, CardFrame, card settings and right-click menu
+│   ├── cards/                  # The shared card grid: CardGrid, CardControls, CardFrame, layout presets menu, card settings and right-click menu
 │   ├── views/                  # Core pages and shared view components
 │   │   ├── settings/           # Settings blocks: Appearance, In-app shortcuts, Data, and the shared Row
 │   │   ├── HomePage.tsx        # Home's list of cards, pinned cards, and the Orbit, weather, Archive, Horizon, Engine and Vault cards
@@ -180,6 +180,9 @@ src/
 │   ├── boardColumns.ts         # The Board's columns (every category, Overdue, Done), priority rows, and what a drop does
 │   ├── taskView.ts             # The Engine's sort and filters, applied to List and Board, saved per device in localStorage
 │   ├── cardLayout.ts           # Card grid positions: collisions, narrow windows, migration, saved per page in localStorage
+│   ├── presets.ts              # Layout presets: capture, switch with Undo, manage; saved in localStorage (`luna-presets`)
+│   ├── presetCompare.ts        # Whether two arrangements look the same, defaults included
+│   ├── presetSchedule.ts       # Which preset is due, one timer for the next start, waiting while the user is busy
 │   ├── cardPins.ts             # Cards pinned to Home, and the lazy loading of a page's cards
 │   ├── timeGrid.ts             # Week/day view dates and overlapping-event layout
 │   ├── atmosphereScene.ts      # Living Sky maths: sky phase, weather codes → effects, aurora/star strength, moon, pine ridge

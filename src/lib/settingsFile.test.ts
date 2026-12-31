@@ -182,7 +182,7 @@ describe("every luna- key in the code", () => {
     atmosphere box-draft fun-active fun-results habit-auto-decided jobs-chat-draft jobs-chat-images jobs-chat-last jobs-chat-quote jobs-debrief
     jobs-deleted jobs-dismissed jobs-form jobs-skill-form jobs-state last-version ledger-ai-analysis ledger-read legacy mail-seen-at nebula-active-chat note-draft notified
     observatory-ask-chats observatory-chats observatory-marks offline-queue onboarding-dismissed orbit-auto-exported orbit-habit-notes orbit-notified orbit-reflection orbit-seen
-    orbit-today-drafts portal-active posts-answer posts-changed posts-chat-draft posts-chat-images posts-chat-last posts-chat-quote posts-editing posts-reel posts-reel-answer
+    orbit-today-drafts portal-active presets-unsaved posts-answer posts-changed posts-chat-draft posts-chat-images posts-chat-last posts-chat-quote posts-editing posts-reel posts-reel-answer
     posts-reel-editing posts-reel-links posts-reels-sent posts-results posts-rules-found posts-rules-paste posts-sent recent-commands recents reel-covers semantic
     settings-nav-open settings-section settings-undo wishlist wishlist-damaged wishlist-damaged-seen wishlist-draft
   `.trim().split(/\s+/).map((name) => `luna-${name}`));
