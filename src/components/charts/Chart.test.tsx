@@ -97,6 +97,18 @@ describe("ChartPlot", () => {
     });
   }
 
+  it("prints the numbers above bars where they fit, on a fixed scale", () => {
+    const rain: ChartData = { kind: "time", keys: ["1 PM", "2 PM"], series: [{ id: "r", name: "Rain", color: "blue", values: [10, 5] }] };
+    const draw = (width: number) => (
+      <ChartPlot data={rain} style="bars" width={width} height={160} animate={false} label="Rain" format={(v) => `${v}%`} max={100} numbers />
+    );
+    const { container, rerender } = render(draw(300));
+    const texts = () => [...container.querySelectorAll("text")].map((t) => t.textContent);
+    expect(texts()).toEqual(expect.arrayContaining(["10%", "5%", "100"]));
+    rerender(draw(60));
+    expect(texts()).not.toContain("10%");
+  });
+
   it("plays the entrance once, then a short switch, and nothing when still", () => {
     const { container, rerender } = render(plot(single, "line", 300, true));
     expect(container.querySelector(".fin-chart-wipe")).not.toBeNull();

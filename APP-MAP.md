@@ -94,29 +94,38 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 ## 3. The Orbit (reviews/analytics)
 
 ```
-+------------------------------------------+
-| header: period picker / history banner   |
-+--------+---------+---------+-------------+
-| Tasks  | Focus   | Money   | Trends      |
-| Habits | Mood/Study | Agenda | Insights   |
-| Estimates | Vault | Reflection           |
-+------------------------------------------+
++------------------------------------------------+
+| header: Edit layout, period arrows, W / M / Y   |
+| history banner                                  |
++------------------------------------------------+
+| Written for you (when a day waits)              |
+| Today                                           |
+| Habits                                          |
+| Year of moods (yearly only)                     |
+| Tasks               | Focus                     |
+| Finished            | Money                     |
+| Trends, Insights, Mood, Sleep, Study, Vault     |
+| notes, Estimates, Habit review, Looking ahead,  |
+| Reflect & export                                |
++------------------------------------------------+
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, header, period | Layout | `src/modules/orbit/OrbitPage.tsx` | `OrbitPage`, `HistoryBanner`, `OrbitSkeleton` |
-| Cards | Each stat card | `src/modules/orbit/OrbitPage.tsx` | `TasksCard`, `FocusCard`, `MoneyCard`, `TrendsCard`, `InsightsCard`, `EstimatesCard`, `HabitsCard`, `VaultCard`, `AgendaCard`, `ReflectionCard` |
-| Charts | Orbit charts | `src/modules/orbit/OrbitCharts.tsx` | exports in file |
-| Focus pie | Focus breakdown | `src/modules/orbit/FocusPie.tsx` | `FocusPie` |
-| Today / habits / mood / study | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsToday.tsx`, `MoodCard.tsx`, `StudyCard.tsx` | same names |
+| Page, header, period | Layout, and which cards a review shows | `src/modules/orbit/OrbitPage.tsx` | `OrbitPage`, `cardsFor`, `HistoryBanner` |
+| Card list | Ids, names, sizes and settings of every card; the home screen loads them from `cards.tsx` | `src/modules/orbit/specs.tsx`, `cards.tsx` | `orbitCards` |
+| Card frame | Frame, and the review a card shows (the page's, or its own when pinned) | `src/modules/orbit/view.tsx`, shared parts in `bits.tsx` | `OrbitFrame`, `reviewCard` |
+| Tasks, Focus, Money, Study | Review cards with a chart style | `src/modules/orbit/TasksCard.tsx`, `FocusCard.tsx`, `MoneyCard.tsx`, `StudyCard.tsx` | same names |
+| Trends, Insights, Vault notes, Estimates, Habit review, Looking ahead | Review lists | `src/modules/orbit/ReviewLists.tsx` | `TrendsCard`, `InsightsCard`, `NotesCard`, `EstimatesCard`, `HabitReviewCard`, `AgendaCard` |
+| Reflect & export | Reflection text and the vault export | `src/modules/orbit/ReflectionCard.tsx` | `ReflectionCard` |
+| Task rings | The Tasks card's own chart style | `src/modules/orbit/TaskOrbit.tsx` | `TaskOrbit` |
+| Today, habits, mood | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsCard.tsx` (grid in `HabitsToday.tsx`), `MoodCard.tsx` | same names |
 | Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
-| Pinnable cards | Habits (right-click: Pin to home) | `src/modules/orbit/cards.tsx` | `HABITS_CARD` |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
 | Mood bar and tags, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `MoodBar.tsx`, `SleptFields.tsx` | same names |
 | Year of moods | The first card of the yearly review: a dot per day around a moon, colours in `moodScale.ts` | `src/modules/orbit/MoodYear.tsx`, places in `yearRing.ts` | `MoodYear` |
-| Finished, Sleep and energy | Review cards | `src/modules/orbit/FinishedCard.tsx`, `SleepCard.tsx` | same names |
+| Finished, Sleep | Review cards | `src/modules/orbit/FinishedCard.tsx`, `SleepCard.tsx` | same names |
 | Self-ticking choice | Lightning button in the habit editor | `src/modules/orbit/AutoPicker.tsx` | `AutoPicker` |
 
 ## 4. The Engine (tasks)
@@ -310,11 +319,11 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page layout | Whole page; asks for a city until one is picked | `src/modules/weather/WeatherPage.tsx` | `WeatherPage` |
-| Top block | Current temp, locate, city picker, moon | `src/modules/weather/WeatherPage.tsx` | `CurrentConditions`, `LocateRow`, `CityPicker`, `MoonChip`, `StatChip` |
-| Forecast | 7-day, hourly, precipitation | `src/modules/weather/WeatherPage.tsx` | `SevenDayForecast`, `HourlyForecastSection`, `HourDetail`, `PrecipitationChart` |
-| Detail cards | Wind/humidity etc. | `src/modules/weather/WeatherPage.tsx` | `DetailCards` |
-| Air / UV / daylight | Cards | `src/modules/weather/AirSunCards.tsx` | `AirQualityCard`, `UvCard`, `DaylightBar` |
+| Page, header | City picker and Edit layout above the cards; asks for a city until one is picked | `src/modules/weather/WeatherPage.tsx`, `CityPicker.tsx` | `WeatherPage`, `CityPicker` |
+| Card list | Ids, names, sizes and settings of every card; the home screen loads them from `cards.tsx` | `src/modules/weather/specs.tsx`, `cards.tsx` | `weatherCards` |
+| Card frame, hourly charts | Loads the picked city's weather | `src/modules/weather/weatherCard.tsx` | `weatherCard`, `HourChart` |
+| Right now, Hourly forecast, Chance of precipitation, Extended forecast, Sun & Moon, Wind details | Cards | `src/modules/weather/WeatherCards.tsx` | `CurrentCard`, `HourlyCard`, `RainCard`, `ForecastCard`, `SunMoonCard`, `WindCard` |
+| Air quality, UV index, daylight bar | Cards | `src/modules/weather/AirSunCards.tsx` | `AirQualityCard`, `UvCard`, `DaylightBar` |
 | Location dialog | Pick location | `src/modules/weather/LocationDialog.tsx` | file |
 
 ## 10. The Archive (notes)
@@ -343,7 +352,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 ```
 +----------------------------------------------+
 | StudyHeader (goal ring) | tabs Topics | Deep Sky  |
-| CourseCard grid  /  DeepSkyView               |
+| Topic card grid  /  DeepSkyView               |
 +----------------------------------------------+
  CoursePage: Overview | Subtopics | Resources | Grades (courses only) | AI
  AI tab: past chats | chat + AI picker | usage and files / side chat
@@ -352,7 +361,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, tabs, topic grid (archived cards have a dotted border) | Landing | `src/modules/observatory/ObservatoryPage.tsx` | `ObservatoryPage`, `CourseCard`, `StudyHeader`, `GoalRing` |
+| Page, tabs | Landing | `src/modules/observatory/ObservatoryPage.tsx` | `ObservatoryPage`, `StudyHeader`, `GoalRing` |
+| Topic cards (archived ones have a dotted border) | One movable card per topic | `src/modules/observatory/TopicCard.tsx`, `cards.tsx` | `TopicCard`, `topicDef`, `pinnedTopics` |
 | Deep Sky tab | Project ideas | `src/modules/observatory/deepsky/DeepSkyView.tsx` | `DeepSkyView` |
 | Topic page (a course is one kind of topic) | Tabs Overview/Subtopics/Resources/Grades/AI | `src/modules/observatory/CoursePage.tsx` | `CoursePage` |
 | Resources / grades tabs | Files, marks; file search box with PDF file names beside titles; Back from the reader restores the list scroll | `src/modules/observatory/ResourcesTab.tsx`, `GradesTab.tsx`, `FileSearch.tsx` | `ResourcesTab`, `GradesTab`, `FileSearch` |

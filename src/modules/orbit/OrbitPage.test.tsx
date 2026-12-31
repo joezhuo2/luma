@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { act, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { buildReview, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
+import { buildReview, inProgressPeriod, latestReadyPeriod, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
 import type { OrbitReviewResult } from "@/hooks/useOrbitReview";
+import { arrange, overlaps, readingOrder } from "@/lib/cardLayout";
 import { orbitStore } from "@/lib/orbitStore";
 
 const now = new Date("2026-10-14T12:00:00");
@@ -33,30 +34,30 @@ vi.mock("@/lib/appActivity", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/appActivity")>()),
   useAppActivity: () => ({ visible: true, still }),
 }));
-// The Today and Mood cards read the vault; not under test here.
 vi.mock("@/modules/orbit/TodayCard", () => ({ TodayCard: () => null }));
+vi.mock("@/modules/orbit/HabitsCard", () => ({ HabitsCard: () => null }));
 vi.mock("@/modules/orbit/MoodCard", () => ({ MoodCard: () => null }));
-vi.mock("@/modules/orbit/MoodYear", () => ({ MoodYear: () => null }));
+vi.mock("@/modules/orbit/MoodYear", () => ({ MoodYearCard: () => null }));
 vi.mock("@/modules/orbit/SleepCard", () => ({ SleepCard: () => null }));
 vi.mock("@/modules/orbit/FinishedCard", () => ({ FinishedCard: () => null }));
 vi.mock("@/modules/orbit/DayDraftCard", () => ({ DayDraftCard: () => null }));
-vi.mock("@/modules/orbit/useFinished", () => ({ useFinishedMarkdown: () => ({ markdown: null, loading: false }) }));
 vi.mock("@/modules/orbit/StudyCard", () => ({ StudyCard: () => null }));
-vi.mock("@/modules/orbit/useOrbitStudy", () => ({ useStudyMarkdown: () => ({ markdown: null, loading: false }), withSection: (m: string) => m }));
+vi.mock("@/modules/orbit/useDayDraft", () => ({ useOfferedDays: () => ({ days: [] }) }));
+vi.mock("@/modules/orbit/useFinished", () => ({ useFinishedMarkdown: () => ({ markdown: null, loading: false }) }));
+vi.mock("@/modules/orbit/useOrbitStudy", () => ({ useHasTopics: () => false, useStudyMarkdown: () => ({ markdown: null, loading: false }), withSection: (m: string) => m }));
 vi.mock("@/hooks/useVault", () => ({ useCreateNote: () => ({ mutate: vi.fn(), isPending: false }), vaultErrorCode: () => null }));
 vi.mock("@/hooks/useShortcut", () => ({ useShortcut: () => {} }));
 
-const { default: OrbitPage } = await import("./OrbitPage");
+const { default: OrbitPage, cardsFor } = await import("./OrbitPage");
 
-/** The cards carry GlassTips, which need the app's TooltipProvider. */
 const wrap = (ui: ReactElement) => <TooltipProvider>{ui}</TooltipProvider>;
 const render = (ui: ReactElement) => {
   const view = rtlRender(wrap(ui));
   return { ...view, rerender: (next: ReactElement) => view.rerender(wrap(next)) };
 };
 
-const skeleton = () => screen.queryByRole("status", { name: "Loading the review" });
-const tasksCard = () => screen.queryByRole("region", { name: "Tasks" });
+const skeleton = () => screen.queryByText("Loading the review");
+const tasksCard = () => screen.queryByText("completed");
 
 describe("The Orbit money card budgets", () => {
   beforeEach(() => {
@@ -149,5 +150,47 @@ describe("The Orbit reflection", () => {
     render(<OrbitPage />);
     back();
     expect(note().value).toBe("Good week");
+  });
+});
+
+describe("The Orbit opened from a pinned card", () => {
+  it("lands on the last finished period for Reflect & export", () => {
+    localStorage.clear();
+    orbitStore._reload();
+    status.weekly = "ready";
+    orbitStore.land("finished");
+    render(<OrbitPage />);
+    expect(document.getElementById("orbit-note")).not.toBeNull();
+    expect(orbitStore.getState().landing).toBeNull();
+  });
+});
+
+describe("The Orbit default layout", () => {
+  const filled = (period: ReviewPeriod): OrbitReviewResult => {
+    const full = result(period);
+    return { ...full, review: { ...full.review!, insights: ["a"], estimates: [{}], habits: [{}] } as unknown as OrbitReviewResult["review"] };
+  };
+  const always = ["day-draft", "today", "habits", "tasks", "focus", "finished", "money", "trends", "insights", "study", "notes", "estimates", "habit-review", "agenda"];
+
+  it.each([
+    ["weekly", false, ["mood", "sleep", "reflect"]],
+    ["weekly", true, ["mood", "sleep"]],
+    ["monthly", false, ["mood", "sleep", "reflect"]],
+    ["yearly", false, ["mood-year", "reflect"]],
+  ] as [ReviewKind, boolean, string[]][])("%s, in progress %s: every card, no overlap", (kind, inProgress, more) => {
+    status[kind] = "ready";
+    const period = (inProgress && inProgressPeriod(kind, now)) || latestReadyPeriod(kind, now);
+    const cards = cardsFor({ result: filled(period), period, inProgress, habitGrid: kind === "weekly" ? "weekly" : "monthly" }, { draft: true, topics: true });
+    const placed = arrange({ cards: {}, hidden: [], settings: {} }, cards);
+    expect(Object.keys(placed).sort()).toEqual([...always, ...more].sort());
+    const rects = Object.values(placed);
+    expect(rects.some((a, i) => rects.some((b, j) => j > i && overlaps(a, b)))).toBe(false);
+    expect(readingOrder(placed).slice(0, 3)).toEqual(["day-draft", "today", "habits"]);
+  });
+
+  it("leaves out cards with nothing to show", () => {
+    const period = latestReadyPeriod("weekly", now);
+    const ids = cardsFor({ result: { ...result(period), vaultUnavailable: true }, period, inProgress: true, habitGrid: "weekly" }, { draft: false, topics: false }).map((c) => c.id);
+    expect(ids).toEqual(["today", "habits", "tasks", "focus", "finished", "money", "trends", "sleep", "notes", "agenda"]);
   });
 });

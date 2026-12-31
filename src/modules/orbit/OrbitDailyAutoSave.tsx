@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useNow } from "@/hooks/useOrbitReview";
+import { useToday } from "@/hooks/useToday";
 import { pastDrafts, readDrafts, saveDraft } from "@/lib/todayDraft";
-import { toLocalDateStr } from "@/lib/utils";
 
 /**
  * Mounted while Settings → The Orbit → Auto-save daily note is on. Once a day
@@ -11,7 +10,7 @@ import { toLocalDateStr } from "@/lib/utils";
  * entry is written to that day's note. A failure keeps the draft for the next try.
  */
 export default function OrbitDailyAutoSave() {
-  const today = toLocalDateStr(useNow());
+  const today = useToday();
   const queryClient = useQueryClient();
 
   useEffect(() => {

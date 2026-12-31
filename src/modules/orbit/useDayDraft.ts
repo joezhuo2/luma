@@ -10,8 +10,9 @@ import { installedModules } from "@/lib/installedModules";
 import { mailWasConnected } from "@/lib/mail";
 import { isDesktop, usesSidecar } from "@/lib/platform";
 import { fetchTrades } from "@/lib/trades";
+import { useVaultNotes } from "@/hooks/useVault";
 import { addDays } from "@/lib/utils";
-import { dayDrafts, isOutdated, useDayDrafts, type DayDraft } from "@/modules/orbit/draftDays";
+import { dayDrafts, daysToOffer, isOutdated, runningDay, useDayDrafts, useOfferClock, type DayDraft } from "@/modules/orbit/draftDays";
 import { githubQuery, pcTimesQuery } from "@/modules/orbit/sources";
 
 const midnight = (day: string) => new Date(`${day}T00:00:00`).toISOString();
@@ -75,4 +76,16 @@ export function useDayDraft(day: string | null): { draft: DayDraft | null; writi
   }, [wanted, day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { draft, writing: !!day && writing === day, redo: () => day && start(day, true) };
+}
+
+const NONE: string[] = [];
+
+export function useOfferedDays() {
+  const { on, since, done } = useDayDrafts();
+  const now = useOfferClock();
+  useEffect(() => {
+    if (on) dayDrafts.begin(addDays(runningDay(now), -1));
+  }, [on, now]);
+  const notes = useVaultNotes({ limit: 1_000_000 });
+  return { on, now, notes, days: on && !notes.isError ? daysToOffer(now, { since, done }) : NONE };
 }

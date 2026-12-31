@@ -16,6 +16,8 @@ export interface PlotProps {
   enter?: string;
   label: string;
   format: (value: number) => string;
+  max?: number;
+  numbers?: boolean;
 }
 
 const AXIS_TEXT = "hsl(var(--muted-foreground))";
@@ -29,6 +31,7 @@ const PAD = 8;
 const NAME_MAX = 112;
 const ROW_MIN = 18;
 const BAR_MAX = 24;
+const NUMBER_TOP = 20;
 const DOT_MAX = 22;
 
 interface Hover {
@@ -78,7 +81,7 @@ function YLabels({ ticks, y, x }: { ticks: number[]; y: (v: number) => number; x
 
 const yGutter = (ticks: number[]) => Math.max(...tickLabels(ticks).map((t) => textWidth(t))) + PAD;
 
-export function LinePlot({ data, style, width, height, animate, enter, label, format }: PlotProps) {
+export function LinePlot({ data, style, width, height, animate, enter, label, format, max = 0 }: PlotProps) {
   const id = useId();
   const { hover, show, hide, rest } = useHover();
   const { keys, series } = data;
@@ -90,7 +93,7 @@ export function LinePlot({ data, style, width, height, animate, enter, label, fo
     const top = PAD;
     const bottom = Math.max(top + 1, height - (spark ? PAD : X_AXIS_HEIGHT));
     const lo = Math.min(0, ...values);
-    const hi = Math.max(0, ...values);
+    const hi = Math.max(0, max, ...values);
     let ticks: number[] = [];
     let left = PAD;
     let right = width - PAD;
@@ -128,7 +131,7 @@ export function LinePlot({ data, style, width, height, animate, enter, label, fo
       xs: pointXs(keys, left, right),
       heights: [scales.map((y) => y(ridge ? lo : 0)), ...series.map((s, n) => known(s).map(scales[n]))],
     };
-  }, [keys, series, width, height, ridge, spark, format]);
+  }, [keys, series, width, height, ridge, spark, format, max]);
 
   const drawn = useTween(plot.heights, animate);
   const lines = useMemo(
@@ -216,7 +219,7 @@ export function LinePlot({ data, style, width, height, animate, enter, label, fo
   );
 }
 
-export function BarPlot({ data: full, style, width, height, animate, enter, label, format }: PlotProps) {
+export function BarPlot({ data: full, style, width, height, animate, enter, label, format, max = 0, numbers: wanted = false }: PlotProps) {
   const { hover, show, hide } = useHover();
   const across = full.kind === "category";
   const stacked = style === "stacked";
@@ -240,17 +243,20 @@ export function BarPlot({ data: full, style, width, height, animate, enter, labe
     });
     const values = [...spans.flat().flatMap((s) => (s ? [s.to] : [])), ...lines.flatMap(known)];
     const lo = Math.min(0, ...values);
-    const hi = Math.max(0, ...values);
+    const hi = Math.max(0, max, ...values);
     const single = across && series.length === 1;
     const numbers = single ? series[0].values.map((v) => (v === null ? "" : format(v))) : [];
     const ticks = across ? [] : niceTicks(lo, hi);
     const left = across ? nameGutter(keys, width) : yGutter(ticks);
     const right = Math.max(left + 1, width - (single ? Math.max(...numbers.map((n) => textWidth(n))) + PAD : PAD));
-    const top = across ? 0 : PAD;
+    const slotAcross = (right - left) / keys.length;
+    const above = wanted && !across && series.length === 1 ? series[0].values.flatMap((v, i) => (v === null ? [] : [{ i, v, text: format(v) }])) : [];
+    const numbered = above.length > 0 && above.every((n) => textWidth(n.text) + 2 <= slotAcross);
+    const top = across ? 0 : numbered ? NUMBER_TOP : PAD;
     const bottom = Math.max(top + 1, across ? height : height - X_AXIS_HEIGHT);
     const scale = across ? linear(lo, hi > lo ? hi : lo + 1, left, right) : linear(ticks[0], ticks[ticks.length - 1], bottom, top);
     const start = across ? top : left;
-    const slot = (across ? bottom - top : right - left) / keys.length;
+    const slot = across ? (bottom - top) / keys.length : slotAcross;
     const beside = stacked ? 1 : Math.max(1, bars.length);
     const gap = slot / beside > 6 ? 2 : slot / beside > 3 ? 1 : 0;
     const thick = Math.min(BAR_MAX, Math.max(1, (slot * 0.8 - gap * (beside - 1)) / beside));
@@ -266,8 +272,8 @@ export function BarPlot({ data: full, style, width, height, animate, enter, labe
         return [{ key: `${bars[n].id}-${i}`, at, from: base + nudge, to, round: !covered, color: data.colors?.[i] ?? bars[n].color }];
       }),
     );
-    return { data, lines, numbers, ticks, left, right, top, bottom, scale, slot, thick, middle, marks, zero: scale(0) };
-  }, [full, across, stacked, width, height, format]);
+    return { data, lines, numbers, above: numbered ? above : [], ticks, left, right, top, bottom, scale, slot, thick, middle, marks, zero: scale(0) };
+  }, [full, across, stacked, width, height, format, max, wanted]);
 
   const { data, left, right, top, bottom, slot, thick, middle, scale, zero } = plot;
   const labels = useMemo(() => (across ? [] : axisLabels(data.keys, middle, left, right)), [across, data, middle, left, right]);
@@ -323,6 +329,11 @@ export function BarPlot({ data: full, style, width, height, animate, enter, labe
                 })
               : plot.marks.map((m) => <path key={m.key} d={barPath(m.at, thick, m.from, m.to, m.round ? 4 : 0, across)} fill={m.color} />)}
           </g>
+          {plot.above.map((n) => (
+            <text data-private key={n.i} x={middle[n.i]} y={scale(Math.max(0, n.v)) - (style === "lollipop" ? radius : 0) - 4} textAnchor="middle" fontSize={AXIS_FONT} fill="hsl(var(--foreground))">
+              {n.text}
+            </text>
+          ))}
           {!across &&
             plot.lines.map((s) => {
               const points = s.values.flatMap((v, i) => (v === null ? [] : [{ x: middle[i], y: scale(v) }]));
