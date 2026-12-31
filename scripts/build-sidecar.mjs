@@ -7,11 +7,12 @@
 // 3. postject injects the blob into a copy of the running node binary.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { targetTriple } from "./target-triple.mjs";
+import { unsigned } from "./unsigned-exe.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "server-dist");
@@ -52,7 +53,8 @@ const exe = path.join(
   `luna-api-${targetTriple()}${process.platform === "win32" ? ".exe" : ""}`,
 );
 console.log(`[sidecar] injecting into ${path.relative(root, exe)}`);
-copyFileSync(process.execPath, exe);
+if (process.platform === "win32") writeFileSync(exe, unsigned(readFileSync(process.execPath)));
+else copyFileSync(process.execPath, exe);
 
 const postjectArgs = [
   exe,

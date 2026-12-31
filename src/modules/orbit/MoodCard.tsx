@@ -1,21 +1,22 @@
 import { useMemo } from "react";
 import { Orbit, Smile } from "lucide-react";
+import { useCard } from "@/components/cards/card";
+import type { ChartData } from "@/components/charts/data";
+import { IconButton } from "@/components/ui/icon-button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import type { TodayEntry } from "@/lib/dailyNote";
 import { correlate, pairDays, type Correlation } from "@/lib/moodCorrelation";
-import { type Review } from "@/lib/orbitReview";
-import { useOrbitStore } from "@/lib/orbitStore";
+import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
+import { toLocalDateStr } from "@/lib/utils";
+import { dayLabel, ICE, Plot } from "@/modules/orbit/bits";
 import { moodColor, moodName } from "@/modules/orbit/moodScale";
 import { useDayEntries } from "@/modules/orbit/useDayEntries";
+import { OrbitFrame, reviewCard, useOrbitPage, type ReviewCardProps } from "@/modules/orbit/view";
 
-const dayLabel = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-
-/** The period's days, Monday first, each in the colour of its mood (1 to 10). */
-function MoodGrid({ days, entries, wide }: { days: string[]; entries: Map<string, TodayEntry>; wide: boolean }) {
+function MoodGrid({ days, entries, wide, aligned }: { days: string[]; entries: Map<string, TodayEntry>; wide: boolean; aligned: boolean }) {
   const { moodLabels } = useOrbitStore();
   if (!days.length) return null;
-  const pad = (new Date(`${days[0]}T12:00:00`).getDay() + 6) % 7;
+  const pad = !aligned ? 0 : (new Date(`${days[0]}T12:00:00`).getDay() + 6) % 7;
   return (
     <div className={wide ? "orbit-habit-grid-week" : "orbit-habit-grid-month"}>
       <ol className="orbit-habit-grid" aria-label="Mood by day">
@@ -45,11 +46,14 @@ function MoodGrid({ days, entries, wide }: { days: string[]; entries: Map<string
   );
 }
 
+const outOfTen = (n: number) => n.toFixed(1);
+const FEWER_COLORS = ["hsl(var(--primary) / 0.55)", ICE];
+
 function Split({ title, c, low, high }: { title: string; c: Correlation; low: string; high: string }) {
-  const rows = [
-    { label: low, mood: c.lowMood },
-    { label: high, mood: c.highMood },
-  ];
+  const data = useMemo<ChartData>(
+    () => ({ kind: "category", keys: [low, high], series: [{ id: "mood", name: "Average mood", color: ICE, values: [c.lowMood, c.highMood] }], colors: FEWER_COLORS }),
+    [low, high, c.lowMood, c.highMood],
+  );
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
@@ -60,30 +64,21 @@ function Split({ title, c, low, high }: { title: string; c: Correlation; low: st
           </span>
         </GlassTip>
       </div>
-      {c.lowMood !== null && c.highMood !== null && (
-        <svg
-          viewBox="0 0 280 40"
-          className="orbit-chart graph-glide w-full h-auto"
-          role="img"
-          aria-label={`Average mood: ${rows.map((r) => `${r.label} ${(r.mood ?? 0).toFixed(1)} of 10`).join(", ")}`}
-        >
-          {rows.map((r, i) => (
-            <g key={r.label}>
-              <rect x={0} y={i * 20} width={280} height={14} rx={3} className="orbit-chart-track" />
-              <rect x={0} y={i * 20} width={((r.mood ?? 0) / 10) * 280} height={14} rx={3} fill="hsl(var(--orbit-ice))" fillOpacity={i ? 0.95 : 0.55} />
-              <text x={6} y={i * 20 + 10.5} className="orbit-chart-label">
-                {r.label} · {(r.mood ?? 0).toFixed(1)}
-              </text>
-            </g>
-          ))}
-        </svg>
-      )}
+      {c.lowMood !== null && c.highMood !== null && <Plot data={data} style="bars" height={40} title="Average mood" format={outOfTen} />}
     </div>
   );
 }
 
-export function MoodCard({ review, onYear }: { review: Review; onYear: () => void }) {
+function Mood({ w, h, settings, review }: ReviewCardProps) {
   const { entries: days, loading, failed } = useDayEntries(review);
+  const page = useOrbitPage();
+  const { onOpen } = useCard();
+  const seeYear =
+    page?.onYear ??
+    (() => {
+      orbitStore.setView("yearly");
+      onOpen?.();
+    });
 
   const result = useMemo(() => {
     const moods = new Map<string, number>();
@@ -98,48 +93,59 @@ export function MoodCard({ review, onYear }: { review: Review; onYear: () => voi
     const topTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 4);
     const habits = correlate(pairDays(moods, review.habitsByDay.map((d) => ({ day: d.day, value: d.done }))));
     const focus = correlate(pairDays(moods, review.focusByDay.map((d) => ({ day: d.day, value: d.minutes }))));
-    return { habits, focus, entries, topTags };
+    const average = moods.size ? [...moods.values()].reduce((a, b) => a + b, 0) / moods.size : null;
+    return { habits, focus, entries, topTags, average, count: moods.size };
   }, [days, review.habitsByDay, review.focusByDay]);
 
-  if (failed) return null;
+  const all = review.focusByDay.map((d) => d.day);
+  const short = h === 1 && all.length > 7;
+  const today = toLocalDateStr();
+  const past = all.filter((d) => d <= today);
+  const shown = short ? (past.length >= 7 ? past.slice(-7) : all.slice(0, 7)) : all;
+  const compared = w * h > 1 && [
+    settings.habits !== false && <Split key="habits" title="Mood vs habits done" c={result.habits} low="Fewer habits" high="More habits" />,
+    settings.focus !== false && <Split key="focus" title="Mood vs focus time" c={result.focus} low="Less focus" high="More focus" />,
+  ].filter(Boolean);
 
   return (
-    <section className="orbit-card" aria-labelledby="orbit-mood">
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 className="orbit-card-title">
-          <Smile className="w-3.5 h-3.5" aria-hidden="true" />
-          <span id="orbit-mood">Mood</span>
-        </h2>
-        <button type="button" className="orbit-chip inline-flex items-center gap-1.5" onClick={onYear}>
-          <Orbit className="w-3 h-3" aria-hidden="true" />
-          See the year
-        </button>
-      </div>
-      {loading ? (
-        <div className="space-y-4" role="status" aria-busy="true" aria-label="Reading daily notes">
-          {[0, 1].map((i) => (
-            <div key={i} aria-hidden="true">
-              <div className="orbit-skeleton-bar w-32 mb-2" />
-              <div className="orbit-skeleton-bar w-full h-8" />
-            </div>
-          ))}
-          <span className="sr-only">Reading daily notes…</span>
-        </div>
+    <OrbitFrame
+      icon={Smile}
+      loading={loading && !failed}
+      actions={
+        <IconButton icon={Orbit} label="See the year" variant="ghost" tone="orbit" onClick={seeYear} />
+      }
+    >
+      {failed ? (
+        <p className="orbit-empty">Your notes could not be read. Connect a vault in Settings to see your moods.</p>
       ) : (
-        <div className="space-y-4">
-          <MoodGrid days={review.focusByDay.map((d) => d.day)} entries={result.entries} wide={review.period.kind === "weekly"} />
-          {result.topTags.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Most tagged: {result.topTags.map(([tag, n]) => `${tag} ×${n}`).join(" · ")}
-            </p>
-          )}
-          <Split title="Mood vs habits done" c={result.habits} low="Fewer habits" high="More habits" />
-          <Split title="Mood vs focus time" c={result.focus} low="Less focus" high="More focus" />
-          {result.habits.r === null && result.focus.r === null && (
-            <p className="orbit-empty">Log a mood in Today on at least 5 days to see how it moves with habits and focus.</p>
+        <div className={w > 1 && compared && compared.length ? "grid grid-cols-2 gap-6" : "space-y-4"}>
+          <div className="min-w-0 space-y-4">
+            {h === 1 && result.average !== null && (
+              <p className="flex items-baseline gap-2">
+                <span className="orbit-stat">{result.average.toFixed(1)}</span>
+                <span className="orbit-stat-label">
+                  average of {result.count} {result.count === 1 ? "day" : "days"}
+                </span>
+              </p>
+            )}
+            <MoodGrid days={shown} entries={result.entries} wide={shown.length <= 7} aligned={!short} />
+            {settings.tags !== false && result.topTags.length > 0 && (
+              <p className="text-xs text-muted-foreground">Most tagged: {result.topTags.map(([tag, n]) => `${tag} ×${n}`).join(" · ")}</p>
+            )}
+          </div>
+          {compared && compared.length > 0 && (
+            <div className="min-w-0 space-y-4">
+              {compared}
+              {result.habits.r === null && result.focus.r === null && (
+                <p className="orbit-empty">Log a mood in Today on at least 5 days to see how it moves with habits and focus.</p>
+              )}
+            </div>
           )}
         </div>
       )}
-    </section>
+    </OrbitFrame>
   );
 }
+
+export const MoodCard = reviewCard(Mood, { icon: Smile });
+export default MoodCard;

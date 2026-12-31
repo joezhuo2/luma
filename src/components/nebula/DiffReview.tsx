@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, FileDiff, GitCommitHorizontal, Loader2, RefreshCw, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, FileDiff, GitCommitHorizontal, Loader2, RefreshCw, Undo2, X, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { keyLabel, pressed, useKeymapOverrides } from "@/lib/keymap";
 import { harnessNative } from "@/lib/harness/native";
 import {
   stepFile,
@@ -35,6 +37,7 @@ const LINE_CLASS: Record<DiffLine["kind"], string> = {
  * a git repository or nothing has changed.
  */
 export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; chatTitle: string; running: boolean }) {
+  useKeymapOverrides();
   const [files, setFiles] = useState<ChangedFile[]>([]);
   const [open, setOpen] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -133,12 +136,12 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
 
   const onKey = (e: React.KeyboardEvent) => {
     const target = e.target as HTMLElement;
-    if (e.ctrlKey || e.metaKey || e.altKey || target.tagName === "TEXTAREA" || target.tagName === "INPUT") return;
-    const key = e.key.toLowerCase();
-    if (key === "j" || key === "arrowdown") setSelected(stepFile(files, selected, 1));
-    else if (key === "k" || key === "arrowup") setSelected(stepFile(files, selected, -1));
-    else if (key === "a" && current) toggleAccept(current.path);
-    else if (key === "r" && current && !busy) void revert(current);
+    if (target.tagName === "TEXTAREA" || target.tagName === "INPUT") return;
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (pressed("nebula.changeNext", e) || (plain && e.key === "ArrowDown")) setSelected(stepFile(files, selected, 1));
+    else if (pressed("nebula.changePrevious", e) || (plain && e.key === "ArrowUp")) setSelected(stepFile(files, selected, -1));
+    else if (pressed("nebula.changeAccept", e) && current) toggleAccept(current.path);
+    else if (pressed("nebula.changeRevert", e) && current && !busy) void revert(current);
     else return;
     e.preventDefault();
   };
@@ -152,23 +155,17 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
           {files.length} file{files.length === 1 ? "" : "s"}
           {accepted.size > 0 && ` · ${accepted.size} accepted`}
         </span>
-        <span className="hidden text-[11px] text-white/60 lg:inline">J/K file · A accept · R revert (twice)</span>
+        <span className="hidden text-[11px] text-white/60 lg:inline">{keyLabel("nebula.changeNext")}/{keyLabel("nebula.changePrevious")} file · {keyLabel("nebula.changeAccept")} accept · {keyLabel("nebula.changeRevert")} revert (twice)</span>
         <div className="ml-auto flex items-center gap-1">
-          <NebulaTip label="Refresh" hint="Read the folder's changes again" side="bottom">
-            <button type="button" className="nebula-chip px-2" onClick={refresh} aria-label="Refresh changes">
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
-          </NebulaTip>
-          <NebulaTip label={open ? "Collapse" : "Expand"} side="bottom">
-            <button type="button" className="nebula-chip px-2" onClick={() => setOpen((o) => !o)} aria-label={open ? "Collapse changes" : "Expand changes"} aria-expanded={open}>
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "" : "-rotate-90"}`} />
-            </button>
-          </NebulaTip>
-          <NebulaTip label="Hide until the next run" side="bottom">
-            <button type="button" className="nebula-chip px-2" onClick={() => setDismissed(true)} aria-label="Hide changes">
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </NebulaTip>
+          <NebulaIconButton icon={RefreshCw} label="Refresh changes" hint="Read the folder's changes again" variant="ghost" onClick={refresh} />
+          <NebulaIconButton
+            icon={open ? ChevronDown : ChevronUp}
+            label={open ? "Collapse changes" : "Expand changes"}
+            variant="ghost"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+          />
+          <NebulaIconButton icon={X} label="Hide changes" variant="ghost" onClick={() => setDismissed(true)} />
         </div>
       </div>
 
@@ -199,33 +196,27 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
                         </span>
                       )}
                     </button>
-                    <NebulaTip label={isAccepted ? "Accepted" : "Accept"} hint={isAccepted ? "Click to un-accept" : "Keep it and include it in the commit"} side="left">
-                      <button
-                        type="button"
-                        onClick={() => toggleAccept(f.path)}
-                        aria-pressed={isAccepted}
-                        aria-label={`Accept ${f.path}`}
-                        className={`rounded p-1 ${isAccepted ? "text-emerald-300" : "text-white/40 hover:text-white"}`}
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                      </button>
-                    </NebulaTip>
-                    <NebulaTip
-                      label={confirmRevert === f.path ? "Click again to revert" : "Revert"}
-                      hint={isUntracked(f) ? "Deletes this new file" : "Puts the file back as it was in the last commit"}
-                      side="left"
-                    >
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void revert(f)}
-                        onBlur={() => setConfirmRevert((p) => (p === f.path ? null : p))}
-                        aria-label={`Revert ${f.path}`}
-                        className={`rounded p-1 ${confirmRevert === f.path ? "bg-red-500/20 text-red-300" : "text-white/40 hover:text-white"}`}
-                      >
-                        <Undo2 className="h-3.5 w-3.5" />
-                      </button>
-                    </NebulaTip>
+                    <NebulaIconButton
+                      icon={Check}
+                      label={`Accept ${f.path}`}
+                      hint={isAccepted ? "Click to un-accept" : "Keep it and include it in the commit"}
+                      variant="ghost"
+                      small
+                      onClick={() => toggleAccept(f.path)}
+                      aria-pressed={isAccepted}
+                    />
+                    <NebulaIconButton
+                      icon={Undo2}
+                      label={`Revert ${f.path}`}
+                      hint={confirmRevert === f.path ? "Click again to revert" : isUntracked(f) ? "Deletes this new file" : "Puts the file back as it was in the last commit"}
+                      variant="ghost"
+                      small
+                      danger
+                      className={confirmRevert === f.path ? "bg-destructive/20 text-destructive" : undefined}
+                      disabled={busy}
+                      onClick={() => void revert(f)}
+                      onBlur={() => setConfirmRevert((p) => (p === f.path ? null : p))}
+                    />
                   </li>
                 );
               })}

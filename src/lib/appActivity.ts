@@ -16,6 +16,7 @@ import { focusManager } from "@tanstack/react-query";
 import { perfSettings } from "@/lib/perfSettings";
 import { privacySettings } from "@/lib/privacySettings";
 import { themeSettings } from "@/lib/themeSettings";
+import { look, transitionsOff } from "@/lib/look";
 import { isDesktop } from "@/lib/platform";
 import { wakeSidecar } from "@/lib/sidecarNative";
 
@@ -31,10 +32,12 @@ export interface AppActivity {
 }
 
 const TRIM_AFTER_MS = 60_000;
+const LONGEST_WAKE_MS = 300;
+let trimTimer = 0;
 
 let windowShown = typeof window === "undefined" || !("__LUNA_IN_TRAY__" in window);
 let seen = windowShown;
-let rested = false;
+let rested = !windowShown;
 const listeners = new Set<() => void>();
 
 const osReducedMotion = () =>
@@ -45,7 +48,7 @@ function compute(): AppActivity {
     seen,
     resting: rested && !windowShown,
     visible: windowShown && (typeof document === "undefined" || !document.hidden),
-    still: osReducedMotion() || perfSettings.getState().reduceTransitions,
+    still: osReducedMotion() || transitionsOff(perfSettings.getState().reduceTransitions),
     backdropStill: osReducedMotion() || perfSettings.getState().stillBackdrops,
   };
 }
@@ -79,9 +82,46 @@ export function useAppActivity() {
   return useSyncExternalStore(appActivity.subscribe, appActivity.getState);
 }
 
+function trimSoon() {
+  clearTimeout(trimTimer);
+  trimTimer = window.setTimeout(trim, TRIM_AFTER_MS);
+}
+
 function trim() {
   if (!state.resting || document.querySelector("canvas")) return;
-  import("@tauri-apps/api/core").then(({ invoke }) => invoke("window_trim")).catch(() => undefined);
+  import("@tauri-apps/api/core")
+    .then(({ invoke }) => invoke<boolean>("window_trim"))
+    .then((done) => {
+      if (!done && state.resting) trimSoon();
+    })
+    .catch(() => undefined);
+}
+
+let stopWaking: (() => void) | null = null;
+
+export function showWindow(shown: boolean) {
+  const waking = shown && (state.resting || !!stopWaking);
+  if (waking && stopWaking) return;
+  stopWaking?.();
+  const finish = () => {
+    stopWaking?.();
+    [windowShown, rested] = [shown, false];
+    update();
+  };
+  if (!waking) return finish();
+  const root = document.documentElement;
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(finish);
+  });
+  const timer = window.setTimeout(finish, LONGEST_WAKE_MS);
+  stopWaking = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    root.classList.remove("app-waking");
+    stopWaking = null;
+  };
+  root.classList.remove("app-resting", "app-hidden");
+  root.classList.add("app-waking");
 }
 
 let started = false;
@@ -106,7 +146,7 @@ export function startAppActivity() {
   const apply = () => {
     root.classList.toggle("app-hidden", !state.visible);
     root.classList.toggle("app-resting", state.resting);
-    root.classList.toggle("perf-still", perfSettings.getState().reduceTransitions);
+    root.classList.toggle("perf-still", transitionsOff(perfSettings.getState().reduceTransitions));
     root.classList.toggle("perf-backdrop-still", perfSettings.getState().stillBackdrops);
     root.classList.toggle("perf-no-blur", perfSettings.getState().blur === "off");
     root.classList.toggle("perf-reduced-blur", perfSettings.getState().blur === "reduced");
@@ -118,10 +158,12 @@ export function startAppActivity() {
   appActivity.subscribe(apply);
   privacySettings.subscribe(apply);
   themeSettings.subscribe(apply);
-  perfSettings.subscribe(() => {
+  const updateAndApply = () => {
     update();
     apply();
-  });
+  };
+  perfSettings.subscribe(updateAndApply);
+  look.subscribe(updateAndApply);
   apply();
 
   document.addEventListener("visibilitychange", update);
@@ -133,21 +175,18 @@ export function startAppActivity() {
   });
 
   if (isDesktop()) {
-    let trimTimer = 0;
     import("@tauri-apps/api/event")
       .then(({ listen }) =>
         Promise.all([
           listen<boolean>(VISIBILITY_EVENT, ({ payload }) => {
-            [windowShown, rested] = [payload, false];
             clearTimeout(trimTimer);
             if (payload) wakeSidecar();
-            update();
+            showWindow(payload);
           }),
           listen(REST_EVENT, () => {
             rested = true;
             update();
-            clearTimeout(trimTimer);
-            trimTimer = window.setTimeout(trim, TRIM_AFTER_MS);
+            trimSoon();
           }),
         ]),
       )
@@ -155,8 +194,7 @@ export function startAppActivity() {
       .then(() => import("@tauri-apps/api/window"))
       .then(({ getCurrentWindow }) => getCurrentWindow().isVisible())
       .then((shown) => {
-        windowShown = shown;
-        update();
+        if (shown !== windowShown) showWindow(shown);
       })
       .catch(() => undefined);
   }

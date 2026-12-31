@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { acbCsv, acbReport, downloadText, isTaxable } from "@/lib/acbReport";
 import { formatMoney, type Dividend, type FxConversion, type TradeCurrency, type TradeEvent } from "@/lib/trades";
@@ -78,9 +78,7 @@ export function AcbSection({ events, fx, today }: { events: TradeEvent[]; fx: Fx
           <span className="font-medium text-foreground">{cad(report.totals.acb)}</span> · Gain or loss{" "}
           <span className={`font-medium ${pnlClass(report.totals.gain)}`}>{cad(report.totals.gain, true)}</span>
         </p>
-        <Button size="sm" variant="outline" disabled={empty} onClick={() => downloadText(`acb-${year}.csv`, acbCsv(report), "text/csv")}>
-          <Download /> Export CSV
-        </Button>
+        <IconButton icon={Download} label="Export CSV" disabled={empty} onClick={() => downloadText(`acb-${year}.csv`, acbCsv(report), "text/csv")} />
       </div>
       {empty ? (
         <Empty>No non-registered trades up to the end of {year}.</Empty>

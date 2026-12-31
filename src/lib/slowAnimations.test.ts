@@ -17,21 +17,21 @@ describe("slow animations", () => {
   });
 
   it("pauses and steps only the listed running animations", () => {
-    const text = fake("terminal-glitch-slice", "running");
+    const text = fake("star-border-spin", "running");
     const ring = fake("shimmer", "running");
-    const ended = fake("terminal-glitch-echo", "finished");
+    const ended = fake("star-border-rotate", "finished");
     (document as { getAnimations?: unknown }).getAnimations = () => [text, ring, ended];
 
     tickSlowAnimations(1000);
     expect(text.pause).toHaveBeenCalledOnce();
-    expect(text.currentTime).toBe(1000);
+    expect(text.currentTime).toBeCloseTo(1000);
     expect(ring.pause).not.toHaveBeenCalled();
     expect(ended.currentTime).toBe(0);
 
     tickSlowAnimations(1020);
-    expect(text.currentTime).toBe(1000);
+    expect(text.currentTime).toBeCloseTo(1000);
     tickSlowAnimations(1060);
-    expect(text.currentTime).toBe(1050);
+    expect(text.currentTime).toBeCloseTo(1033.33, 1);
     expect(text.pause).toHaveBeenCalledOnce();
   });
 

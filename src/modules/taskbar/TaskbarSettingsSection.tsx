@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { X } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -126,7 +128,7 @@ function StocksRows({ Row }: { Row: RowComponent }) {
         <div className="flex flex-col items-end gap-2">
           <form onSubmit={add} className="flex gap-2">
             <Input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Add ticker" aria-invalid={error !== null} placeholder="AAPL" className="h-8 w-28 text-xs" />
-            <Button type="submit" variant="outline" size="sm">
+            <Button type="submit" size="sm">
               Add
             </Button>
           </form>
@@ -139,9 +141,7 @@ function StocksRows({ Row }: { Row: RowComponent }) {
             {stocks.tickers.map((symbol) => (
               <li key={symbol} className="flex items-center gap-1 rounded-md bg-white/5 py-0.5 pl-2 text-xs">
                 {symbol}
-                <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => remove(symbol)} aria-label={`Remove ${symbol}`}>
-                  Remove
-                </Button>
+                <IconButton icon={X} label={`Remove ${symbol}`} variant="ghost" small onClick={() => remove(symbol)} />
               </li>
             ))}
           </ul>
@@ -185,7 +185,7 @@ function HooksRow({ Row }: { Row: RowComponent }) {
       title="Claude Code hooks"
       description={`${installed === null ? "Status unknown." : installed ? "Installed." : "Not installed."} This edits the Claude Code settings file; session tracking needs it.${error ? ` Failed: ${error}` : ""}`}
     >
-      <Button variant="outline" size="sm" disabled={busy || installed === true} onClick={() => void change(true)}>
+      <Button size="sm" disabled={busy || installed === true} onClick={() => void change(true)}>
         Install
       </Button>
       <Button variant="outline" size="sm" disabled={busy || installed === false} onClick={() => void change(false)}>
@@ -243,7 +243,7 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
       </Row>
       {c.enabled && !running && !starting && (
         <Row title="The taskbar is not running" description="The Windows taskbar is shown instead.">
-          <Button variant="outline" size="sm" onClick={() => void enable(true)}>
+          <Button size="sm" onClick={() => void enable(true)}>
             Start
           </Button>
         </Row>

@@ -1,11 +1,13 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { EXPIRED } from "../calendar/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAiConfig } from "../ai/config";
 import { createMailAi } from "./ai";
 import { createMailCache } from "./cache";
 import { createDigest, type FetchRange } from "./digest";
+import { createSubscriptionStore } from "./subscriptionStore";
 import type { MailStore } from "./store";
 import type { FetchedMessage, StoredAccount } from "./types";
 
@@ -26,6 +28,7 @@ const msg = (messageId: string, subject: string, snippet: string, receivedAt: st
 });
 
 const tmpCache = () => createMailCache(mkdtempSync(path.join(tmpdir(), "mail-digest-")));
+const tmpSubscriptions = () => createSubscriptionStore(mkdtempSync(path.join(tmpdir(), "mail-subscriptions-")));
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
 afterEach(() => vi.unstubAllGlobals());
@@ -40,13 +43,13 @@ describe("digest", () => {
         msg("3", "Security alert", "New sign-in from Chrome", daysAgo(3)),
       ];
     });
-    const digest = createDigest({ store, ai: createMailAi(createAiConfig({})), cache: tmpCache(), fetchAccount });
+    const digest = createDigest({ subscriptions: tmpSubscriptions(), store, ai: createMailAi(createAiConfig({})), cache: tmpCache(), fetchAccount });
 
     const result = await digest.get();
     expect(result.items.map((i) => i.id)).toEqual(["g:3", "g:1"]);
     expect(result.items[1]).toMatchObject({ category: "order", account: "me@gmail.com", classifiedBy: "rules" });
     expect(result.errors).toEqual([
-      { accountId: "m", account: "me@outlook.com", message: "Microsoft sign-in failed: invalid_grant" },
+      { accountId: "m", account: "me@outlook.com", expired: true, message: EXPIRED },
     ]);
 
     await digest.get();
@@ -57,7 +60,7 @@ describe("digest", () => {
 
   it("falls back to the rules guess when AI fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    const digest = createDigest({
+    const digest = createDigest({ subscriptions: tmpSubscriptions(),
       store: { list: async () => [accounts[0]] } as unknown as MailStore,
       ai: createMailAi(createAiConfig({ ANTHROPIC_API_KEY: "key" })),
       cache: tmpCache(),
@@ -75,7 +78,7 @@ describe("digest", () => {
         new Response(JSON.stringify({ content: [{ type: "text", text: '[{"i":0,"category":"none"},{"i":1,"category":"bill","amount":"$9"}]' }] })),
       ),
     );
-    const digest = createDigest({
+    const digest = createDigest({ subscriptions: tmpSubscriptions(),
       store: { list: async () => [accounts[0]] } as unknown as MailStore,
       ai: createMailAi(createAiConfig({ ANTHROPIC_API_KEY: "key" })),
       cache: tmpCache(),
@@ -99,7 +102,7 @@ describe("digest", () => {
       .fn<(account: StoredAccount, range: FetchRange) => Promise<FetchedMessage[]>>()
       .mockResolvedValueOnce([msg("1", "Your order has shipped", "", old), msg("2", "Security alert", "New sign-in", recent)])
       .mockResolvedValue([]);
-    const digest = createDigest({ store: one, ai: createMailAi(createAiConfig({})), cache, fetchAccount });
+    const digest = createDigest({ subscriptions: tmpSubscriptions(), store: one, ai: createMailAi(createAiConfig({})), cache, fetchAccount });
 
     await digest.get();
     expect(fetchAccount.mock.calls[0][1].since).toBeLessThan(Date.parse(daysAgo(29)));
@@ -123,7 +126,7 @@ describe("digest", () => {
         },
       ])
       .mockRejectedValue(new Error("offline"));
-    const digest = createDigest({
+    const digest = createDigest({ subscriptions: tmpSubscriptions(),
       store: { list: async () => [accounts[0]] } as unknown as MailStore,
       ai: createMailAi(createAiConfig({})),
       cache: tmpCache(),

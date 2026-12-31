@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const api = vi.hoisted(() => ({ info: vi.fn(), set: vi.fn(), hooksInstalled: vi.fn(), setHooks: vi.fn(), stocks: vi.fn(), setStocks: vi.fn() }));
 vi.mock("./api", () => ({ taskbarApi: api, TASKBAR_CHANGED_EVENT: "taskbar://changed" }));
@@ -21,7 +22,7 @@ let saved: Record<string, unknown>;
 async function mount() {
   vi.resetModules();
   const { TaskbarSettingsSection } = await import("./TaskbarSettingsSection");
-  render(<TaskbarSettingsSection Row={Row} />);
+  render(<TaskbarSettingsSection Row={Row} />, { wrapper: TooltipProvider });
   await screen.findByRole("switch", { name: "Luna taskbar" });
 }
 

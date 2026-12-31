@@ -6,12 +6,11 @@ import { toLocalDateStr } from "@/lib/utils";
 import { localNow } from "@/modules/jobs/noteBody";
 import { Field } from "@/modules/jobs/shared";
 import { useStored } from "@/modules/jobs/stored";
-import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postLength, type EditPart, type Opening, type Platform, type Post, type PostFields } from "./model";
+import { editKey, OPENING_LABEL, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postLength, type EditPart, type Opening, type Platform, type Post, type PostFields } from "./model";
 
 export type PostEdits = Partial<Pick<Post, "text" | "platform" | "opening" | "scheduled">>;
 export type PostForm = Required<PostEdits>;
 
-const editKey = (path: string | null, part?: EditPart) => `luna-posts-${part === "time" ? "time" : "edit"}:${path ?? "new"}`;
 
 const PLATFORM_OPTIONS = PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }));
 const OPENING_OPTIONS = OPENINGS.map((o) => ({ value: o, label: OPENING_LABEL[o] }));
@@ -28,8 +27,8 @@ export function Counter({ platform, text }: { platform: Platform; text: string }
   );
 }
 
-export function PostEditor({ post, part, platform = "x", onSave, onClose }: { post?: Post; part?: EditPart; platform?: Platform; onSave: (form: PostForm, status: PostFields["status"]) => Promise<boolean>; onClose: () => void }) {
-  const [edits, setEdits] = useStored<PostEdits>(editKey(post?.path ?? null, part), {});
+export function PostEditor({ post, part, platform = "x", draft = null, onSave, onClose }: { post?: Post; draft?: string | null; part?: EditPart; platform?: Platform; onSave: (form: PostForm, status: PostFields["status"]) => Promise<boolean>; onClose: () => void }) {
+  const [edits, setEdits] = useStored<PostEdits>(editKey(post?.path ?? draft, part), {});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const form: PostForm = { text: post?.text ?? "", platform: post?.platform ?? platform, opening: post?.opening ?? "other", scheduled: post?.scheduled ?? "", ...edits };

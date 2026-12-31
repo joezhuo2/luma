@@ -3,12 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { assistantSettings } from "@/lib/assistantSettings";
+import { browserDesk } from "@/lib/claudeBrowser";
 import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
-const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, trash: vi.fn(async () => ({ path: "" })) }));
+const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, browser: "never", trash: vi.fn(async () => ({ path: "" })) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription } }) }));
+vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription, browser: fake.browser } }) }));
 vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
 vi.mock("@/lib/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
 vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
@@ -49,7 +50,7 @@ const render = () =>
   rtlRender(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
-        <SignalChat folder="Posts" guides={[]} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
+        <SignalChat w={3} h={2} folder="Posts" guides={[]} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -67,6 +68,7 @@ beforeEach(() => {
   cards = [];
   files.clear();
   vi.clearAllMocks();
+  fake.browser = "never";
   fake.chrome.mockResolvedValue(true);
   fake.analysis.mockResolvedValue([]);
   sync.mockResolvedValue(null);
@@ -253,10 +255,11 @@ it("holds a draft back while it is written, and keeps it out of the saved reply"
   expect(screen.queryByText("Writing the cards…")).toBeNull();
 });
 
-type CodeRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => Promise<void>;
+type CodeRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal, chat?: string) => Promise<void>;
 const IMAGE = "Posts/_chats/images/a1.png";
 
-it("answers through Claude Code on a Claude plan, and opens Chrome to look for replies", async () => {
+it("answers through Claude Code on a Claude plan, and leaves the browser to the setting", async () => {
+  fake.browser = "ask";
   fake.subscription = true;
   applyActions.mockResolvedValue({ changes: [], problems: [], refs: [{ key: "Posts/r.md", code: "comment", label: "LinkedIn response to Ann" }] });
   const run = vi.fn<CodeRun>(async (_, onEvent) => {
@@ -271,7 +274,8 @@ it("answers through Claude Code on a Claude plan, and opens Chrome to look for r
   await waitFor(() => expect(signalChat.get().live).toBeNull());
   expect(screen.getByText("Ann is waiting.")).toBeInTheDocument();
   expect(screen.queryByText("Let me look")).toBeNull();
-  expect(fake.chrome).toHaveBeenCalledTimes(1);
+  expect(fake.chrome).not.toHaveBeenCalled();
+  expect(run.mock.calls[0]![3]).toBe(signalChat.get().chat.id);
   expect(fake.stream).not.toHaveBeenCalled();
   const input = run.mock.calls[0]![0];
   expect(input).toMatchObject({ mode: "chat", folder: "Posts", dir: "C:\\vault", images: [] });
@@ -279,13 +283,50 @@ it("answers through Claude Code on a Claude plan, and opens Chrome to look for r
   expect(applyActions.mock.calls[0]![0]).toMatchObject([{ do: "comment", to: "Ann", checked: "7.21" }]);
 });
 
-it("does not open Chrome for a plain question", async () => {
+it.each([["Allow this time", true], ["Not now", undefined]] as const)("offers the browser when it is off and the question needs it: %s", async (button, once) => {
+  fake.subscription = true;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
+  render();
+  ask("Check my notifications");
+  const press = await screen.findByRole("button", { name: button });
+  expect(screen.getByRole("alert")).toHaveTextContent("This needs the browser");
+  expect(fake.run).not.toHaveBeenCalled();
+  fireEvent.click(press);
+  expect(await screen.findByText("Fine")).toBeInTheDocument();
+  expect(fake.run.mock.calls[0]![0].once).toBe(once);
+});
+
+it("asks nothing about the browser for a plain question, and stops while it waits", async () => {
   fake.subscription = true;
   fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
   render();
   ask("Write a post about Nova");
   expect(await screen.findByText("Fine")).toBeInTheDocument();
-  expect(fake.chrome).not.toHaveBeenCalled();
+  expect(fake.run.mock.calls[0]![0].once).toBeUndefined();
+  ask("Check my notifications");
+  await screen.findByRole("button", { name: "Allow this time" });
+  act(() => signalChat.stop());
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
+  expect(fake.run).toHaveBeenCalledTimes(1);
+});
+
+it("shows a browser request in the chat, and hides it once answered", async () => {
+  fake.browser = "ask";
+  fake.subscription = true;
+  const reply = vi.fn(async () => undefined);
+  let finish = () => undefined as void;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, _signal: AbortSignal, chat: string) => {
+    browserDesk.run(chat).event({ type: "browser", id: "1", tool: "navigate", input: { url: "https://x.com" }, site: "", always: false }, reply);
+    await new Promise<void>((resolve) => (finish = resolve));
+    onEvent({ type: "done", text: "Fine" });
+  });
+  render();
+  ask("Look at x.com");
+  fireEvent.click(await screen.findByRole("button", { name: "Deny" }));
+  await waitFor(() => expect(reply).toHaveBeenCalledWith("1", expect.objectContaining({ allow: false })));
+  expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+  finish();
+  expect(await screen.findByText("Fine")).toBeInTheDocument();
 });
 
 it("sends attached images, shows them in the chat, enlarges them, and gives them back when it fails", async () => {

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Fragment, memo, useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useAppActions, useLoadError, useTaskCategories, useTasks, type Task, type Priority } from "@/contexts/AppContext";
 import { appUi } from "@/lib/appUi";
@@ -14,6 +15,7 @@ import {
   type RepeatKind,
   type RepeatRule,
 } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
 import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -31,6 +33,7 @@ import {
   type BoardTarget,
 } from "@/lib/boardColumns";
 import PomodoroTimer from "./PomodoroTimer";
+import { HeaderActions } from "@/components/layout/HeaderActions";
 import { CategoryManagerButton } from "@/components/views/CategoryManager";
 import { CapacityCard } from "./CapacityBar";
 import { canNest, MAX_NOTES, nestTargets, splitByParent, subtaskProgress, taskDrag, type ChecklistItem } from "@/lib/subtasks";
@@ -41,10 +44,15 @@ import { ChecklistEditor, ChildTaskRow, SubtaskChip } from "./TaskSubtasks";
 import { SnoozeButton, SnoozeChip, UnsnoozeButton } from "./TaskSnooze";
 import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snooze";
 import { useChanged } from "@/hooks/useChanged";
+import { useDraft } from "@/hooks/useDraft";
+import { taskItem } from "@/lib/itemSources";
+import { PageHints } from "@/components/links/Hints";
+import { RelatedList } from "@/components/links/Related";
+import { leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
-import { activeFilterCount, applyTaskView, taskView, useTaskView } from "@/lib/taskView";
-import { TaskViewMenu } from "./TaskViewMenu";
+import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/taskView";
+import { TaskSearch, TaskViewMenu } from "./TaskViewMenu";
 import { CompletionCheck, StrikeText } from "./TaskCompletion";
 import { useCompletionHold } from "@/hooks/useCompletionHold";
 import type { TabId } from "@/components/layout/Navigation";
@@ -153,39 +161,48 @@ const TaskItem = memo(function TaskItem({
     </span>
   );
   const rescheduleButton = overdue && (
-    <button
+    <IconButton
+      icon={CalendarClock}
+      label={`Reschedule ${task.name} to today`}
+      variant="ghost"
+      small
+      className="text-amber-300"
       onClick={() =>
         rescheduleTasks([{ id: task.id, updates: rescheduleToToday(task, toLocalDateStr()) }], `${task.name} moved to today`)
       }
-      title="Reschedule to today"
-      aria-label={`Reschedule ${task.name} to today`}
-      className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-amber-300 hover:bg-amber-400/10 transition-colors shrink-0"
-    >
-      <CalendarClock className="w-3.5 h-3.5" />
-      Today
-    </button>
+    />
   );
   const expandButton = (
-    <button
+    <IconButton
+      icon={ChevronDown}
+      label={expanded ? `Hide details of ${task.name}` : `Show details of ${task.name}`}
+      variant="ghost"
+      small
+      className={`${board || expanded || progress.total || task.notes ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"} ${expanded ? "rotate-180" : ""}`}
       onClick={toggleExpanded}
       aria-expanded={expanded}
-      aria-label={expanded ? `Hide details of ${task.name}` : `Show details of ${task.name}`}
-      className={`transition-[opacity,transform] text-muted-foreground hover:text-primary ${
-        board || expanded || progress.total || task.notes ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-      } ${expanded ? "rotate-180" : ""}`}
-    >
-      <ChevronDown className="w-4 h-4" />
-    </button>
+    />
   );
   const actions = (
     <>
       {snoozed ? <UnsnoozeButton task={task} /> : canSnooze(task) && <SnoozeButton task={task} today={today} />}
-      <button onClick={() => edit(task)} aria-label={`Edit ${task.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-primary">
-        <Pencil className="w-4 h-4" />
-      </button>
-      <button onClick={() => deleteTask(task.id)} aria-label={`Delete ${task.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive">
-        <Trash2 className="w-4 h-4" />
-      </button>
+      <IconButton
+        icon={Pencil}
+        label={`Edit ${task.name}`}
+        variant="ghost"
+        small
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        onClick={() => edit(task)}
+      />
+      <IconButton
+        icon={Trash2}
+        label={`Delete ${task.name}`}
+        variant="ghost"
+        small
+        danger
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        onClick={() => deleteTask(task.id)}
+      />
     </>
   );
   const detailsPanel = (
@@ -301,15 +318,15 @@ const TaskItem = memo(function TaskItem({
             <div className="flex-1 min-w-0 cursor-pointer" onClick={toggleOpen}>
               {name}
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={ChevronDown}
+              label={open ? `Collapse ${task.name}` : `Expand ${task.name}`}
+              variant="ghost"
+              small
+              className={open ? "rotate-180" : undefined}
               onClick={toggleOpen}
               aria-expanded={open}
-              aria-label={open ? `Collapse ${task.name}` : `Expand ${task.name}`}
-              className="shrink-0 text-muted-foreground hover:text-primary transition-colors"
-            >
-              <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
-            </button>
+            />
           </div>
           <AnimatePresence initial={false}>
             {open && (
@@ -652,18 +669,19 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
   const taskCategories = useTaskCategories();
   const tasks = useTasks();
   const today = toLocalDateStr();
-  const [repeat, setRepeat] = useState(() => initialRepeat(editingTask?.repeat, editingTask?.startDate || today));
+  const { draft, saved: linkSent } = useDraft("task");
+  const [repeat, setRepeat] = useState(() => initialRepeat(editingTask?.repeat, editingTask?.startDate || draft?.startDate || today));
   const [form, setForm] = useState({
-    name: editingTask?.name || "",
-    startDate: editingTask?.startDate || today,
-    startTime: editingTask?.startTime || "09:00",
-    endDate: editingTask?.endDate || today,
-    endTime: editingTask?.endTime || "10:00",
+    name: editingTask?.name || draft?.name || "",
+    startDate: editingTask?.startDate || draft?.startDate || today,
+    startTime: editingTask?.startTime || draft?.startTime || "09:00",
+    endDate: editingTask?.endDate || draft?.endDate || today,
+    endTime: editingTask?.endTime || draft?.endTime || "10:00",
     priority: (editingTask?.priority || "medium") as Priority,
     categoryId: editingTask?.categoryId || taskCategories[0]?.id || "",
   });
   const [estimate, setEstimate] = useState<number | undefined>(editingTask?.estimateMinutes);
-  const [notes, setNotes] = useState(editingTask?.notes ?? "");
+  const [notes, setNotes] = useState(editingTask?.notes ?? draft?.notes ?? "");
   const [notePath, setNotePath] = useState(editingTask?.notePath);
   const [checklist, setChecklist] = useState<ChecklistItem[]>(editingTask?.checklist ?? []);
   const [parentId, setParentId] = useState(editingTask?.parentId ?? NO_PARENT);
@@ -679,6 +697,10 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
 
   const saving = useRef(false);
   const dirty = useChanged([form, repeat, estimate, notes, notePath, checklist, parentId]);
+  const leave = leaveWhen(dirty, onClose);
+  const item = editingTask ? taskItem(editingTask) : null;
+  useOpened(item, leave);
+  useFormLeave("task", leave);
   const submit = async () => {
     if (!form.name.trim() || saving.current) return;
     saving.current = true;
@@ -700,7 +722,9 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
         ? rescheduleTasks([{ id: editingTask.id, updates }], `${form.name} rescheduled`)
         : updateTask(editingTask.id, updates));
     } else {
-      saved = !!(await addTask({ ...form, ...details, completed: false, repeat: rule, estimateMinutes: estimate }));
+      const id = await addTask({ ...form, ...details, completed: false, repeat: rule, estimateMinutes: estimate });
+      saved = !!id;
+      if (id) linkSent({ id, title: form.name });
     }
     saving.current = saved;
     if (saved) onClose();
@@ -710,7 +734,7 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
     <ModalDialog onClose={onClose} dirty={dirty} className="p-6 space-y-4 max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-lg tracking-normal">{editingTask ? "Edit Task" : "New Task"}</DialogTitle>
-          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
         <input
           data-autofocus
@@ -824,6 +848,7 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
           <NotePicker value={notePath} onChange={setNotePath} />
         </div>
         {editingTask && <TopicLinkControl kind="tasks" id={editingTask.id} />}
+        {item && <RelatedList item={item} leave={leave} />}
         <div>
           <p className="text-xs text-muted-foreground mb-1">Checklist</p>
           <ChecklistEditor items={checklist} onChange={setChecklist} />
@@ -836,9 +861,9 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
             <ThemedSelect value={parentId} aria-label="Subtask of" onChange={setParentId} options={parentOptions} />
           )}
         </div>
-        <button onClick={submit} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors">
+        <Button onClick={submit} className="w-full">
           {editingTask ? "Save Changes" : "Add Task"}
-        </button>
+        </Button>
     </ModalDialog>
   );
 }
@@ -1065,6 +1090,16 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
     [top, shownPrefs, today, childrenOf],
   );
   const filtering = activeFilterCount(shownPrefs.filters) > 0;
+  // The search also narrows snoozed tasks; the menu's filters leave them be.
+  const searching = !!shownPrefs.filters.name;
+  const shownSnoozed = useMemo(() => {
+    const { name } = shownPrefs.filters;
+    if (!name) return snoozedTasks;
+    const { dated, someday } = snoozedSections(snoozedTasks);
+    return [...dated, ...someday].filter((t) => matchesFilters(t, { ...DEFAULT_FILTERS, name }, { today, childrenOf }));
+  }, [snoozedTasks, shownPrefs, today, childrenOf]);
+  const someday = snoozedSections(shownSnoozed).someday;
+  const noMatch = view === "someday" ? searching && !someday.length : filtering && !sortedTasks.length && !(searching && shownSnoozed.length);
   // A swap remounts the list, so no card runs an exit or layout animation:
   // those held the leaving cards' space, then slid the rest up while new ones
   // slid in, which read as a bounce.
@@ -1128,11 +1163,12 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             </button>
           ))}
         </GlideEffect>
-        <CategoryManagerButton mode="task" />
-        <TaskViewMenu />
-        <button onClick={() => setShowTaskForm(true)} className="ml-auto glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary hover:bg-none transition-colors flex items-center gap-1">
-          <Plus className="w-3.5 h-3.5" /> Add Task
-        </button>
+        <TaskSearch />
+        <div className="flex items-center gap-2">
+          <CategoryManagerButton mode="task" />
+          <TaskViewMenu />
+        </div>
+        <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
       </div>
 
       {/* The Board always shows the Pomodoro on the right (minmax(0, 1fr) lets
@@ -1140,6 +1176,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
           on narrow screens. */}
       <div className={`grid gap-4 ${view === "kanban" ? "grid-cols-[minmax(0,1fr)_260px]" : "grid-cols-1 lg:grid-cols-[1fr_260px]"}`}>
         <div className="space-y-4 min-w-0">
+          <PageHints page="tasks" />
           <CapacityCard />
           <TaskBulkBar today={today} />
           {/* Switching List/Board fades the old view out, then the new one in;
@@ -1159,7 +1196,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
                 </button>
               </p>
             )}
-            {filtering && sortedTasks.length === 0 && (
+            {noMatch && (
               <p data-fade-unit className="glass-card rounded-xl px-4 py-6 mb-4 text-center text-xs text-muted-foreground">
                 No tasks match the filters.{" "}
                 <button onClick={() => taskView.resetFilters()} className="text-primary hover:underline">
@@ -1182,13 +1219,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
                       </h2>
                       <span className="text-[11px] text-muted-foreground">{overdueTasks.length}</span>
                       {overdueTasks.length > 1 && (
-                        <button
-                          onClick={rescheduleAll}
-                          className="ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-amber-300 hover:bg-amber-400/10 transition-colors"
-                        >
-                          <CalendarClock className="w-3.5 h-3.5" />
-                          Move all to today
-                        </button>
+                        <IconButton icon={CalendarClock} label="Move all to today" variant="ghost" small className="ml-auto text-amber-300" onClick={rescheduleAll} />
                       )}
                     </div>
                     <AnimatePresence initial={false}>
@@ -1242,9 +1273,9 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             ) : view === "upcoming" ? (
               <UpcomingView key={viewKey} tasks={sortedTasks} today={today} card={card} />
             ) : (
-              <SomedayView tasks={snoozedSections(snoozedTasks).someday} card={card} />
+              <SomedayView tasks={someday} card={card} searching={searching} />
             )}
-            {view !== "someday" && <SnoozedSection tasks={snoozedTasks} childrenOf={childrenOf} nesting={nesting} today={today} />}
+            {view !== "someday" && <SnoozedSection tasks={shownSnoozed} childrenOf={childrenOf} nesting={nesting} today={today} />}
           </div>
         </div>
         <div className={view === "kanban" ? "" : "hidden lg:block"}>

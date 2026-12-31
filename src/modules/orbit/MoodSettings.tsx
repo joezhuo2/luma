@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Plus, RotateCcw, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS } from "@/lib/dailyNote";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
@@ -30,9 +32,9 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
             <p className="orbit-card-title">Moods</p>
-            <button type="button" className="orbit-icon-button" aria-label="Reset mood names" onClick={() => orbitStore.setMoodLabels({ ...DEFAULT_MOOD_LABELS })}>
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+            <Button type="button" variant="outline" size="sm" aria-label="Reset mood names" onClick={() => orbitStore.setMoodLabels({ ...DEFAULT_MOOD_LABELS })}>
+              <RotateCcw /> Reset
+            </Button>
           </div>
           {MOOD_WORDS.map((mood, i) => (
             <label key={mood} className="flex items-center gap-2">
@@ -52,18 +54,16 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
         <div className="grid gap-2 border-t border-[hsl(var(--orbit-ice)/0.12)] pt-4">
           <div className="flex items-center justify-between">
             <p className="orbit-card-title">Tags</p>
-            <button type="button" className="orbit-icon-button" aria-label="Reset tags" onClick={() => orbitStore.setMoodTags([...MOOD_TAGS])}>
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+            <Button type="button" variant="outline" size="sm" aria-label="Reset tags" onClick={() => orbitStore.setMoodTags([...MOOD_TAGS])}>
+              <RotateCcw /> Reset
+            </Button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {moodTags.length === 0 && <p className="orbit-empty">No tags.</p>}
             {moodTags.map((t) => (
               <span key={t} className="orbit-chip text-[11px] inline-flex items-center gap-1">
                 {t}
-                <button type="button" aria-label={`Remove ${t}`} onClick={() => orbitStore.setMoodTags(moodTags.filter((x) => x !== t))}>
-                  <X className="w-3 h-3" />
-                </button>
+                <IconButton icon={X} label={`Remove ${t}`} variant="ghost" tone="orbit" small onClick={() => orbitStore.setMoodTags(moodTags.filter((x) => x !== t))} />
               </span>
             ))}
           </div>
@@ -82,10 +82,10 @@ export function MoodSettings({ open, onOpenChange }: { open: boolean; onOpenChan
               aria-label="New tag"
               className="orbit-textarea flex-1"
             />
-            <button type="submit" className="orbit-button" disabled={!clean || moodTags.includes(clean)}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
+            <Button type="submit" size="sm" disabled={!clean || moodTags.includes(clean)}>
+              <Plus aria-hidden="true" />
               Add
-            </button>
+            </Button>
           </form>
         </div>
       </DialogContent>

@@ -10,6 +10,8 @@ import { EMPTY_POST, postNote, type Post } from "./model";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false, saving: null as Promise<void> | null }));
 
+const linkAdd = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/useItemLinks", async (original) => ({ ...(await original<typeof import("@/hooks/useItemLinks")>()), useLinkActions: () => ({ add: linkAdd, remove: vi.fn() }) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("./usePosts", async (original) => {
   const { useQuery } = await import("@tanstack/react-query");
@@ -48,6 +50,16 @@ vi.mock("@/lib/noteFiles", async (original) => ({
   },
 }));
 
+vi.mock("@/modules/jobs/noteBody", async (original) => ({
+  ...(await original<typeof import("@/modules/jobs/noteBody")>()),
+  createNote: async (folder: string, slug: string, body: string) => (vault.files.set(`${folder}/${slug}.md`, body), `${folder}/${slug}.md`),
+}));
+
+import { appUi } from "@/lib/appUi";
+import { cardLayouts } from "@/lib/cardLayout";
+import { draftFor } from "@/lib/sendTo";
+import { SIGNAL_CARDS } from "./cards";
+import "./SignalCards";
 import PostsPage from "./PostsPage";
 
 const render = () =>
@@ -61,11 +73,62 @@ const render = () =>
 
 beforeEach(() => {
   localStorage.clear();
+  cardLayouts._reset();
   vault.files.clear();
   vault.error = null;
   vault.loading = false;
   vault.saving = null;
   vi.restoreAllMocks();
+});
+
+describe("The Signal, opened from elsewhere", () => {
+  it("shows the asked post on its platform and tab", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nplatform: linkedin\nstatus: dropped\n---\nOld idea\n");
+    render();
+    await screen.findByText("The Signal");
+    act(() => appUi.setOpenItem({ kind: "post", id: "Posts/a.md", title: "Old idea" }));
+    expect(await screen.findByText("Old idea")).toBeInTheDocument();
+    expect(appUi.getState().openItem).toBeNull();
+  });
+
+  it("links a sent post after a restart, and never a post of your own", async () => {
+    const first = render();
+    await screen.findByText("The Signal");
+    act(() => appUi.setDraft(draftFor("post", { kind: "topic", id: "MATH101/limits", title: "Limits" })));
+    await screen.findByRole("region", { name: "New post" });
+    expect(appUi.getState().draft).toBeNull();
+    first.unmount();
+    render();
+    const again = await screen.findByRole("region", { name: "New post" });
+    fireEvent.click(within(again).getByRole("button", { name: /Save/ }));
+    await waitFor(() => expect(linkAdd).toHaveBeenCalledWith(expect.objectContaining({ kind: "post" }), expect.objectContaining({ kind: "topic", id: "MATH101/limits" })));
+
+    linkAdd.mockClear();
+    act(() => appUi.setDraft(draftFor("post", { kind: "topic", id: "MATH101/series", title: "Series" })));
+    await screen.findByDisplayValue("Series");
+    fireEvent.click(screen.getByRole("button", { name: "Write a post" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Post text" }), { target: { value: "My own" } });
+    const count = vault.files.size;
+    fireEvent.click(within(screen.getByRole("region", { name: "New post" })).getByRole("button", { name: /Save/ }));
+    await waitFor(() => expect(vault.files.size).toBe(count + 1));
+    expect(linkAdd).not.toHaveBeenCalled();
+  });
+
+  it("fills a new post from an item, keeps an unfinished one, and cancel leaves nothing", async () => {
+    localStorage.setItem("luna-posts-edit:new", JSON.stringify({ text: "Half written" }));
+    render();
+    await screen.findByText("The Signal");
+    act(() => appUi.setDraft(draftFor("post", { kind: "topic", id: "MATH101/limits", title: "Limits" })));
+    const form = await screen.findByRole("region", { name: "New post" });
+    expect(within(form).getByDisplayValue("Limits")).toBeInTheDocument();
+    expect(vault.files.size).toBe(0);
+    fireEvent.click(within(form).getByRole("button", { name: /Cancel|Discard/ }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "New post" })).toBeNull());
+    expect(appUi.getState().draft).toBeNull();
+    expect(linkAdd).not.toHaveBeenCalled();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("luna-posts-edit:"))).toEqual(["luna-posts-edit:new"]);
+    expect(JSON.parse(localStorage.getItem("luna-posts-edit:new")!).text).toBe("Half written");
+  });
 });
 
 describe("The Signal", () => {
@@ -164,12 +227,13 @@ describe("The Signal", () => {
   it("keeps reels on the Instagram side, and hides what a reel does not need", async () => {
     vault.files.set("Posts/reels/a.md", '---\ntype: post-reel\nstatus: draft\nproject: halo\nhook: "Don\'t blink"\npinned_comment: Fair test?\nvideo: halo/a/reel.mp4\n---\nCaption here\n');
     vault.files.set("Posts/reels/b.md", '---\ntype: post-reel\nstatus: posted\nhook: Old one\nurl: https://www.instagram.com/reel/DEAbc_-1234/\nposted_at: "2026-12-20T10:00"\nviews: 100\nseconds: 10\nwatch: 4\n---\n');
+    vault.files.set("Posts/reels/c.md", '---\ntype: post-reel\nstatus: posted\nurl: https://www.instagram.com/p/DEAbc_-9999/\nposted_at: "2026-12-19T10:00"\n---\nPhoto caption\n');
     vault.files.set("Posts/_reel-comments.md", '---\ntype: reel-comments\ncomments:\n  - id: "1"\n    reel: DEAbc_-1234\n    from: "@ann"\n    at: "2026-12-21T10:00"\n    text: How fast?\n    state: open\n---\n');
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render();
     fireEvent.click(await screen.findByRole("radio", { name: /Instagram/ }));
-    expect(await screen.findByText("0 ideas, 1 ready, 1 posted")).toBeInTheDocument();
+    expect(await screen.findByText("0 ideas, 1 ready, 2 posted")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Write a post" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Ready/ }));
     expect(await screen.findByText("Don't blink")).toBeInTheDocument();
@@ -178,7 +242,11 @@ describe("The Signal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy: Pinned comment" }));
     expect(writeText).toHaveBeenCalledWith("Fair test?");
 
-    fireEvent.click(screen.getByRole("tab", { name: /Posted/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Posts/ }));
+    expect(await screen.findByText("Photo caption")).toBeInTheDocument();
+    expect(screen.queryByText("Old one")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /^Reels/ }));
+    expect(await screen.findByRole("button", { name: "Open Old one on Instagram" })).toBeInTheDocument();
     expect(await screen.findByText("40% watched")).toBeInTheDocument();
     const saves = within(screen.getByRole("group", { name: "Results of Old one" })).getByLabelText("saves");
     fireEvent.change(saves, { target: { value: "7" } });
@@ -353,5 +421,41 @@ describe("The Signal", () => {
     await waitFor(() => expect(screen.queryByText("Pick the rules to keep")).toBeNull());
     expect(vault.files.get("Posts/_lessons.md")).toMatch(/## Rules\n\n- Lead with the number\n$/);
     expect(localStorage.getItem("luna-posts-rules-found")).toBeNull();
+  });
+
+  it("keeps a running chat, the typed text and the open tab while cards move, resize and hide", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    render();
+    fireEvent.click(await screen.findByRole("tab", { name: "Queue" }));
+    let finish = (_: never[]) => {};
+    const work = vi.fn((_: AbortSignal) => new Promise<never>((resolve) => (finish = resolve as unknown as typeof finish)));
+    act(() => void signalChat.draft({ folder: "Posts", onRan: async () => undefined, onSaved: () => undefined }, "Draft 1 X post", "Drafting…", work as never));
+    fireEvent.change(screen.getByLabelText("Ask about your posts"), { target: { value: "half a thought" } });
+    const box = screen.getByLabelText("Ask about your posts");
+    act(() => cardLayouts.place("posts", { chat: { x: 0, y: 3, w: 1, h: 3 }, posts: { x: 0, y: 0, w: 3, h: 3 } }));
+    expect(screen.getByLabelText("Ask about your posts")).toBe(box);
+    act(() => cardLayouts.hide("posts", "chat", {}));
+    expect(screen.queryByLabelText("Ask about your posts")).toBeNull();
+    expect(signalChat.running()).toBeTruthy();
+    act(() => cardLayouts.show("posts", "chat", {}));
+    expect(screen.getByLabelText("Ask about your posts")).toHaveValue("half a thought");
+    expect(screen.getByRole("button", { name: "Stop the answer" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("aria-selected", "true");
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(work.mock.calls[0][0].aborted).toBe(false);
+    await act(async () => finish([]));
+    act(() => signalChat.stop());
+  });
+
+  it("brings a hidden card back when something in it is asked for", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    render();
+    await screen.findByText("Hello world");
+    act(() => cardLayouts.hide("posts", "chat", {}));
+    act(() => signalChat.attach("Hello world"));
+    await waitFor(() => expect(screen.getByLabelText("Ask about your posts")).toHaveFocus());
+    act(() => signalChat.detach());
+    act(() => cardLayouts.show("posts", "results", {}, SIGNAL_CARDS.find((c) => c.id === "results")!.defaultSize));
+    expect(await screen.findByText(/No results yet/)).toBeInTheDocument();
   });
 });

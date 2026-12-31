@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -276,7 +277,7 @@ export function MissedTrades({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3">
         <p className="text-xs text-muted-foreground">Setups you skipped or passed on. Their would-be results never count toward your real P/L.</p>
-        <Button type="button" size="sm" variant="outline" onClick={() => setEditing({})}>
+        <Button type="button" size="sm" onClick={() => setEditing({})}>
           <Plus /> Log a trade not taken
         </Button>
       </div>
@@ -342,28 +343,27 @@ export function MissedTrades({
                 </Td>
                 <Td>
                   <div className="flex justify-end gap-1">
-                    <button
-                      type="button"
-                      aria-label={`Edit the ${m.symbol} trade not taken`}
+                    <IconButton
+                      icon={Pencil}
+                      label={`Edit the ${m.symbol} trade not taken`}
+                      variant="ghost"
+                      small
                       onClick={(e) => {
                         e.stopPropagation();
                         setEditing({ trade: m });
                       }}
-                      className="p-1 text-muted-foreground hover:text-primary"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete the ${m.symbol} trade not taken`}
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label={`Delete the ${m.symbol} trade not taken`}
+                      variant="ghost"
+                      small
+                      danger
                       onClick={(e) => {
                         e.stopPropagation();
                         setDeleting(m);
                       }}
-                      className="p-1 text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    />
                   </div>
                 </Td>
               </tr>

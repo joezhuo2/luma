@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AiStreamEvent, AskAiInput } from "@/lib/ai";
 import { ledgerSettings } from "@/lib/ledgerSettings";
 
@@ -9,7 +10,9 @@ const streamAi = vi.fn(async (_input: AskAiInput, onEvent: (e: AiStreamEvent) =>
 });
 vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), streamAi: (...a: Parameters<typeof streamAi>) => streamAi(...a) }));
 
-import { ANALYSIS_KEY, JournalAnalysis, TradeFeedback } from "./LedgerAi";
+import { ANALYSIS_KEY, JournalAnalysis, shareAnalysis, useJournalAnalysis, TradeFeedback } from "./LedgerAi";
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 
 const input = (ai: { provider: AskAiInput["provider"]; model: string }): AskAiInput => ({ provider: ai.provider, model: ai.model || undefined, messages: [{ role: "user", content: "trade" }] });
 
@@ -19,12 +22,16 @@ beforeEach(() => {
   streamAi.mockClear();
 });
 
+function Analysis() {
+  return <JournalAnalysis state={useJournalAnalysis()} build={input} count={3} />;
+}
+
 describe("Ledger AI", () => {
   it("shows only a hint and sends nothing while the provider is None", () => {
     render(
       <>
         <TradeFeedback build={input} onSave={vi.fn()} />
-        <JournalAnalysis build={input} count={3} />
+        <Analysis />
       </>,
     );
     expect(screen.queryByRole("button", { name: /AI feedback|Analyze my journal/ })).not.toBeInTheDocument();
@@ -56,14 +63,25 @@ describe("Ledger AI", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
 
+  it("shows a new analysis in every open copy", async () => {
+    render(
+      <>
+        <Analysis />
+        <Analysis />
+      </>,
+    );
+    act(() => shareAnalysis({ text: "Cut losers sooner", at: "2026-01-01T00:00:00.000Z" }));
+    expect(screen.getAllByText("Cut losers sooner")).toHaveLength(2);
+  });
+
   it("analyzes the journal and keeps the last analysis", async () => {
     act(() => ledgerSettings.setAiProvider("nim"));
-    const { unmount } = render(<JournalAnalysis build={input} count={3} />);
+    const { unmount } = render(<Analysis />);
     fireEvent.click(screen.getByRole("button", { name: "Analyze my journal" }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(ANALYSIS_KEY) ?? "null")).toMatchObject({ text: "**Well done** on the stop." }));
     expect(await screen.findByText("Well done")).toBeInTheDocument();
     unmount();
-    render(<JournalAnalysis build={input} count={3} />);
+    render(<Analysis />);
     expect(screen.getByText("Well done")).toBeInTheDocument();
     expect(screen.getByText(/Last run/)).toBeInTheDocument();
   });

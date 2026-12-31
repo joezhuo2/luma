@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { CardContext } from "@/components/cards/card";
 import { topicFromData, type Course, type Topic } from "./model";
 
 const course = { code: "MATH117", name: "Calculus", term: "2026F", color: "red", keywords: [], outcomes: [], exams: [], assessments: [], archived: false } as Course;
@@ -8,7 +10,7 @@ let topics: Topic[] = [];
 const handle = vi.fn();
 const recordReview = vi.fn(async () => ({}));
 const recordObservation = vi.fn(async () => ({}));
-const summary = { loading: false, hasCourses: true, due: 1, next: null, stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
+const summary = { loading: false, hasCourses: true, due: 1, next: null, upcoming: [], stats: { today: 0, goal: 3, streak: 0, met: false }, exam: null, examDays: null };
 
 vi.mock("./useStudySummary", () => ({ useStudySummary: () => summary }));
 vi.mock("./useDropFiling", () => ({ useDropFiling: () => ({ handle, reading: 0, popup: null }) }));
@@ -33,8 +35,10 @@ const { ObservatoryWidget } = await import("./ObservatoryWidget");
 const renderWidget = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
       <ObservatoryWidget />
-    </QueryClientProvider>,
+      </TooltipProvider>
+      </QueryClientProvider>,
   );
 
 beforeEach(() => {
@@ -79,7 +83,11 @@ describe("ObservatoryWidget", () => {
     const onClick = vi.fn();
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <ObservatoryWidget onClick={onClick} />
+        <TooltipProvider>
+        <CardContext.Provider value={{ label: "The Observatory", title: "The Observatory" }}>
+            <ObservatoryWidget onClick={onClick} />
+          </CardContext.Provider>
+        </TooltipProvider>
       </QueryClientProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Open The Observatory" }));
@@ -93,7 +101,9 @@ describe("ObservatoryWidget", () => {
     const onDeepSky = vi.fn();
     render(
       <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
         <ObservatoryWidget onDeepSky={onDeepSky} />
+        </TooltipProvider>
       </QueryClientProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Deep Sky" }));

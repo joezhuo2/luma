@@ -31,7 +31,7 @@ export function ReelInspiration({ studio }: { studio: ReelStudio }) {
       </form>
       {list.length ? (
         <LazyList
-          className="-mr-2 min-h-0 flex-1 space-y-3 pr-2"
+          className="min-h-0 flex-1 space-y-3 pr-2"
           rows={list.map((i) => (
             <li key={i.url} className="flex items-start gap-3 rounded-lg border border-border/50 bg-background/20 p-4">
               <div className="min-w-0 flex-1 space-y-1">

@@ -80,14 +80,14 @@ export async function fetchHabits(): Promise<HabitsData> {
 }
 
 /** Every habit and check-off, shared by the Today card and the reviews. */
-export function useHabitsData() {
+export function useHabitsData(enabled = true) {
   const { user } = useAuth();
   return useQuery<HabitsData, Error>({
     queryKey: HABITS_QUERY_KEY,
     queryFn: fetchHabits,
     staleTime: 5 * 60 * 1000,
     retry: (count, error) => !(error instanceof HabitsError && error.missingTables) && count < 2,
-    enabled: !!user,
+    enabled: enabled && !!user,
   });
 }
 

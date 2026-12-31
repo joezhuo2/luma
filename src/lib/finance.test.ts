@@ -52,7 +52,7 @@ describe("charts", () => {
     const list = [tx({ date: "2026-11-02", amount: 4 }), tx({ date: "2026-11-02", type: "income", amount: 9 }), tx({ date: "2026-09-30", amount: 1 }), tx({ type: "transfer" })];
     const days = cashFlow(list, "2026-11-01", "2026-11-03");
     expect(days.map((d) => d.label)).toEqual(["11-01", "11-02", "11-03"]);
-    expect(days[1]).toEqual({ label: "11-02", income: 9, expense: 4, net: 5 });
+    expect(days[1]).toEqual({ key: "2026-11-02", label: "11-02", income: 9, expense: 4, net: 5 });
     expect(cashFlow(list, "2026-09-01", "2026-11-03").map((m) => [m.label, m.expense])).toEqual([["Sep", 1], ["Oct", 0], ["Nov", 4]]);
     expect(cashFlow([], "2026-10-30", "2026-11-05").map((d) => d.label)).toEqual(["10-30", "10-31", "11-01", "11-02", "11-03", "11-04", "11-05"]);
     expect(cashFlow(list, null, "2027-01-03").map((m) => m.label)).toEqual(["Sep 26", "Oct 26", "Nov 26", "Dec 26", "Jan 27"]);
@@ -64,12 +64,11 @@ describe("charts", () => {
     expect(slices.map((s) => [s.name, s.value])).toEqual([["Uncategorised", 12], ["Food", 3]]);
   });
 
-  it("runs the net total by day, with the year once it spans two", () => {
+  it("runs the net total by day", () => {
     expect(netTrend([tx({ date: "2026-11-02" }), tx({ date: "2026-11-01", type: "income", amount: 30 }), tx({ type: "transfer" })])).toEqual([
-      { date: "11-01", savings: 30 },
-      { date: "11-02", savings: 20 },
+      { date: "2026-11-01", savings: 30 },
+      { date: "2026-11-02", savings: 20 },
     ]);
-    expect(netTrend([tx({ date: "2025-12-31" }), tx({ date: "2026-01-01" })])[0].date).toBe("2025-12-31");
   });
 });
 
@@ -146,9 +145,9 @@ describe("accounts", () => {
   it("charts net worth at each month end, ending today", () => {
     const trend = netWorthTrend(accounts, list, "2026-11-18", 3);
     expect(trend).toEqual([
-      { label: "Sep", worth: 1000 },
-      { label: "Oct", worth: 1500 },
-      { label: "Nov", worth: 1400 },
+      { month: "2026-09", worth: 1000 },
+      { month: "2026-10", worth: 1500 },
+      { month: "2026-11", worth: 1400 },
     ]);
   });
 

@@ -4,7 +4,18 @@ import { apiRequest } from "@/lib/apiRequest";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 export type MailProvider = "google" | "microsoft";
-export type MailCategory = "bill" | "job" | "order" | "security";
+export type MailCategory = "bill" | "job" | "order" | "security" | "subscription";
+export type SubscriptionPeriod = "week" | "month" | "quarter" | "year";
+
+export interface MailSubscription {
+  kind: "renewal" | "trial" | "price" | "receipt" | "ended";
+  service: string;
+  price?: string;
+  oldPrice?: string;
+  period?: SubscriptionPeriod;
+  date?: string;
+}
+
 export type JobStatus = "applied" | "interview" | "offer" | "rejected" | "update";
 export type OrderStatus = "ordered" | "shipped" | "out" | "delivered";
 
@@ -24,21 +35,6 @@ export interface MailStatus {
 export interface MailCacheSettings {
   fetchDays: number;
   retainDays: number;
-}
-
-export function mailTask(item: Pick<MailItem, "subject" | "from" | "url" | "dueDate">, categoryId: string, today: string) {
-  const due = item.dueDate && item.dueDate >= today ? item.dueDate : today;
-  return {
-    name: (item.subject.trim() || `Email from ${item.from}`).slice(0, 200),
-    startDate: today,
-    startTime: "",
-    endDate: due,
-    endTime: "",
-    priority: "medium" as const,
-    categoryId,
-    completed: false,
-    notes: `From ${item.from}\n${item.url}`,
-  };
 }
 
 export interface MailItem {
@@ -61,7 +57,9 @@ export interface MailItem {
   jobStatus?: JobStatus;
   deliveryDate?: string;
   orderStatus?: OrderStatus;
+  subscription?: MailSubscription;
   details?: { label: string; value: string }[];
+  kept?: true;
 }
 
 export interface MailTransfer {
@@ -78,7 +76,8 @@ export interface MailDigest {
   generatedAt: string;
   items: MailItem[];
   transfers: MailTransfer[];
-  errors: { accountId: string; account: string; message: string }[];
+  subscriptions: MailItem[];
+  errors: { accountId: string; account: string; message: string; expired?: boolean }[];
 }
 
 export type MailListItem = Pick<MailItem, "id" | "accountId" | "account" | "provider" | "from" | "fromAddress" | "subject" | "snippet" | "receivedAt" | "url">;
@@ -125,6 +124,10 @@ export const saveMailCache = (body: Partial<MailCacheSettings>) =>
   request<MailCacheSettings>("/api/mail/cache", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export const fetchMailDigest = (refresh = false) => request<MailDigest>(`/api/mail/digest${refresh ? "?refresh=1" : ""}`);
+
+export type SubscriptionAction = "hide" | "remove" | "restore";
+export const changeSubscription = (body: { key: string; action: SubscriptionAction }) =>
+  request<Pick<MailDigest, "subscriptions">>("/api/mail/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export const fetchMailMessages = () => request<{ items: MailListItem[] }>("/api/mail/messages");
 
@@ -231,7 +234,6 @@ export function mailSummary(items: MailItem[], now: Date) {
   const recent = (category: MailCategory) => items.filter((i) => i.category === category && Date.parse(i.receivedAt) >= weekAgo).length;
   return {
     billsDue: items.filter((i) => i.category === "bill" && dueWithin(i, today, 7)).length,
-    activeJobs: latestJobs(items).filter((i) => i.jobStatus !== "rejected").length,
     orders: recent("order"),
     security: recent("security"),
   };

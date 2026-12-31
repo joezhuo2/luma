@@ -3,6 +3,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { Archive, ArchiveRestore, ArrowLeft, ChevronRight, Pencil, Save, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +27,6 @@ import { ExamEventLink } from "./ExamEventLink";
 import { GradesTab, type GradesHandle } from "./GradesTab";
 import { isCourse, plural } from "./model";
 import type { ParsedOutline } from "./outline";
-import { IconAction } from "./IconAction";
 import { OutlineButton } from "./OutlineButton";
 import { OutlineMergeDialog } from "./OutlineMergeDialog";
 import { goBack, here, replacePlace, type CourseTab, type Spot } from "./places";
@@ -110,9 +110,7 @@ export function CoursePage({ entry, onBack, initialTab, initialTopic, initialRes
   return (
     <div className="space-y-5">
       {!reading && (
-        <Button variant="ghost" size="sm" onClick={() => guard(onBack)}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
-        </Button>
+        <IconButton icon={ArrowLeft} label="Back" variant="ghost" onClick={() => guard(onBack)} />
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -126,9 +124,9 @@ export function CoursePage({ entry, onBack, initialTab, initialTopic, initialRes
         </div>
         <div className="flex flex-wrap gap-2">
           {isClass && <OutlineButton iconOnly code={course.code} onOutline={setOutline} />}
-          <IconAction icon={Pencil} label="Edit topic" hint="Name, term, colour, keywords, weights" action={() => guard(() => setEditing(true))} />
-          <IconAction icon={course.archived ? ArchiveRestore : Archive} label={course.archived ? "Unarchive" : "Archive"} hint={course.archived ? "Show it with your topics again" : "Hide it from the topic list and Review"} action={toggleArchive} />
-          {isDesktop() && <IconAction icon={Trash2} label="Delete topic" hint="Moves the folder to the trash; Undo restores it" className="hover:text-destructive" action={() => setConfirmDelete(true)} />}
+          <IconButton icon={Pencil} label="Edit topic" hint="Name, term, colour, keywords, weights" action={() => guard(() => setEditing(true))} />
+          <IconButton icon={course.archived ? ArchiveRestore : Archive} label={course.archived ? "Unarchive" : "Archive"} hint={course.archived ? "Show it with your topics again" : "Hide it from the topic list and Review"} action={toggleArchive} />
+          {isDesktop() && <IconButton icon={Trash2} label="Delete topic" hint="Moves the folder to the trash; Undo restores it" className="hover:text-destructive" action={() => setConfirmDelete(true)} />}
         </div>
       </div>
 
@@ -156,7 +154,7 @@ export function CoursePage({ entry, onBack, initialTab, initialTopic, initialRes
         {tab === "Grades" && (course.exams.length > 0 || course.assessments.length > 0) && (
           <div className="flex items-center gap-2">
             {gradesDirty && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
-            <IconAction icon={Save} label="Save grades" disabled={!gradesDirty} action={() => grades.current?.save()} />
+            <IconButton icon={Save} label="Save grades" disabled={!gradesDirty} action={() => grades.current?.save()} />
           </div>
         )}
       </div>

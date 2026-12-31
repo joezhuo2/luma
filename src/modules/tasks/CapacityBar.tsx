@@ -1,4 +1,5 @@
 import { CalendarPlus, Gauge } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { toast } from "sonner";
 import { useTasks, type Task } from "@/contexts/AppContext";
@@ -160,15 +161,7 @@ export function CapacityCard() {
         )}
       </div>
       {settings.autoSchedule && capacity.calendarConnected && !capacity.windowOver && (
-        <button
-          type="button"
-          onClick={() => void scheduleToday()}
-          disabled={createEvent.isPending}
-          className="flex items-center gap-1 rounded-md px-2 py-1 -ml-2 text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
-        >
-          <CalendarPlus className="w-3.5 h-3.5" />
-          Schedule today
-        </button>
+        <IconButton icon={CalendarPlus} label="Schedule today" variant="ghost" small spinning={createEvent.isPending} onClick={() => void scheduleToday()} />
       )}
       {(capacity.unestimated > 0 || (!capacity.calendarConnected && !capacity.loadingEvents)) && (
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
@@ -222,37 +215,54 @@ function FreeTimeTrack({ capacity }: { capacity: TodayCapacityState }) {
 export function CapacityStrip({
   openTasks,
   upcoming = [],
+  compact = false,
 }: {
   openTasks: Task[];
   upcoming?: { task: Task; when: string }[];
+  compact?: boolean;
 }) {
   const capacity = useTodayCapacity();
-  const tone = toneOf(capacity);
   const suggestion =
     openTasks.length > 0
       ? suggestNextTask(openTasks, capacity.freeMinutes, capacity.hourKey)
       : suggestUpcomingTask(upcoming, capacity.freeMinutes, capacity.hourKey);
+  const nudge = suggestion && <p data-private className="truncate text-[11px] italic leading-4 text-primary">{suggestion.text}</p>;
   return (
-    <div className="mb-3 space-y-1">
+    <div className="space-y-1">
       <FreeTimeTrack capacity={capacity} />
-      <p className="text-[11px] text-muted-foreground">
-        {capacity.windowOver ? (
-          "Work day's over"
-        ) : (
-          <>
-            <span className="tabular-nums text-foreground/90"><AnimatedNumber value={capacity.freeMinutes} format={formatEstimate} /></span> free
-          </>
-        )}
-        {capacity.plannedMinutes > 0 && (
-          <>
-            {" · "}
-            <span className="tabular-nums"><AnimatedNumber value={capacity.plannedMinutes} format={formatEstimate} /></span> planned ·{" "}
-            <span className={TEXT[tone]}>{verdict(capacity)}</span>
-          </>
-        )}
-        {capacity.unestimated > 0 && <> · {capacity.unestimated} unestimated</>}
-      </p>
-      {suggestion && <p data-private className="text-[11px] italic text-primary truncate">{suggestion.text}</p>}
+      {!compact && <CapacityText />}
+      {nudge}
     </div>
+  );
+}
+
+export function CapacityText({ short }: { short?: boolean }) {
+  const capacity = useTodayCapacity();
+  const planned = capacity.plannedMinutes > 0;
+  const loose = capacity.unestimated > 0 && <> · {capacity.unestimated} unestimated</>;
+  const fits = planned && (
+    <>
+      {" · "}
+      <span className={TEXT[toneOf(capacity)]}>{verdict(capacity)}</span>
+    </>
+  );
+  return (
+    <p className="truncate text-[11px] leading-4 text-muted-foreground">
+      {capacity.windowOver ? (
+        "Work day's over"
+      ) : (
+        <>
+          <span className="tabular-nums text-foreground/90"><AnimatedNumber value={capacity.freeMinutes} format={formatEstimate} /></span> free
+        </>
+      )}
+      {planned && (
+        <>
+          {" · "}
+          <span className="tabular-nums"><AnimatedNumber value={capacity.plannedMinutes} format={formatEstimate} /></span> planned
+        </>
+      )}
+      {short ? loose : fits}
+      {short ? fits : loose}
+    </p>
   );
 }

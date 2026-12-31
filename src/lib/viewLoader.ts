@@ -29,11 +29,9 @@ export const lazyViews = Object.fromEntries(
   Object.entries(loaders).map(([id, load]) => [id, lazy(load)]),
 ) as unknown as Record<TabId, ComponentType<ViewProps>>;
 
-/** The task editor and transaction drawer, which live in their views' chunks. */
+/** The task editor, which lives in its view's chunk, and the transaction drawer. */
 export const LazyTaskForm = lazy(() => import("@/modules/tasks/TasksPage").then((m) => ({ default: m.TaskForm })));
-export const LazyTransactionDrawer = lazy(() =>
-  import("@/modules/financials/FinancialsPage").then((m) => ({ default: m.TransactionDrawer })),
-);
+export const LazyTransactionDrawer = lazy(() => import("@/modules/financials/TransactionDrawer"));
 
 /* ── Visit counts ── */
 

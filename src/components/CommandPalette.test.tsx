@@ -379,6 +379,22 @@ describe("Command palette empty state and mail", () => {
     expect(text.indexOf("Recent")).toBeLessThan(text.indexOf("Quick Add to Vault"));
   });
 
+  it("sends the open item somewhere, and only while one is open", () => {
+    const { unmount } = renderPalette();
+    expect(screen.queryByText("Send to")).toBeNull();
+    unmount();
+    appUi.setOpened({ item: { kind: "job", id: "Jobs/fern.md", title: "Fern" }, leave: () => true });
+    renderPalette();
+    expect(screen.getByText("Send to")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "make a task" } });
+    fireEvent.click(screen.getByText("Make a task"));
+    expect(onClose).toHaveBeenCalled();
+    expect(appUi.getState()).toMatchObject({ showTaskForm: true, draft: { target: "task", source: { id: "Jobs/fern.md" } } });
+    appUi.setOpened(null);
+    appUi.setDraft(null);
+    appUi.setShowTaskForm(false);
+  });
+
   it("finds mail by company and hides the hint while typing", () => {
     mailItems = [
       { id: "m1", subject: "Thanks for applying", from: "Careers", fromAddress: "jobs@acme.test", company: "Acme", snippet: "", receivedAt: "2026-11-01T00:00:00Z", url: "https://mail.test/m1" },

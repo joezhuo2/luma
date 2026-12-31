@@ -8,4 +8,5 @@ export default {
   description: "Income, spending and budgets.",
   phone: true,
   load: () => import("./FinancialsPage"),
+  cards: () => import("./cards"),
 } satisfies ModuleManifest<"financials">;

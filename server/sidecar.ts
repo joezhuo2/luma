@@ -23,6 +23,7 @@ const fileEnv =
 // Settings saves keys to .env.local, so it must beat stale system env vars.
 const env = { ...process.env, ...fileEnv } as Record<string, string | undefined>;
 // The dev defaults point at Vite on 8080, which the packaged app does not run.
+env.AI_CLAUDE_BROWSER = fileEnv.AI_CLAUDE_BROWSER;
 env.GOOGLE_REDIRECT_URI ||= `http://127.0.0.1:${port}/api/calendar/auth/callback`;
 env.MAIL_REDIRECT_URI ||= `http://127.0.0.1:${port}/api/mail/auth/callback`;
 

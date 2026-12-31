@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Circle, X } from "lucide-react";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import SetupKeysDialog from "@/components/SetupKeysDialog";
 import { calendarWasConnected } from "@/hooks/useGoogleCalendar";
@@ -83,7 +84,7 @@ function Checklist({ onNavigate, onDismiss }: { onNavigate?: (tab: string) => vo
   const left = items.filter((item) => !item.done).length;
 
   return (
-    <section className="glass-card p-6 mb-4" aria-label="Finish setting up">
+    <section className="glass-card p-6" aria-label="Finish setting up">
       <div className="flex items-start justify-between gap-4 mb-3">
         <div>
           <p className="text-xs uppercase tracking-widest text-primary">Finish setting up</p>
@@ -91,9 +92,7 @@ function Checklist({ onNavigate, onDismiss }: { onNavigate?: (tab: string) => vo
             {left} of {items.length} left. Everything here is also in Settings.
           </p>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Hide the setup checklist" onClick={onDismiss}>
-          <X className="w-4 h-4" />
-        </Button>
+        <IconButton icon={X} label="Hide the setup checklist" variant="ghost" onClick={onDismiss} />
       </div>
       <ul className="space-y-2">
         {items.map((item) => (

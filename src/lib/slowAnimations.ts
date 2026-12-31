@@ -3,10 +3,6 @@ import { startFrameLoop } from "@/lib/frameLoop";
 import { perfSettings } from "@/lib/perfSettings";
 
 const FPS: Record<string, number> = {
-  "terminal-glitch-slice": 20,
-  "terminal-glitch-echo": 20,
-  "terminal-glitch-text-a": 20,
-  "terminal-glitch-text-b": 20,
   "star-border-spin": 30,
   "star-border-rotate": 30,
   "nebula-attention": 30,

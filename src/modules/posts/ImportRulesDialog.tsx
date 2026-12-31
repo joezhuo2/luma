@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, Copy, FilePlus2, Loader2, X } from "lucide-react";
+import { Copy, FilePlus2, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { MorphButton } from "@/components/ui/morph-button";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -60,7 +59,7 @@ function CopyQuestion() {
         return false;
       },
     );
-  return <MorphButton icon={Copy} done={Check} label="Copy a question for Claude" doneLabel="Copied" hint="Ask it in Cowork, then paste the answer here" onPress={copy} />;
+  return <IconButton variant="ghost" icon={Copy} label="Copy a question for Claude" doneLabel="Copied" hint="Ask it in Cowork, then paste the answer here" action={copy} />;
 }
 
 export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { paths: string[]; folder: string; known: string[]; onAdd: (rules: string[]) => Promise<boolean>; onClose: () => void }) {
@@ -204,7 +203,7 @@ export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { pa
                         <span className="min-w-0 truncate" title={f.name}>
                           {f.name}
                         </span>
-                        <IconButton icon={X} label={`Remove ${f.name}`} variant="ghost" onClick={() => setFiles((now) => now.filter((x) => x !== f))} />
+                        <IconButton icon={X} label={`Remove ${f.name}`} variant="ghost" small onClick={() => setFiles((now) => now.filter((x) => x !== f))} />
                       </li>
                     ))}
                   </ul>

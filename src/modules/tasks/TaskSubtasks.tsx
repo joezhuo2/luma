@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, CornerLeftUp, GripVertical, ListChecks, Pencil, Plus, X } from "lucide-react";
 import type { Task } from "@/contexts/AppContext";
 import { describeProgress, makeItem, moveItem, taskDrag, type ChecklistItem } from "@/lib/subtasks";
+import { IconButton } from "@/components/ui/icon-button";
 import { formatEstimate } from "@/lib/capacity";
 
 
@@ -117,14 +118,15 @@ export function ChecklistEditor({ items, onChange }: { items: ChecklistItem[]; o
                 {item.text}
               </span>
             )}
-            <button
-              type="button"
+            <IconButton
+              icon={X}
+              label={`Delete ${item.text}`}
+              variant="ghost"
+              small
+              danger
+              className="opacity-0 focus-visible:opacity-100 group-hover/item:opacity-100"
               onClick={() => onChange(items.filter((i) => i.id !== item.id))}
-              aria-label={`Delete ${item.text}`}
-              className="opacity-0 group-hover/item:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-            >
-              <X className="w-3 h-3" />
-            </button>
+            />
           </li>
         ))}
       </ul>
@@ -208,23 +210,22 @@ export function ChildTaskRow({
         {task.startDate}
         {task.estimateMinutes ? ` · ${formatEstimate(task.estimateMinutes)}` : ""}
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon={CornerLeftUp}
+        label={`Move ${task.name} to top level`}
+        variant="ghost"
+        small
+        className="opacity-0 focus-visible:opacity-100 group-hover/child:opacity-100"
         onClick={onPromote}
-        title="Move to top level"
-        aria-label={`Move ${task.name} to top level`}
-        className="opacity-0 group-hover/child:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
-      >
-        <CornerLeftUp className="w-3.5 h-3.5" />
-      </button>
-      <button
-        type="button"
+      />
+      <IconButton
+        icon={Pencil}
+        label={`Edit ${task.name}`}
+        variant="ghost"
+        small
+        className="opacity-0 focus-visible:opacity-100 group-hover/child:opacity-100"
         onClick={onEdit}
-        aria-label={`Edit ${task.name}`}
-        className="opacity-0 group-hover/child:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
-      >
-        <Pencil className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }

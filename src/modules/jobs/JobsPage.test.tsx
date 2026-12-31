@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/apiRequest";
 import { splitNote } from "@/lib/frontmatter";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), state: "ok" as "ok" | "loading" | "missing" | "broken" }));
-const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[] }));
+const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[], hold: null as Promise<void> | null, once: [] as unknown[] }));
+const claude = vi.hoisted(() => ({ browser: "never" }));
+vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), fetchAiStatus: async () => ({ claude }) }));
 const inbox = vi.hoisted(() => ({ items: undefined as object[] | undefined }));
 
+vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section> }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("@/hooks/useMail", () => ({ useMailStatus: () => ({ data: undefined }), useMailDigest: () => ({ data: inbox.items && { items: inbox.items } }) }));
 vi.mock("@/hooks/useVault", async (original) => {
@@ -76,8 +79,10 @@ vi.mock("./skill", async (original) => {
       skill.files!.tracker = patchRows(before, patches(before));
       return { before, after: skill.files!.tracker };
     },
-    streamSkill: async (input: { text: string }, onEvent: (e: object) => void) => {
+    streamSkill: async (input: { text: string; once?: boolean }, onEvent: (e: object) => void) => {
       skill.asked.push(input.text);
+      await skill.hold;
+      skill.once.push(input.once);
       skill.files!.tracker += "2026-12-29,Fern,Dev,https://f.co/1,web,91,found,,,\n";
       onEvent({ type: "done", text: "Found one." });
     },
@@ -85,6 +90,9 @@ vi.mock("./skill", async (original) => {
 });
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<typeof import("@/modules/observatory/askChats")>()), listChats: async () => [], saveChat: async () => undefined }));
 
+import { appUi } from "@/lib/appUi";
+import { cardLayouts } from "@/lib/cardLayout";
+import { makeCards, readTracker } from "./tracker";
 import JobsPage from "./JobsPage";
 import { voyageChat } from "./chatStore";
 import type { SkillFiles } from "./skill";
@@ -102,15 +110,42 @@ const render = () =>
 beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => undefined;
   localStorage.clear();
+  cardLayouts._reset();
+  skill.hold = null;
   vault.files.clear();
   vault.state = "ok";
   inbox.items = undefined;
   skill.files = null;
   skill.asked = [];
+  skill.once = [];
+  claude.browser = "never";
   voyageChat.start();
   voyageChat.setDraft("");
   voyageChat.detach();
   _resetMailUpdates();
+});
+
+describe("The Voyage, opened from elsewhere", () => {
+  it("opens the application's note, and says when it is gone", async () => {
+    vault.files.set("Jobs/fern.md", "---\ntype: job\ncompany: Fern\nrole: Dev\nstatus: applied\n---\n");
+    render();
+    await screen.findAllByText("Fern");
+    act(() => appUi.setOpenItem({ kind: "job", id: "Jobs/fern.md", title: "Fern" }));
+    expect(within(await screen.findByRole("dialog")).getByLabelText("Related")).toHaveTextContent("Jobs/fern.md");
+    expect(appUi.getState().openItem).toBeNull();
+  });
+
+  it("shows a posting without a note on a hidden card and behind a search", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,notes,round,at\n2026-12-29,Moss,Dev,https://m.co/1,web,91,found,,,\n", profile: "" };
+    cardLayouts._reset();
+    render();
+    await screen.findByText("The Voyage");
+    act(() => cardLayouts.set("jobs", { ...cardLayouts.get("jobs"), hidden: ["applications"] }));
+    const key = makeCards(readTracker(skill.files.tracker), [])[0].key;
+    act(() => appUi.setOpenItem({ kind: "job", id: key, title: "Moss" }));
+    await waitFor(() => expect(cardLayouts.get("jobs").hidden).not.toContain("applications"));
+    expect(await screen.findByText("Moss")).toBeInTheDocument();
+  });
 });
 
 describe("The Voyage", () => {
@@ -226,6 +261,86 @@ describe("The Voyage", () => {
     expect(screen.getByLabelText("Ask about your job hunt")).toHaveValue("/tailor ");
     fireEvent.click(screen.getByRole("button", { name: "Send to the chat" }));
     await waitFor(() => expect(skill.asked[1]).toMatch(/^\/tailor\n\nThe posting:\nFern, Dev \(score 91\)\nhttps:\/\/f.co\/1/));
+  });
+
+  it.each([["never", "Allow this time", true], ["never", "Not now", undefined], ["ask", null, undefined], ["always", null, undefined]] as const)("applies with the browser setting on %s, answer %s", async (browser, button, once) => {
+    claude.browser = browser;
+    useTracker();
+    render();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Apply" })).toHaveAttribute("aria-disabled", "false"));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    if (button) {
+      expect(await screen.findByText("Apply needs the browser")).toBeInTheDocument();
+      expect(skill.asked).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: button }));
+    }
+    expect(await screen.findByText("Found one.")).toBeInTheDocument();
+    expect(skill.asked).toEqual(["/apply"]);
+    expect(skill.once).toEqual([once]);
+  });
+
+  it("keeps a running search and the typed text while its card moves, shrinks and hides", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,furthest_round,resume,notes\n", preferences: "", companies: "", profile: "", resume: true };
+    let finish = () => {};
+    skill.hold = new Promise((resolve) => (finish = resolve));
+    render();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute("aria-disabled", "false"));
+    const before = skill.asked.length;
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const box = await screen.findByLabelText("Ask about your job hunt");
+    fireEvent.change(box, { target: { value: "half a thought" } });
+    act(() => cardLayouts.place("jobs", { chat: { x: 1, y: 4, w: 1, h: 2 } }));
+    expect(screen.getByLabelText("Ask about your job hunt")).toBe(box);
+    act(() => cardLayouts.hide("jobs", "chat", {}));
+    expect(voyageChat.running()).toBeTruthy();
+    act(() => cardLayouts.show("jobs", "chat", {}));
+    expect(screen.getByLabelText("Ask about your job hunt")).toHaveValue("half a thought");
+    await act(async () => finish());
+    expect(await screen.findByText("Found one.")).toBeInTheDocument();
+    expect(skill.asked).toHaveLength(before + 1);
+  });
+
+  it("puts the cursor in a hidden chat that is asked for, and leaves a hidden list hidden when adding", async () => {
+    vault.files.set("career/note.md", "hello");
+    render();
+    await screen.findByText("Track your first application");
+    act(() => cardLayouts.hide("jobs", "chat", {}));
+    act(() => voyageChat.attach("Acme, Dev"));
+    await waitFor(() => expect(screen.getByLabelText("Ask about your job hunt")).toHaveFocus());
+    act(() => cardLayouts.hide("jobs", "applications", {}));
+    fireEvent.click(screen.getByRole("button", { name: "Add application" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Company"), { target: { value: "Acme" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect([...vault.files.values()].join()).toContain("Acme");
+    expect(cardLayouts.get("jobs").hidden).toContain("applications");
+  });
+
+  it("opens the tab of a posting the tracker already holds when it is added by hand", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,furthest_round,resume,notes\n2026-12-01,Acme,Dev,,web,80,skipped,,,\n", preferences: "", companies: "", profile: "", resume: true };
+    render();
+    expect(await screen.findByRole("tab", { name: /^Skipped/ })).toHaveTextContent("Skipped1");
+    fireEvent.click(screen.getByRole("button", { name: "Add application" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Company"), { target: { value: "Acme" } });
+    fireEvent.change(within(dialog).getByLabelText("Role"), { target: { value: "Dev" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Skipped/ })).toHaveAttribute("aria-selected", "true"));
+  });
+
+  it("opens the tab of a posting the tracker holds as Found under Applied when it is added as applied", async () => {
+    skill.files = { dir: "C:/jobs", tracker: "date,company,role,url,source,score,status,furthest_round,resume,notes\n2026-12-01,Acme,Dev,,web,80,found,,,\n", preferences: "", companies: "", profile: "", resume: true };
+    render();
+    expect(await screen.findByRole("tab", { name: /^Found/ })).toHaveTextContent("Found1");
+    fireEvent.click(screen.getByRole("button", { name: "Add application" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Company"), { target: { value: "Acme" } });
+    fireEvent.change(within(dialog).getByLabelText("Role"), { target: { value: "Dev" } });
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Status" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Applied" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add application" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Applied/ })).toHaveAttribute("aria-selected", "true"));
   });
 
   it("points to Settings while no job folder is known", async () => {

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AiChat, type ChatRun } from "./AiChat";
 import { selectedText, splitQuote, withQuote } from "./quote";
@@ -21,7 +22,7 @@ it("asks about the highlighted answer text when the user types, without firing p
   run.mockImplementation(async (_t, onEvent) => onEvent({ type: "text", text: "Because." }));
   const shortcut = vi.fn();
   document.addEventListener("keydown", shortcut);
-  render(<AiChat run={run} label="Ask" placeholder="Ask" initialTurns={turns} />);
+  render(<AiChat run={run} label="Ask" placeholder="Ask" initialTurns={turns} />, { wrapper: TooltipProvider });
   select(await screen.findByText("First line here."), screen.getByText("Second line there."));
   fireEvent.keyDown(document.body, { key: "f" });
   document.removeEventListener("keydown", shortcut);
@@ -38,7 +39,7 @@ it("asks about the highlighted answer text when the user types, without firing p
 
 it("keeps the quote when the question box is clicked, drops it on request and restores it after an error", async () => {
   run.mockRejectedValue(new Error("offline"));
-  render(<AiChat run={run} label="Ask" placeholder="Ask" initialTurns={turns} />);
+  render(<AiChat run={run} label="Ask" placeholder="Ask" initialTurns={turns} />, { wrapper: TooltipProvider });
   select(await screen.findByText("First line here."));
   const drop = await screen.findByRole("button", { name: "Do not ask about the highlighted text" });
   act(() => box().focus());
@@ -51,7 +52,7 @@ it("keeps the quote when the question box is clicked, drops it on request and re
 });
 
 it("ignores a selection outside the chat", async () => {
-  render(<><p>Elsewhere</p><AiChat run={run} label="Ask" placeholder="Ask" initialTurns={turns} /></>);
+  render(<><p>Elsewhere</p><AiChat run={run} label="Ask" placeholder="Ask" initialTurns={turns} /></>, { wrapper: TooltipProvider });
   select(screen.getByText("Elsewhere"));
   fireEvent.keyDown(document.body, { key: "f" });
   expect(box()).not.toHaveFocus();

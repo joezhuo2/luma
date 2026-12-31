@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
+import { ICON_LOOK } from "@/components/ui/icon-button";
+import { cn } from "@/lib/utils";
 import { syncProgress } from "./syncProgress";
 
 const GLIDE = "duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
@@ -19,7 +21,7 @@ export function SyncButton({ busy, onSync }: { busy: boolean; onSync: () => void
         aria-busy={busy}
         aria-disabled={busy}
         onClick={() => !busy && onSync()}
-        className={`relative h-8 gap-0 overflow-hidden px-[7px] py-0 text-xs ${busy ? "cursor-default" : ""}`}
+        className={cn(ICON_LOOK.outline, "relative h-8 gap-0 overflow-hidden px-[7px] py-0 text-xs", busy && "cursor-progress")}
       >
         <span aria-hidden="true" className={`absolute inset-0 origin-left bg-primary/20 transition-[transform,opacity] ${GLIDE} ${busy ? "" : "opacity-0"}`} style={{ transform: `scaleX(${busy ? Math.max(part, 0.06) : 0})` }} />
         <RefreshCw className={`relative ${busy ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" />

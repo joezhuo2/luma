@@ -8,4 +8,5 @@ export default {
   description: "Habits, mood and focus time.",
   phone: true,
   load: () => import("./OrbitPage"),
+  cards: () => import("./cards"),
 } satisfies ModuleManifest<"orbit">;

@@ -91,3 +91,37 @@ export function runningTotal(values: readonly number[]): number[] {
   return values.map((v) => (sum += v));
 }
 
+
+export const HOME_BACKDROPS_KEY = "luna-home-backdrops";
+
+function loadBackdrops(): boolean {
+  try {
+    return localStorage.getItem(HOME_BACKDROPS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let backdrops = loadBackdrops();
+const backdropListeners = new Set<() => void>();
+
+export const homeBackdrops = {
+  getState: () => backdrops,
+  subscribe(listener: () => void) {
+    backdropListeners.add(listener);
+    return () => {
+      backdropListeners.delete(listener);
+    };
+  },
+  set(on: boolean) {
+    backdrops = on;
+    try {
+      localStorage.setItem(HOME_BACKDROPS_KEY, on ? "1" : "0");
+    } catch {
+      /* storage blocked: the choice still applies for this session */
+    }
+    backdropListeners.forEach((l) => l());
+  },
+};
+
+export const useHomeBackdrops = () => useSyncExternalStore(homeBackdrops.subscribe, homeBackdrops.getState);

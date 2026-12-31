@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronRight, FileText, Folder, Loader2, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,10 +42,7 @@ export default function ProjectSidebar() {
     <aside className="nebula-panel flex w-64 shrink-0 flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-white/60">Projects</span>
-        <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setNewProject(true)}>
-          <Plus className="mr-1 h-3.5 w-3.5" />
-          New
-        </Button>
+        <NebulaIconButton icon={Plus} label="New" hint="Project" variant="ghost" onClick={() => setNewProject(true)} />
       </div>
 
       <div className="flex-1 overflow-y-auto p-2 scrollbar-thin">
@@ -56,15 +53,15 @@ export default function ProjectSidebar() {
           return (
             <div key={project.id} className="mb-1">
               <div className="group flex items-center gap-0.5 rounded-md px-1 hover:bg-white/5">
-                <button
-                  type="button"
-                  className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
+                <NebulaIconButton
+                  icon={ChevronRight}
+                  label={isCollapsed ? `Expand ${project.name}` : `Collapse ${project.name}`}
+                  variant="ghost"
+                  small
+                  className={isCollapsed ? undefined : "rotate-90"}
                   onClick={() => setCollapsed((c) => ({ ...c, [project.id]: !c[project.id] }))}
-                  aria-label={isCollapsed ? `Expand ${project.name}` : `Collapse ${project.name}`}
                   aria-expanded={!isCollapsed}
-                >
-                  <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isCollapsed ? "" : "rotate-90"}`} />
-                </button>
+                />
                 <NebulaTip label={`Open ${project.name}`} hint={project.path} side="right">
                   <button
                     type="button"
@@ -79,14 +76,18 @@ export default function ProjectSidebar() {
                     {instructions[project.id] && <FileText className="h-3 w-3 shrink-0 text-white/40" aria-label="Has project instructions" />}
                   </button>
                 </NebulaTip>
-                <NebulaTip label="New chat" hint={`In ${project.name}`}>
-                  <button type="button" className="rounded p-1 text-white/50 opacity-0 hover:text-white group-hover:opacity-100" aria-label="New chat" onClick={() => harness.createChat(project.id)}>
-                    <MessageSquarePlus className="h-3.5 w-3.5" />
-                  </button>
-                </NebulaTip>
+                <NebulaIconButton
+                  icon={MessageSquarePlus}
+                  label="New chat"
+                  hint={`In ${project.name}`}
+                  variant="ghost"
+                  small
+                  className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={() => harness.createChat(project.id)}
+                />
                 <DropdownMenu>
-                  <DropdownMenuTrigger className="rounded p-1 text-white/50 opacity-0 hover:text-white group-hover:opacity-100 data-[state=open]:opacity-100" aria-label="Project actions">
-                    <MoreHorizontal className="h-3.5 w-3.5" />
+                  <DropdownMenuTrigger asChild>
+                    <NebulaIconButton icon={MoreHorizontal} label="Project actions" variant="ghost" small className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => harness.createChat(project.id)}>New chat</DropdownMenuItem>
@@ -133,11 +134,8 @@ export default function ProjectSidebar() {
                         )}
                         {renaming?.id !== chat.id && (
                           <DropdownMenu>
-                            <DropdownMenuTrigger
-                              className="mr-1 rounded p-1 text-white/50 opacity-0 hover:text-white group-hover/chat:opacity-100 data-[state=open]:opacity-100"
-                              aria-label="Chat actions"
-                            >
-                              <MoreHorizontal className="h-3.5 w-3.5" />
+                            <DropdownMenuTrigger asChild>
+                              <NebulaIconButton icon={MoreHorizontal} label="Chat actions" variant="ghost" small className="mr-1 opacity-0 focus-visible:opacity-100 group-hover/chat:opacity-100 data-[state=open]:opacity-100" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => setRenaming({ id: chat.id, title: chat.title })}>

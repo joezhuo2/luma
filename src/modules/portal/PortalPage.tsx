@@ -6,6 +6,7 @@ import AddPortalAppDialog from "@/components/portal/AddPortalAppDialog";
 import PortalSkeleton from "@/components/portal/PortalSkeleton";
 import { portalUnloader, startPortalSession, usePortal, usePortalOcclusion } from "@/hooks/usePortal";
 import { useFocusMuted } from "@/hooks/usePomodoro";
+import { bindingFor, pressed, useKeymapOverrides } from "@/lib/keymap";
 import { isDesktop } from "@/lib/platform";
 import { PRESETS, type PortalApp, type PortalBadge } from "@/lib/portalApps";
 import {
@@ -18,12 +19,15 @@ import {
   rebuildPortalApp,
   removePortalApp,
   showPortalApp,
+  setPortalShortcuts,
   signOutPortalApp,
   snapshotAndHidePortal,
   type PortalNavAction,
   type PortalShortcut,
 } from "@/lib/portalNative";
 import { portal } from "@/lib/portalStore";
+
+const PORTAL_SHORTCUTS: PortalShortcut[] = ["next", "previous", "close", "reload"];
 
 /** How long bounds are re-measured every frame after mounting (the page slides in). */
 const MOUNT_TRACK_MS = 400;
@@ -70,7 +74,7 @@ function EmptyState({ onConnect, onCustom }: { onConnect: (app: PortalApp) => vo
           </button>
         ))}
       </div>
-      <button type="button" onClick={onCustom} className="portal-icon-btn w-auto gap-2 px-3 text-xs font-medium">
+      <button type="button" onClick={onCustom} className="portal-pill">
         <Plus className="w-4 h-4" /> Custom app
       </button>
     </div>
@@ -328,9 +332,8 @@ export default function PortalPage() {
   const runShortcutRef = useRef(runShortcut);
   runShortcutRef.current = runShortcut;
 
-  // Browser-style tab shortcuts for the Portal, desktop only. Ctrl+Tab cycles
-  // the connected apps, Ctrl+W removes the active one (confirmed), and Ctrl+R
-  // reloads it. Under the Tauri webview, Ctrl+R would otherwise reload the whole
+  // Browser-style tab shortcuts for the Portal, desktop only (keys in
+  // keymaps/portal.ts). Under the Tauri webview, Ctrl+R would otherwise reload the whole
   // app — which drops you back on the Home tab while the child webview (Discord,
   // Instagram…) stays up over the page. preventDefault stops that default reload.
   //
@@ -339,15 +342,13 @@ export default function PortalPage() {
   useEffect(() => {
     if (!desktop) return;
     const handler = (e: KeyboardEvent) => {
-      if (!e.ctrlKey || e.altKey) return;
-
       // Don't hijack keys while an overlay or dialog is up, or while typing.
       if (occluders > 0) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.closest("input, textarea, [contenteditable='true']") || target.isContentEditable)) return;
 
-      const shortcut: PortalShortcut | null =
-        e.code === "Tab" ? (e.shiftKey ? "previous" : "next") : e.code === "KeyW" ? "close" : e.code === "KeyR" ? "reload" : null;
+      if (e.ctrlKey && !e.altKey && e.code === "KeyR") e.preventDefault();
+      const shortcut = PORTAL_SHORTCUTS.find((name) => pressed(`portal.${name}`, e));
       if (!shortcut) return;
       e.preventDefault();
       runShortcut(shortcut);
@@ -356,6 +357,13 @@ export default function PortalPage() {
     return () => window.removeEventListener("keydown", handler, { capture: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [desktop, occluders, apps, activeId, active]);
+
+  const keymap = useKeymapOverrides();
+  useEffect(() => {
+    if (!desktop) return;
+    const bindings = Object.fromEntries(PORTAL_SHORTCUTS.map((name) => [name, bindingFor(`portal.${name}`) ?? ""]));
+    setPortalShortcuts(bindings as Record<PortalShortcut, string>).catch((err) => console.warn("[portal] could not set the shortcuts", err));
+  }, [desktop, keymap]);
 
   useEffect(() => {
     if (!desktop) return;
@@ -386,7 +394,7 @@ export default function PortalPage() {
         <p className="max-w-md text-xs text-white/55 [overflow-wrap:anywhere]">{error.message}</p>
         <button
           type="button"
-          className="portal-icon-btn w-auto gap-2 px-3 text-xs font-medium"
+          className="portal-pill"
           onClick={() => {
             setError(null);
             setAttempt((n) => n + 1);

@@ -6,7 +6,7 @@ import { isDesktop } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { pageTexts } from "./aiAsk";
 import { findInPages, nameMatches, searchTerms } from "./fileMatch";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import { useCourseResources, type Resource } from "./resources/ingest";
 
 type Found = Resource & { code: string };
@@ -60,7 +60,7 @@ export function FileSearch({ codes, label }: { codes: string[]; label: string })
           <Input type="search" aria-label={label} placeholder={inPdfs ? "Search file names and PDF text" : "Search files"} value={query} onChange={(e) => setQuery(e.target.value)} className="h-8 pl-8" />
         </div>
         {isDesktop() && (
-          <IconAction
+          <IconButton            variant="ghost"
             icon={FileText}
             label="Search PDF text"
             hint={inPdfs ? "On: also matches text inside each PDF" : "Off: matches file names and titles only"}

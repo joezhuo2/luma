@@ -1,7 +1,35 @@
-import { AlertTriangle, Bot, Check, CircleCheck, CircleDashed, Clapperboard, Clock, Copy, ExternalLink, FileText, Lightbulb, Link2, MapPin, MessageCircleQuestion, MessageSquarePlus, PenLine, Pencil, PencilLine, Quote, RotateCcw, Send, Share2, Shuffle, Star, TextCursorInput, Trash2, Type, Users, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  Bot,
+  CircleCheck,
+  CircleDashed,
+  Clapperboard,
+  Clock,
+  Copy,
+  ExternalLink,
+  FileText,
+  Lightbulb,
+  Link2,
+  MapPin,
+  MessageCircleQuestion,
+  MessageSquarePlus,
+  PenLine,
+  Pencil,
+  PencilLine,
+  Quote,
+  Send,
+  Share2,
+  Shuffle,
+  Star,
+  TextCursorInput,
+  Trash2,
+  Type,
+  Users,
+  type LucideIcon,
+  Undo2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { MorphButton } from "@/components/ui/morph-button";
 import { morphed } from "@/lib/motion";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
@@ -10,9 +38,9 @@ import { parseCount } from "../model";
 import { CountFields } from "../PostCard";
 import { filesOf, type Found } from "./files";
 import { starsGained } from "./lessons";
-import { decimal, REEL_COUNTS, reelTitle, watched, type Reel } from "./model";
+import { codeIn, decimal, isPost, REEL_COUNTS, reelTitle, watched, type Reel } from "./model";
 import { ReelEditor } from "./ReelEditor";
-import { ReelMedia } from "./ReelMedia";
+import { ReelMedia, ReelPreview } from "./ReelMedia";
 import type { ReelStudio } from "./useReelStudio";
 
 const COPIED: { key: "pinned_comment" | "link_message" | "location" | "collaborators" | "alt_text"; title: string; icon: LucideIcon }[] = [
@@ -46,9 +74,11 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
   const lacking = reel.status === "draft" && (!reel.text || WANTED.some((k) => !reel[k]));
   const stars = starsGained(reel);
   const share = watched(reel);
+  const post = isPost(reel);
   const busyHint = busy ? "Claude is working in the chat" : undefined;
   return (
     <li data-path={reel.path} className={`flex flex-col gap-4 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 sm:flex-row ${spot ? "ring-2 ring-inset ring-primary/60" : ""}`}>
+      {!opening && reel.url && <ReelPreview code={codeIn(reel.url)} url={reel.url} title={title} post={post} />}
       {opening && <ReelMedia key={opening.video} dir={dir} opening={opening} seconds={files.seconds} title={title} version={files.changed} onShow={(path) => void actions.showIn(path)} />}
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -65,7 +95,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
             {!reel.hook && reel.idea && <p className="break-words text-sm font-semibold">{reel.idea}</p>}
             {reel.text && (
               <Later icon={TextCursorInput} title="Caption" text={reel.text}>
-                <MorphButton icon={Copy} done={Check} label="Copy the caption" doneLabel="Copied" onPress={() => actions.copy(reel.text)} />
+                <IconButton variant="ghost" icon={Copy} label="Copy the caption" doneLabel="Copied" action={() => actions.copy(reel.text)} />
               </Later>
             )}
             {reel.status === "idea" && reel.plan && <PostText text={reel.plan} small />}
@@ -94,7 +124,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
             {COPIED.map(({ key, title: name, icon }) =>
               reel[key] ? (
                 <Later key={key} icon={icon} title={name} text={reel[key]}>
-                  <MorphButton icon={Copy} done={Check} label={`Copy: ${name}`} doneLabel="Copied" onPress={() => actions.copy(reel[key])} />
+                  <IconButton variant="ghost" icon={Copy} label={`Copy: ${name}`} doneLabel="Copied" action={() => actions.copy(reel[key])} />
                 </Later>
               ) : null,
             )}
@@ -110,34 +140,32 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
             {stars && <Line icon={Star}>{stars}</Line>}
             {reel.status === "posted" && (
               <div className="flex flex-wrap items-center gap-2">
-                <CountFields id={reel.path} title={title} keys={REEL_COUNTS} values={reel} read={(key, text) => (key === "watch" ? decimal(text) : parseCount(text))} onSave={(values) => actions.results(reel, values)} />
+                <CountFields id={reel.path} title={title} keys={post ? REEL_COUNTS.filter((k) => k !== "watch") : REEL_COUNTS} values={reel} read={(key, text) => (key === "watch" ? decimal(text) : parseCount(text))} onSave={(values) => actions.results(reel, values)} />
                 {share !== null && <span className="text-xs tabular-nums text-muted-foreground">{share}% watched</span>}
               </div>
             )}
             <div className="flex flex-wrap items-center justify-end gap-1.5">
-              <IconButton icon={MessageCircleQuestion} label="Ask about this reel" variant="ghost" onClick={() => actions.ask(reel)} />
+              <IconButton icon={MessageCircleQuestion} label={post ? "Ask about this post" : "Ask about this reel"} variant="ghost" onClick={() => actions.ask(reel)} />
               <IconButton icon={FileText} label="Open the note" hint={reel.path} variant="ghost" onClick={() => actions.open(reel)} />
-              {reel.url && <IconButton icon={ExternalLink} label="Open the reel" variant="ghost" onClick={() => openLink(reel.url)} />}
+              {reel.url && <IconButton icon={ExternalLink} label={post ? "Open the post" : "Open the reel"} variant="ghost" onClick={() => openLink(reel.url)} />}
               {reel.status !== "idea" && reel.status !== "dropped" && (
                 <>
-                  <IconButton icon={Shuffle} label="Remix" hint={busyHint ?? "3 ideas that keep what worked and change one thing"} variant="ghost" disabled={busy} onClick={() => actions.remix(reel)} />
+                  {!post && <IconButton icon={Shuffle} label="Remix" hint={busyHint ?? "3 ideas that keep what worked and change one thing"} variant="ghost" disabled={busy} onClick={() => actions.remix(reel)} />}
                   <IconButton icon={Share2} label="Reuse on X and LinkedIn" hint={busyHint ?? "Drafts one post for each"} variant="ghost" disabled={busy} onClick={() => actions.reuse(reel)} />
                 </>
               )}
               {reel.status === "dropped" ? (
-                <Button size="sm" variant="outline" onClick={() => actions.restore(reel)}>
-                  <RotateCcw /> Bring back
-                </Button>
+                <IconButton icon={Undo2} label="Bring back" onClick={() => actions.restore(reel)} />
               ) : (
                 <>
                   {lacking && <IconButton icon={PenLine} label="Write what is missing" hint={busyHint ?? "Caption, pinned comment, alt text and the rest"} variant="ghost" disabled={busy} onClick={() => actions.fill(reel)} />}
                   {open && <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped, and learned from. The files stay." variant="ghost" onClick={() => void actions.drop(reel)} />}
-                  <MorphButton
+                  <IconButton variant="ghost"
                     icon={Pencil}
                     done={PencilLine}
                     label="Edit"
                     doneLabel="Edit"
-                    onPress={() =>
+                    early action={() =>
                       morphed().then(() => {
                         onEdit(reel.path);
                         return true;
@@ -151,7 +179,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
                   )}
                   {reel.status === "draft" && (
                     <>
-                      {sent && <MorphButton icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" onPress={() => morphed().then(() => actions.posted(reel))} />}
+                      {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => actions.posted(reel))} />}
                       <Button size="sm" onClick={() => void actions.send(reel, opening?.video ?? "")}>
                         <Send /> Send
                       </Button>

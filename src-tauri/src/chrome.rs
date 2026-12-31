@@ -71,7 +71,7 @@ pub async fn open_chrome() -> Result<bool, String> {
   #[cfg(windows)]
   return tauri::async_runtime::spawn_blocking(windows::open).await.map_err(|e| e.to_string())?;
   #[cfg(not(windows))]
-  Err("Open Chrome yourself, then press Run today again".to_string())
+  Err("Open Chrome yourself, then try again".to_string())
 }
 
 #[cfg(test)]

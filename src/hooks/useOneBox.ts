@@ -6,9 +6,10 @@ import { calendarEventsQuery } from "@/hooks/useGoogleCalendar";
 import { useTodayActions } from "@/modules/taskbar/useToday";
 import { askAi, parseJsonReply, streamAi } from "@/lib/ai";
 import { answerInput, checkQuery, cited, fitFacts, planInput, type Turn } from "@/lib/askLife";
+import { browserDesk } from "@/lib/claudeBrowser";
 import { NO_ASSISTANT, assistantAi } from "@/lib/assistantSettings";
 import { gatherLife } from "@/lib/lifeFacts";
-import { BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxRun, type BoxSource, type BoxState, type BoxTarget } from "@/lib/oneBox";
+import { BOX_BROWSER_EVENT, BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxRun, type BoxSource, type BoxState, type BoxTarget } from "@/lib/oneBox";
 import { isDesktop, openExternal } from "@/lib/platform";
 import { formatClock, pomodoro } from "@/lib/pomodoro";
 import { parseQuickCommand } from "@/lib/quickCommand";
@@ -41,7 +42,7 @@ export function useOneBox() {
   latest.current = { capture, tasks };
   const stopper = useRef<AbortController | null>(null);
   const last = useRef<Captured | null>(null);
-  const turns = useRef<{ at: number; list: Turn[] }>({ at: 0, list: [] });
+  const turns = useRef<{ at: number; list: Turn[]; chat: string }>({ at: 0, list: [], chat: "" });
 
   const log = useCallback(async (text: string, tell: Tell) => {
     const command = parseQuickCommand(text);
@@ -65,7 +66,8 @@ export function useOneBox() {
       if (!ai) throw new Error(`${NO_ASSISTANT}, to ask questions`);
       const say: Tell = (s) => void (signal.aborted || tell(s));
       const today = toLocalDateStr();
-      if (Date.now() - turns.current.at > TURN_KEEP_MS) turns.current.list = [];
+      if (Date.now() - turns.current.at > TURN_KEEP_MS) turns.current = { at: 0, list: [], chat: `box:${crypto.randomUUID()}` };
+      const { chat } = turns.current;
       const history = turns.current.list;
 
       say({ phase: "working", text: "Working out where to look" });
@@ -83,8 +85,15 @@ export function useOneBox() {
       let told = 0;
       let short = false;
       const sources = (): BoxSource[] => cited(answer, kept.length).map((n) => ({ n, title: kept[n - 1].title, detail: kept[n - 1].detail, open: kept[n - 1].open }));
+      let browser = browserDesk.get(chat);
+      const off = browserDesk.subscribe(() => {
+        const now = browserDesk.get(chat);
+        if (now === browser) return;
+        browser = now;
+        say(now.ask || now.problem ? { phase: "browser", ...now } : answer ? { phase: "answer", text: answer, sources: [], done: false } : { phase: "working", text: "Thinking" });
+      });
       await streamAi(
-        answerInput(ai, question, today, kept, notes, history),
+        { ...answerInput(ai, question, today, kept, notes, history), browser: chat },
         (e) => {
           if (e.type === "done") short = e.truncated;
           if (e.type !== "text") return;
@@ -94,10 +103,10 @@ export function useOneBox() {
           say({ phase: "answer", text: answer, sources: [], done: false });
         },
         signal,
-      );
+      ).finally(off);
       if (!answer.trim()) throw new Error("The AI gave no answer. Try again, or ask it another way");
       const text = `${answer.trim()}${short ? "…" : ""}${notes.length ? `\n\nNot complete: ${notes.join("; ")}.` : ""}`;
-      turns.current = { at: Date.now(), list: [...history, { question, answer: answer.trim() }].slice(-4) };
+      turns.current = { chat, at: Date.now(), list: [...history, { question, answer: answer.trim() }].slice(-4) };
       say({ phase: "answer", text, sources: sources(), done: true });
     },
     [queryClient],
@@ -157,6 +166,7 @@ export function useOneBoxWindow() {
       const all = await Promise.all([
         listen<BoxRun>(BOX_RUN_EVENT, ({ payload }) => void latest.current.run(payload, teller(payload.id))),
         listen<{ id: number }>(BOX_UNDO_EVENT, ({ payload }) => void latest.current.undo(teller(payload.id))),
+        listen<{ id: string; allow: boolean }>(BOX_BROWSER_EVENT, ({ payload }) => browserDesk.answer(payload.id, payload.allow === true)),
         listen(BOX_STOP_EVENT, () => latest.current.stop()),
         listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luna] could not open a source:", message(err)))),
       ]);

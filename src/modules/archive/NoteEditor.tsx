@@ -1,6 +1,7 @@
+import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
@@ -8,6 +9,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Loader2, Save, X } from "lucide-react";
 import { useRawNote, useSaveNote, vaultErrorCode, type RawNote } from "@/hooks/useVault";
 import { attachmentPath } from "@/lib/attachments";
+import { keyLabel, pressed } from "@/lib/keymap";
 import { isDesktop } from "@/lib/platform";
 import { writeVaultBinary } from "@/lib/vaultNative";
 import { readStored, writeStored } from "@/modules/jobs/stored";
@@ -173,7 +175,7 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
     onDone();
   };
 
-  // Ctrl/Cmd+S saves. Held in a ref so the extension list stays stable and
+  // The save shortcut. Held in a ref so the extension list stays stable and
   // CodeMirror isn't reconfigured on every keystroke.
   const submitRef = useRef(submit);
   submitRef.current = submit;
@@ -183,8 +185,13 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
       syntaxHighlighting(markdownHighlight),
       editorTheme,
       EditorView.lineWrapping,
-      keymap.of([{ key: "Mod-s", preventDefault: true, run: () => (submitRef.current(), true) }]),
       EditorView.domEventHandlers({
+        keydown: (e) => {
+          if (!pressed("archive.saveNote", e)) return false;
+          e.preventDefault();
+          submitRef.current();
+          return true;
+        },
         paste: (e, view) => attachFiles(path, e.clipboardData?.files, view, e),
         drop: (e, view) => attachFiles(path, e.dataTransfer?.files, view, e),
       }),
@@ -207,9 +214,9 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
         <div>
           <p className="text-sm font-medium text-destructive">Could not open this note for editing</p>
           <p className="text-xs text-muted-foreground mt-1">{error?.message ?? "Unknown error"}</p>
-          <button onClick={onDone} className="mt-3 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:bg-white/5 transition-colors">
+          <Button size="sm" variant="outline" className="mt-4" onClick={onDone}>
             Back to reading
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -219,23 +226,16 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">
-          {dirty ? "Unsaved changes" : "No changes"} · Ctrl+S to save · Paste an image, or drop a PDF or image, to attach it
+          {dirty ? "Unsaved changes" : "No changes"} · {keyLabel("archive.saveNote")} to save · Paste an image, or drop a PDF or image, to attach it
         </span>
-        <button
-          onClick={cancel}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:bg-white/5 transition-colors"
-        >
-          <X className="w-3.5 h-3.5" />
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={cancel}>
+          <X />
           {confirmDiscard ? "Discard changes?" : "Cancel"}
-        </button>
-        <button
-          onClick={submit}
-          disabled={save.isPending}
-          className="obsidian-action flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border disabled:opacity-50"
-        >
-          {save.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+        </Button>
+        <Button size="sm" onClick={submit} disabled={save.isPending}>
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />}
           Save
-        </button>
+        </Button>
       </div>
 
       {conflict && (

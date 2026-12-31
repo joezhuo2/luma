@@ -32,7 +32,7 @@ export function ProjectFolders() {
           placeholder="C:\Projects\app"
           className="h-8 min-w-0 flex-1 text-xs"
         />
-        <Button type="submit" variant="outline" size="sm" disabled={!draft.trim()}>
+        <Button type="submit" size="sm" disabled={!draft.trim()}>
           Add
         </Button>
       </form>

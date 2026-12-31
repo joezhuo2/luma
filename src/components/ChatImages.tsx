@@ -72,14 +72,7 @@ export function ChatImages({ paths, onRemove }: { paths: string[]; onRemove?: (p
                 <VaultImage path={path} alt="" className="h-full w-full object-cover" fallback={GONE} />
               </button>
               {onRemove && (
-                <button
-                  type="button"
-                  aria-label={`Remove image ${i + 1}`}
-                  onClick={() => onRemove(path)}
-                  className="absolute right-1 top-1 rounded-full bg-background/80 p-0.5 text-muted-foreground transition-colors hover:bg-background hover:text-foreground active:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                >
-                  <X className="h-3 w-3" aria-hidden />
-                </button>
+                <IconButton icon={X} label={`Remove image ${i + 1}`} small className="absolute right-1 top-1 bg-background/80" onClick={() => onRemove(path)} />
               )}
             </m.li>
           ))}

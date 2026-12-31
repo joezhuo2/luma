@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Sparkles, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { streamAi, type AskAiInput } from "@/lib/ai";
 import { clipFeedback } from "@/lib/ledgerAi";
 import { useLedgerAi } from "@/lib/ledgerSettings";
 import { dateTime, shortDate } from "./format";
+import { Empty } from "./shared";
 
 const PAINT_MS = 60;
 const PROSE = "prose prose-invert prose-sm max-w-none prose-headings:tracking-tight prose-headings:text-sm prose-a:text-primary";
@@ -98,19 +100,17 @@ function ReplyView({ reply, live, label }: { reply: Reply; live: boolean; label:
   );
 }
 
+const offText = (what: string) => `${what} is off. Pick an AI provider in Settings → The Ledger to turn it on.`;
+
 export function AiOffHint({ what }: { what: string }) {
-  return <p className="text-[11px] text-muted-foreground">{what} is off. Pick an AI provider in Settings → The Ledger to turn it on.</p>;
+  return <p className="text-[11px] text-muted-foreground">{offText(what)}</p>;
 }
 
-function AskButton({ live, onAsk, onStop, children }: { live: boolean; onAsk: () => void; onStop: () => void; children: string }) {
+function AskButton({ live, onAsk, onStop, label }: { live: boolean; onAsk: () => void; onStop: () => void; label: string }) {
   return live ? (
-    <Button type="button" size="sm" variant="ghost" onClick={onStop}>
-      <Square className="h-3.5 w-3.5 mr-1" /> Stop
-    </Button>
+    <IconButton icon={Square} label="Stop" onClick={onStop} />
   ) : (
-    <Button type="button" size="sm" variant="outline" onClick={onAsk}>
-      <Sparkles className="h-3.5 w-3.5 mr-1" /> {children}
-    </Button>
+    <IconButton icon={Sparkles} label={label} onClick={onAsk} />
   );
 }
 
@@ -150,9 +150,7 @@ export function TradeFeedback({
         <h3 className="text-xs text-muted-foreground uppercase tracking-widest">AI feedback</h3>
         {ai && (
           <span className="ml-auto">
-            <AskButton live={stream.live} onAsk={ask} onStop={stream.stop}>
-              AI feedback
-            </AskButton>
+            <AskButton live={stream.live} label="AI feedback" onAsk={ask} onStop={stream.stop} />
           </span>
         )}
       </div>
@@ -198,43 +196,56 @@ function readAnalysis(): { text: string; at: string } | null {
   }
 }
 
-function storeAnalysis(value: { text: string; at: string }) {
+let analysis = readAnalysis();
+const analysisListeners = new Set<() => void>();
+const subscribeAnalysis = (listener: () => void) => {
+  if (!analysisListeners.size) analysis = readAnalysis();
+  analysisListeners.add(listener);
+  return () => {
+    analysisListeners.delete(listener);
+  };
+};
+
+export function shareAnalysis(value: { text: string; at: string }) {
+  analysis = value;
+  analysisListeners.forEach((l) => l());
   try {
     localStorage.setItem(ANALYSIS_KEY, JSON.stringify(value));
   } catch {
-    // Storage blocked: the analysis still shows for this session.
+    return;
   }
 }
 
-export function JournalAnalysis({ build, count }: { build: (ai: { provider: AskAiInput["provider"]; model: string }) => AskAiInput; count: number }) {
-  const ai = useLedgerAi();
+export function useJournalAnalysis() {
   const stream = useAiStream();
-  const [last, setLast] = useState(readAnalysis);
+  const last = useSyncExternalStore(subscribeAnalysis, () => analysis);
+  return { stream, last };
+}
+
+export function JournalAnalysis({ build, count, state }: { build: (ai: { provider: AskAiInput["provider"]; model: string }) => AskAiInput; count: number; state: ReturnType<typeof useJournalAnalysis> }) {
+  const ai = useLedgerAi();
+  const { stream, last } = state;
 
   const ask = async () => {
     if (!ai) return;
     const text = await stream.run(build(ai));
     if (!text) return;
     const next = { text: clipFeedback(text), at: new Date().toISOString() };
-    storeAnalysis(next);
-    setLast(next);
+    shareAnalysis(next);
     stream.clear();
   };
 
-  if (!ai && !last) return <AiOffHint what="AI journal analysis" />;
+  if (!ai && !last) return <Empty>{offText("AI journal analysis")}</Empty>;
   return (
-    <section aria-label="AI journal analysis" className="rounded-xl border border-border/40 p-3 space-y-2 min-w-0">
+    <section aria-label="AI journal analysis" className="p-3 space-y-2 min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-xs text-muted-foreground uppercase tracking-widest">AI journal analysis</h3>
         <span className="text-[11px] text-muted-foreground">
           {last && !stream.reply ? `Last run ${dateTime(last.at)}. ` : ""}
           {ai ? `Sends the stats, up to 50 recent closed trades in this view (${count} here) and trades not taken.` : ""}
         </span>
         {ai && (
           <span className="ml-auto">
-            <AskButton live={stream.live} onAsk={() => void ask()} onStop={stream.stop}>
-              Analyze my journal
-            </AskButton>
+            <AskButton live={stream.live} label="Analyze my journal" onAsk={() => void ask()} onStop={stream.stop} />
           </span>
         )}
       </div>

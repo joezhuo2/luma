@@ -180,6 +180,8 @@ export function editReel(raw: string | null, fields: Partial<ReelFields>, captio
   return note({ ...data, ...clean(fields) }, caption === undefined ? body : caption.trim() ? `${caption.trim()}\n` : "");
 }
 
+export const tabOf = (r: Pick<Reel, "status" | "url">) => (r.status === "posted" && isPost(r) ? "posts" : r.status);
+
 export const reelTitle = (r: Pick<Reel, "hook" | "idea" | "text" | "video">, max = 90) => firstLine(r.hook || r.idea || r.text || r.video || "Reel", max);
 
 export const reelLabel = (r: Pick<Reel, "status" | "hook" | "idea" | "text" | "video" | "project">) => `${r.status === "idea" ? "Reel idea" : "Reel"}${r.project ? ` for ${r.project}` : ""}: ${reelTitle(r)}`;
@@ -189,7 +191,8 @@ export const reelSlug = (r: Pick<Reel, "project" | "hook" | "idea" | "text" | "v
 export const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 export const codeIn = (url: string) => /instagram\.com\/(?:[\w.]+\/)?(?:reels?|p)\/([\w-]{5,40})/i.exec(url)?.[1] ?? "";
-export const reelUrl = (code: string) => `https://www.instagram.com/reel/${code}/`;
+export const reelUrl = (code: string, post = false) => `https://www.instagram.com/${post ? "p" : "reel"}/${code}/`;
+export const isPost = (r: Pick<Reel, "url">) => /instagram\.com\/(?:[\w.]+\/)?p\//i.test(r.url);
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 

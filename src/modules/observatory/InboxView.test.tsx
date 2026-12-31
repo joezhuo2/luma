@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Course } from "./model";
 import type { Resource } from "./resources/ingest";
@@ -30,6 +31,7 @@ const renderInbox = () =>
     <QueryClientProvider client={new QueryClient()}>
       <InboxView courses={[course("ECE150"), course("MATH117")]} onClose={() => {}} />
     </QueryClientProvider>,
+    { wrapper: TooltipProvider },
   );
 
 beforeEach(() => {

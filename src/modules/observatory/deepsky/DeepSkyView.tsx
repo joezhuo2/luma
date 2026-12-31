@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronRight, Dices, FolderSearch, GraduationCap, Plus, Sparkles, Star, ThumbsDown, X } from "lucide-react";
+import { ChevronRight, Dices, FolderSearch, GraduationCap, Plus, Sparkles, Star, ThumbsDown, X, FolderInput } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
@@ -16,7 +17,6 @@ import { useAiBodies, useAiNotes } from "../aiNotes";
 import { markAi, recordAi } from "../resources/aiRecord";
 import { draftsMarkdown } from "../draft";
 import { errorText } from "../errorText";
-import { IconAction } from "../IconAction";
 import type { Course, Topic } from "../model";
 import { parseQuestions } from "../questions";
 import { ReviewView } from "../ReviewView";
@@ -101,9 +101,7 @@ function TopicRow({ topic, courses, mastery, canDraft, busy, onDraft, onMove }: 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">{cards} card{cards === 1 ? "" : "s"}</span>
           {canDraft && (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={onDraft}>
-              <Sparkles className="h-3.5 w-3.5 mr-1" /> Draft cards
-            </Button>
+            <IconButton icon={Sparkles} label="Draft cards" variant="ghost" disabled={busy} onClick={onDraft} />
           )}
           {isDesktop() && courses.length > 0 && (
             <>
@@ -116,9 +114,7 @@ function TopicRow({ topic, courses, mastery, canDraft, busy, onDraft, onMove }: 
                 onChange={setTarget}
               />
               {target && (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => onMove(target)}>
-                  Move
-                </Button>
+                <IconButton icon={FolderInput} label="Move" disabled={busy} onClick={() => onMove(target)} />
               )}
             </>
           )}
@@ -245,10 +241,12 @@ export function DeepSkyView({ courses }: { courses: Course[] }) {
         <p className="mr-auto text-sm text-muted-foreground">
           Casual learning outside your topics. {queue.due} card{queue.due === 1 ? "" : "s"} to review.
         </p>
-        {canProjects && <IconAction icon={FolderSearch} label="Suggest from my projects" hint="Ideas drawn from your project notes" disabled={busy} action={() => suggest("projects")} />}
-        {canRandom && <IconAction icon={Dices} label="Random ideas" hint="Topics worth exploring" disabled={busy} action={() => suggest("random")} />}
-        <IconAction icon={GraduationCap} label="Review" hint={queue.due ? `${queue.due} card${queue.due === 1 ? "" : "s"} due` : "Nothing due"} disabled={!queue.due} action={() => setReviewing(true)} />
-        <IconAction icon={Plus} label="Add topic" hint="Something you are curious about" variant="default" disabled={adding} action={() => setAdding(true)} />
+        {canProjects && <IconButton icon={FolderSearch} label="Suggest from my projects" hint="Ideas drawn from your project notes" disabled={busy} action={() => suggest("projects")} />}
+        {canRandom && <IconButton icon={Dices} label="Random ideas" hint="Topics worth exploring" disabled={busy} action={() => suggest("random")} />}
+        <IconButton icon={GraduationCap} label="Review" hint={queue.due ? `${queue.due} card${queue.due === 1 ? "" : "s"} due` : "Nothing due"} disabled={!queue.due} action={() => setReviewing(true)} />
+        <Button size="sm" disabled={adding} onClick={() => setAdding(true)}>
+          <Plus aria-hidden="true" /> Add topic
+        </Button>
       </div>
 
       {adding && <AddTopicForm canDraft={canDraft} busy={busy} onAdd={(t, n, d) => void add(t, n, d)} onCancel={() => setAdding(false)} />}
@@ -273,12 +271,8 @@ export function DeepSkyView({ courses }: { courses: Course[] }) {
                 <Button size="sm" disabled={busy} onClick={() => void accept(s)}>
                   <Plus className="h-3.5 w-3.5 mr-1" /> Add
                 </Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => dismiss(s)}>
-                  <X className="h-3.5 w-3.5 mr-1" /> Dismiss
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void reject(s)}>
-                  <ThumbsDown className="h-3.5 w-3.5 mr-1" /> Not interested
-                </Button>
+                <IconButton icon={X} label="Dismiss" variant="ghost" disabled={busy} onClick={() => dismiss(s)} />
+                <IconButton icon={ThumbsDown} label="Not interested" variant="ghost" disabled={busy} onClick={() => void reject(s)} />
               </div>
             </m.div>
             ))}

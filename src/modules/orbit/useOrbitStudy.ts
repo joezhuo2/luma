@@ -38,3 +38,5 @@ export const withSection = (markdown: string, section: string | null) => (sectio
 
 ${section}
 ` : markdown);
+
+export const useHasTopics = () => useCourses().courses.some((e) => !e.course.archived);

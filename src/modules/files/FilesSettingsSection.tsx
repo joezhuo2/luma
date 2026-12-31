@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { FolderOpen } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Heading, type RowComponent } from "@/modules/taskbar/rows";
@@ -79,9 +81,7 @@ export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
       {supported && (
         <>
           <Row title="Files" description="Open a window now. This works with the switch off too.">
-            <Button variant="outline" size="sm" onClick={() => void filesApi.open().catch((err: unknown) => toast.error(words(err)))}>
-              Open Files
-            </Button>
+            <IconButton icon={FolderOpen} label="Open Files" onClick={() => void filesApi.open().catch((err: unknown) => toast.error(words(err)))} />
           </Row>
           <Heading>Look</Heading>
           <Row title="Theme" description="">

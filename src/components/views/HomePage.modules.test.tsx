@@ -1,20 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import HomePage from "./HomePage";
-import type { HomeWidget } from "./HomeGrid";
+import type { CardDef } from "@/components/cards/card";
 import { INSTALLED_MODULES_KEY, installedModules } from "@/lib/installedModules";
 import type { TabId } from "@/modules/registry";
 
-vi.mock("./HomeGrid", () => ({
-  default: ({ widgets }: { widgets: HomeWidget[] }) => (
-    <div>{widgets.map((widget) => <div key={widget.id} data-testid={widget.id}>{widget.label}</div>)}</div>
+vi.mock("@/components/cards/CardControls", () => ({ CardControls: () => null }));
+vi.mock("@/components/cards/PresetMenu", () => ({ PresetMenu: () => null }));
+vi.mock("@/components/cards/CardGrid", () => ({
+  CardGrid: ({ cards }: { cards: CardDef[] }) => (
+    <div>{cards.map((card) => <div key={card.id} data-testid={card.id}>{card.label}</div>)}</div>
   ),
 }));
 
 vi.mock("./HomeSpaces", () => ({
   NebulaSpace: () => null,
   PortalSpace: () => null,
-  TerminalSpace: () => null,
   ArcadeSpace: () => null,
 }));
 
@@ -26,10 +27,12 @@ const mappings: [string, TabId][] = [
   ["horizon", "calendar"],
   ["mail", "mail"],
   ["ledger", "trades"],
+  ["voyage", "jobs"],
+  ["signal", "posts"],
+  ["observatory", "observatory"],
   ["archive", "archive"],
   ["nebula", "nebula"],
   ["portal", "portal"],
-  ["terminal", "terminal"],
   ["arcade", "fun"],
 ];
 
@@ -42,6 +45,7 @@ describe("HomePage modules", () => {
   it("shows every widget when all modules are installed", () => {
     render(<HomePage />);
     for (const [id] of mappings) expect(screen.getByTestId(id)).toBeInTheDocument();
+    expect(screen.queryByTestId("terminal")).not.toBeInTheDocument();
   });
 
   it.each(mappings)("updates the %s widget when %s is uninstalled and reinstalled", (id, module) => {

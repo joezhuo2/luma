@@ -11,6 +11,7 @@ import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { createVaultNote, fetchRawNote, saveVaultNote, useVaultNotes, useVaultStatus, vaultErrorCode } from "@/hooks/useVault";
 import { useWeather, weatherAlerts } from "@/hooks/useWeather";
 import { appUi } from "@/lib/appUi";
+import { openEvent, openTask } from "@/lib/openItem";
 import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
 import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/dailyNote";
 import { fetchInbox, fetchRepos } from "@/lib/github";
@@ -32,7 +33,7 @@ import { buildQueue } from "@/modules/observatory/queue";
 import { useObservatorySettings } from "@/modules/observatory/settings";
 import { recordReview, type Grade } from "@/modules/observatory/srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "@/modules/observatory/useObservatory";
-import { pageIds } from "@/components/layout/Navigation";
+import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
 import { useUsdCad } from "@/lib/fx";
 import { useVaultSettings } from "@/lib/vaultSettings";
@@ -180,7 +181,7 @@ export function useToday(on: boolean): Today {
             tasks: tasks ? tasksPart(tasks, now) : null,
             packages: installedModuleList().map((m) => m.id),
             pages: pagesPart(
-              pageIds().map((id) => ({ id, label: moduleById[id].label })),
+              visibleTabIds().map((id) => ({ id, label: moduleById[id].label })),
               tasks ?? [],
               archiveOn && notes ? notes : [],
             ),
@@ -284,8 +285,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
           const task = tasks.find((t) => t.id === action.id.split(":")[0]);
           if (!task) throw new Error("That task is not there any more");
           tab = "tasks";
-          appUi.setEditingTask(task);
-          appUi.setShowTaskForm(true);
+          openTask(task);
         } else {
           const event = queryClient
             .getQueriesData<{ events: CalendarEvent[] }>({ queryKey: ["gcal", "events"] })
@@ -293,7 +293,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
             .find((e) => e.id === action.id);
           if (!event) throw new Error("That event is not there any more");
           tab = "calendar";
-          appUi.setOpenEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate });
+          openEvent({ id: event.id, calendarId: event.calendarId, date: event.startDate });
         }
         if (!isModuleId(tab) || !installedModules.isInstalled(tab)) throw new Error("That page is not installed");
         const { emit } = await import("@tauri-apps/api/event");

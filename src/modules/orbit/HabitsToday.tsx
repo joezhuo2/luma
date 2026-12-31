@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { Check, Minus, Plus, Settings2, Zap } from "lucide-react";
+import { Check, Minus, Plus, Zap } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { HabitManager } from "@/modules/orbit/HabitManager";
 import { HabitsError, useHabitActions, useHabitsData } from "@/hooks/useHabits";
@@ -71,12 +72,7 @@ const GridCell = memo(function GridCell({ cell, size }: { cell: HabitDay | null;
   );
 });
 
-/**
- * The Today card's habits: a chip per habit to tick off today, and a grid of
- * this week or this month (following the Weekly/Monthly switch), each day
- * lit by how many habits were done.
- */
-export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today: string }) {
+export function HabitsToday({ kind, today, stacked }: { kind: "weekly" | "monthly"; today: string; stacked: boolean }) {
   const query = useHabitsData();
   const { setToday, setAmount } = useHabitActions();
   const { decided } = useAutoHabits();
@@ -87,30 +83,11 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
   const active = habits.filter((h) => isActiveOn(h, today));
   const index = indexChecks(checks);
   const due = active.filter((h) => scheduledOn(h, today, index.get(h.id) ?? new Set()));
-  const doneToday = due.filter((h) => index.get(h.id)?.has(today)).length;
   const cells = habitGrid(kind, today, habits, checks);
   const missing = query.error instanceof HabitsError && query.error.missingTables;
 
   return (
-    <div className="orbit-habits">
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <h3 className="orbit-habits-title">
-          Habits
-          {active.length > 0 && (
-            <span className="orbit-habits-count">
-              {doneToday}/{due.length} today
-            </span>
-          )}
-        </h3>
-        {!query.error && (
-          <GlassTip label="Manage habits" hint="Add, rename, recolour or reorder" tone="orbit">
-            <button type="button" className="orbit-icon-button" onClick={() => setManaging(true)} aria-label="Manage habits">
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
-        )}
-      </div>
-
+    <>
       {query.error ? (
         <p className="orbit-empty">
           {missing ? (
@@ -128,7 +105,7 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
           <div className="orbit-skeleton-bar w-16 h-6" />
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
+        <div className={`grid gap-4 ${stacked ? "" : "grid-cols-[minmax(0,1fr)_auto] items-start"}`}>
           <div className="flex flex-wrap content-start gap-1.5 min-w-0" role="group" aria-label="Today's habits">
             {active.length === 0 ? (
               <>
@@ -202,19 +179,17 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
                 if (!h.target) return chip;
                 return (
                   <span key={h.id} className="inline-flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      className="orbit-icon-button"
-                      aria-label={`Less ${h.name}`}
+                    <IconButton
+                      icon={Minus}
+                      label={`Less ${h.name}`}
+                      variant="ghost"
+                      tone="orbit"
+                      small
                       disabled={!amount}
                       onClick={() => void setAmount(h.id, amount - step)}
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
+                    />
                     {chip}
-                    <button type="button" className="orbit-icon-button" aria-label={`More ${h.name}`} onClick={() => void setAmount(h.id, amount + step)}>
-                      <Plus className="w-3 h-3" />
-                    </button>
+                    <IconButton icon={Plus} label={`More ${h.name}`} variant="ghost" tone="orbit" small onClick={() => void setAmount(h.id, amount + step)} />
                   </span>
                 );
               })
@@ -237,6 +212,6 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
       )}
 
       <HabitManager open={managing} onOpenChange={setManaging} />
-    </div>
+    </>
   );
 }

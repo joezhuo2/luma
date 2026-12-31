@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, KeyRound, Loader2, Plug, RefreshCw } from "lucide-react";
+import { Check, KeyRound, Loader2, Plug, RefreshCw, FolderSearch } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -153,9 +154,7 @@ export default function NebulaSettingsSection() {
         <Field label="Projects folder" hint="Where “New project” creates folders.">
           <div className="flex gap-2">
             <Input value={draft.projectsRoot} onChange={(e) => set({ projectsRoot: e.target.value })} />
-            <Button variant="secondary" onClick={() => void pickRoot()}>
-              Browse…
-            </Button>
+            <IconButton icon={FolderSearch} label="Browse…" onClick={() => void pickRoot()} />
           </div>
         </Field>
       </div>
@@ -172,9 +171,7 @@ export default function NebulaSettingsSection() {
           <p className="flex items-center gap-2 text-sm font-medium">
             <Plug className="h-4 w-4 text-primary" /> MCP servers shared from Claude
           </p>
-          <Button size="sm" variant="ghost" onClick={() => void discover()} disabled={discovering}>
-            <RefreshCw className={`mr-2 h-3.5 w-3.5 ${discovering ? "animate-spin" : ""}`} /> Rescan
-          </Button>
+          <IconButton icon={RefreshCw} label="Rescan" variant="ghost" spinning={discovering} onClick={() => void discover()} />
         </div>
         <p className="text-xs text-muted-foreground">
           Read from Claude Desktop, Claude Code, and your enabled plugins. claude.ai connectors (Gmail, Calendar…) sign in on claude.ai and cannot be shared.

@@ -2,13 +2,13 @@ import { useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ActionButton } from "./ActionButton";
 import { markAi, recordAi } from "./resources/aiRecord";
 import { DraftCard } from "./DraftCard";
 import { DRAFT_TAGS, draftedTopic, draftTopics, type DraftTopic } from "./draft";
 import { errorText } from "./errorText";
 import type { Course, Topic } from "./model";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
+import { IconButton } from "@/components/ui/icon-button";
 import { createTopic } from "./store";
 
 const topicsMarkdown = (ds: DraftTopic[]) =>
@@ -57,9 +57,7 @@ export function TopicDrafts({ course, topics }: { course: Course; topics: Topic[
 
   return (
     <section className="space-y-2">
-      <ActionButton variant="outline" size="sm" pending="Drafting" done="Drafted" action={draft}>
-        <Sparkles className="h-3.5 w-3.5 mr-1" /> Draft subtopics
-      </ActionButton>
+      <IconButton icon={Sparkles} label="Draft subtopics" action={draft} />
       {drafts.map((d) => (
         <DraftCard key={d.title} label={`Drafted subtopic ${d.title}`} onAccept={() => accept(d)} onDiscard={() => {
           const rest = drafts.filter((x) => x !== d);

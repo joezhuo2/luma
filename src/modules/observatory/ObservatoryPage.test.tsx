@@ -89,8 +89,8 @@ describe("ObservatoryPage", () => {
     expect(screen.getByText("MATH117")).toBeTruthy();
     expect(screen.queryByText("ECE105")).toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Show archived" }));
-    expect(screen.getByText("ECE105").closest("button")!.className).toContain("border-dotted");
-    expect(screen.getByText("MATH117").closest("button")!.className).not.toContain("border-dotted");
+    expect(screen.getByText("ECE105 name").closest(".glass-card")!.className).toContain("border-dotted");
+    expect(screen.getByText("MATH117 name").closest(".glass-card")!.className).not.toContain("border-dotted");
   });
 
   it("imports an outline into a prefilled dialog and saves its topics", async () => {
@@ -170,7 +170,7 @@ describe("ObservatoryPage", () => {
   it("deletes a course and restores it on undo", async () => {
     courses = [course("MATH117")];
     renderPage();
-    fireEvent.click(screen.getByText("MATH117"));
+    fireEvent.click(screen.getByRole("button", { name: "Open MATH117" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete topic" }));
     expect(screen.getByText("Delete MATH117?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -230,7 +230,7 @@ describe("ObservatoryPage", () => {
       </QueryClientProvider>
     );
     const first = render(page());
-    fireEvent.click(screen.getByText("MATH117"));
+    fireEvent.click(screen.getByRole("button", { name: "Open MATH117" }));
     fireEvent.click(screen.getByRole("tab", { name: "Resources" }));
     const panel = first.container.querySelector(".observatory-panel")!;
     panel.scrollTop = 240;

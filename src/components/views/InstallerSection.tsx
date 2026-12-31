@@ -8,7 +8,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CircleArrowUp, CircleStop, Download, FolderOpen, Hammer, RefreshCw, RotateCcw } from "lucide-react";
+import { CircleArrowUp, Download, FolderOpen, Hammer, RefreshCw, HardDriveDownload, Square, FolderSearch } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -240,10 +241,7 @@ export default function InstallerSection() {
             {status ? `v${status.currentVersion} · releases from ${status.repo}` : "Reading…"}
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refreshReleases()} disabled={releases === null}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" />
-          Refresh
-        </Button>
+        <IconButton icon={RefreshCw} label="Refresh" variant="ghost" spinning={releases === null} onClick={() => void refreshReleases()} />
       </div>
 
       {/* ---------- Update in place ---------- */}
@@ -257,20 +255,24 @@ export default function InstallerSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void checkUpdate()} disabled={checking || updating !== null}>
-            <RefreshCw className={`mr-2 h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
-            {checking ? "Checking…" : "Check for updates"}
-          </Button>
+          <IconButton
+            icon={RefreshCw}
+            label={checking ? "Checking…" : "Check for updates"}
+            spinning={checking} disabled={updating !== null}
+            onClick={() => void checkUpdate()}
+          />
           {update && update !== "none" && (
             <Button size="sm" onClick={() => void startInstall(installUpdate, "Update failed")} disabled={updating !== null}>
               <CircleArrowUp className="mr-2 h-3.5 w-3.5" />
               Update to v{update.version}
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => void startInstall(reinstall, "Reinstall failed")} disabled={!status || checking || updating !== null}>
-            <RotateCcw className="mr-2 h-3.5 w-3.5" />
-            {status ? `Reinstall v${status.currentVersion}` : "Reinstall"}
-          </Button>
+          <IconButton
+            icon={HardDriveDownload}
+            label={status ? `Reinstall v${status.currentVersion}` : "Reinstall"}
+            onClick={() => void startInstall(reinstall, "Reinstall failed")}
+            disabled={!status || checking || updating !== null}
+          />
         </div>
 
         {update === "none" && <p className="text-xs text-muted-foreground">You have the latest release.</p>}
@@ -340,10 +342,7 @@ export default function InstallerSection() {
             {downloading ? "Downloading…" : "Download"}
           </Button>
           {downloaded && !downloading && (
-            <Button variant="outline" size="sm" onClick={() => void reveal(downloaded)}>
-              <FolderOpen className="mr-2 h-3.5 w-3.5" />
-              Show in folder
-            </Button>
+            <IconButton icon={FolderOpen} label="Show in folder" onClick={() => void reveal(downloaded)} />
           )}
         </div>
 
@@ -383,25 +382,22 @@ export default function InstallerSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void chooseSource()} disabled={building}>
-            <FolderOpen className="mr-2 h-3.5 w-3.5" />
-            {status?.sourceDir ? "Change folder" : "Choose folder"}
-          </Button>
+          {status?.sourceDir ? (
+            <IconButton icon={FolderSearch} label="Change folder" onClick={() => void chooseSource()} disabled={building} />
+          ) : (
+            <Button size="sm" onClick={() => void chooseSource()} disabled={building}>
+              <FolderSearch aria-hidden="true" /> Choose folder
+            </Button>
+          )}
           <Button size="sm" onClick={() => void startBuild()} disabled={building || !status?.sourceOk}>
             <Hammer className="mr-2 h-3.5 w-3.5" />
             {building ? "Building…" : "Build installer"}
           </Button>
           {building && (
-            <Button variant="outline" size="sm" onClick={() => void stopBuild()}>
-              <CircleStop className="mr-2 h-3.5 w-3.5" />
-              Stop
-            </Button>
+            <IconButton icon={Square} label="Stop" onClick={() => void stopBuild()} />
           )}
           {built && !building && (
-            <Button variant="outline" size="sm" onClick={() => void reveal(built)}>
-              <FolderOpen className="mr-2 h-3.5 w-3.5" />
-              Show in folder
-            </Button>
+            <IconButton icon={FolderOpen} label="Show in folder" onClick={() => void reveal(built)} />
           )}
         </div>
 

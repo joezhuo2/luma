@@ -86,11 +86,11 @@ export function UpcomingView({ tasks, today, card }: { tasks: Task[]; today: str
   );
 }
 
-export function SomedayView({ tasks, card }: { tasks: Task[]; card: Card }) {
+export function SomedayView({ tasks, card, searching }: { tasks: Task[]; card: Card; searching?: boolean }) {
   return (
     <div className="space-y-2 min-h-[120px]">
       <AnimatePresence initial={false}>{tasks.map((t) => card(t))}</AnimatePresence>
-      {!tasks.length && <p data-fade-unit className={EMPTY}>Nothing in Someday. Snooze a task to Someday to park it here.</p>}
+      {!tasks.length && !searching && <p data-fade-unit className={EMPTY}>Nothing in Someday. Snooze a task to Someday to park it here.</p>}
     </div>
   );
 }

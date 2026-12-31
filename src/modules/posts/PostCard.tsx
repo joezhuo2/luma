@@ -1,16 +1,30 @@
 import { useState } from "react";
-import { CalendarCheck, CalendarClock, CircleCheck, CircleDashed, Clock, ExternalLink, FileText, MessageCircleQuestion, Pencil, PencilLine, RotateCcw, Send, Trash2 } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarClock,
+  CircleCheck,
+  CircleDashed,
+  Clock,
+  ExternalLink,
+  FileText,
+  MessageCircleQuestion,
+  Pencil,
+  PencilLine,
+  Send,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import { ItemActions } from "@/components/links/Related";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { MorphButton } from "@/components/ui/morph-button";
 import { morphed } from "@/lib/motion";
 import { formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import { useStored } from "@/modules/jobs/stored";
 import { PostDetails, PostText, type DetailActions } from "./CardDetails";
 import { Counter, PostEditor, type PostForm } from "./PostEditor";
-import { firstLine, OPENING_LABEL, parseCount, PLATFORM_LABEL, timePart, type EditPart, type Post, type PostFields } from "./model";
+import { firstLine, OPENING_LABEL, parseCount, timePart, type EditPart, type Post, type PostFields } from "./model";
 
 export interface PostActions extends DetailActions {
   save: (post: Post, form: PostForm, status: PostFields["status"]) => Promise<boolean>;
@@ -111,20 +125,19 @@ export function PostCard({ post, actions, editing, onEdit, now, sent = false, sp
           <div className="flex flex-wrap items-center justify-between gap-2">
             {post.status === "posted" ? <ResultFields post={post} onSave={actions.results} /> : editing === "first" ? <span /> : <Counter platform={post.platform} text={post.text} />}
             <div className="flex flex-wrap items-center gap-1.5">
+              <ItemActions item={{ kind: "post", id: post.path, title: firstLine(post.text) || post.idea }} className="flex h-8 w-8 items-center justify-center p-0 [&_svg]:h-4 [&_svg]:w-4" />
               <IconButton icon={MessageCircleQuestion} label="Ask about this post" variant="ghost" onClick={() => actions.ask(post)} />
               <IconButton icon={FileText} label="Open the note" hint={post.path} variant="ghost" onClick={() => actions.open(post)} />
               {post.url && <IconButton icon={ExternalLink} label="Open the post" variant="ghost" onClick={() => openLink(post.url)} />}
               {post.status === "dropped" ? (
-                <Button size="sm" variant="outline" onClick={() => actions.restore(post)}>
-                  <RotateCcw /> Bring back
-                </Button>
+                <IconButton icon={Undo2} label="Bring back" onClick={() => actions.restore(post)} />
               ) : (
                 post.status !== "posted" && (
                   <>
                     <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped, and learned from" variant="ghost" onClick={() => actions.drop(post)} />
-                    <MorphButton icon={Pencil} done={PencilLine} label="Edit" doneLabel="Edit" onPress={() => openPart(post.path)} />
-                    <MorphButton icon={CalendarClock} done={CalendarCheck} label={queueLabel} doneLabel={queueLabel} disabled={!post.text} onPress={() => openPart(timePart(post))} />
-                    {sent && <MorphButton icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" onPress={() => morphed().then(() => actions.posted(post))} />}
+                    <IconButton variant="ghost" icon={Pencil} done={PencilLine} label="Edit" doneLabel="Edit" early action={() => openPart(post.path)} />
+                    <IconButton variant="ghost" icon={CalendarClock} done={CalendarCheck} label={queueLabel} doneLabel={queueLabel} disabled={!post.text} early action={() => openPart(timePart(post))} />
+                    {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => actions.posted(post))} />}
                     <Button size="sm" disabled={!post.text} onClick={() => actions.send(post)}>
                       <Send /> Send
                     </Button>

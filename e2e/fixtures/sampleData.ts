@@ -335,6 +335,8 @@ type MailSeed = Pick<MailDigest["items"][number], "category" | "from" | "fromAdd
 const mailSeeds: MailSeed[] = [
   { category: "bill", from: "Northwind Power", fromAddress: "billing@northwind.example", subject: "Your November statement is ready", snippet: "Amount due $84.20 by the due date.", amount: "$84.20", dueDate: day(6), hoursAgo: 5 },
   { category: "job", from: "Contoso Careers", fromAddress: "careers@contoso.example", subject: "Interview invitation: Product Designer", snippet: "We'd like to schedule a 45 minute call next week.", company: "Contoso", jobStatus: "interview", hoursAgo: 9 },
+  { category: "subscription", from: "Proseware Music", fromAddress: "billing@proseware.example", subject: "Your Premium plan renews soon", snippet: "Your Premium plan renews for $9.99 per month.", subscription: { kind: "renewal", service: "Proseware Music", price: "$9.99", period: "month", date: day(4) }, hoursAgo: 14 },
+  { category: "subscription", from: "Fourth Coffee Notes", fromAddress: "hello@fourthcoffee.example", subject: "Your free trial ends soon", snippet: "Then $48.00 per year.", subscription: { kind: "trial", service: "Fourth Coffee Notes", price: "$48.00", period: "year", date: day(2) }, hoursAgo: 26 },
   { category: "order", from: "Fabrikam Store", fromAddress: "orders@fabrikam.example", subject: "Your order has shipped", snippet: "Order #10423 is on its way and should arrive Tuesday.", details: [{ label: "Order", value: "#10423" }], hoursAgo: 20 },
   { category: "security", from: "Sample Cloud", fromAddress: "no-reply@samplecloud.example", subject: "New sign-in on a Windows device", snippet: "If this was you, no action is needed.", hoursAgo: 30 },
   { category: "bill", from: "Tailspin Mobile", fromAddress: "billing@tailspin.example", subject: "Phone bill for this month", snippet: "Your bill of $55.00 will be charged automatically.", amount: "$55.00", dueDate: day(10), hoursAgo: 40 },
@@ -344,21 +346,23 @@ const mailSeeds: MailSeed[] = [
 ];
 
 export function mailDigest(): MailDigest {
+  const items = mailSeeds.map(({ hoursAgo, ...m }, i) => ({
+    id: `sample-mail-${i + 1}`,
+    accountId: "sample-account",
+    provider: "google" as const,
+    account: SAMPLE_EMAIL,
+    confident: true,
+    classifiedBy: "rules" as const,
+    receivedAt: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+    url: "https://mail.example.com/",
+    ...m,
+  }));
   return {
     generatedAt: NOW.toISOString(),
     errors: [],
     transfers: [],
-    items: mailSeeds.map(({ hoursAgo, ...m }, i) => ({
-      id: `sample-mail-${i + 1}`,
-      accountId: "sample-account",
-      provider: "google",
-      account: SAMPLE_EMAIL,
-      confident: true,
-      classifiedBy: "rules",
-      receivedAt: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
-      url: "https://mail.example.com/",
-      ...m,
-    })),
+    subscriptions: items.filter((i) => i.subscription),
+    items,
   };
 }
 
@@ -737,7 +741,7 @@ export const vaultNotes: (VaultNoteDetail & { raw: string })[] = [
 export const observatorySettings = { aiProvider: "claude", aiModel: "claude-sonnet-5-6", aiDraft: true, deepSkyProjects: true, deepSkyRandom: true };
 
 export const aiStatus: AiStatus = {
-  claude: { configured: true, hasKey: false, subscription: true, model: "claude-opus-5-6" },
+  claude: { configured: true, hasKey: false, subscription: true, browser: "never", model: "claude-opus-5-6" },
   codex: { configured: true, model: "" },
   gemini: { configured: true, model: "" },
   nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },

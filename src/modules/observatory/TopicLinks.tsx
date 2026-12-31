@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ListTodo, Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
@@ -23,9 +23,7 @@ function Chip({ icon: Icon, label, onRemove }: { icon: typeof ListTodo; label: s
     <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-xs">
       <Icon className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
       <span className="truncate" data-private>{label}</span>
-      <button type="button" className="rounded-full p-0.5 hover:bg-muted" aria-label={`Unlink ${label}`} onClick={onRemove}>
-        <X className="h-3 w-3" />
-      </button>
+      <IconButton icon={X} label="Unlink" aria-label={`Unlink ${label}`} variant="ghost" small onClick={onRemove} />
     </span>
   );
 }
@@ -122,9 +120,7 @@ export function TopicLinks({ topic, due }: { topic: Topic; due: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <ThemedCombobox value="" onChange={(id) => id && void linkTask(id)} options={taskOptions} placeholder="Link task…" aria-label="Link task" className="w-44" />
         {connected && <ThemedCombobox value="" onChange={(id) => id && void save({ events: [...topic.events, id] })} options={eventOptions} placeholder="Link event…" aria-label="Link event" className="w-44" />}
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => void createTask()}>
-          <Plus className="h-3.5 w-3.5 mr-1" /> Review task
-        </Button>
+        <IconButton icon={Plus} label="Review task" disabled={busy} onClick={() => void createTask()} />
       </div>
     </div>
   );

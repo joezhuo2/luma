@@ -19,6 +19,7 @@ server/
 ├── mail/                       # Gmail and Outlook: sign-in, fetch, cache, sorting, e-Transfer and withdrawal parsing (/api/mail/*)
 ├── trades/                     # Wealthsimple order emails into trades.json (/api/trades/*)
 ├── plaid/                      # Bank connections: Plaid calls, encrypted token store (/api/plaid/*)
+├── wishlist/                   # Product page reader for wishlist links: guarded fetch, readers (/api/wishlist/read)
 ├── ai/                         # Streaming chat through Claude, NVIDIA NIM or OmniRoute (/api/ai/*)
 ├── data/                       # The local JSON tables, and the one-time Supabase import (/api/data/*)
 ├── auth/
@@ -37,6 +38,7 @@ src/
 │   └── orbit-backdrop.webp     # The Orbit's pale black hole background
 ├── components/
 │   ├── layout/
+│   │   ├── HeaderActions.tsx   # A page header's buttons and its more menu, chosen per section
 │   │   ├── AppSplash.tsx       # "Luna / Loading…" splash while the session restores (Orbit black hole under glass), plus the shared CrystalGem
 │   │   ├── Navigation.tsx      # Sidebar + BottomNav (Portal/Nebula/Atmosphere/Archive/Horizon/Engine restyle the sidebar); the sidebar expands over the page
 │   │   ├── BackdropSlot.tsx    # Keeps a left tab's backdrop mounted, hidden and paused, so switching back is instant
@@ -44,6 +46,7 @@ src/
 │   │   ├── ImageBackdrop.tsx   # Blurred black hole behind Home, Settings, The Horizon, The Engine, The Orbit or The Portal
 │   │   ├── StarCanvas.tsx      # Twinkling star canvas (Atmosphere night sky)
 │   │   └── ObsidianBackdrop.tsx # Crystal backdrop and cursor light for The Archive
+│   ├── charts/                 # Chart kit: data.ts (shape, styles that fit), axis.ts (labels), plots.tsx, PlotBox.tsx (keyboard), Chart.tsx, StylePicker.tsx, chartStyles.ts (saved styles)
 │   ├── portal/
 │   │   ├── PortalNavbar.tsx    # App pills (drag, right-click menu), browser controls
 │   │   ├── PortalSkeleton.tsx  # Themed placeholder shown while an app's page loads
@@ -51,11 +54,13 @@ src/
 │   ├── ui/                     # shadcn/ui components in use, plus app controls (25 files)
 │   │   ├── field-controls.tsx  # ThemedSelect, ThemedCombobox, DateField, TimeField (portalled popups)
 │   │   ├── glass-tooltip.tsx   # GlassTip: gradient-bordered tooltip used in place of `title`, drawn above the page
-│   │   └── dashboard-skeletons.tsx # Per-widget loading skeletons for the home page
+│   │   └── dashboard-skeletons.tsx # Loading lines for cards, and The Ledger's skeleton
+│   ├── cards/                  # The shared card grid: CardGrid, CardControls, CardFrame, layout presets menu, card settings and right-click menu
 │   ├── views/                  # Core pages and shared view components
-│   │   ├── HomePage.tsx        # Clock, weather, Vault, Engine, today's events, themed weather, Horizon and Archive widgets (the Engine box themed too)
-│   │   ├── HomeGrid.tsx        # Home's rearrangeable grid: drag to move, edit mode to resize, hide and reset
-│   │   ├── HomeSpaces.tsx      # Home's themed Nebula, Portal and Terminal boxes
+│   │   ├── settings/           # Settings blocks: Appearance, In-app shortcuts, Data, and the shared Row
+│   │   ├── HomePage.tsx        # Home's list of cards, pinned cards, and the Orbit, weather, Archive, Horizon, Engine and Vault cards
+│   │   ├── HomeCard.tsx        # Shared props and settings of the home cards, and the optional section backdrops
+│   │   ├── HomeSpaces.tsx      # The Nebula, Portal and Arcade cards
 │   │   ├── SettingsPage.tsx    # Hotkeys, launch at login, notifications, vault folder, Atmosphere effects and image, page Backgrounds, Install & update
 │   │   ├── InstallerSection.tsx# Check for updates, release picker, installer download, build-from-source log
 │   │   └── CategoryManager.tsx # Category CRUD for tasks/finances
@@ -65,6 +70,10 @@ src/
 │   ├── OneBox.tsx              # Log or ask: the field, voice, results and sources (CommandBox.tsx = its window, OneBoxDialog.tsx = in the app)
 │   ├── BackgroundJobs.tsx      # Work without a page, loaded after the first paint
 │   ├── NotificationScheduler.tsx # Checks task due times and calendar reminders every 30 s while signed in
+│   ├── ItemOpener.tsx          # Opens the item that openItem() asked for: form, page or email
+│   ├── HintRunner.tsx          # Works out the hints from data already loaded
+│   ├── links/                  # Related list, link picker, Send to menu, hint lines
+│   ├── day/                    # The Today in order card and its data
 │   └── QuickAddDialog.tsx      # Append a capture to a vault note
 ├── modules/                    # One folder per installable section (Settings → Packages)
 │   ├── registry.ts             # Every module in default sidebar order; the source of TabId
@@ -72,8 +81,8 @@ src/
 │   ├── home/, settings/        # Manifests for the two built-in pages (their views stay in components/views)
 │   ├── orbit/                  # manifest.ts + the page and its components
 │   │   ├── OrbitPage.tsx       # The Orbit: weekly/monthly/yearly review cards, reflection and vault export
-│   │   ├── OrbitCharts.tsx     # The Orbit's SVG focus bars, money bars and task rings
-│   │   ├── FocusPie.tsx        # The Orbit's focus-by-task donut chart and legend
+│   │   ├── specs.tsx           # Every Orbit card: name, size, settings
+│   │   ├── view.tsx            # Which review a card shows, on the page or pinned
 │   │   ├── OrbitAutoExport.tsx # Writes each ready review to the vault when auto-export is on
 │   │   ├── OrbitReadyNotifier.tsx # Toast (and native notification) when a review becomes ready
 │   │   ├── MoodYear.tsx        # The year of moods, a dot per day around a moon (places in yearRing.ts)
@@ -91,19 +100,23 @@ src/
 │   │   ├── CalendarPage.tsx    # Google Calendar: month, week, day + agenda, event CRUD
 │   │   └── TimeGrid.tsx        # Hour-by-hour columns for the week and day views
 │   ├── financials/             # manifest.ts + the page and its components
-│   │   ├── FinancialsPage.tsx  # Period control, totals, charts, transaction list and form
+│   │   ├── FinancialsPage.tsx  # Money and Wishlist tabs, period and currency, header buttons, card grid
+│   │   ├── TransactionsCard.tsx # Transaction list; the add and edit form is TransactionDrawer.tsx
 │   │   ├── VaultPanels.tsx     # Budgets, Upcoming (recurring, bills and card payments), Accounts and net worth, Goals
 │   │   ├── VaultDialogs.tsx    # Recurring, category rules, CSV import and receipt dialogs
 │   │   ├── VaultAutomation.tsx # Logs recurring items and purchases from mail, syncs banks; budget, bill and card payment alerts
 │   │   ├── mailImport.ts       # Mail purchases, e-Transfers and payouts into transactions, with AI categories
+│   │   ├── wishlist/           # Wishlist tab: price history maths (model.ts), saved list (store.ts), cart import, dialogs, daily checks, summary card
 │   │   ├── bankImport.ts       # Bank transactions and balances into The Vault, matched to what is already there
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
-│   │   └── FinanceCharts.tsx   # Cash flow, spending donut and savings trend as plain SVG
+│   │   ├── specs.tsx           # The cards of Money and Wishlist: sizes, settings; cards.tsx loads them for the home page
+│   │   └── VaultCharts.tsx     # Cash flow, spending, savings and net worth charts with their saved styles
 │   ├── jobs/                   # The Voyage: chat, job folder tracker and settings, application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
 │   ├── posts/                  # The Signal: post notes, drafts, chat, replies, queue and reminder, results and lessons
 │   │   └── reels/              # The Instagram side: reel notes, files, sync, stars, comments, prompts, runs and cards
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
+│   │   ├── WeatherCards.tsx    # The Atmosphere's cards
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
 │   ├── archive/                # manifest.ts + the page and its components
 │   │   ├── ArchivePage.tsx     # Vault browser: search, tags, markdown reader, virtualised note list
@@ -119,7 +132,7 @@ src/
 │   ├── files/                  # The settings of Luna Files, and what it asks of the page (FilesBridge.tsx, actions.ts)
 │   ├── taskbar/                # What Luna sends the taskbar, the actions it runs for it, and its settings block
 │   ├── converter/              # Converter settings block and preset editor
-│   └── terminal/               # manifest.ts only: the sidebar entry opens Luna Terminal
+│   └── terminal/               # manifest.ts only: no page or sidebar entry
 ├── contexts/
 │   └── AppContext.tsx          # Tasks, transactions, categories: loaded into the React Query cache, read with useTasks/useTransactions(select), written via useAppActions
 ├── hooks/
@@ -133,12 +146,26 @@ src/
 │   ├── useEscapeKey.ts         # Stacked Escape-to-close for overlays (topmost closes first)
 │   ├── useWeather.ts           # Weather API integration + searchable city list
 │   ├── useAirQuality.ts        # AQHI at the station nearest the city, with its 24 h forecast
+│   ├── useItemLinks.ts         # Links between any two items, stored once and shown from both sides
+│   ├── useItems.ts             # Finds items of every section in data already loaded
+│   ├── useDraft.ts             # Fields a form was sent, and the link once it is saved
 │   ├── useTodayCapacity.ts     # Today's estimates against the work window and calendar, on a minute clock
 │   ├── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
 │   └── use-toast.ts            # Toast notifications (Sonner)
 ├── lib/
+│   ├── look.ts                 # Accent, corners, glass, spacing, text and animation speed as CSS variables, per app or section
+│   ├── lookMotion.ts           # Applies the animation speed to framer-motion
+│   ├── headerActions.ts        # Which header buttons are hidden, per section
+│   ├── settingsFile.ts         # Settings export and import: what counts as a setting, validation, undo
 │   ├── localDb.ts              # Query client for the local JSON store (server/data)
 │   ├── offlineQueue.ts         # Task/transaction writes kept in localStorage while the local API is unreachable, replayed in order
+│   ├── items.ts                # Kinds of items, their icons and pages
+│   ├── itemSources.ts          # Tasks, events, mail and the rest as items
+│   ├── openItem.ts             # openItem(), and the hooks a page answers with
+│   ├── spotItem.ts             # Scrolls to the row of an item and marks it for a moment
+│   ├── sendTo.ts               # Send to: targets that fit an item and the fields they start with
+│   ├── hints.ts                # The six hint rules (hintStore.ts = switches and dismissals)
+│   ├── dayTimeline.ts          # One day in order across sections
 │   ├── undo.ts                 # 5 s Undo toast and the patch that restores changed task fields
 │   ├── pendingEventDeletes.ts  # Calendar deletes held for the Undo window, hidden from every loaded range until sent
 │   ├── weatherNudge.ts         # One-line weather nudge for the Home weather box, from the hourly forecast
@@ -168,7 +195,11 @@ src/
 │   ├── capacitySettings.ts     # The Engine's work window (localStorage)
 │   ├── boardColumns.ts         # The Board's columns (every category, Overdue, Done), priority rows, and what a drop does
 │   ├── taskView.ts             # The Engine's sort and filters, applied to List and Board, saved per device in localStorage
-│   ├── homeLayout.ts           # Home grid order, hidden widgets and sizes, saved in localStorage
+│   ├── cardLayout.ts           # Card grid positions: collisions, narrow windows, migration, saved per page in localStorage
+│   ├── presets.ts              # Layout presets: capture, switch with Undo, manage; saved in localStorage (`luna-presets`)
+│   ├── presetCompare.ts        # Whether two arrangements look the same, defaults included
+│   ├── presetSchedule.ts       # Which preset is due, one timer for the next start, waiting while the user is busy
+│   ├── cardPins.ts             # Cards pinned to Home, and the lazy loading of a page's cards
 │   ├── timeGrid.ts             # Week/day view dates and overlapping-event layout
 │   ├── atmosphereScene.ts      # Living Sky maths: sky phase, weather codes → effects, aurora/star strength, moon, pine ridge
 │   ├── atmosphereStore.ts      # Atmosphere settings: city, weather effects, aurora, background image and its blur
@@ -190,7 +221,7 @@ src/
 │   ├── apiRequest.ts           # Authenticated fetch wrapper for server routes; starts the desktop sidecar on first use
 │   ├── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
 │   ├── viewLoader.ts           # Every view as a lazy chunk; preloads the most visited after startup
-│   ├── chartGeometry.ts        # Ticks, scales, monotone curves and donut arcs for the SVG charts
+│   ├── chartGeometry.ts        # Ticks, scales, monotone curves, bars and donut arcs for the SVG charts
 │   ├── motionFeatures.ts       # framer-motion's domMax features, loaded by App's LazyMotion
 │   ├── seedCategories.ts       # Default task/finance category seeds, only after a successful empty fetch
 │   └── utils.ts                # cn(), useDebouncedValue(), date helpers, formatters
@@ -227,7 +258,7 @@ src-tauri/
 │   ├── settings.rs             # settings.json read/write (hotkeys, vaultPath, launchAtLogin, installerSourceDir)
 │   ├── vault.rs                # Native vault I/O: list/read/write/status/watch
 │   ├── terminal.rs             # Starts Luna Terminal; ConPTY shells for the Nebula (up to 5)
-│   ├── chrome.rs               # Opens Chrome with the Claude extension for The Signal's Run today
+│   ├── chrome.rs               # Opens Chrome with the Claude extension for Claude's chats and The Signal's Run today
 │   ├── claude_talk.rs          # Reads the messages about posts in Claude sessions for The Signal's rules import
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
 │   ├── portal/reader.rs        # Reads the user's own X, LinkedIn and Instagram pages for The Signal (read_x.js, read_linkedin.js, read_instagram.js)

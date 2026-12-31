@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { undoToast } from "@/lib/undo";
 import { writeVaultBinary } from "@/lib/vaultNative";
 import { unverifiedBadge } from "./CardSource";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import type { Topic } from "./model";
 import { isUnverifiedMark, type QuestionType } from "./questions";
 import { aiReadQuestion, canvasPng } from "./resources/ai";
@@ -50,8 +50,8 @@ function RegionImage({ doc, region }: { doc: PDFDocumentProxy; region: Region })
   return <div ref={ref} role="img" aria-label={`Source region on page ${region.page}`} className="rounded-md bg-white/90 overflow-hidden min-h-8" />;
 }
 
-function PoolAction({ off, action, className, ...props }: ComponentProps<typeof IconAction> & { off?: boolean }) {
-  return <IconAction {...props} aria-disabled={off || undefined} className={cn(off && "opacity-50", className)} action={() => (off ? false : action?.())} />;
+function PoolAction({ off, action, className, ...props }: ComponentProps<typeof IconButton> & { off?: boolean }) {
+  return <IconButton variant="ghost" {...props} aria-disabled={off || undefined} className={cn(off && "opacity-50", className)} action={() => (off ? false : action?.())} />;
 }
 
 interface Props { path: string; code: string; topics: Topic[]; doc: PDFDocumentProxy | null; type?: QuestionType }

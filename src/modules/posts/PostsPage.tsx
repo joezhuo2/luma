@@ -3,16 +3,26 @@ import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-quer
 import { AnimatePresence } from "framer-motion";
 import { Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { CardControls } from "@/components/cards/CardControls";
+import { CardFrame } from "@/components/cards/CardFrame";
+import { CardGrid } from "@/components/cards/CardGrid";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
 import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
+import { draftNow } from "@/hooks/useDraft";
+import { useLinkActions } from "@/hooks/useItemLinks";
+import { appUi, useAppUi } from "@/lib/appUi";
+import { itemKey, type ItemRef } from "@/lib/items";
+import { useOpenRequest } from "@/lib/openItem";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { changeNote } from "@/lib/noteFiles";
+import { readStored, writeStored } from "@/modules/jobs/stored";
+import { PageCards, reveal, useRevealChat, type PageSlots } from "@/modules/jobs/pageCards";
 import { createNote, formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { SectionTitle, VaultProblem } from "@/modules/jobs/shared";
 import { openLink, useOpenNote } from "@/modules/jobs/ui";
@@ -23,6 +33,7 @@ import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { chatsKey } from "@/modules/observatory/PastChats";
 import { AnswerCard, ReplyCard } from "./AnswerCard";
+import { SIGNAL_CARDS } from "./cards";
 import { answerTo, type Applied } from "./chatAi";
 import { signalChat, useSignalRunning } from "./chatStore";
 import { CommentCard } from "./CommentCard";
@@ -30,14 +41,15 @@ import { draftPosts } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
-import { composeUrl, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, NONE, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
+import { composeUrl, editKey, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, NONE, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { postOf } from "./replies";
-import { INSTAGRAM, type Site } from "./reels/model";
+import { INSTAGRAM, tabOf, type Site } from "./reels/model";
 import { reelSettings } from "./reels/settings";
-import { ReelsPanel, type ReelTab } from "./reels/ReelsPanel";
+import { ReelSetup } from "./reels/ReelSetup";
+import { Allow, ReelsPanel } from "./reels/ReelsPanel";
 import { syncReels, type ReelSync } from "./reels/sync";
 import { useReelStudio } from "./reels/useReelStudio";
 import { LastRun, Priorities } from "./RoutineCards";
@@ -48,30 +60,18 @@ import { SyncButton } from "./SyncButton";
 import { syncPosts, type SyncResult } from "./syncPosts";
 import { POST_STEPS, syncProgress } from "./syncProgress";
 import { useDraftCount } from "./settings";
+import { shownTabs, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 
-type Info = "last-run" | "priorities" | "results" | "lessons";
-type Tab = PostStatus | "comments" | "replies" | Info;
-
-const TABS: { id: Tab; label: string; empty?: string }[] = [
-  { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, press Draft above, or write one yourself." },
-  { id: "queued", label: "Queue", empty: "Nothing queued. Press Queue on a draft and give it a day and time." },
-  { id: "posted", label: "Posted", empty: "Nothing posted yet. Send a draft and it lands here." },
-  { id: "comments", label: "Comments", empty: "No comments yet. Sync brings in the ones you posted, and the chat can draft new ones." },
-  { id: "replies", label: "Replies", empty: "Nobody is waiting for an answer. Sync looks for new replies to your posts." },
-  { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
-  { id: "last-run", label: "Last run" },
-  { id: "priorities", label: "Priorities" },
-  { id: "results", label: "Results" },
-  { id: "lessons", label: "Lessons" },
-];
-
 const SYNCING = ["posts", "sync"];
 const SPOT_MS = 2500;
-const SITES: { id: Site; label: string }[] = [...PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p] })), { id: INSTAGRAM, label: "Instagram" }];
+const SENT = "from ";
+const sourceKey = (editing: string) => editKey(`source ${editing}`);
 const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
+
+const REEL_CARDS = SIGNAL_CARDS.map((c) => (c.id === "posts" ? { ...c, label: "Reels" } : c));
 
 const byTab = (posts: Post[], tab: Tab) =>
   posts.filter((p) => p.status === tab).sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date) || a.path.localeCompare(b.path)));
@@ -88,10 +88,12 @@ export default function PostsPage() {
   const { comments, loading: commentsLoading, error: commentsError } = useComments(folder, ready);
   const { replies, loading: repliesLoading, error: repliesError } = useReplies(folder, ready);
   const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
-  const [site, setSite] = useStored<Site>("luna-posts-platform", "x");
+  const [site, setSite] = useStored<Site>(SITE_KEY, "x");
   const onReels = site === INSTAGRAM;
   const platform: Platform = site === INSTAGRAM ? "x" : site;
   const [reelTab, setReelTab] = useStored<ReelTab>("luna-posts-reel-tab", "idea");
+  const gridCards = onReels ? REEL_CARDS : SIGNAL_CARDS;
+  useRevealChat(signalChat, "posts", SIGNAL_CARDS);
   const amount = useDraftCount();
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
   const [spot, setSpot] = useState<string | null>(null);
@@ -163,8 +165,8 @@ export default function PostsPage() {
     notes,
     sync: async () => (syncing ? syncReels(folder) : ((await sync.mutateAsync("reels"))?.reels ?? null)),
   });
-  const ofReels = (status: string) => studio.reels.filter((r) => r.status === status).length;
-  const reelsLine = studio.reels.length ? `${ofReels("idea")} ideas, ${ofReels("draft")} ready, ${ofReels("posted")} posted` : "No reels yet";
+  const ofReels = (tab: ReelTab) => studio.reels.filter((r) => tabOf(r) === tab).length;
+  const reelsLine = studio.reels.length ? `${ofReels("idea")} ideas, ${ofReels("draft")} ready, ${ofReels("posted") + ofReels("posts")} posted` : "No reels yet";
 
   const here = useMemo(() => posts.filter((p) => p.platform === platform), [posts, platform]);
   const rows = useMemo(() => byTab(here, tab), [here, tab]);
@@ -204,8 +206,9 @@ export default function PostsPage() {
   const show = (path: string) => {
     const reel = studio.reels.find((r) => r.path === path);
     if (reel) {
+      reveal("posts", SIGNAL_CARDS, "posts");
       setSite(INSTAGRAM);
-      setReelTab(reel.status);
+      setReelTab(tabOf(reel));
       setSpot(path);
       return;
     }
@@ -214,6 +217,7 @@ export default function PostsPage() {
     if (repliesLoading && found?.kind === "comment") return setWanted(path);
     const reply = place === "replies" ? replies.find((r) => r.url === found?.target) : undefined;
     if (!found || !place) return void toast("That draft is not in your vault any more", { description: path });
+    reveal("posts", SIGNAL_CARDS, "posts");
     setSite(reply?.platform ?? found.platform);
     setTab(place);
     setSpot(path);
@@ -238,6 +242,36 @@ export default function PostsPage() {
     setTab(next);
   };
 
+  useOpenRequest(
+    "post",
+    ({ id, meta }) => {
+      if (!meta?.tab) return show(id);
+      reveal("posts", SIGNAL_CARDS, "posts");
+      setSite(meta.site as Site);
+      if (meta.site === INSTAGRAM) setReelTab(meta.tab as ReelTab);
+      else pickTab(meta.tab as Tab);
+    },
+    ready && !studio.loading,
+  );
+
+  const { add: addLink } = useLinkActions();
+  const asked = useAppUi((s) => s.draft?.target === "post");
+  useEffect(() => {
+    const draft = asked && ready ? draftNow("post") : null;
+    if (!draft) return;
+    const from = `${SENT}${itemKey(draft.source)}`;
+    appUi.setDraft(null);
+    writeStored(sourceKey(from), draft.source);
+    if (!readStored(editKey(from), null)) writeStored(editKey(from), { text: draft.fields.text });
+    if (site === INSTAGRAM) setSite("x");
+    setEditing(from);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, ready]);
+  const closeNew = () => {
+    if (editing) writeStored(sourceKey(editing), null);
+    setEditing(null);
+  };
+
   const applied = async ({ changes, refs }: Applied) => {
     await refresh();
     const made = refs.filter((r) => r.code !== "rule").length;
@@ -248,6 +282,8 @@ export default function PostsPage() {
     const fields = { ...EMPTY_POST, platform: form.platform, opening: form.opening, scheduled: form.scheduled, status };
     const path = await run("Could not save the post", () => createNote(folder, postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
     if (path) {
+      const source = editing && readStored<ItemRef | null>(sourceKey(editing), null);
+      if (source) void addLink({ kind: "post", id: path, title: firstLine(form.text) }, source);
       setSite(form.platform);
       setTab(status);
     }
@@ -346,6 +382,86 @@ export default function PostsPage() {
       <Lessons rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />
     ) : null;
 
+  const openReplies = (on: Site) => {
+    setSite(on);
+    if (on === INSTAGRAM) setReelTab("comments");
+    else pickTab("replies");
+    reveal("posts", SIGNAL_CARDS, "posts");
+  };
+  const signalPage = { site, learning: onReels ? studio.learning : learning, openReplies };
+  const slots: PageSlots = {
+    chat: ({ settings: _, ...size }) => <SignalChat {...size} cards={cardNotes} folder={folder} guides={guides} platform={site} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />,
+    posts: ({ settings }) =>
+      onReels ? (
+        <ReelsPanel settings={settings} studio={studio} folder={folder} tab={reelTab} onTab={setReelTab} spot={spot} />
+      ) : (
+        <section aria-label="Posts" className="h-full">
+          <CardFrame icon={RadioTower}>
+            <div data-no-drag className="flex h-full flex-col gap-3">
+              {missing.length > 0 && (
+                <section className="shrink-0 space-y-2 rounded-lg border border-border/50 bg-background/20 p-4">
+                  <SectionTitle>Add results · {missing.length}</SectionTitle>
+                  <LazyList
+                    className="max-h-32"
+                    rows={missing.map((p) => (
+                      <li key={p.path} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1.5">
+                        <div className="min-w-0 flex-1 basis-56">
+                          <p className="truncate text-sm font-medium">{firstLine(p.text, 140)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {PLATFORM_LABEL[p.platform]}
+                            {p.posted_at && `, ${formatWhen(p.posted_at)}`}
+                          </p>
+                        </div>
+                        <ResultFields post={p} onSave={actions.results} />
+                      </li>
+                    ))}
+                  />
+                </section>
+              )}
+              <PillTabs<Tab> even label="Posts" value={tab} onChange={pickTab} items={shownTabs(TABS, settings, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
+              <div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="flex min-h-40 flex-1 flex-col">
+                {tab === "replies" && unanswered.length > 0 && (
+                  <div className="mb-3 flex items-center justify-end">
+                    <IconButton
+                      icon={answer.busy ? Loader2 : Sparkles}
+                      spinning={answer.busy}
+                      label={answer.busy ? "Drafting responses..." : `Draft ${unanswered.length} ${unanswered.length === 1 ? "response" : "responses"}`}
+                      hint={answer.canDraft ? undefined : "Pick an AI in Settings, The assistant"}
+                      variant="default"
+                      aria-disabled={!answer.canDraft || answer.busy}
+                      className={answer.canDraft && !answer.busy ? "" : "opacity-50"}
+                      onClick={() => answer.draft(platform, unanswered)}
+                    />
+                  </div>
+                )}
+                {info ? (
+                  <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60">{info}</div>
+                ) : (tab === "comments" && commentsLoading) || (tab === "replies" && repliesLoading) ? (
+                  <SkeletonLines count={4} />
+                ) : (tab === "comments" && commentsError) || (tab === "replies" && repliesError) ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {tab === "comments" ? "Your comments" : "The replies to you"} could not be read. {errorText(tab === "comments" ? commentsError : repliesError)}
+                  </p>
+                ) : cards.length ? (
+                  <LazyList key={platform} className="min-h-0 flex-1 space-y-3 pr-2" rows={cards} />
+                ) : posts.length + answers.length + comments.length + replies.length === 0 ? (
+                  <div className="m-auto space-y-3 text-center">
+                    <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
+                    <p className="text-sm font-semibold">Write your first post</p>
+                    <p className="mx-auto max-w-md text-xs text-muted-foreground">
+                      Each post is one note in <span className="break-all">{folder}</span>. Pick one of the drafts, change it, send it, then add its views so the next drafts get better.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{TABS.find((t) => t.id === tab)?.empty}</p>
+                )}
+              </div>
+            </div>
+          </CardFrame>
+        </section>
+      ),
+  };
+
   return (
     <div ref={page} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -382,6 +498,7 @@ export default function PostsPage() {
             {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate("all")} />}
             {!onReels && <IconButton icon={Import} label="Import rules" hint="From notes, Claude sessions, files or pasted text" onClick={() => setImporting(true)} />}
             {!onReels && <IconButton icon={Plus} label="Write a post" onClick={() => setEditing("new")} />}
+            <CardControls page="posts" cards={gridCards} />
           </div>
         )}
       </div>
@@ -400,73 +517,18 @@ export default function PostsPage() {
       ) : (
         <>
           {signedOut.length > 0 && !syncing && <SignInToSync platforms={signedOut} onClose={sync.reset} />}
-          {editing === "new" && !onReels && (
+          {(editing === "new" || editing?.startsWith(SENT)) && !onReels && (
             <section aria-label="New post" className="glass-card p-5">
-              <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
+              <PostEditor key={editing} draft={editing === "new" ? null : editing} platform={platform} onSave={saveNew} onClose={closeNew} />
             </section>
           )}
-          <SignalChat cards={cardNotes} folder={folder} guides={guides} platform={site} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />
-          {onReels && <ReelsPanel studio={studio} folder={folder} tab={reelTab} onTab={setReelTab} spot={spot} />}
-          {!onReels && missing.length > 0 && (
-            <section className="glass-card space-y-3 p-5">
-              <SectionTitle>Add results · {missing.length}</SectionTitle>
-              <LazyList
-                className="max-h-80"
-                rows={missing.map((p) => (
-                  <li key={p.path} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1.5">
-                    <div className="min-w-0 flex-1 basis-56">
-                      <p className="truncate text-sm font-medium">{firstLine(p.text, 140)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {PLATFORM_LABEL[p.platform]}
-                        {p.posted_at && `, ${formatWhen(p.posted_at)}`}
-                      </p>
-                    </div>
-                    <ResultFields post={p} onSave={actions.results} />
-                  </li>
-                ))}
-              />
-            </section>
-          )}
-          {!onReels && <section aria-label="Posts" className="space-y-3">
-            <PillTabs<Tab> even label="Posts" value={tab} onChange={pickTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
-            <div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col p-4">
-              {tab === "replies" && unanswered.length > 0 && (
-                <div className="mb-3 flex items-center justify-end">
-                  <IconButton
-                    icon={answer.busy ? Loader2 : Sparkles}
-                    spinning={answer.busy}
-                    label={answer.busy ? "Drafting responses..." : `Draft ${unanswered.length} ${unanswered.length === 1 ? "response" : "responses"}`}
-                    hint={answer.canDraft ? undefined : "Pick an AI in Settings, The assistant"}
-                    variant="default"
-                    aria-disabled={!answer.canDraft || answer.busy}
-                    className={answer.canDraft && !answer.busy ? "" : "opacity-50"}
-                    onClick={() => answer.draft(platform, unanswered)}
-                  />
-                </div>
-              )}
-              {info ? (
-                <div tabIndex={0} className="-mr-2 min-h-0 flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">{info}</div>
-              ) : (tab === "comments" && commentsLoading) || (tab === "replies" && repliesLoading) ? (
-                <SkeletonLines count={4} />
-              ) : (tab === "comments" && commentsError) || (tab === "replies" && repliesError) ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {tab === "comments" ? "Your comments" : "The replies to you"} could not be read. {errorText(tab === "comments" ? commentsError : repliesError)}
-                </p>
-              ) : cards.length ? (
-                <LazyList key={platform} className="-mr-2 min-h-0 flex-1 space-y-3 pr-2" rows={cards} />
-              ) : posts.length + answers.length + comments.length + replies.length === 0 ? (
-                <div className="m-auto space-y-3 text-center">
-                  <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
-                  <p className="text-sm font-semibold">Write your first post</p>
-                  <p className="mx-auto max-w-md text-xs text-muted-foreground">
-                    Each post is one note in <span className="break-all">{folder}</span>. Pick one of the drafts, change it, send it, then add its views so the next drafts get better.
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">{TABS.find((t) => t.id === tab)?.empty}</p>
-              )}
-            </div>
-          </section>}
+          {onReels && <ReelSetup />}
+          {onReels && <Allow studio={studio} />}
+          <SignalPage.Provider value={signalPage}>
+            <PageCards.Provider value={slots}>
+              <CardGrid page="posts" cards={gridCards} />
+            </PageCards.Provider>
+          </SignalPage.Provider>
         </>
       )}
       <AnimatePresence>

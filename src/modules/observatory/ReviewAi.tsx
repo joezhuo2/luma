@@ -3,7 +3,6 @@ import { ClipboardCheck, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
-import { Button } from "@/components/ui/button";
 import { ActionButton } from "./ActionButton";
 import { AiHistory } from "./AiHistory";
 import { recordAi } from "./resources/aiRecord";
@@ -16,6 +15,7 @@ import type { QueueItem } from "./queue";
 import { useObservatorySettings } from "./settings";
 import type { Grade } from "./srs";
 import { editTopicBody } from "./store";
+import { IconButton } from "@/components/ui/icon-button";
 import { WorkInput } from "./WorkInput";
 
 const useSource = (item: QueueItem, q: Question) => `${topicPath(useObservatorySettings().folder, item.course, item.topic.slug)}#${q.id}`;
@@ -59,9 +59,7 @@ export function CheckWork({ item, question, onHint }: { item: QueueItem; questio
   return (
     <div className="space-y-2">
       {!open ? (
-        <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-          <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> Check my work
-        </Button>
+        <IconButton icon={ClipboardCheck} label="Check my work" variant="ghost" onClick={() => setOpen(true)} />
       ) : (
         <div className="space-y-2 rounded-lg border border-border/60 p-3">
           <WorkInput work={work} onChange={setWork} label="Your working" placeholder="Type your working, or attach a photo of it" />
@@ -123,9 +121,7 @@ export function SolutionStrip({ item, grade, canAi }: { item: QueueItem; grade: 
           Graded {gradeName(grade)}: {item.topic.title} {q.id}
         </span>
         {canAi && (
-          <ActionButton size="sm" variant="ghost" className="ml-auto" pending="Solving" done="Solved" action={generate}>
-            <Sparkles className="h-3.5 w-3.5 mr-1" /> Generate solution
-          </ActionButton>
+          <IconButton icon={Sparkles} label="Generate solution" variant="ghost" action={generate} />
         )}
       </div>
       {text && <SolutionDetails text={text} open />}

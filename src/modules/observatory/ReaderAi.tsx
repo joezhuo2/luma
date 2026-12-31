@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { AiChat } from "./AiChat";
 import { askScope, type AskScope, type AskTurn } from "./aiAsk";
 import { imageUrl, type AiImage } from "./aiImages";
 import { streamCapture } from "./aiStudy";
 import { PDF_MARKS_PROMPT, REGION_MARKS_PROMPT } from "./marks";
+import { IconButton } from "@/components/ui/icon-button";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
 
 const DEFAULT_ASK = "Help me with what I highlighted.";
@@ -21,7 +21,7 @@ export function ReaderAi({ image, onClear, scope, onPage, turns, onTurns }: Prop
   if (!image && aiAskResource && scope)
     return (
       <AiChat
-        run={(t, onEvent, onSources, signal) => askScope(scope, t, onEvent, onSources, signal, { extraSystem: PDF_MARKS_PROMPT })}
+        run={(t, onEvent, onSources, signal, browser) => askScope(scope, t, onEvent, onSources, signal, { extraSystem: PDF_MARKS_PROMPT, browser })}
         label="Ask about this PDF"
         placeholder="Ask about this PDF, or drag a box over the page to ask about one region"
         finding
@@ -35,7 +35,7 @@ export function ReaderAi({ image, onClear, scope, onPage, turns, onTurns }: Prop
 
   return (
     <AiChat
-      run={(t, onEvent, _onSources, signal) => streamCapture(image, t, onEvent, signal, REGION_MARKS_PROMPT)}
+      run={(t, onEvent, _onSources, signal, browser) => streamCapture(image, t, onEvent, signal, REGION_MARKS_PROMPT, browser)}
       label="Ask about the captured region"
       placeholder="What do you want to know? Leave blank for a general explanation"
       defaultAsk={DEFAULT_ASK}
@@ -46,9 +46,7 @@ export function ReaderAi({ image, onClear, scope, onPage, turns, onTurns }: Prop
     >
       <div className="relative w-fit">
         <img src={src} alt="Captured region" className="max-h-40 rounded-md border border-border/60 bg-white object-contain" />
-        <Button type="button" variant="secondary" size="icon" className="absolute right-1 top-1 h-6 w-6" aria-label="Remove captured region" onClick={onClear}>
-          <X className="h-3.5 w-3.5" />
-        </Button>
+        <IconButton icon={X} label="Remove captured region" small className="absolute right-1 top-1 bg-background" onClick={onClear} />
       </div>
     </AiChat>
   );

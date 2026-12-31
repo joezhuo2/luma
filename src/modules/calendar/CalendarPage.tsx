@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChanged } from "@/hooks/useChanged";
+import { draftNow, useDraft } from "@/hooks/useDraft";
 import { useDialogExit } from "@/hooks/useDialogExit";
+import { IconButton, IconLink } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
 import { TopicNavigateContext } from "@/modules/observatory/topicLinkIndex";
@@ -23,6 +25,7 @@ import {
   Pencil,
   Plus,
   Repeat,
+  RefreshCw,
   RotateCw,
   Trash2,
   Unplug,
@@ -31,7 +34,14 @@ import {
   Copy,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { PageHints } from "@/components/links/Hints";
+import { RelatedList } from "@/components/links/Related";
+import { CardControls } from "@/components/cards/CardControls";
+import { CardGrid } from "@/components/cards/CardGrid";
+import { isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
+import { DAY_CARD } from "@/components/day/card";
+import { leaveForm, leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
+import { eventItem } from "@/lib/itemSources";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { toast } from "sonner";
 import { addDays, toLocalDateStr } from "@/lib/utils";
@@ -42,7 +52,7 @@ import { withStartTime } from "@/lib/autoEndTime";
 import TimeGrid from "./TimeGrid";
 import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
-import { GlassTip } from "@/components/ui/glass-tooltip";
+import { HeaderActions } from "@/components/layout/HeaderActions";
 import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { forgetRecent, recordRecent } from "@/lib/recents";
@@ -138,9 +148,11 @@ function eventTimeLabel(event: CalendarEvent): string {
 function ConnectPanel({
   configured,
   message,
+  expired,
   isLoading,
 }: {
   configured: boolean;
+  expired: boolean;
   message?: string;
   isLoading: boolean;
 }) {
@@ -162,7 +174,9 @@ function ConnectPanel({
       <div className="space-y-1">
         <p className="text-sm font-semibold">
           {configured
-            ? "Google Calendar is not connected"
+            ? expired
+              ? "Google Calendar is signed out"
+              : "Google Calendar is not connected"
             : "Google Calendar is not configured"}
         </p>
         {message && (configured || !isDesktop()) && (
@@ -174,14 +188,14 @@ function ConnectPanel({
 
       {configured ? (
         <div className="space-y-2">
-          <button
+          <Button
+            size="sm"
             type="button"
             onClick={() => connect.mutate()}
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
           >
             <CalendarDays className="w-4 h-4" />
-            Connect Google Calendar
-          </button>
+            {expired ? "Reconnect" : "Connect"} Google Calendar
+          </Button>
           {connect.error && (
             <p role="alert" className="text-xs text-destructive">
               {connect.error.message || "Could not start Google sign-in."}
@@ -250,30 +264,18 @@ function EventRow({
       </div>
       <div className="flex items-center gap-1 shrink-0">
         {event.htmlLink && (
-          <a
-            href={event.htmlLink}
-            target="_blank"
-            rel="noreferrer"
-            title="Open in Google Calendar"
-            className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          <IconLink icon={ExternalLink} label="Open in Google Calendar" small className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100" href={event.htmlLink} />
         )}
-        <button
-          onClick={onEdit}
-          title="Edit event"
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </button>
-        <button
+        <IconButton icon={Pencil} label="Edit event" variant="ghost" small className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100" onClick={onEdit} />
+        <IconButton
+          icon={Trash2}
+          label="Delete event"
+          variant="ghost"
+          small
+          danger
+          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
           onClick={onDelete}
-          title="Delete event"
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       </div>
     </div>
   );
@@ -364,20 +366,8 @@ function MonthGrid({
           </m.h2>
         </AnimatePresence>
         <div className="flex gap-1">
-          <button
-            onClick={onPrev}
-            aria-label="Previous month"
-            className="p-2 rounded-lg hover:bg-secondary transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={onNext}
-            aria-label="Next month"
-            className="p-2 rounded-lg hover:bg-secondary transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <IconButton icon={ChevronLeft} label="Previous month" variant="ghost" onClick={onPrev} />
+          <IconButton icon={ChevronRight} label="Next month" variant="ghost" onClick={onNext} />
         </div>
       </div>
 
@@ -623,13 +613,7 @@ function DayPanel({
                 ` · ${dayTasks.length} ${dayTasks.length === 1 ? "task" : "tasks"}`}
             </DialogDescription>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
 
         {dayEvents.length === 0 && dayTasks.length === 0 ? (
@@ -653,18 +637,24 @@ function DayPanel({
           </div>
         )}
 
-        <button
+        <Button
           onClick={onCreate}
-          className="w-full mt-4 flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors"
+          className="w-full mt-4"
         >
-          <Plus className="w-4 h-4" />
+          <Plus />
           New event on this day
-        </button>
+        </Button>
     </ModalDialog>
   );
 }
 
 /* ── create / edit form ── */
+
+const firstInstanceId = (event: CalendarEvent, repeats: boolean) => {
+  if (!repeats || event.recurringEventId) return event.id;
+  const at = event.allDay ? event.startDate : new Date(event.startISO).toISOString().slice(0, 19) + "Z";
+  return `${event.id}_${at.replace(/[-:]/g, "")}`;
+};
 
 /**
  * The input that puts `event` back as it was before an edit, for Undo. The
@@ -690,6 +680,8 @@ function eventInputOf(
   };
 }
 
+const HORIZON_CARDS = [{ ...DAY_CARD, startHidden: true }];
+
 function EventForm({
   calendarId,
   editingEvent,
@@ -711,11 +703,12 @@ function EventForm({
   const newEnd = defaultEndTime ?? fromMinutes(Math.min(toMinutes(newStart) + 60, 23 * 60 + 59));
   const create = useCreateEvent();
   const update = useUpdateEvent();
+  const { draft, saved: linkSent } = useDraft("event");
   const initialRecurrence = parseRecurrence(editingEvent?.recurrence ?? null);
 
   const [form, setForm] = useState({
-    summary: editingEvent?.summary ?? "",
-    description: editingEvent?.description ?? "",
+    summary: editingEvent?.summary ?? draft?.summary ?? "",
+    description: editingEvent?.description ?? draft?.description ?? "",
     location: editingEvent?.location ?? "",
     allDay: editingEvent?.allDay ?? false,
     startDate: editingEvent?.startDate || defaultDate,
@@ -740,6 +733,10 @@ function EventForm({
   const valid = form.summary.trim().length > 0;
 
   const dirty = useChanged(form);
+  const leave = leaveWhen(dirty || pending, onClose);
+  const item = editing && eventItem(editing);
+  useOpened(item, leave);
+  useFormLeave("event", leave);
   const submit = () => {
     if (!valid || pending) return;
 
@@ -798,8 +795,9 @@ function EventForm({
       create.mutate(
         { calendarId, input },
         {
-          onSuccess: () => {
+          onSuccess: ({ event }) => {
             toast.success("Event created");
+            if (event) linkSent({ id: firstInstanceId(event, !!recurrence?.length), title: form.summary, meta: { calendarId: event.calendarId, date: event.startDate } });
             onClose();
           },
         },
@@ -813,13 +811,7 @@ function EventForm({
           <DialogTitle className="text-lg tracking-normal">
             {editing ? "Edit Event" : copying ? "Copy Event" : "New Event"}
           </DialogTitle>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
 
         <input
@@ -999,17 +991,7 @@ function EventForm({
 
         {editing && <TopicLinkControl kind="events" id={editing.id} />}
 
-        {editing && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ItemNoteLink
-              kind="event"
-              itemId={editing.id}
-              title={editing.summary || "(No title)"}
-              meta={{ calendarId: editing.calendarId, date: editing.startDate }}
-            />
-            Link this event to a vault note
-          </div>
-        )}
+        {item && <RelatedList item={item} leave={leave} />}
 
         {error && (
           // Keep the dialog open on failure so nothing typed is ever lost.
@@ -1019,24 +1001,18 @@ function EventForm({
           </div>
         )}
 
-        <button
+        <Button
           onClick={submit}
           disabled={!valid || pending}
-          className="w-full flex items-center justify-center bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors"
+          className="w-full"
         >
           {pending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {editing ? "Save Changes" : copying ? "Add Copy" : "Add Event"}
-        </button>
+        </Button>
         {editing && (
-          <button
-            type="button"
-            onClick={() => setCopying(true)}
-            disabled={pending}
-            title="Make a copy: change the day or time, then add it"
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors disabled:opacity-50"
-          >
-            <Copy className="w-3.5 h-3.5" /> Duplicate
-          </button>
+          <Button type="button" variant="ghost" className="w-full" onClick={() => setCopying(true)} disabled={pending} title="Make a copy: change the day or time, then add it">
+            <Copy /> Duplicate
+          </Button>
         )}
     </ModalDialog>
   );
@@ -1280,8 +1256,9 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
   );
   const color = activeCalendar?.backgroundColor || DEFAULT_COLOR;
 
-  const openCreate = (date: string, time?: string, endTime?: string) =>
-    setFormState({ open: true, event: null, date, time, endTime });
+  const openCreate = (date: string, time?: string, endTime?: string) => {
+    if (!formState.open || leaveForm("event")) setFormState({ open: true, event: null, date, time, endTime });
+  };
   const openEdit = (event: CalendarEvent) => {
     if (isDelivery(event)) {
       if (isDesktop()) void openExternal(event.htmlLink);
@@ -1291,7 +1268,12 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     recordRecent({ kind: "event", id: event.id, title: event.summary, calendarId: event.calendarId, date: event.startDate });
     setFormState({ open: true, event, date: event.startDate });
   };
-  const closeForm = () => setFormState((s) => ({ ...s, open: false }));
+  const closeForm = () => {
+    if (draftNow("event")) appUi.setDraft(null);
+    setFormState((s) => ({ ...s, open: false }));
+  };
+  const layout = useCardLayout("calendar");
+  const arranging = useCardEditing("calendar");
   const createEvent = useCreateEvent();
   const [dragTask, setDragTask] = useState<Task | null>(null);
   const openTasks = useMemo(() => tasks.filter((t) => !t.completed), [tasks]);
@@ -1352,6 +1334,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     setShowEventForm(false);
     appUi.setNewEventSlot(null);
     if (connected) openCreate(slot?.date ?? toLocalDateStr(), slot?.start, slot?.end);
+    else if (draftNow("event")) appUi.setDraft(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showEventForm, connected, status.isPending]);
 
@@ -1378,7 +1361,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
     if (eventsQuery.isPending) return;
     appUi.setOpenEvent(null);
     if (eventsQuery.isError) return;
-    const event = events.find((e) => e.id === target.id);
+    const event = events.find((e) => e.id === target.id) ?? events.find((e) => e.recurringEventId && (target.id === e.recurringEventId || target.id.startsWith(`${e.recurringEventId}_`)));
     if (event) {
       openEdit(event);
     } else {
@@ -1450,6 +1433,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
         <ConnectPanel
           configured={Boolean(status.data?.configured)}
           message={status.data?.error}
+          expired={Boolean(status.data?.expired?.length)}
           isLoading={status.isLoading}
         />
       </m.div>
@@ -1463,6 +1447,13 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
       animate={{ opacity: 1, y: 0 }}
       className="space-y-4"
     >
+      {status.data?.expired?.map((account) => (
+        <div key={account} role="alert" className="glass-card flex items-center gap-3 p-4 text-xs text-amber-400">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <span className="flex-1 min-w-0 break-words">{account} is signed out, so its events are missing.</span>
+          <IconButton icon={RefreshCw} label="Reconnect" variant="ghost" onClick={addAccount} disabled={connect.isPending} />
+        </div>
+      ))}
       <div className="flex items-center gap-3 flex-wrap">
         <GlideEffect className="flex glass-card p-0.5 rounded-lg [--cd-spring:cubic-bezier(0.2,0.8,0.2,1)] [--cd-glide-bg:hsl(var(--primary))] [--cd-glide-shadow:none] [--cd-glide-radius:0.375rem]">
           {(
@@ -1506,15 +1497,24 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
           />
         )}
 
-        <button
-          onClick={() => openCreate(toLocalDateStr())}
-          className="flex items-center gap-1 bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+        <HeaderActions
+          section="horizon"
+          primaryFirst
+          tipColors={HORIZON_TIP}
+          actions={[
+            { id: "add-account", icon: UserPlus, label: "Add another Google account", onSelect: addAccount },
+            {
+              id: "reconnect",
+              icon: RotateCw,
+              label: "Reconnect Google Calendar",
+              hint: "Check the connection and reload events from Google",
+              disabled: eventsQuery.isFetching,
+              onSelect: () => void queryClient.invalidateQueries({ queryKey: ["gcal"] }),
+            },
+            { id: "disconnect", icon: Unplug, label: "Disconnect Google Calendar", danger: true, disabled: disconnect.isPending, onSelect: () => disconnectCalendar() },
+            { id: "new-event", icon: Plus, label: "New Event", primary: true, onSelect: () => openCreate(toLocalDateStr()) },
+          ]}
         >
-          <Plus className="w-3.5 h-3.5" />
-          New Event
-        </button>
-
-        <div className="flex items-center gap-2 ml-auto">
           {eventsQuery.isFetching && (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
           )}
@@ -1522,47 +1522,20 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
             <span key={account} className="text-[11px] text-muted-foreground hidden sm:inline-flex items-center gap-1">
               {account}
               {accounts.length > 1 && (
-                <button
+                <IconButton
+                  icon={X}
+                  label={`Disconnect ${account}`}
+                  variant="ghost"
+                  small
+                  danger
                   onClick={() => disconnectCalendar(account)}
                   disabled={disconnect.isPending}
-                  aria-label={`Disconnect ${account}`}
-                  className="hover:text-destructive transition-colors"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+                />
               )}
             </span>
           ))}
-          <GlassTip label="Add another Google account" side="bottom" colors={HORIZON_TIP}>
-            <button
-              onClick={addAccount}
-              aria-label="Add another Google account"
-              className="glass-card-hover px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
-          <GlassTip label="Reconnect" hint="Check the connection and reload events from Google" side="bottom" colors={HORIZON_TIP}>
-            <button
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["gcal"] })}
-              disabled={eventsQuery.isFetching}
-              aria-label="Reconnect Google Calendar"
-              className="glass-card-hover px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-primary transition-colors"
-            >
-              <RotateCw className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
-          <GlassTip label="Disconnect Google Calendar" side="bottom" colors={HORIZON_TIP}>
-            <button
-              onClick={() => disconnectCalendar()}
-              disabled={disconnect.isPending}
-              aria-label="Disconnect Google Calendar"
-              className="glass-card-hover px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-destructive transition-colors"
-            >
-              <Unplug className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
-        </div>
+        </HeaderActions>
+        <CardControls page="calendar" cards={HORIZON_CARDS} />
       </div>
 
       {eventsQuery.isError && (
@@ -1573,6 +1546,10 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
           </p>
         </div>
       )}
+
+      <PageHints page="calendar" />
+
+      {(arranging || !isHidden(layout, HORIZON_CARDS[0])) && <CardGrid page="calendar" cards={HORIZON_CARDS} />}
 
       {/* Switching views fades the old one out, then the new one in. The
           wrapper animates --view-fade rather than its own opacity: a fading
@@ -1645,26 +1622,11 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <h2 className="text-lg font-semibold">{gridTitle}</h2>
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setFocusDate(toLocalDateStr())}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-secondary transition-colors"
-                    >
+                    <Button size="sm" variant="ghost" onClick={() => setFocusDate(toLocalDateStr())}>
                       Today
-                    </button>
-                    <button
-                      onClick={() => pageGrid(-1)}
-                      aria-label={view === "week" ? "Previous week" : "Previous day"}
-                      className="p-2 rounded-lg hover:bg-secondary transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => pageGrid(1)}
-                      aria-label={view === "week" ? "Next week" : "Next day"}
-                      className="p-2 rounded-lg hover:bg-secondary transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
+                    </Button>
+                    <IconButton icon={ChevronLeft} label={view === "week" ? "Previous week" : "Previous day"} variant="ghost" onClick={() => pageGrid(-1)} />
+                    <IconButton icon={ChevronRight} label={view === "week" ? "Next week" : "Next day"} variant="ghost" onClick={() => pageGrid(1)} />
                   </div>
                 </div>
                 </>

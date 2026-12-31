@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { questionSource, type QuestionDraft } from "./questions";
 
@@ -28,6 +29,7 @@ const show = (q = question) =>
     <QueryClientProvider client={new QueryClient()}>
       <CardSource code="MATH117" slug="integrals" question={q} src={questionSource(q.prompt)} onChange={onChange} />
     </QueryClientProvider>,
+    { wrapper: TooltipProvider },
   );
 
 beforeEach(() => {

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Briefcase, CalendarCheck2, CheckSquare, CircleAlert, FileText, Loader2, MessageCircleQuestion, Mic, PenLine, Repeat, Smile, Square, Timer, Undo2 } from "lucide-react";
+import { BrowserAskCard } from "@/components/BrowserAsk";
 import { IconButton } from "@/components/ui/icon-button";
 import { VOICE_LABEL, useVoice } from "@/lib/voice";
-import { readMode, type BoxMode, type BoxRun, type BoxState, type BoxTarget } from "@/lib/oneBox";
+import { boxBusy, readMode, type BoxMode, type BoxRun, type BoxState, type BoxTarget } from "@/lib/oneBox";
 
 const DRAFT_KEY = "luna-box-draft";
 const ICONS: Record<string, React.ElementType> = { habit: Repeat, mood: Smile, task: CheckSquare, job: Briefcase, note: FileText, focus: Timer, failed: CircleAlert };
@@ -37,6 +38,7 @@ export function OneBox({
   onStop,
   onOpen,
   onClose,
+  onBrowser,
 }: {
   state: BoxState | null;
   start?: string;
@@ -46,12 +48,13 @@ export function OneBox({
   onStop: () => void;
   onOpen: (target: BoxTarget) => void;
   onClose: () => void;
+  onBrowser: (id: string, allow: boolean) => void;
 }) {
   const [text, setText] = useState(() => start || readDraft());
   const [mode, setMode] = useState<BoxMode>(first);
   const [heard, setHeard] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const busy = state?.phase === "working" || (state?.phase === "answer" && !state.done);
+  const busy = boxBusy(state);
 
   useEffect(() => {
     try {
@@ -216,6 +219,11 @@ export function OneBox({
         </ul>
       )}
 
+      {state?.phase === "browser" && (
+        <div className="px-5 pb-4">
+          <BrowserAskCard state={state} onAnswer={onBrowser} />
+        </div>
+      )}
       {state?.phase === "answer" && (
         <div className="search-overlay-divider max-h-96 overflow-y-auto border-t px-5 py-3 scrollbar-thin" aria-live="polite" aria-busy={!state.done}>
           <p className="whitespace-pre-wrap break-words text-sm leading-6">{state.text}</p>

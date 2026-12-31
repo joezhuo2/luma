@@ -1,8 +1,8 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
-import { AlertTriangle, Plus, X } from "lucide-react";
+import { AlertTriangle, Pencil, Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
@@ -97,9 +97,7 @@ function ScoreRow({
         Missed
       </span>
       {score && (
-        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Remove ${label}`} onClick={onRemove}>
-          <X className="h-3.5 w-3.5" />
-        </Button>
+        <IconButton icon={X} label={`Remove ${label}`} variant="ghost" small danger onClick={onRemove} />
       )}
     </div>
   );
@@ -250,10 +248,8 @@ export const GradesTab = forwardRef<GradesHandle, { course: Course; onEdit: () =
         </div>
         {g.equalWeights ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            The outline had no numeric weights, so every item counts equally. Set the weights in
-            <Button variant="outline" size="sm" className="h-7" onClick={onEdit}>
-              Edit topic
-            </Button>
+            The outline had no numeric weights, so every item counts equally until you set the weights.
+            <IconButton icon={Pencil} label="Edit topic" hint="Set the weights" small onClick={onEdit} />
           </p>
         ) : (
           Math.abs(g.weightTotal - 1) > 0.0005 && (
@@ -302,9 +298,7 @@ export const GradesTab = forwardRef<GradesHandle, { course: Course; onEdit: () =
               />
             ))}
             {!group && !single && blanks === 0 && (
-              <Button variant="ghost" size="sm" onClick={() => setAdding((a) => ({ ...a, [key]: true }))}>
-                <Plus className="h-3.5 w-3.5 mr-1" /> Add score
-              </Button>
+              <IconButton icon={Plus} label="Add score" variant="ghost" onClick={() => setAdding((a) => ({ ...a, [key]: true }))} />
             )}
             {scores.some((sc) => sc.excused) && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">

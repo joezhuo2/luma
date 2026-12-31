@@ -1,11 +1,58 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
+import { HINT_KINDS, HINT_LABEL } from "@/lib/hints";
+import { hintStore, useHintSettings } from "@/lib/hintStore";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  Bell,
+  BellRing,
+  Bot,
+  Bug,
+  CandlestickChart,
+  ChevronDown,
+  CloudSun,
+  Compass,
+  Copy,
+  Database,
+  Download,
+  EyeOff,
+  FolderOpen,
+  FolderSearch,
+  Folders,
+  Gauge,
+  Home,
+  ImagePlus,
+  Images,
+  KeyRound,
+  Keyboard,
+  Lightbulb,
+  ListTodo,
+  Mail,
+  MessageCircleQuestion,
+  Orbit,
+  Package,
+  Palette,
+  PanelBottom,
+  PanelLeft,
+  Pencil,
+  Power,
+  RadioTower,
+  RotateCcw,
+  Search,
+  Settings,
+  Sparkles,
+  Telescope,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -25,11 +72,13 @@ import ObservatoryFolderInput, {
   ObservatoryRetentionSlider,
 } from "@/modules/observatory/ObservatorySettingsSection";
 import InstallerSection from "@/components/views/InstallerSection";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
 import { AiPlans } from "@/components/AiPlans";
 import { AssistantFeatures } from "@/components/AssistantFeatures";
 import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
+import type { BrowserRule } from "@/lib/claudeBrowser";
 import { AiModelInput, AiProviderSelect, CommitInput } from "@/components/AiAreaFields";
 import { Input } from "@/components/ui/input";
 import { NumberInput as ThemedNumberInput } from "@/components/ui/number-input";
@@ -43,11 +92,13 @@ import { SETUP_KEYS, getEnvStatus, type EnvStatus } from "@/lib/setup";
 import { useGlobalHotkeys } from "@/hooks/useGlobalHotkey";
 import { usePickVault, useVaultStatus } from "@/hooks/useVault";
 import { HOTKEY_COPY, formatAccelerator, type HotkeyAction } from "@/lib/hotkey";
-import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, searchShortcutLabel, setBinding, useKeymapOverrides, type KeymapCategory } from "@/lib/keymap";
-import { findConflict } from "@/lib/keymapConflicts";
-import { SEARCH_ACTION_ID } from "@/lib/keymaps/general";
-import { isDesktop, openExternal } from "@/lib/platform";
-import { themeSettings, useThemeSettings, type Theme } from "@/lib/themeSettings";
+import { pressed, searchShortcutLabel, useKeymapOverrides } from "@/lib/keymap";
+import { AppearanceSettings } from "@/components/views/settings/AppearanceSettings";
+import { DataSettings } from "@/components/views/settings/DataSettings";
+import { PresetSettings } from "@/components/views/settings/PresetSettings";
+import { KeymapSettings } from "@/components/views/settings/KeymapSettings";
+import { Row, SearchContext, matchesQuery } from "@/components/views/settings/rows";
+import { isDesktop } from "@/lib/platform";
 import { clearCalendarCache } from "@/hooks/useGoogleCalendar";
 import { type BlurLevel, MAX_CACHE_MINUTES, MAX_UNLOAD_DELAY, perfSettings, usePerfSettings } from "@/lib/perfSettings";
 import { privacySettings, usePrivacyMode } from "@/lib/privacySettings";
@@ -61,7 +112,7 @@ import { notify } from "@/lib/notifications";
 import { capacitySettings, useCapacitySettings } from "@/lib/capacitySettings";
 import { MAX_MAIL_AUTO_FETCH_MINUTES, mailAutoFetchSettings, useMailAutoFetchMinutes } from "@/lib/mailAutoFetchSettings";
 import { ThemedCombobox, ThemedSelect, TimeField } from "@/components/ui/field-controls";
-import { secondZone, useSecondZone } from "@/lib/homeExtras";
+import { homeBackdrops, secondZone, useHomeBackdrops, useSecondZone } from "@/lib/homeExtras";
 import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
 import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/vaultSettings";
 import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
@@ -78,7 +129,6 @@ const ZONE_OPTIONS = [
   ...((Intl as unknown as { supportedValuesOf?(key: string): string[] }).supportedValuesOf?.("timeZone") ?? []).map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })),
 ];
 import { appUi, useAppUi } from "@/lib/appUi";
-import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { TAB_INFO, tabAvailable } from "@/components/layout/Navigation";
 import { ALWAYS_SHOWN, navSettings, useNavSettings } from "@/lib/navSettings";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
@@ -93,6 +143,7 @@ const SECTION_ICONS: Record<string, React.ElementType> = {
   signal: RadioTower,
   voyage: Compass,
   shortcuts: Keyboard,
+  home: Home,
   keymap: Keyboard,
   modules: Package,
   navbar: PanelLeft,
@@ -115,6 +166,7 @@ const SECTION_ICONS: Record<string, React.ElementType> = {
   privacy: EyeOff,
   performance: Gauge,
   install: Download,
+  data: Database,
   diagnostics: Bug,
 };
 
@@ -143,21 +195,8 @@ function readNavOpen(): string[] {
   }
 }
 
-const SearchContext = createContext<{ query: string; report: (id: string, match: boolean) => void; active: string; flash: string | null; still: boolean }>({
-  query: "",
-  report: () => {},
-  active: "",
-  flash: null,
-  still: true,
-});
-
 const NAV_EXPAND = { duration: 0.2, ease: "easeOut" } as const;
 const SECTION_ENTER: Keyframe[] = [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }];
-
-function matchesQuery(query: string, ...texts: (string | null | undefined)[]): boolean {
-  if (!query) return true;
-  return texts.some((t) => t?.toLowerCase().includes(query));
-}
 
 function Section({ id, icon: Icon, title, children }: { id: string; icon: React.ElementType; title: string; children: React.ReactNode }) {
   const { query, report, active, flash, still } = useContext(SearchContext);
@@ -195,44 +234,23 @@ function Section({ id, icon: Icon, title, children }: { id: string; icon: React.
 }
 
 function CopyDiagnosticsButton() {
-  const [busy, setBusy] = useState(false);
-
   const copy = async () => {
-    setBusy(true);
     try {
       await navigator.clipboard.writeText(await buildDiagnosticsReport());
       toast.success("Diagnostics copied");
     } catch (err) {
       toast.error("Could not copy diagnostics", { description: err instanceof Error ? err.message : String(err) });
-    } finally {
-      setBusy(false);
+      return false;
     }
   };
 
   return (
-    <Button variant="outline" size="sm" onClick={copy} disabled={busy}>
-      <ClipboardCopy className="w-4 h-4" />
-      Copy diagnostics
-    </Button>
+    <IconButton icon={Copy} label="Copy diagnostics" action={copy} />
   );
 }
 
-function Row({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  const { query } = useContext(SearchContext);
-  // Inside a matching section, rows that don't match fade back so the hit stands out.
-  const dim = !matchesQuery(query, title, description);
-  return (
-    <div
-      data-search-dim={dim || undefined}
-      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 transition-opacity ${dim ? "opacity-40" : ""}`}
-    >
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-sm font-medium">{title}</p>
-        {description && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{description}</p>}
-      </div>
-      <div className="flex items-center gap-2 shrink-0">{children}</div>
-    </div>
-  );
+function HomeBackdropsSwitch() {
+  return <Switch checked={useHomeBackdrops()} onCheckedChange={homeBackdrops.set} aria-label="Section backdrops" />;
 }
 
 /** Settings → Navigation: each page's place, group and visibility in the sidebar. */
@@ -260,12 +278,8 @@ function NavigationSettings() {
                   title={tab.label}
                   description={id === ALWAYS_SHOWN ? "Always shown, so this page stays reachable." : hidden ? "Hidden from the sidebar." : "Shown in the sidebar."}
                 >
-                  <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => navSettings.move(id, -1)} aria-label={`Move ${tab.label} up`}>
-                    <ArrowUp className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === ids.length - 1} onClick={() => navSettings.move(id, 1)} aria-label={`Move ${tab.label} down`}>
-                    <ArrowDown className="w-4 h-4" />
-                  </Button>
+                  <IconButton icon={ArrowUp} label={`Move ${tab.label} up`} variant="ghost" disabled={i === 0} onClick={() => navSettings.move(id, -1)} />
+                  <IconButton icon={ArrowDown} label={`Move ${tab.label} down`} variant="ghost" disabled={i === ids.length - 1} onClick={() => navSettings.move(id, 1)} />
                   <Select value={bottom ? "bottom" : "top"} onValueChange={(v) => navSettings.setBottom(id, v === "bottom")}>
                     <SelectTrigger className="h-8 w-[6.5rem] text-xs" aria-label={`${tab.label} position`}>
                       <SelectValue />
@@ -288,8 +302,8 @@ function NavigationSettings() {
         );
       })}
       <Row title="Reset navigation" description="Back to the default order, with every page shown.">
-        <Button variant="outline" size="sm" onClick={navSettings.reset}>
-          Reset
+        <Button type="button" variant="outline" size="sm" onClick={navSettings.reset}>
+          <RotateCcw /> Reset
         </Button>
       </Row>
     </>
@@ -389,13 +403,10 @@ function ImagePicker({
         className="hidden"
         onChange={(e) => choose(e.target.files?.[0])}
       />
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-        <ImagePlus className="w-4 h-4 mr-1.5" />
-        {busy ? "Saving…" : custom ? "Change" : "Choose image"}
-      </Button>
+      <IconButton icon={ImagePlus} label={busy ? "Saving…" : custom ? "Change" : "Choose image"} spinning={busy} onClick={() => inputRef.current?.click()} />
       {custom && (
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onClear} aria-label="Remove background image and use the default">
-          <Trash2 className="w-4 h-4" />
+        <Button type="button" variant="outline" size="sm" aria-label="Remove background image and use the default" disabled={busy} onClick={onClear}>
+          <Trash2 /> Remove
         </Button>
       )}
     </div>
@@ -441,30 +452,6 @@ const BACKDROP_LABELS: Record<BackdropImage, string> = {
   observatory: "The Observatory",
 };
 
-function ThemeSettings() {
-  const { theme, fluxLines } = useThemeSettings();
-  return (
-    <>
-      <Row title="Theme" description="Default is black and white with glass cards and an animated Flux Lines background. Orbit keeps the original colours and the per-page backgrounds.">
-        <Select value={theme} onValueChange={(v) => themeSettings.setTheme(v as Theme)}>
-          <SelectTrigger className="h-8 w-52" aria-label="Theme">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="default">Default</SelectItem>
-            <SelectItem value="orbit">Orbit</SelectItem>
-          </SelectContent>
-        </Select>
-      </Row>
-      {theme === "default" && (
-        <Row title="Flux Lines background" description="The animated lines behind every page in the Default theme. Turn off for a plain black background. Still backdrops freezes it to one frame.">
-          <Switch checked={fluxLines} onCheckedChange={themeSettings.setFluxLines} aria-label="Flux Lines background" />
-        </Row>
-      )}
-    </>
-  );
-}
-
 /** Picks a page, then its background image, blurs and opacity. */
 function BackgroundsSettings() {
   const all = useBackdropSettings();
@@ -509,8 +496,8 @@ function BackgroundsSettings() {
         <PercentSlider key={`${page}-opacity`} value={c.opacity} label="Image opacity" onCommit={(v) => backdropSettings.setAmount(page, "opacity", v)} />
       </Row>
       <Row title="Reset" description="Puts this page's blurs and opacity back to their defaults. Keeps your image.">
-        <Button variant="outline" size="sm" onClick={() => backdropSettings.resetAmounts(page)}>
-          Reset
+        <Button type="button" variant="outline" size="sm" onClick={() => backdropSettings.resetAmounts(page)}>
+          <RotateCcw /> Reset
         </Button>
       </Row>
     </>
@@ -613,9 +600,7 @@ function TestNotificationButton() {
       .finally(() => setSending(false));
   };
   return (
-    <Button variant="outline" size="sm" disabled={sending} onClick={send}>
-      Send test
-    </Button>
+    <IconButton icon={BellRing} label="Send test" spinning={sending} onClick={send} />
   );
 }
 
@@ -637,9 +622,7 @@ function SetupKeysRow() {
             : "Google and Plaid keys are saved on this device."
       }
     >
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Enter keys
-      </Button>
+      <IconButton icon={KeyRound} label="Enter keys" onClick={() => setOpen(true)} />
       <SetupKeysDialog open={open} status={status} onOpenChange={setOpen} onSaved={setStatus} />
     </Row>
   );
@@ -648,70 +631,6 @@ function SetupKeysRow() {
 function SearchCombo() {
   useKeymapOverrides();
   return <Combo>{searchShortcutLabel()}</Combo>;
-}
-
-function KeymapSettings() {
-  const overrides = useKeymapOverrides();
-  const [recording, setRecording] = useState<string | null>(null);
-  const { query, active } = useContext(SearchContext);
-  const only = !query && active.startsWith("keymap#") ? active.split("#")[1] : null;
-
-  useEffect(() => {
-    if (!recording) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.repeat) return;
-      if (e.code === "Escape") return setRecording(null);
-      const binding = bindingFromEvent(e);
-      if (!binding) return;
-      setBinding(recording, binding);
-      setRecording(null);
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [recording]);
-
-  const keymap = isDesktop() ? KEYMAP.filter((a) => a.id !== SEARCH_ACTION_ID) : KEYMAP;
-  const groups = (Object.keys(KEYMAP_CATEGORY_LABELS) as KeymapCategory[])
-    .map((category) => ({ category, actions: keymap.filter((a) => a.category === category) }))
-    .filter((g) => g.actions.length > 0 && (!only || g.category === only));
-
-  if (groups.length === 0) return <p className="text-sm text-muted-foreground">No in-app shortcuts yet.</p>;
-
-  return (
-    <>
-      {groups.map(({ category, actions }) => (
-        <div key={category} data-settings-anchor={category} className="space-y-3 pt-3 first:pt-0 scroll-mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{KEYMAP_CATEGORY_LABELS[category]}</p>
-          {actions.map((action) => {
-            const binding = bindingFor(action.id) ?? action.defaultKey;
-            const clash = findConflict(keymap, action, binding, bindingFor);
-            const overridden = action.id in overrides;
-            return (
-              <Row key={action.id} title={action.title} description={clash ? `Also used by “${clash.title}”.` : ""}>
-                <Button variant="outline" size="sm" onClick={() => setRecording(recording === action.id ? null : action.id)}>
-                  {recording === action.id ? "Press a key… (Esc to cancel)" : formatBinding(binding)}
-                </Button>
-                {overridden && (
-                  <Button variant="ghost" size="sm" onClick={() => setBinding(action.id, null)}>
-                    Reset
-                  </Button>
-                )}
-              </Row>
-            );
-          })}
-        </div>
-      ))}
-      {!only && Object.keys(overrides).length > 0 && (
-        <div className="pt-3">
-          <Button variant="outline" size="sm" onClick={() => Object.keys(overrides).forEach((id) => setBinding(id, null))}>
-            Reset all
-          </Button>
-        </div>
-      )}
-    </>
-  );
 }
 
 function KeyForm({ label, saved, placeholder, disabled, onSave, onRemove }: { label: string; saved: boolean; placeholder: string; disabled: boolean; onSave: (key: string, clear: () => void) => void; onRemove: () => void }) {
@@ -781,6 +700,21 @@ function AiSettings() {
           />
         }
       />
+      <Row
+        title="Claude may use the browser"
+        description="In every chat that runs on Claude Code, through Chrome with the Claude extension. Ask shows Allow and Deny in the chat, and again before each click, entry or upload. The Signal's Run today and reels always use Chrome."
+      >
+        <Select value={ai?.claude.browser} onValueChange={(browser) => submit({ claude: { browser: browser as BrowserRule } }, "Browser setting saved")} disabled={disabled}>
+          <SelectTrigger className="h-8 w-36" aria-label="Claude may use the browser">
+            <SelectValue placeholder="Loading..." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="never">Never</SelectItem>
+            <SelectItem value="ask">Ask</SelectItem>
+            <SelectItem value="always">Always</SelectItem>
+          </SelectContent>
+        </Select>
+      </Row>
       <Row title="Codex model" description="Leave empty to use the model your Codex picks.">
         {textInput("codex", "model", "Codex model", ai?.codex.model)}
       </Row>
@@ -890,6 +824,22 @@ function CourierAiSettings() {
   );
 }
 
+function HintSettings() {
+  const { on, off } = useHintSettings();
+  return (
+    <Section id="hints" icon={Lightbulb} title="Hints">
+      <Row title="Show hints" description="A quiet line on an item or page when another section knows something useful. Worked out on this device, never with AI.">
+        <Switch checked={on} onCheckedChange={(next) => hintStore.setOn(next)} />
+      </Row>
+      {HINT_KINDS.map((kind) => (
+        <Row key={kind} title={HINT_LABEL[kind].title} description={`${HINT_LABEL[kind].description}.`}>
+          <Switch disabled={!on} checked={!off.includes(kind)} onCheckedChange={(next) => hintStore.setKind(kind, next)} />
+        </Row>
+      ))}
+    </Section>
+  );
+}
+
 export default function SettingsPage() {
   const desktop = isDesktop();
   const hotkeys = useGlobalHotkeys();
@@ -964,10 +914,10 @@ export default function SettingsPage() {
   const noMatches = query.length > 0 && !Object.values(sectionMatches).some(Boolean);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Ctrl/Cmd+F finds a setting, since the webview has no find bar of its own.
+  // Finds a setting, since the webview has no find bar of its own.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+      if (pressed("settings.find", e)) {
         e.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -1034,14 +984,7 @@ export default function SettingsPage() {
             className="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
           />
           {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <IconButton icon={X} label="Clear search" variant="ghost" small className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => setSearch("")} />
           )}
         </div>
 
@@ -1072,16 +1015,16 @@ export default function SettingsPage() {
                       {entry.title}
                     </button>
                     {entry.children.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => expandNav(entry.id, !open)}
+                      <IconButton
+                        icon={ChevronDown}
+                        label={`${entry.title} sub sections`}
+                        variant="ghost"
+                        small
+                        className={open ? undefined : "-rotate-90"}
                         aria-expanded={open}
                         aria-controls={childrenId}
-                        aria-label={`${entry.title} sub sections`}
-                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      >
-                        <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? "" : "-rotate-90"}`} />
-                      </button>
+                        onClick={() => expandNav(entry.id, !open)}
+                      />
                     )}
                   </div>
                   <AnimatePresence initial={false}>
@@ -1126,9 +1069,7 @@ export default function SettingsPage() {
                 <Combo error={Boolean(status.error)}>
                   {status.error ? "not registered" : status.accelerator ? formatAccelerator(status.accelerator) : "not set"}
                 </Combo>
-                <Button variant="outline" size="sm" onClick={() => editHotkey(action)}>
-                  Change
-                </Button>
+                <IconButton icon={Pencil} label="Change" onClick={() => editHotkey(action)} />
               </Row>
             );
           })}
@@ -1140,7 +1081,14 @@ export default function SettingsPage() {
         </Section>
 
         <Section id="keymap" icon={Keyboard} title="In-app shortcuts">
-          <KeymapSettings />
+          <KeymapSettings globals={hotkeys.statuses} pause={hotkeys.pause} />
+        </Section>
+
+        <Section id="home" icon={Home} title="The Pulse">
+          <Row title="Section backdrops" description="Home cards show their section's own picture and colours. Off gives every card the same dark gray glass.">
+            <HomeBackdropsSwitch />
+          </Row>
+          <PresetSettings />
         </Section>
 
         <Section id="modules" icon={Package} title="Packages">
@@ -1201,9 +1149,13 @@ export default function SettingsPage() {
               title="Obsidian vault folder"
               description={vaultError && vaultPath ? `Unavailable: ${vaultPath}` : vaultPath ?? "No folder chosen yet."}
             >
-              <Button variant="outline" size="sm" disabled={pickVault.isPending} onClick={chooseVault}>
-                {vaultPath ? "Change folder" : "Choose folder"}
-              </Button>
+              {vaultPath ? (
+                <IconButton icon={FolderSearch} label="Change folder" spinning={pickVault.isPending} onClick={chooseVault} />
+              ) : (
+                <Button size="sm" disabled={pickVault.isPending} onClick={chooseVault}>
+                  <FolderSearch aria-hidden="true" /> Choose folder
+                </Button>
+              )}
             </Row>
           </Section>
         )}
@@ -1258,6 +1210,8 @@ export default function SettingsPage() {
             </Row>
           </Section>
         )}
+
+        <HintSettings />
 
         <Section id="notifications" icon={Bell} title="Notifications">
           <Row title="Notification sounds" description="Play a chime when a notification arrives.">
@@ -1394,8 +1348,14 @@ export default function SettingsPage() {
           <Row title="Bill reminders" description="The day before and on the day a bill found in your mail is due, until you log or dismiss it in The Vault. Also a credit card payment, from three days before its due day.">
             <Switch checked={notifications.billReminders} onCheckedChange={(on) => notifySettings.setFlag("billReminders", on)} />
           </Row>
-          <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier.">
+          <Row title="Wishlist prices" description="When a price on your wishlist in The Vault falls to your target, or below every price seen since you added the item.">
+            <Switch checked={notifications.wishlistAlerts} onCheckedChange={(on) => notifySettings.setFlag("wishlistAlerts", on)} />
+          </Row>
+          <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier. Open takes you to The Voyage.">
             <Switch checked={notifications.jobFollowUps} onCheckedChange={(on) => notifySettings.setFlag("jobFollowUps", on)} />
+          </Row>
+          <Row title="Expired logins" description="When a mail or calendar account has signed itself out and needs a new sign-in. At most once a day per account, and never because you are offline.">
+            <Switch checked={notifications.loginAlerts} onCheckedChange={(on) => notifySettings.setFlag("loginAlerts", on)} />
           </Row>
           <Row
             title="Habit reminders"
@@ -1533,9 +1493,13 @@ export default function SettingsPage() {
             </Row>
             <Row title="Last entry time" description="Warns about option trades opened after this New York time. Clear it for no limit. Default 11:00 AM.">
               <TimeField value={ledger.rules.lastEntry ?? ""} aria-label="Last entry time" placeholder="No limit" disabled={!ledger.rules.on} onChange={(lastEntry) => ledgerSettings.setRules({ lastEntry })} className="w-32 px-2" />
-              <Button size="sm" variant="outline" aria-label="Clear last entry time" disabled={!ledger.rules.on || ledger.rules.lastEntry === null} onClick={() => ledgerSettings.setRules({ lastEntry: null })}>
-                Clear
-              </Button>
+              <IconButton
+                icon={X}
+                label="Clear last entry time"
+                variant="ghost"
+                disabled={!ledger.rules.on || ledger.rules.lastEntry === null}
+                onClick={() => ledgerSettings.setRules({ lastEntry: null })}
+              />
             </Row>
             <Row title="AI provider" description="Used for AI feedback on a trade and the journal analysis in the Ledger stats. Trade details and journal notes are sent to this provider only when you click one of those buttons. None turns them off. Default None.">
               <AiProviderSelect value={ledger.aiProvider} onChange={ledgerSettings.setAiProvider} label="Ledger AI provider" />
@@ -1684,8 +1648,8 @@ export default function SettingsPage() {
           </Section>
         )}
 
-        <Section id="theme" icon={Palette} title="Theme">
-          <ThemeSettings />
+        <Section id="theme" icon={Palette} title="Appearance">
+          <AppearanceSettings />
         </Section>
 
         <Section id="backgrounds" icon={Images} title="Backgrounds">
@@ -1846,6 +1810,10 @@ export default function SettingsPage() {
             </div>
           </Section>
         )}
+
+        <Section id="data" icon={Database} title="Data">
+          <DataSettings />
+        </Section>
 
         <Section id="diagnostics" icon={Bug} title="Diagnostics">
           <Row

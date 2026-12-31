@@ -7,6 +7,6 @@ export default {
   icon: SquareTerminal,
   description: "Opens Luna Terminal in its own window.",
   desktopOnly: true,
-  bottom: true,
+  noNav: true,
   load: async () => ({ default: () => null }),
 } satisfies ModuleManifest<"terminal">;

@@ -2,7 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listOutlook, microsoftAuthUrl } from "./microsoft";
+import { ADMIN_MESSAGE, listOutlook, microsoftAuthUrl, microsoftProblem } from "./microsoft";
+import { accountError } from "./transfers";
 import { createMailStore } from "./store";
 
 const config = { microsoftClientId: "cid", redirectUri: "http://localhost:8080/api/mail/auth/callback" };
@@ -66,7 +67,48 @@ describe("microsoft", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ error: "invalid_grant", error_description: "AADSTS70000: expired\r\nTrace" }, 400)));
     const account = { id: "1", provider: "microsoft" as const, email: "me@outlook.com", refreshToken: "secret-rt" };
     await expect(listOutlook({ ...config, microsoftClientSecret: "s" }, account, 0, async () => {})).rejects.toThrow(
-      "Microsoft sign-in failed: AADSTS70000: expired",
+      "The sign-in has expired or was revoked. Reconnect to keep it up to date.",
     );
+  });
+
+  it("sends Microsoft to localhost, the only http address its portal takes", () => {
+    const url = new URL(microsoftAuthUrl({ ...config, redirectUri: "http://127.0.0.1:8787/api/mail/auth/callback" }, "st", "chal"));
+    expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:8787/api/mail/auth/callback");
+    expect(url.origin + url.pathname).toBe("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
+  });
+
+  it.each(["AADSTS65001: not consented", "AADSTS90094: admin consent is required", "AADSTS90095: admin approval"])("says the administrator has to approve on %s", (description) => {
+    expect(microsoftProblem("access_denied", description)).toContain(ADMIN_MESSAGE);
+  });
+
+  it("tells an expired sign-in from an outage", async () => {
+    const account = { id: "1", provider: "microsoft" as const, email: "me@school.example", refreshToken: "rt" };
+    const read = () => listOutlook(config, account, 0, async () => undefined).catch((err: unknown) => accountError(account, err));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ error: "invalid_grant", error_description: "AADSTS700082: expired" }, 400)));
+    expect(await read()).toMatchObject({ expired: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new Error("ENOTFOUND")));
+    expect(await read()).not.toHaveProperty("expired");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ error: "temporarily_unavailable" }, 503)));
+    expect(await read()).not.toHaveProperty("expired");
+    expect(accountError(account, new Error("invalid_grant"))).toMatchObject({ expired: true });
+  });
+
+  it("reads a limited text of each mail, sent as text or as HTML, without a wider scope", async () => {
+    const at = "2026-11-10T10:00:00Z";
+    const value = [
+      { id: "t", receivedDateTime: at, body: { contentType: "text", content: `Pro plan\r\n\r\n  Total   $20.00\r\n${"x".repeat(9000)}` } },
+      { id: "h", receivedDateTime: at, body: { contentType: "html", content: "<style>p{}</style><p>Pro plan</p><p>Total&nbsp;$20.00</p>" } },
+      { id: "n", receivedDateTime: at, bodyPreview: "only this" },
+    ];
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ access_token: "at" })).mockResolvedValueOnce(json({ value }));
+    vi.stubGlobal("fetch", fetchMock);
+    const account = { id: "1", provider: "microsoft" as const, email: "me@school.example", refreshToken: "rt" };
+    const [text, html, none] = await listOutlook(config, account, 0, async () => undefined);
+    expect(text.text).toMatch(/^Pro plan\nTotal \$20\.00\nx+$/);
+    expect(text.text).toHaveLength(4000);
+    expect(html.text).toBe("Pro plan\nTotal $20.00");
+    expect(none).toMatchObject({ snippet: "only this", text: undefined });
+    expect(String(fetchMock.mock.calls[1][0])).toContain("bodyPreview,body,webLink");
+    expect(new URLSearchParams(String(fetchMock.mock.calls[0][1].body)).get("scope")).toBe("offline_access Mail.Read User.Read");
   });
 });

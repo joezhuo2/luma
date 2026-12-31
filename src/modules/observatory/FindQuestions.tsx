@@ -16,7 +16,7 @@ import { AI_PROVIDER_LABELS } from "@/lib/ai";
 import { isDesktop } from "@/lib/platform";
 import { DEEP_SKY } from "./deepsky/deepsky";
 import { errorText } from "./errorText";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import { plural } from "./model";
 import { countPages, findQuestions, type FindJob } from "./resources/find";
 import { useCourseResources } from "./resources/ingest";
@@ -73,7 +73,7 @@ function useFindQuestions() {
   return { run, running };
 }
 
-export function FindQuestionsButton({ jobs, label, confirm = false }: { jobs: FindJob[]; label: string; confirm?: boolean }) {
+export function FindQuestionsButton({ jobs, label, confirm = false, small }: { jobs: FindJob[]; label: string; confirm?: boolean; small?: boolean }) {
   const ai = useObservatoryAi();
   const { run, running } = useFindQuestions();
   const [asking, setAsking] = useState(false);
@@ -90,7 +90,9 @@ export function FindQuestionsButton({ jobs, label, confirm = false }: { jobs: Fi
 
   return (
     <>
-      <IconAction
+      <IconButton
+        variant={confirm ? "outline" : "ghost"}
+        small={small}
         icon={ScanSearch}
         label={confirm ? `${label} (${jobs.length})` : label}
         hint="Sends the PDF to the selected AI provider and adds the questions it finds to the review pool"
