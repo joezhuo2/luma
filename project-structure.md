@@ -70,6 +70,10 @@ src/
 │   ├── OneBox.tsx              # Log or ask: the field, voice, results and sources (CommandBox.tsx = its window, OneBoxDialog.tsx = in the app)
 │   ├── BackgroundJobs.tsx      # Work without a page, loaded after the first paint
 │   ├── NotificationScheduler.tsx # Checks task due times and calendar reminders every 30 s while signed in
+│   ├── ItemOpener.tsx          # Opens the item that openItem() asked for: form, page or email
+│   ├── HintRunner.tsx          # Works out the hints from data already loaded
+│   ├── links/                  # Related list, link picker, Send to menu, hint lines
+│   ├── day/                    # The Today in order card and its data
 │   └── QuickAddDialog.tsx      # Append a capture to a vault note
 ├── modules/                    # One folder per installable section (Settings → Packages)
 │   ├── registry.ts             # Every module in default sidebar order; the source of TabId
@@ -140,6 +144,9 @@ src/
 │   ├── useEscapeKey.ts         # Stacked Escape-to-close for overlays (topmost closes first)
 │   ├── useWeather.ts           # Weather API integration + searchable city list
 │   ├── useAirQuality.ts        # AQHI at the station nearest the city, with its 24 h forecast
+│   ├── useItemLinks.ts         # Links between any two items, stored once and shown from both sides
+│   ├── useItems.ts             # Finds items of every section in data already loaded
+│   ├── useDraft.ts             # Fields a form was sent, and the link once it is saved
 │   ├── useTodayCapacity.ts     # Today's estimates against the work window and calendar, on a minute clock
 │   ├── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
 │   └── use-toast.ts            # Toast notifications (Sonner)
@@ -150,6 +157,12 @@ src/
 │   ├── settingsFile.ts         # Settings export and import: what counts as a setting, validation, undo
 │   ├── localDb.ts              # Query client for the local JSON store (server/data)
 │   ├── offlineQueue.ts         # Task/transaction writes kept in localStorage while the local API is unreachable, replayed in order
+│   ├── items.ts                # Kinds of items, their icons and pages
+│   ├── itemSources.ts          # Tasks, events, mail and the rest as items
+│   ├── openItem.ts             # openItem(), and the hooks a page answers with
+│   ├── sendTo.ts               # Send to: targets that fit an item and the fields they start with
+│   ├── hints.ts                # The six hint rules (hintStore.ts = switches and dismissals)
+│   ├── dayTimeline.ts          # One day in order across sections
 │   ├── undo.ts                 # 5 s Undo toast and the patch that restores changed task fields
 │   ├── pendingEventDeletes.ts  # Calendar deletes held for the Undo window, hidden from every loaded range until sent
 │   ├── weatherNudge.ts         # One-line weather nudge for the Home weather box, from the hourly forecast

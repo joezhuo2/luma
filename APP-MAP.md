@@ -78,6 +78,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Clock | Time, date, habits, week | `src/components/views/HomePage.tsx` | `Clock` |
 | Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
 | Vault sticker | Money summary | `src/components/views/HomePage.tsx` | `VaultSticker` |
+| Today in order | One day across sections: the next thing in one cell, the whole day when larger; also on The Horizon, hidden at first | `src/components/day/card.tsx`, `DayCard.tsx`, `useDay.ts` (rows in `src/lib/dayTimeline.ts`) | `DAY_CARD`, `DayCard` |
 | Engine widget | Upcoming tasks | `src/components/views/HomePage.tsx` | `EngineWidget` |
 | Horizon widget | Today's events | `src/components/views/HomePage.tsx` | `TodayHorizon` |
 | Archive widget | Recent notes | `src/components/views/HomePage.tsx` | `ArchiveWidget` |
@@ -146,6 +147,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Pomodoro | Timer | `src/modules/tasks/PomodoroTimer.tsx`, `PomodoroTask.tsx` | `PomodoroTimer` |
 | Capacity bar | Load vs. work day | `src/modules/tasks/CapacityBar.tsx` | `CapacityCard` |
 | Subtasks, completion, quick edit, repeat history, ambient sound, note link | Row extras | `src/modules/tasks/TaskSubtasks.tsx`, `TaskCompletion.tsx`, `TaskQuickEdit.tsx`, `TaskRepeatHistory.tsx`, `AmbientSound.tsx`, `TaskNoteLink.tsx` | file names |
+| Hints | Up to two lines under the header; also on The Horizon and The Voyage | `src/components/links/Hints.tsx` | `PageHints` |
+| Related | List of linked items with Send to and Link an item, near the end of the task form | `src/components/links/Related.tsx` | `RelatedList` |
 
 ## 5. The Horizon (calendar)
 
@@ -167,6 +170,8 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Agenda view | List | `src/modules/calendar/CalendarPage.tsx` | `AgendaList`, `EventRow`, `TaskRow` |
 | Side panel | Selected day | `src/modules/calendar/CalendarPage.tsx` | `DayPanel` |
 | Event editor / delete confirm | Dialogs | `src/modules/calendar/CalendarPage.tsx` | `EventForm`, `DeleteEventDialog` |
+| Today in order | The day card above the calendar, hidden until it is shown from Edit layout | `src/modules/calendar/CalendarPage.tsx`, `src/components/day/` | `CardGrid`, `DAY_CARD` |
+| Related | Linked items in the event editor | `src/components/links/Related.tsx` | `RelatedList` |
 | Signed out account | A row with **Reconnect** above the toolbar for each expired Google account | `src/modules/calendar/CalendarPage.tsx` | `CalendarPage` |
 | Google connect | Connect prompt (**Reconnect** after an expired sign-in); on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
 
@@ -277,6 +282,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Needs you | Due follow-ups, replies and calls; the number and what fits at one cell | `src/modules/jobs/JobCards.tsx`, rows in `NeedsYou.tsx` | `NeedsCard`, `NeedsYou` |
 | Which role is this about? | At the top of the Applications card: job mails that fit several roles; the rest update by themselves | `src/modules/jobs/MailSuggestions.tsx`, `useMailUpdates.ts` | file |
 | Tabs and cards | Found, Prepared, Applied, Interviews, Offers, Rejected, Skipped, Profile; search; per card: open posting, find in emails, update state, ask | `src/modules/jobs/Applications.tsx` (tab names: `voyageTabs.ts`, on home: `ApplicationsCard` in `JobCards.tsx`, tracker file: `tracker.ts`, kept in step with notes: `useTrackerSync.ts`) | `Applications` |
+| Application detail | Facts, Related, call notes, prep, log | `src/modules/jobs/JobDetail.tsx`, `src/components/links/Related.tsx` | `JobDetail`, `RelatedList` |
 | Update state popup | State, date, furthest round, note | `src/modules/jobs/StateDialog.tsx` | file |
 | Job search settings | The job folder's preferences and companies | `src/modules/jobs/SkillSettings.tsx` (`preferences.ts`) | file |
 | Application | Contact, log, prep, after-call box | `src/modules/jobs/JobDetail.tsx`, `Prep.tsx`, `Debrief.tsx` | file |
@@ -334,6 +340,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Tags | Tag cloud/chips | `src/modules/archive/ArchivePage.tsx` | `TagCloud`, `TagChip` |
 | List | Note rows | `src/modules/archive/ArchivePage.tsx` | `NoteList`, `NoteRow`, `QuickNotes` |
 | Reader and links | Rendered note, backlinks | `src/modules/archive/ArchivePage.tsx` | `NoteReader`, `NoteConnectionsPanel` |
+| Related | Linked items under Connections | `src/components/links/Related.tsx` | `RelatedList` |
 | Editor | Edit note | `src/modules/archive/NoteEditor.tsx` | `NoteEditor` |
 | No vault | Empty state | `src/modules/archive/ArchivePage.tsx` | `VaultUnavailable` |
 | Markdown render | Note body, mermaid diagrams, embedded PDFs and single PDF pages | `src/components/Markdown.tsx`, `Diagram.tsx`, `VaultPdf.tsx` | `Markdown`, `Diagram`, `VaultPdf` |
@@ -540,6 +547,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Log or ask | Text field, Log/Ask switch, microphone, what was saved, answer with sources, browser request | `src/components/OneBox.tsx` | `OneBox` |
 | Browser request | Allow and Deny for Claude in Chrome, Allow this time and Not now when the setting is Never, or what to do when Chrome is missing; shown in The Signal, The Voyage, Observatory chats and the log or ask box (The Nebula uses its own permission card) | `src/components/BrowserAsk.tsx`; rules in `src/lib/claudeBrowser.ts` and `server/ai/browser.ts`, tools and tab sites in `src/lib/chromeTools.ts` | `BrowserAskCard`, `BrowserAsk` |
 | Log or ask, where it shows | Hotkey window (lite) and in-app dialog | `src/components/CommandBox.tsx`, `src/components/OneBoxDialog.tsx`; the work is in `src/hooks/useOneBox.ts` | file |
+| Send to group | What the open item can become | `src/components/CommandPalette.tsx` (`sendGroup`), targets in `src/lib/sendTo.ts` | `targetsFor`, `sendTo` |
 | Quick add | Add note/task dialog | `src/components/QuickAddDialog.tsx` | `QuickAddDialog` |
 | Quick commands | Typed shortcuts | `src/hooks/useQuickCommands.ts`, `src/lib/quickCommand.ts` | files |
 | Not found | 404 | `src/pages/NotFound.tsx` | `NotFound` |
@@ -560,6 +568,11 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | App data context (tasks, transactions, categories) | `src/contexts/AppContext.tsx` |
 | Auth context | `src/contexts/AuthContext.tsx` |
 | UI state store (quick add open etc.) | `src/lib/appUi.ts` |
+| Links between items: kinds, store, item lookup | `src/lib/items.ts`, `src/hooks/useItemLinks.ts`, `src/lib/itemSources.ts`, `src/hooks/useItems.ts` |
+| Related list, picker, Send to menu, row button with all of them | `src/components/links/` (`RelatedList`, `LinkPicker`, `SendTo`, `ItemActions`) |
+| Open this item, from anywhere | `src/lib/openItem.ts` (`openItem`, `useOpenRequest`, `useOpened`), `src/components/ItemOpener.tsx` |
+| Forms filled from another item | `src/lib/sendTo.ts`, `src/hooks/useDraft.ts` |
+| Hint rules, switches, dismissals | `src/lib/hints.ts`, `src/lib/hintStore.ts`, `src/components/HintRunner.tsx` |
 | Settings stores | `src/lib/navSettings.ts`, `installedModules.ts`, `perfSettings.ts`, `privacySettings.ts`, `notifySettings.ts`, `backdropSettings.ts` (all in `src/lib/`) |
 | Page-specific stores | `src/lib/orbitStore.ts`, `src/lib/portalStore.ts`, `src/lib/atmosphereStore.ts`, `src/lib/harness/store.ts` |
 | Keybinds: matching and parsing | `src/lib/keymap.ts`, `src/lib/hotkey.ts`, `src/lib/keymapConflicts.ts` |
