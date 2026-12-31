@@ -72,6 +72,7 @@ export function startPresetSchedule(): () => void {
     clearTimeout(timer);
     clearTimeout(settle);
     settle = undefined;
+    if (presets.sync()) return;
     const now = Date.now();
     const state = presets.getState();
     if (state.handled > now || state.presets.some((p) => p.schedule && p.schedule.since > now)) return presets.rewind(now);
@@ -104,7 +105,7 @@ export function startPresetSchedule(): () => void {
   };
 
   const page: [string, () => void][] = [["pointerdown", press], ["pointerup", release], ["pointercancel", release], ["dragstart", drag], ["dragend", drop], ["drop", drop], ["visibilitychange", back]];
-  const win: [string, () => void][] = [["focus", back], ["online", back], ["blur", away]];
+  const win: [string, () => void][] = [["focus", back], ["online", back], ["storage", check], ["blur", away]];
   page.forEach(([name, run]) => document.addEventListener(name, run, true));
   win.forEach(([name, run]) => window.addEventListener(name, run));
   const stop = presets.subscribe(check);

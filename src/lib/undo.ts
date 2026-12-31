@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast, type ExternalToast } from "sonner";
 
 /** How long the Undo button stays up after a delete, completion or reschedule. */
 export const UNDO_MS = 5000;
@@ -7,7 +7,7 @@ export const UNDO_MS = 5000;
  * A toast with an Undo button for 5 s (v0.10.3). The change is already made;
  * `onUndo` puts it back, and runs at most once however often the button is hit.
  */
-export function undoToast(title: string, onUndo: () => void, description?: string, options?: { id?: string; duration?: number }) {
+export function undoToast(title: string, onUndo: () => void, description?: string, options?: Pick<ExternalToast, "id" | "duration" | "onDismiss" | "onAutoClose">) {
   let undone = false;
   toast(title, {
     description,

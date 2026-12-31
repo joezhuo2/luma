@@ -561,7 +561,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Page-specific stores | `src/lib/orbitStore.ts`, `src/lib/portalStore.ts`, `src/lib/atmosphereStore.ts`, `src/lib/harness/store.ts` |
 | Keybinds: matching and parsing | `src/lib/keymap.ts`, `src/lib/hotkey.ts`, `src/lib/keymapConflicts.ts` |
 | Keybinds: per-page default maps | `src/lib/keymaps/` (a file per page) |
-| Layout presets: store, times, keys | `src/lib/presets.ts`, `src/lib/presetSchedule.ts`, `src/hooks/useLayoutPresets.ts` |
+| Layout presets: store, times, keys | `src/lib/presets.ts`, `src/lib/presetCompare.ts`, `src/lib/presetSchedule.ts`, `src/hooks/useLayoutPresets.ts` |
 | Keybinds: hooks | `src/hooks/useGlobalHotkey.ts`, `src/hooks/useShortcut.ts`, `src/hooks/usePrivacyHotkey.ts` |
 | Global hotkey registration (OS level) | `src-tauri/src/hotkey.rs` |
 | Toasts | `src/components/ui/toaster.tsx`, `src/components/ui/sonner.tsx` |

@@ -97,6 +97,17 @@ describe("switching by time", () => {
     expect(active()).toBe(evening);
   });
 
+  it("follows a switch made in another window", () => {
+    saved("School", 0);
+    const other = saved("Other", 1);
+    stop = startPresetSchedule();
+    const state = JSON.parse(localStorage.getItem("luna-presets")!);
+    localStorage.setItem("luna-presets", JSON.stringify({ ...state, active: null, presets: state.presets.slice(1) }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "luna-presets" }));
+    expect(presets.getState().presets.map((p) => p.id)).toEqual([other]);
+    expect(active()).toBeNull();
+  });
+
   it("sets no timer without a schedule", () => {
     saved("Plain", 0);
     stop = startPresetSchedule();

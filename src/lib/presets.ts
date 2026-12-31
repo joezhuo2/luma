@@ -1,18 +1,23 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { cardLayouts, layoutKey, readLayout, type CardLayout } from "@/lib/cardLayout";
-import { cardPins, readPins, type Pin } from "@/lib/cardPins";
-import { bindingFor, presetKeyId, setBinding, setPresetKeys } from "@/lib/keymap";
-import { look, parseLook, type LookState } from "@/lib/look";
+import { cardPins, PINS_KEY, readPins } from "@/lib/cardPins";
+import { bindingFor, formatBinding, KEYMAP, presetKeyId, setBinding, setPresetKeys } from "@/lib/keymap";
+import { findConflict } from "@/lib/keymapConflicts";
+import { look, LOOK_KEY, parseLook, type LookState } from "@/lib/look";
+import { perfSettings } from "@/lib/perfSettings";
+import { cardLists, layoutOf, pagesOf, print, sameCards, type Arrangement } from "@/lib/presetCompare";
 import { undoToast } from "@/lib/undo";
 
 export const PRESETS_KEY = "luna-presets";
+export const UNSAVED_KEY = "luna-presets-unsaved";
 export const MAX_PRESETS = 20;
 export const PRESET_NAME_MAX = 40;
 export const SUGGESTED_NAMES = ["School", "Trading", "Weekend"];
 
 const LOST_MS = 20_000;
-const NO_LAYOUT: CardLayout = { cards: {}, hidden: [], settings: {} };
+const MAX_UNSAVED = 3;
+const NOT_SAVED = "The layout before it was not saved in a preset.";
 
 export interface PresetSchedule {
   on: boolean;
@@ -22,15 +27,13 @@ export interface PresetSchedule {
   since: number;
 }
 
-export interface Arrangement {
-  layouts: Record<string, CardLayout>;
-  pins: Pin[];
-}
+export type PresetLook = LookState & { still: boolean };
 
 export interface Preset extends Arrangement {
   id: string;
   name: string;
-  look?: LookState;
+  look?: PresetLook;
+  spareLook?: PresetLook;
   schedule?: PresetSchedule;
 }
 
@@ -56,16 +59,24 @@ function readSchedule(raw: unknown): PresetSchedule | undefined {
   return { on: raw.on === true, days: [...new Set(days)], from: raw.from, to: raw.to, since: isMoment(raw.since) ? raw.since : 0 };
 }
 
+const readLook = (raw: unknown): PresetLook | undefined => (isObject(raw) ? { ...parseLook(JSON.stringify(raw)), still: raw.still === true } : undefined);
+
+const readLayouts = (raw: Record<string, unknown>): Record<string, CardLayout> =>
+  Object.fromEntries(Object.entries(raw).filter(([page]) => PAGE.test(page)).map(([page, layout]) => [page, readLayout(layout)]));
+
 function readPreset(raw: unknown): Preset[] {
   if (!isObject(raw) || typeof raw.id !== "string" || !ID.test(raw.id) || typeof raw.name !== "string" || !cleanName(raw.name) || !isObject(raw.layouts)) return [];
   const schedule = readSchedule(raw.schedule);
+  const saved = readLook(raw.look);
+  const spareLook = readLook(raw.spareLook);
   return [
     {
       id: raw.id,
       name: cleanName(raw.name),
-      layouts: Object.fromEntries(Object.entries(raw.layouts).filter(([page]) => PAGE.test(page)).map(([page, layout]) => [page, readLayout(layout)])),
+      layouts: readLayouts(raw.layouts),
       pins: readPins(raw.pins),
-      ...(isObject(raw.look) && { look: parseLook(JSON.stringify(raw.look)) }),
+      ...(saved && { look: saved }),
+      ...(spareLook && { spareLook }),
       ...(schedule && { schedule }),
     },
   ];
@@ -84,11 +95,11 @@ export function readPresets(text: string | null, now = Date.now()): PresetState 
   return { presets, active: presets.find((p) => p.id === (raw as { active?: unknown }).active)?.id ?? null, handled: isMoment(raw.handled) ? raw.handled : now };
 }
 
-function load(): PresetState {
+function stored(): string | null {
   try {
-    return readPresets(localStorage.getItem(PRESETS_KEY));
+    return localStorage.getItem(PRESETS_KEY);
   } catch {
-    return readPresets(null);
+    return null;
   }
 }
 
@@ -106,42 +117,31 @@ const capture = (): Arrangement => ({
   pins: cardPins.getState(),
 });
 
-function tidy(value: unknown): unknown {
-  if (Array.isArray(value)) return value.length ? value.map(tidy) : undefined;
-  if (!isObject(value)) return value;
-  const entries = Object.entries(value).flatMap(([key, inner]) => {
-    const kept = tidy(inner);
-    return kept === undefined ? [] : [[key, kept] as const];
-  });
-  return entries.length ? Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1))) : undefined;
-}
+const currentLook = (): PresetLook => ({ ...look.getState(), still: perfSettings.getState().reduceTransitions });
+const sameLook = (a: PresetLook | undefined, b: PresetLook) => !!a && print(a) === print(b);
 
-const print = (value: unknown) => JSON.stringify(tidy(value)) ?? "";
+const matches = (preset: Preset, now: Arrangement) => sameCards(preset, now) && (!preset.look || sameLook(preset.look, currentLook()));
 
-const printArrangement = ({ layouts, pins }: Arrangement) =>
-  print({ pins, layouts: Object.fromEntries(Object.entries(layouts).map(([page, layout]) => [page, { ...layout, hidden: [...layout.hidden].sort() }])) });
-
-const sameCards = (a: Arrangement, b: Arrangement) => printArrangement(a) === printArrangement(b);
-const sameLook = (a: LookState | undefined, b: LookState) => !!a && print(a) === print(b);
-
-const matches = (preset: Preset, now: Arrangement) => sameCards(preset, now) && (!preset.look || sameLook(preset.look, look.getState()));
-
-let state = load();
+let text = stored();
+let state = readPresets(text);
 setPresetKeys(state.presets);
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-function write(patch: Partial<PresetState>) {
+function write(patch: Partial<PresetState>, quiet = false): boolean {
   state = { ...state, ...patch };
   setPresetKeys(state.presets);
-  let full = false;
+  let saved = true;
   try {
-    localStorage.setItem(PRESETS_KEY, JSON.stringify(state));
+    const next = JSON.stringify(state);
+    localStorage.setItem(PRESETS_KEY, next);
+    text = next;
   } catch {
-    full = true;
+    saved = false;
   }
   emit();
-  if (full) toast.error("Luna could not save your presets", { id: "preset-storage", description: "Its storage is full. The change lasts until you close Luna. Delete a preset to make room." });
+  if (!saved && !quiet) toast.error("Luna could not save your presets", { id: "preset-storage", description: "Its storage is full. The change lasts until you close Luna. Delete a preset to make room." });
+  return saved;
 }
 
 const byId = (id: string | null) => state.presets.find((p) => p.id === id);
@@ -164,18 +164,93 @@ function hasRoom(): boolean {
 
 interface Place extends Arrangement {
   active: string | null;
-  look?: LookState;
+  look?: PresetLook;
 }
 
-function go(to: Place, title: string, start?: number) {
-  const now = capture();
-  const from: Place = { ...now, active: state.active, ...(to.look && { look: look.getState() }) };
-  const lost = !state.presets.some((p) => sameCards(p, now)) || (!!to.look && !sameLook(to.look, look.getState()) && !state.presets.some((p) => sameLook(p.look, look.getState())));
+type Unsaved = Place & { id: string };
+
+function readUnsaved(): Unsaved[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(UNSAVED_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((u): Unsaved[] => {
+      if (!isObject(u) || typeof u.id !== "string" || !ID.test(u.id) || !isObject(u.layouts)) return [];
+      const saved = readLook(u.look);
+      return [{ id: u.id, layouts: readLayouts(u.layouts), pins: readPins(u.pins), active: typeof u.active === "string" ? u.active : null, ...(saved && { look: saved }) }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+function writeUnsaved(list: Unsaved[]) {
+  try {
+    if (list.length) localStorage.setItem(UNSAVED_KEY, JSON.stringify(list.slice(-MAX_UNSAVED)));
+    else localStorage.removeItem(UNSAVED_KEY);
+  } catch {
+    return;
+  }
+}
+
+function offer(unsaved: Unsaved, title: string, duration: number) {
+  const drop = () => writeUnsaved(readUnsaved().filter((u) => u.id !== unsaved.id));
+  const back = () => {
+    if (go(unsaved, "Layout put back")) drop();
+    else offer(unsaved, title, Infinity);
+  };
+  undoToast(title, back, NOT_SAVED, { id: `unsaved-${unsaved.id}`, duration, onDismiss: drop, onAutoClose: drop });
+}
+
+function put(to: Place, pages: string[]): boolean {
   cardPins.replace(to.pins);
-  for (const page of new Set([...Object.keys(now.layouts), ...Object.keys(to.layouts)])) cardLayouts.set(page, to.layouts[page] ?? NO_LAYOUT);
-  if (to.look) look.replace(to.look);
-  write({ active: byId(to.active)?.id ?? null, handled: start ?? Date.now() });
-  undoToast(title, () => go(from, "Layout put back"), lost ? "The layout before it was not saved in a preset." : undefined, lost ? { duration: start === undefined ? LOST_MS : Infinity } : { id: "preset-switch" });
+  for (const page of pages) cardLayouts.set(page, layoutOf(to, page));
+  if (to.look) {
+    const { still, ...rest } = to.look;
+    look.replace(rest);
+    if (still !== perfSettings.getState().reduceTransitions) perfSettings.setSwitch("reduceTransitions", still);
+  }
+  try {
+    return (
+      localStorage.getItem(PINS_KEY) === JSON.stringify(to.pins) &&
+      pages.every((page) => localStorage.getItem(layoutKey(page)) === JSON.stringify(layoutOf(to, page))) &&
+      (!to.look || localStorage.getItem(LOOK_KEY) === JSON.stringify(look.getState()))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function go(to: Place, title: string, start?: number): boolean {
+  const now = capture();
+  const from: Place = { ...now, active: state.active, ...(to.look && { look: currentLook() }) };
+  const lost = !state.presets.some((p) => sameCards(p, now)) || (!!from.look && !sameLook(to.look, from.look) && !state.presets.some((p) => sameLook(p.look, from.look!)));
+  const pages = pagesOf(now, to);
+  const handled = start ?? Date.now();
+  if (!put(to, pages) || !write({ active: byId(to.active)?.id ?? null, handled }, true)) {
+    if (!put(from, pages)) put(from, pages);
+    write({ active: from.active, handled }, true);
+    toast.error("Luna could not switch layouts", { id: "preset-storage", description: "Its storage is full, so nothing was changed. Delete a preset to make room." });
+    return false;
+  }
+  if (lost) {
+    const unsaved = { ...from, id: crypto.randomUUID() };
+    writeUnsaved([...readUnsaved(), unsaved]);
+    offer(unsaved, title, start === undefined ? LOST_MS : Infinity);
+  } else undoToast(title, () => go(from, "Layout put back"), undefined, { id: "preset-switch" });
+  return true;
+}
+
+function adopt() {
+  try {
+    const pins = localStorage.getItem(PINS_KEY);
+    if (pins !== null && pins !== JSON.stringify(cardPins.getState())) cardPins.replace(readPins(JSON.parse(pins)));
+    for (const page of savedPages()) {
+      const layout = localStorage.getItem(layoutKey(page));
+      if (layout !== null && layout !== JSON.stringify(cardLayouts.get(page))) cardLayouts.set(page, readLayout(JSON.parse(layout)));
+    }
+  } catch {
+    return;
+  }
 }
 
 export const presets = {
@@ -187,6 +262,26 @@ export const presets = {
     };
   },
 
+  sync(): boolean {
+    const next = stored();
+    if (next === text) return false;
+    text = next;
+    state = readPresets(next);
+    setPresetKeys(state.presets);
+    adopt();
+    emit();
+    return true;
+  },
+
+  offerUnsaved() {
+    for (const unsaved of readUnsaved()) offer(unsaved, "Undo the last layout switch?", Infinity);
+  },
+
+  learn() {
+    const active = byId(state.active);
+    if (active) cardLists.learn(active, capture());
+  },
+
   changed() {
     const active = byId(state.active);
     return !!active && !matches(active, capture());
@@ -195,7 +290,7 @@ export const presets = {
   saveAs(name: string, withLook = false): boolean {
     const wanted = cleanName(name);
     if (!wanted || !hasRoom()) return false;
-    const preset: Preset = { id: crypto.randomUUID(), name: freeName(wanted), ...capture(), ...(withLook && { look: look.getState() }) };
+    const preset: Preset = { id: crypto.randomUUID(), name: freeName(wanted), ...capture(), ...(withLook && { look: currentLook() }) };
     write({ presets: [...state.presets, preset], active: preset.id, handled: Date.now() });
     toast.success(`Saved “${preset.name}”`);
     return true;
@@ -205,7 +300,7 @@ export const presets = {
     const preset = byId(id);
     if (!preset) return;
     if (id === state.active && (start !== undefined || !this.changed())) return write({ handled: start ?? Date.now() });
-    go({ ...preset, active: id }, id === state.active ? `Back to the saved “${preset.name}”` : `Switched to “${preset.name}”`, start);
+    go({ layouts: preset.layouts, pins: preset.pins, look: preset.look, active: id }, id === state.active ? `Back to the saved “${preset.name}”` : `Switched to “${preset.name}”`, start);
   },
 
   next() {
@@ -218,7 +313,7 @@ export const presets = {
   update(id: string) {
     const before = byId(id);
     if (!before) return;
-    edit(id, (p) => ({ ...p, ...capture(), ...(p.look && { look: look.getState() }) }));
+    edit(id, (p) => ({ ...p, ...capture(), ...(p.look && { look: currentLook() }) }));
     undoToast(`Updated “${before.name}”`, () => edit(id, (p) => ({ ...p, layouts: before.layouts, pins: before.pins, ...(p.look && before.look && { look: before.look }) })));
   },
 
@@ -254,17 +349,26 @@ export const presets = {
     const binding = bindingFor(key);
     write({ presets: state.presets.filter((p) => p.id !== id), active: wasActive ? null : state.active });
     setBinding(key, null);
-    undoToast(`Deleted “${preset.name}”`, () => {
-      if (!hasRoom()) return;
+    const title = `Deleted “${preset.name}”`;
+    const restore = () => {
+      if (state.presets.length >= MAX_PRESETS) return undoToast(title, restore, "Delete another preset first, then press Undo.", { duration: Infinity });
       const list = [...state.presets];
       list.splice(at, 0, { ...preset, name: freeName(preset.name) });
       write({ presets: list, active: wasActive && !state.active ? id : state.active });
-      if (binding) setBinding(key, binding);
-    });
+      const action = KEYMAP.find((a) => a.id === key);
+      if (!binding || !action) return;
+      if (!findConflict(KEYMAP, action, binding, bindingFor)) return setBinding(key, binding);
+      toast(`“${preset.name}” is back without its shortcut`, { description: `${formatBinding(binding)} is used for something else now.` });
+    };
+    undoToast(title, restore);
   },
 
   setLook(id: string, on: boolean) {
-    edit(id, ({ look: _look, ...p }) => (on ? { ...p, look: look.getState() } : p));
+    edit(id, ({ look: used, spareLook, ...p }) => {
+      const saved = used ?? spareLook;
+      if (on) return { ...p, look: saved ?? currentLook() };
+      return saved ? { ...p, spareLook: saved } : p;
+    });
   },
 
   setSchedule(id: string, patch: Partial<Omit<PresetSchedule, "since">>) {
@@ -279,7 +383,8 @@ export const presets = {
   },
 
   _reset() {
-    state = load();
+    text = stored();
+    state = readPresets(text);
     setPresetKeys(state.presets);
     emit();
   },
@@ -288,7 +393,7 @@ export const presets = {
 export const usePresets = () => useSyncExternalStore(presets.subscribe, presets.getState);
 
 function subscribeAll(listener: () => void) {
-  const stops = [presets, cardLayouts, cardPins, look].map((store) => store.subscribe(listener));
+  const stops = [presets, cardLayouts, cardPins, look, perfSettings, cardLists].map((store) => store.subscribe(listener));
   return () => stops.forEach((stop) => stop());
 }
 

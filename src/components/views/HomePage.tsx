@@ -800,6 +800,7 @@ export default function HomePage({ onNavigate }: { onNavigate?: (tab: string) =>
         <div className="flex items-center gap-2">
           <CardControls page="home" cards={cards} />
           <PresetMenu
+            cards={cards}
             onManage={() => {
               appUi.setSettingsSection("home");
               onNavigate?.("settings");

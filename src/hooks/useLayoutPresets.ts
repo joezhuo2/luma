@@ -5,7 +5,10 @@ import { presets } from "@/lib/presets";
 import { cardDragging, startPresetSchedule } from "@/lib/presetSchedule";
 
 export function useLayoutPresets() {
-  useEffect(startPresetSchedule, []);
+  useEffect(() => {
+    presets.offerUnsaved();
+    return startPresetSchedule();
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

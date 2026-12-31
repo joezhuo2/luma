@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
-import { cardLayouts } from "./cardLayout";
+import { arrange, cardLayouts, moveCard } from "./cardLayout";
 import { cardPins } from "./cardPins";
 import { bindingFor, KEYMAP, presetKeyId, setBinding } from "./keymap";
 import { findConflict } from "./keymapConflicts";
 import { look } from "./look";
-import { MAX_PRESETS, presets, PRESETS_KEY, readPresets } from "./presets";
+import { perfSettings } from "./perfSettings";
+import { cardLists } from "./presetCompare";
+import { MAX_PRESETS, presets, PRESETS_KEY, readPresets, UNSAVED_KEY } from "./presets";
 import { applyImport, exportSettings, planImport } from "./settingsFile";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
@@ -31,6 +33,8 @@ function reload() {
 beforeEach(() => {
   localStorage.clear();
   reload();
+  cardLists._reset();
+  perfSettings._reset();
   vi.clearAllMocks();
 });
 
@@ -100,7 +104,7 @@ describe("unsaved changes", () => {
     presets.switchTo(named("School").id);
     expect(named("Trading")).toEqual(saved);
     expect(lastToast()[1]).toMatchObject({ description: expect.stringMatching(/not saved/), duration: 20_000 });
-    expect(lastToast()[1].id).toBeUndefined();
+    expect(lastToast()[1].id).toMatch(/^unsaved-/);
     undo();
     expect(x()).toBe(1);
     expect(presets.getState().active).toBe(saved.id);
@@ -224,4 +228,141 @@ it("travels with export and import", () => {
   expect(localStorage.getItem(PRESETS_KEY)).toBe(saved);
   expect(list()).toEqual(before);
   expect(JSON.parse(localStorage.getItem("luna-keymap")!)).toMatchObject({ [presetKeyId(before[0].id)]: "Alt+Digit1" });
+});
+
+const cards = ["clock", "mail", "vault"].map((id) => ({ id, label: id, defaultSize: { w: 1, h: 1 }, settings: [{ key: "rows", label: "Rows", type: "number" as const, min: 1, max: 9, default: 4 }], render: () => null }));
+
+describe("what counts as a change", () => {
+  beforeEach(() => {
+    cardLists.know("home", cards);
+    presets.saveAs("Default");
+  });
+
+  it("a card moved away and back, hidden and shown, or set back to its default does not", () => {
+    const start = arrange(cardLayouts.get("home"), cards);
+    cardLayouts.place("home", moveCard(start, "clock", 0, 3));
+    expect(presets.changed()).toBe(true);
+    cardLayouts.place("home", start);
+    expect(presets.changed()).toBe(false);
+    cardLayouts.hide("home", "mail", start);
+    expect(presets.changed()).toBe(true);
+    cardLayouts.show("home", "mail", arrange(cardLayouts.get("home"), cards));
+    expect(presets.changed()).toBe(false);
+    cardLayouts.setValues("home", "clock", { rows: 5 });
+    expect(presets.changed()).toBe(true);
+    cardLayouts.setValues("home", "clock", { rows: 4 });
+    expect(presets.changed()).toBe(false);
+  });
+
+  it("a resized card does", () => {
+    const start = arrange(cardLayouts.get("home"), cards);
+    cardLayouts.place("home", { ...start, vault: { ...start.vault, h: 2 } });
+    expect(presets.changed()).toBe(true);
+  });
+});
+
+describe("nothing gets lost", () => {
+  it("offers Undo of a delete again until there is room", () => {
+    for (let i = 0; i < MAX_PRESETS; i++) presets.saveAs(`P${i}`);
+    presets.remove(named("P0").id);
+    presets.saveAs("New");
+    undo();
+    expect(list()).toHaveLength(MAX_PRESETS);
+    expect(lastToast()[1]).toMatchObject({ duration: Infinity, description: expect.stringMatching(/Delete another/) });
+    const again = lastToast()[1].action.onClick;
+    presets.remove(named("New").id);
+    again();
+    expect(list()[0].name).toBe("P0");
+  });
+
+  it("does not give one key to two presets when a delete is undone", () => {
+    two();
+    const [a, b] = list();
+    setBinding(presetKeyId(a.id), "Alt+Digit3");
+    presets.remove(a.id);
+    const back = lastToast()[1].action.onClick;
+    setBinding(presetKeyId(b.id), "Alt+Digit3");
+    back();
+    expect(bindingFor(presetKeyId(a.id))).toBe("");
+    expect(bindingFor(presetKeyId(b.id))).toBe("Alt+Digit3");
+  });
+
+  it("takes over what another window saved, layouts too", () => {
+    two();
+    const other = JSON.parse(localStorage.getItem(PRESETS_KEY)!);
+    other.presets.push({ ...other.presets[0], id: "other", name: "Other" });
+    other.active = "other";
+    localStorage.setItem(PRESETS_KEY, JSON.stringify(other));
+    localStorage.setItem("luna-cards-home", JSON.stringify(at(0)));
+    expect(presets.sync()).toBe(true);
+    expect(presets.sync()).toBe(false);
+    expect(x()).toBe(0);
+    presets.switchTo(named("Trading").id);
+    expect(list().map((p) => p.name)).toEqual(["School", "Trading", "Other"]);
+  });
+
+  it("keeps a preset's look while it is switched off", () => {
+    look.set(null, { radius: 4 });
+    presets.saveAs("Sharp", true);
+    const { id } = list()[0];
+    presets.setLook(id, false);
+    look.set(null, { radius: 18 });
+    reload();
+    expect(list()[0].look).toBeUndefined();
+    presets.setLook(id, true);
+    expect(list()[0].look?.app.radius).toBe(4);
+  });
+
+  it("carries animations switched off with the look", () => {
+    perfSettings.setSwitch("reduceTransitions", true);
+    presets.saveAs("Still", true);
+    perfSettings.setSwitch("reduceTransitions", false);
+    expect(presets.changed()).toBe(true);
+    presets.switchTo(list()[0].id);
+    expect(perfSettings.getState().reduceTransitions).toBe(true);
+    undo();
+    expect(perfSettings.getState().reduceTransitions).toBe(false);
+  });
+
+  it("offers an unsaved layout again after a restart, until it is taken or closed", () => {
+    two();
+    cardLayouts.set("home", at(1));
+    presets.switchTo(named("School").id, Date.now() + 1);
+    reload();
+    said.mockClear();
+    presets.offerUnsaved();
+    expect(said).toHaveBeenCalledTimes(1);
+    undo();
+    expect(x()).toBe(1);
+    expect(localStorage.getItem(UNSAVED_KEY)).toBeNull();
+    presets.switchTo(named("School").id, Date.now() + 2);
+    (lastToast()[1] as unknown as { onDismiss: () => void }).onDismiss();
+    expect(localStorage.getItem(UNSAVED_KEY)).toBeNull();
+  });
+
+  it("changes nothing when the layouts do not fit in the storage", () => {
+    two();
+    const before = { ...localStorage };
+    const set = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key === "luna-cards-trades" && !value.includes("stats")) throw new Error("full");
+      set.call(this, key, value);
+    });
+    presets.switchTo(named("School").id);
+    full.mockRestore();
+    expect(said.error).toHaveBeenCalledWith(expect.stringMatching(/could not switch/), expect.anything());
+    expect(x()).toBe(2);
+    expect(presets.getState().active).toBe(named("Trading").id);
+    expect({ ...localStorage, [PRESETS_KEY]: "" }).toEqual({ ...before, [PRESETS_KEY]: "" });
+  });
+
+  it("copes with a page named like an object's own method", () => {
+    two();
+    localStorage.setItem("luna-cards-constructor", JSON.stringify(at(1)));
+    cardLayouts._reset();
+    expect(presets.changed()).toBe(true);
+    presets.switchTo(named("School").id);
+    expect(cardLayouts.get("constructor").hidden).toEqual([]);
+    expect(presets.changed()).toBe(false);
+  });
 });

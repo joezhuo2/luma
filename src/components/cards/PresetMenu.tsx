@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LayoutTemplate, Plus, Save, Settings2, Undo2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
 import { bindingFor, keyLabel, presetKeyId } from "@/lib/keymap";
 import { MAX_PRESETS, presets, usePresetChanged, usePresets } from "@/lib/presets";
+import { cardLists } from "@/lib/presetCompare";
+import type { CardDef } from "./card";
 import { SavePresetDialog } from "./SavePresetDialog";
 
 const ITEM = "gap-2";
 const ICON = "h-4 w-4 shrink-0";
 
-function MenuItems({ onSave, onManage }: { onSave: () => void; onManage?: () => void }) {
+function MenuItems({ changed, onSave, onManage }: { changed: boolean; onSave: () => void; onManage?: () => void }) {
   const { presets: list, active } = usePresets();
-  const changed = usePresetChanged();
   const current = list.find((p) => p.id === active);
   const full = list.length >= MAX_PRESETS;
 
@@ -58,9 +59,18 @@ function MenuItems({ onSave, onManage }: { onSave: () => void; onManage?: () => 
   );
 }
 
-export function PresetMenu({ onManage }: { onManage?: () => void }) {
+export function PresetMenu({ cards, onManage }: { cards?: readonly CardDef[]; onManage?: () => void }) {
   const { presets: list, active } = usePresets();
+  const changed = usePresetChanged();
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (cards) cardLists.know("home", cards);
+  }, [cards]);
+
+  useEffect(() => {
+    if (changed) presets.learn();
+  }, [changed, active]);
 
   return (
     <>
@@ -69,7 +79,7 @@ export function PresetMenu({ onManage }: { onManage?: () => void }) {
           <IconButton icon={LayoutTemplate} label="Layout presets" hint={list.find((p) => p.id === active)?.name} className={GLASS_ICON_BUTTON} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64" onCloseAutoFocus={(e) => saving && e.preventDefault()}>
-          <MenuItems onSave={() => setSaving(true)} onManage={onManage} />
+          <MenuItems changed={changed} onSave={() => setSaving(true)} onManage={onManage} />
         </DropdownMenuContent>
       </DropdownMenu>
       <SavePresetDialog open={saving} onOpenChange={setSaving} />
