@@ -81,12 +81,13 @@ export default function ProjectSidebar() {
                   label="New chat"
                   hint={`In ${project.name}`}
                   variant="ghost"
+                  small
                   className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
                   onClick={() => harness.createChat(project.id)}
                 />
                 <DropdownMenu>
-                  <DropdownMenuTrigger className="rounded p-1 text-white/50 opacity-0 hover:text-white group-hover:opacity-100 data-[state=open]:opacity-100" aria-label="Project actions">
-                    <MoreHorizontal className="h-3.5 w-3.5" />
+                  <DropdownMenuTrigger asChild>
+                    <NebulaIconButton icon={MoreHorizontal} label="Project actions" variant="ghost" small className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => harness.createChat(project.id)}>New chat</DropdownMenuItem>
@@ -133,11 +134,8 @@ export default function ProjectSidebar() {
                         )}
                         {renaming?.id !== chat.id && (
                           <DropdownMenu>
-                            <DropdownMenuTrigger
-                              className="mr-1 rounded p-1 text-white/50 opacity-0 hover:text-white group-hover/chat:opacity-100 data-[state=open]:opacity-100"
-                              aria-label="Chat actions"
-                            >
-                              <MoreHorizontal className="h-3.5 w-3.5" />
+                            <DropdownMenuTrigger asChild>
+                              <NebulaIconButton icon={MoreHorizontal} label="Chat actions" variant="ghost" small className="mr-1 opacity-0 focus-visible:opacity-100 group-hover/chat:opacity-100 data-[state=open]:opacity-100" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => setRenaming({ id: chat.id, title: chat.title })}>

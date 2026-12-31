@@ -178,8 +178,8 @@ export default function NebulaToolbar({ chat, messages, projectPath, projectName
         />
 
         <Popover>
-          <PopoverTrigger className="nebula-chip" aria-label="Nebula look">
-            <Settings2 className="h-3.5 w-3.5" />
+          <PopoverTrigger asChild>
+            <NebulaIconButton icon={Settings2} label="Nebula look" />
           </PopoverTrigger>
           <PopoverContent align="end" className="w-72">
             <NebulaThemeControls />
