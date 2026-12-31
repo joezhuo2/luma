@@ -19,6 +19,7 @@ import { useThemeSettings } from "@/lib/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
 import { isDesktop } from "@/lib/platform";
 import { hidePortal } from "@/lib/portalNative";
+import { ItemOpener } from "@/components/ItemOpener";
 import QuickAddDialog from "@/components/QuickAddDialog";
 import { useTrayQuickAdd } from "@/hooks/useTrayQuickAdd";
 import { useLayoutPresets } from "@/hooks/useLayoutPresets";
@@ -122,11 +123,13 @@ function backdrop(tab: TabId, nebulaTheme: ReturnType<typeof useHarness>["theme"
 const closeTaskForm = () => {
   appUi.setShowTaskForm(false);
   appUi.setEditingTask(null);
+  if (appUi.getState().draft?.target === "task") appUi.setDraft(null);
 };
 
 const closeTransactionForm = () => {
   appUi.setShowTransactionForm(false);
   appUi.setEditingTransaction(null);
+  if (appUi.getState().draft?.target === "transaction") appUi.setDraft(null);
 };
 
 // Each form subscribes to its own flags, so opening one re-renders only it.
@@ -193,6 +196,7 @@ const GlobalOverlays = memo(function GlobalOverlays({ onOpen }: { onOpen: (tab: 
       <Suspense fallback={null}>
         <BackgroundJobs onOpen={onOpen} />
       </Suspense>
+      <ItemOpener onOpen={onOpen} />
       <TaskbarBridge />
       <FilesBridge />
       <Suspense fallback={null}>

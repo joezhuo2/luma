@@ -10,8 +10,11 @@
  */
 
 import type { BoxMode } from "@/lib/oneBox";
+import type { ItemRef } from "@/lib/items";
+import type { SendDraft } from "@/lib/sendTo";
 import { useSyncExternalStore } from "react";
 import type { Task, Transaction } from "@/contexts/AppContext";
+import type { TabId } from "@/modules/registry";
 
 export interface AppUiState {
   showTaskForm: boolean;
@@ -37,7 +40,17 @@ export interface AppUiState {
   mailSearch: string | null;
   /** Requests that the Observatory open a course tab, topic, Review or the inbox. */
   observatoryTarget: ObservatoryTarget | null;
+  /** Requests that this item open on its own page. */
+  openItem: ItemRef | null;
+  /** Requests that the app show this page. */
+  goTo: TabId | null;
+  /** Fills the form this item was sent to. */
+  draft: SendDraft | null;
+  /** The item whose detail view is open, for the search bar. */
+  opened: OpenedItem | null;
 }
+
+export interface OpenedItem { item: ItemRef; leave?: () => boolean }
 
 export interface ObservatoryTarget { code?: string; tab?: "Overview" | "Topics" | "Resources" | "Grades" | "AI"; topic?: string; resource?: string; page?: number; view?: "review" | "inbox" | "deepsky"; here?: boolean }
 
@@ -56,6 +69,10 @@ const initialState: AppUiState = {
   settingsSection: null,
   mailSearch: null,
   observatoryTarget: null,
+  openItem: null,
+  goTo: null,
+  draft: null,
+  opened: null,
 };
 
 let state: AppUiState = initialState;
@@ -92,6 +109,11 @@ export const appUi = {
   setSettingsSection: (id: string | null) => set("settingsSection", id),
   setMailSearch: (text: string | null) => set("mailSearch", text),
   setObservatoryTarget: (target: ObservatoryTarget | null) => set("observatoryTarget", target),
+
+  setOpenItem: (item: ItemRef | null) => set("openItem", item),
+  setGoTo: (page: TabId | null) => set("goTo", page),
+  setDraft: (draft: SendDraft | null) => set("draft", draft),
+  setOpened: (opened: OpenedItem | null) => set("opened", opened),
 
   /** Back to nothing open. AppProvider calls it on sign-out. */
   reset() {
