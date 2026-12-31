@@ -64,7 +64,7 @@ Weekly, monthly and yearly reviews, between Home and the Engine.
 Full CRUD task management with categories, due dates, priorities, and completion tracking.
 
 - Repeats every N days, weekly on chosen weekdays, monthly on the start date's day, or N days after you complete it (for chores that slide).
-- Overdue tasks get their own group at the top of the list with a one-click **Today** reschedule.
+- Overdue tasks get their own group at the top of the list with a one-click icon that moves them to today.
 - Each task can carry a time estimate (15m, 30m, 1h, 2h, 4h or any number of minutes), shown on its card, and a **Fits today?** bar at the top of the page weighs today's open estimates against the free time left in your work day, minus timed events in your Horizon calendar.
 - Tasks also carry notes and subtasks: a checklist on the task, and other tasks nested under it, with a **+N subtasks** count on the card.
 - Any open task can be snoozed until a later date or to Someday, and stays out of the way until it wakes.
@@ -86,7 +86,7 @@ Full CRUD task management with categories, due dates, priorities, and completion
 - A second click during the pause cancels it.
 - Unticking plays it in reverse.
 - Instant in performance mode or with the OS reduced-motion setting.
-- Deleting, completing or rescheduling a task (the **Today** button, moving every overdue task to today, snoozing or unsnoozing, a Board drag to another column, or changing its dates in the edit form) shows a toast with an **Undo** button for 5 s that puts it back as it was.
+- Deleting, completing or rescheduling a task (the calendar icon that moves it to today, moving every overdue task to today, snoozing or unsnoozing, a Board drag to another column, or changing its dates in the edit form) shows a toast with an **Undo** button for 5 s that puts it back as it was.
 
 ### Time estimates and capacity
 
