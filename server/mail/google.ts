@@ -25,11 +25,33 @@ interface GmailPart {
 const MAX_TEXT = 4000;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", "#39": "'" };
 
+function dropBlocks(html: string): string {
+  const open = /<(style|script|head)\b/gi;
+  const unclosed = new Set<string>();
+  let out = "";
+  let from = 0;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const tag = m[1].toLowerCase();
+    if (unclosed.has(tag)) continue;
+    const close = new RegExp(`</${tag}>`, "gi");
+    close.lastIndex = open.lastIndex;
+    if (!close.exec(html)) {
+      unclosed.add(tag);
+      continue;
+    }
+    out += html.slice(from, m.index);
+    from = open.lastIndex = close.lastIndex;
+  }
+  return out + html.slice(from);
+}
+
+function inTags(text: string, change: (tagged: string) => string): string {
+  const end = text.lastIndexOf(">") + 1;
+  return change(text.slice(0, end)) + text.slice(end);
+}
+
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d|\/table)[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+  return inTags(dropBlocks(html), (tagged) => tagged.replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d|\/table)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " "))
     .replace(/&(amp|lt|gt|quot|nbsp|#39);/g, (_, e: string) => ENTITIES[e]);
 }
 
@@ -45,7 +67,7 @@ export function bodyText(payload: GmailPart | undefined): string {
   };
   const plain = find(payload, "text/plain");
   // some senders ship a "<body></body>" plus invisible padding as text/plain and keep the content in the HTML part
-  const usable = plain !== undefined && plain.replace(/<[^>]*>|[\s\u034f\u200b-\u200d\ufeff]/g, "") !== "";
+  const usable = plain !== undefined && inTags(plain, (tagged) => tagged.replace(/<[^>]*>/g, "")).replace(/[\s\u034f\u200b-\u200d\ufeff]/g, "") !== "";
   const text = usable ? (plain as string) : htmlToText(find(payload, "text/html") ?? "");
   return cleanText(text);
 }
