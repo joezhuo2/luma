@@ -57,6 +57,7 @@
     "allow-portal-unload",
     "allow-posts-read",
     "allow-reels-read",
+    "allow-cart-read",
     "allow-reels-scan",
     "allow-reels-file",
     "allow-reels-show",

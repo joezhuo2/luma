@@ -1394,6 +1394,9 @@ export default function SettingsPage() {
           <Row title="Bill reminders" description="The day before and on the day a bill found in your mail is due, until you log or dismiss it in The Vault. Also a credit card payment, from three days before its due day.">
             <Switch checked={notifications.billReminders} onCheckedChange={(on) => notifySettings.setFlag("billReminders", on)} />
           </Row>
+          <Row title="Wishlist prices" description="When a price on your wishlist in The Vault falls to your target, or below every price seen since you added the item.">
+            <Switch checked={notifications.wishlistAlerts} onCheckedChange={(on) => notifySettings.setFlag("wishlistAlerts", on)} />
+          </Row>
           <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier.">
             <Switch checked={notifications.jobFollowUps} onCheckedChange={(on) => notifySettings.setFlag("jobFollowUps", on)} />
           </Row>

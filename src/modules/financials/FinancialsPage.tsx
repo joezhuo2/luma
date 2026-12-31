@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { toast } from "sonner";
 import {
@@ -23,6 +23,7 @@ import { PERIODS, UNCATEGORISED, amountLabel, categorise, money, periodStart, si
 import { attachmentPath } from "@/lib/attachments";
 import { convert, inView, txCurrency, useUsdCad, type Currency, type CurrencyView } from "@/lib/fx";
 import { PillTabs } from "@/components/ui/pill-tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { isDesktop } from "@/lib/platform";
 import { writeVaultBinary } from "@/lib/vaultNative";
@@ -40,6 +41,17 @@ const GLASS_BUTTON = "glass-card-hover px-3 py-1.5 rounded-lg text-xs font-mediu
 const PAGE_SIZE = 100;
 const anyUsd = (txs: Transaction[]) => txs.some((t) => txCurrency(t) === "USD");
 const ALL = "__all";
+const TAB_KEY = "luna-vault-tab";
+const WishlistView = lazy(() => import("./wishlist/WishlistView"));
+
+type VaultTab = "money" | "wishlist";
+const savedTab = (): VaultTab => {
+  try {
+    return localStorage.getItem(TAB_KEY) === "wishlist" ? "wishlist" : "money";
+  } catch {
+    return "money";
+  }
+};
 
 function SummaryTiles({ start, view }: { start: string | null; view: CurrencyView }) {
   const rate = useUsdCad();
@@ -369,8 +381,41 @@ function TransactionList({ start, period, view }: { start: string | null; period
 }
 
 export default function FinancialsPage() {
-  const { setShowTransactionForm } = appUi;
+  const [tab, setTab] = useState(savedTab);
   const [period, setPeriod] = useState<Period>("3m");
+  const [view, setView] = useState<CurrencyView>("ALL");
+  const pick = (next: VaultTab) => {
+    setTab(next);
+    try {
+      localStorage.setItem(TAB_KEY, next);
+    } catch {
+      return;
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <PillTabs
+        label="Vault sections"
+        value={tab}
+        onChange={pick}
+        items={[
+          { id: "money", label: "Money" },
+          { id: "wishlist", label: "Wishlist" },
+        ]}
+      />
+      {tab === "money" ? (
+        <MoneyView period={period} setPeriod={setPeriod} picked={view} setView={setView} />
+      ) : (
+        <Suspense fallback={<Skeleton aria-label="Loading the wishlist" className="h-40 w-full rounded-xl" />}>
+          <WishlistView />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+function MoneyView({ period, setPeriod, picked, setView }: { period: Period; setPeriod: (p: Period) => void; picked: CurrencyView; setView: (v: CurrencyView) => void }) {
+  const { setShowTransactionForm } = appUi;
   const [dialog, setDialog] = useState<"rules" | "recurring" | "csv" | null>(null);
   const today = toLocalDateStr();
   const start = periodStart(period, today);
@@ -383,7 +428,6 @@ export default function FinancialsPage() {
     scan.mutate();
     if (banks > 0) bankSync.mutate();
   };
-  const [picked, setView] = useState<CurrencyView>("ALL");
   const hasUsd = useTransactions(anyUsd);
   const view = hasUsd ? picked : "ALL";
 

@@ -19,6 +19,7 @@ server/
 ├── mail/                       # Gmail and Outlook: sign-in, fetch, cache, sorting, e-Transfer and withdrawal parsing (/api/mail/*)
 ├── trades/                     # Wealthsimple order emails into trades.json (/api/trades/*)
 ├── plaid/                      # Bank connections: Plaid calls, encrypted token store (/api/plaid/*)
+├── wishlist/                   # Product page reader for wishlist links: guarded fetch, readers (/api/wishlist/read)
 ├── ai/                         # Streaming chat through Claude, NVIDIA NIM or OmniRoute (/api/ai/*)
 ├── data/                       # The local JSON tables, and the one-time Supabase import (/api/data/*)
 ├── auth/
@@ -97,6 +98,7 @@ src/
 │   │   ├── VaultDialogs.tsx    # Recurring, category rules, CSV import and receipt dialogs
 │   │   ├── VaultAutomation.tsx # Logs recurring items and purchases from mail, syncs banks; budget, bill and card payment alerts
 │   │   ├── mailImport.ts       # Mail purchases, e-Transfers and payouts into transactions, with AI categories
+│   │   ├── wishlist/           # Wishlist tab: price history maths (model.ts), saved list (store.ts), cart import, dialogs, daily checks, summary card
 │   │   ├── bankImport.ts       # Bank transactions and balances into The Vault, matched to what is already there
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
 │   │   ├── FinanceCharts.tsx   # LineAreaChart for The Ledger, drawn by components/charts

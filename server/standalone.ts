@@ -9,6 +9,7 @@ import { createMailMiddleware } from "./mail/plugin";
 import { createObsidianMiddleware } from "./obsidian/plugin";
 import { createPlaidMiddleware } from "./plaid/plugin";
 import { createTradesMiddleware } from "./trades/plugin";
+import { createWishlistMiddleware } from "./wishlist/plugin";
 
 /**
  * Webview origins the packaged desktop app loads from. Tauri serves the bundle
@@ -96,6 +97,7 @@ export function createApiHandler({ env, requireUser, rootDir }: ApiHandlerOption
     createMailMiddleware(mailConfig, requireUser, { returnUrl: null, ai }),
     createTradesMiddleware(mailConfig, requireUser),
     createPlaidMiddleware({ clientId: env.PLAID_CLIENT_ID, secret: env.PLAID_SECRET, env: env.PLAID_ENV, rootDir }, requireUser),
+    createWishlistMiddleware(requireUser),
     createDataMiddleware(
       { rootDir, supabaseUrl: env.VITE_SUPABASE_URL, supabaseAnonKey: env.VITE_SUPABASE_ANON_KEY },
       requireUser,

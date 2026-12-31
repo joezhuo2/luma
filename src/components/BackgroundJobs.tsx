@@ -4,6 +4,7 @@ import { useOrbitStore } from "@/lib/orbitStore";
 import NotificationScheduler from "@/components/NotificationScheduler";
 import MailAutoFetch from "@/modules/mail/MailAutoFetch";
 import VaultAutomation from "@/modules/financials/VaultAutomation";
+import WishlistAutomation from "@/modules/financials/wishlist/WishlistAutomation";
 import HabitAutoTicks from "@/modules/orbit/HabitAutoTicks";
 import OrbitAutoExport from "@/modules/orbit/OrbitAutoExport";
 import OrbitDailyAutoSave from "@/modules/orbit/OrbitDailyAutoSave";
@@ -26,6 +27,7 @@ export default function BackgroundJobs() {
         </>
       )}
       {has("financials") && <VaultAutomation />}
+      {has("financials") && <WishlistAutomation />}
       <NotificationScheduler />
       {has("mail") && <MailAutoFetch />}
       {has("posts") && <PostReminder />}

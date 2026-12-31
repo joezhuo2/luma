@@ -299,6 +299,24 @@ Connect your banks and their accounts, balances and transactions appear in The V
 
 ---
 
+### Wishlist
+
+The **Wishlist** tab in The Vault keeps things you want to buy, grouped by store with a total for each.
+
+- **Add by link.** Paste a product link and Luna fills in the name, picture, store, currency, price, list price, discount and availability. It reads the product data that stores put in their pages (schema.org, Open Graph and product tags) and has its own reader for Amazon.
+- **When a page cannot be read,** the link is kept and a form opens to type the details. Many large stores refuse automated reading, so expect this. What you type is never overwritten by a later check, except the price.
+- **Price history.** Prices are tracked from the day you add an item, so lowest, highest and biggest discount are shown with "Since" and that date; they are not all-time values. Luna checks each price about once a day while it runs, one item at a time, and **Check all prices** does it at once. A check that fails never records a price, and neither does a price without a currency.
+- **When a link opens another page,** an item with a typed or imported price or name stays as it is. The row shows the other address, and you can accept it if it is the same product.
+- **Price alerts.** One notification when a price falls to your target or below every price seen so far (**Settings → Notifications → Wishlist prices**).
+- **Budgets.** Give an item a budget category to see whether it fits what is left of that budget this month. CAD and USD prices only.
+- **Bought.** Marking an item as bought can log it as a Vault expense. Delete has Undo.
+- **Import a cart** (desktop app). Luna opens your cart page with the sign-in you made in [The Portal](#the-portal-web-apps), reads the items and shows them by store with totals. It never changes a cart and never buys anything. Amazon, Shopify and WooCommerce carts have their own readers; other stores get a general one that may find nothing.
+
+> [!WARNING]
+> Some stores, Amazon among them, forbid automated reading in their terms. Importing a cart is your choice.
+
+The list is kept in the app's own storage on this computer (`luna-wishlist` in `localStorage`), not in The Vault's database. If that list is ever damaged, Luna starts a new one, says so and keeps a copy of the old data.
+
 ## The Ledger (trades)
 
 A trade journal built from your Wealthsimple order emails.
@@ -951,6 +969,7 @@ Luna shows native toasts (Windows notifications on desktop through `tauri-plugin
 - **Budget alerts.** When a category reaches 80% of its monthly budget in The Vault, and again when it is used up, once each per month.
 - **Bill reminders.** The day before and on the day a bill found in your mail is due, until it is logged or dismissed in The Vault.
 - **Card payments.** When a credit card account's payment in The Vault is three days away or less, and again on its due day ("Visa payment due in 3 days"). They follow the **Bill reminders** switch.
+- **Wishlist prices.** When a price on your wishlist in The Vault falls to your target, or below every price seen since you added the item.
 - **New mail.** With **Settings → The Courier → Auto fetch in the background** set to a number of minutes (0, the default, is off), mail is fetched on that interval, even from the tray, and one toast announces what is new: the sender and subject, or a count.
 - **Job follow-up reminders.** When a job application or interview found in your mail has had no reply for a week ("Follow up with Acme"), shown when you open The Courier.
 - **Habit reminders.** Set a time on a habit with the bell in The Orbit's habit manager ("Habit: Read", "Not ticked yet today · reminder set for 8:00 PM"). From that time it reminds once an hour while the habit is not ticked today, up to its **times a day** (1 by default, 0 for no limit until midnight). **Remind habits on every startup** also reminds once on each launch for every habit past its time and not ticked, even after its count for the day. Reminder times are kept on this device in `localStorage` (`luna-habit-reminders`); archived habits stay quiet.
