@@ -1,12 +1,13 @@
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use tauri::webview::{NewWindowResponse, WebviewBuilder};
-use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Runtime, Webview, WebviewUrl};
+use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl};
 
-use super::{data_dir, parse_home, same_site, PortalState, BACKGROUND, BROWSER_ARGS, MAIN, PARKED_OFFSET};
+use super::{check_id, data_dir, parse_home, same_site, PortalState, BACKGROUND, BROWSER_ARGS, MAIN, PARKED_OFFSET};
 
 const MAX_WAIT: Duration = Duration::from_secs(250);
 const EVERY: Duration = Duration::from_secs(1);
@@ -19,6 +20,8 @@ const SIGNED_OUT: &str = "signed-out";
 const READING: &str = "reading";
 const PROGRESS_EVENT: &str = "posts-progress";
 
+const MAX_LINES: usize = 500;
+const MAX_LINK: usize = 2000;
 const INSTAGRAM: &str = "instagram";
 const MAX_SAID: usize = 500;
 
@@ -87,6 +90,28 @@ pub struct ReadReels {
   found: u32,
 }
 
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct CartLine {
+  name: String,
+  #[serde(default)]
+  url: Option<String>,
+  #[serde(default)]
+  image: Option<String>,
+  #[serde(default)]
+  price: Option<f64>,
+  #[serde(default)]
+  currency: Option<String>,
+  quantity: u32,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct ReadCart {
+  state: String,
+  posts: Vec<CartLine>,
+  #[serde(default)]
+  found: u32,
+}
+
 trait Read: DeserializeOwned + Send + 'static {
   fn state(&self) -> &str;
   fn found(&self) -> u32;
@@ -138,6 +163,41 @@ impl Read for ReadReels {
     }
     self
   }
+}
+
+impl Read for ReadCart {
+  fn state(&self) -> &str {
+    &self.state
+  }
+
+  fn found(&self) -> u32 {
+    self.found
+  }
+
+  fn checked(mut self) -> Self {
+    self.posts.retain(|l| !l.name.trim().is_empty() && l.name.len() <= MAX_NAME * 4 && (1..1000).contains(&l.quantity));
+    self.posts.truncate(MAX_LINES);
+    for l in &mut self.posts {
+      l.url = l.url.take().filter(|u| is_https(u));
+      l.image = l.image.take().filter(|u| is_https(u));
+      l.price = l.price.filter(|p| p.is_finite() && *p > 0.0);
+      l.currency = l.currency.take().filter(|c| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase()));
+    }
+    self
+  }
+}
+
+fn is_https(url: &str) -> bool {
+  url.len() <= MAX_LINK && parse_home(url).is_ok()
+}
+
+fn cart_home(url: &str) -> Result<Url, String> {
+  let home = parse_home(url)?;
+  let named = home.host_str().is_some_and(|h| h.contains('.') && !h.starts_with('[') && h.parse::<Ipv4Addr>().is_err() && !h.ends_with(".local") && !h.ends_with(".localhost"));
+  if !named || home.port().is_some() || !home.username().is_empty() || home.password().is_some() {
+    return Err("That is not the address of a store's cart page".into());
+  }
+  Ok(home)
 }
 
 fn is_id(id: &str) -> bool {
@@ -228,6 +288,17 @@ pub async fn reels_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, P
   read_in(&app, &state, signed_in, &url, script, INSTAGRAM, "reels").await
 }
 
+#[tauri::command]
+pub async fn cart_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, PortalState>, id: String, url: String) -> Result<ReadCart, String> {
+  check_id(&id)?;
+  let home = cart_home(&url)?;
+  let dir = data_dir(&app, &id)?;
+  if !dir.is_dir() {
+    return Ok(ReadCart { state: SIGNED_OUT.into(), posts: vec![], found: 0 });
+  }
+  read_in(&app, &state, dir, home.as_str(), include_str!("read_cart.js").into(), &id, "cart").await
+}
+
 async fn read_in<P: Read, R: Runtime>(app: &AppHandle<R>, state: &PortalState, dir: PathBuf, url: &str, script: String, platform: &str, what: &str) -> Result<P, String> {
   let label = format!("reader-{platform}-{what}");
   let home = parse_home(url)?;
@@ -235,7 +306,7 @@ async fn read_in<P: Read, R: Runtime>(app: &AppHandle<R>, state: &PortalState, d
   let webview = {
     let _guard = state.create.lock().unwrap();
     if app.get_webview(&label).is_some() {
-      return Err("Your posts are already being read".into());
+      return Err("That page is already being read".into());
     }
     let window = app.get_window(MAIN).ok_or("The main window is not available")?;
     let builder = WebviewBuilder::new(&label, WebviewUrl::External(home))
@@ -279,6 +350,19 @@ mod tests {
     assert_eq!((page.posts.len(), page.posts[0].views, page.posts[0].said.as_ref().unwrap().len()), (1, Some(181), 1));
     assert!(is_name("somename") && is_name("a.b_1"));
     assert!(["", "a/b", "a\"b", "a b", "\\n"].iter().all(|n| !is_name(n)));
+  }
+
+  #[test]
+  fn carts_are_checked_and_only_store_addresses_open() {
+    let json = r#"{"state":"done","posts":[{"name":"Mug","url":"https://shop.example/mug","image":"http://shop.example/m.png","price":12.5,"currency":"CAD","quantity":2},{"name":" ","quantity":1},{"name":"Lamp","url":"javascript:alert(1)","price":-1,"currency":"cad","quantity":1},{"name":"Many","quantity":5000}]}"#;
+    let cart: ReadCart = page_from(json).unwrap();
+    assert_eq!(cart.posts.len(), 2);
+    assert_eq!((cart.posts[0].price, cart.posts[0].image.as_deref(), cart.posts[0].quantity), (Some(12.5), None, 2));
+    assert_eq!((cart.posts[1].price, &cart.posts[1].url, &cart.posts[1].currency), (None, &None, &None));
+    assert!(cart_home("https://www.amazon.ca/gp/cart/view.html").is_ok());
+    for bad in ["http://shop.example/cart", "https://127.0.0.1/", "https://[::1]/", "https://localhost/", "https://router.local/", "https://shop.example:8443/", "https://me:pw@shop.example/", "file:///c:/x"] {
+      assert!(cart_home(bad).is_err(), "{bad}");
+    }
   }
 
   #[test]
