@@ -48,6 +48,9 @@ vi.mock("@/lib/noteFiles", async (original) => ({
   },
 }));
 
+import { cardLayouts } from "@/lib/cardLayout";
+import { SIGNAL_CARDS } from "./cards";
+import "./SignalCards";
 import PostsPage from "./PostsPage";
 
 const render = () =>
@@ -61,6 +64,7 @@ const render = () =>
 
 beforeEach(() => {
   localStorage.clear();
+  cardLayouts._reset();
   vault.files.clear();
   vault.error = null;
   vault.loading = false;
@@ -358,5 +362,41 @@ describe("The Signal", () => {
     await waitFor(() => expect(screen.queryByText("Pick the rules to keep")).toBeNull());
     expect(vault.files.get("Posts/_lessons.md")).toMatch(/## Rules\n\n- Lead with the number\n$/);
     expect(localStorage.getItem("luna-posts-rules-found")).toBeNull();
+  });
+
+  it("keeps a running chat, the typed text and the open tab while cards move, resize and hide", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    render();
+    fireEvent.click(await screen.findByRole("tab", { name: "Queue" }));
+    let finish = (_: never[]) => {};
+    const work = vi.fn((_: AbortSignal) => new Promise<never>((resolve) => (finish = resolve as unknown as typeof finish)));
+    act(() => void signalChat.draft({ folder: "Posts", onRan: async () => undefined, onSaved: () => undefined }, "Draft 1 X post", "Drafting…", work as never));
+    fireEvent.change(screen.getByLabelText("Ask about your posts"), { target: { value: "half a thought" } });
+    const box = screen.getByLabelText("Ask about your posts");
+    act(() => cardLayouts.place("posts", { chat: { x: 0, y: 3, w: 1, h: 3 }, posts: { x: 0, y: 0, w: 3, h: 3 } }));
+    expect(screen.getByLabelText("Ask about your posts")).toBe(box);
+    act(() => cardLayouts.hide("posts", "chat", {}));
+    expect(screen.queryByLabelText("Ask about your posts")).toBeNull();
+    expect(signalChat.running()).toBeTruthy();
+    act(() => cardLayouts.show("posts", "chat", {}));
+    expect(screen.getByLabelText("Ask about your posts")).toHaveValue("half a thought");
+    expect(screen.getByRole("button", { name: "Stop the answer" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("aria-selected", "true");
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(work.mock.calls[0][0].aborted).toBe(false);
+    await act(async () => finish([]));
+    act(() => signalChat.stop());
+  });
+
+  it("brings a hidden card back when something in it is asked for", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nstatus: draft\n---\nHello world\n");
+    render();
+    await screen.findByText("Hello world");
+    act(() => cardLayouts.hide("posts", "chat", {}));
+    act(() => signalChat.attach("Hello world"));
+    await waitFor(() => expect(screen.getByLabelText("Ask about your posts")).toHaveFocus());
+    act(() => signalChat.detach());
+    act(() => cardLayouts.show("posts", "results", {}, SIGNAL_CARDS.find((c) => c.id === "results")!.defaultSize));
+    expect(await screen.findByText(/No results yet/)).toBeInTheDocument();
   });
 });

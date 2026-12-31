@@ -50,7 +50,7 @@ const render = () =>
   rtlRender(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
-        <SignalChat folder="Posts" guides={[]} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
+        <SignalChat w={3} h={2} folder="Posts" guides={[]} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
       </TooltipProvider>
     </QueryClientProvider>,
   );

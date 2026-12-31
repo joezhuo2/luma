@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withoutCardText } from "./cards";
+import { withoutCardText } from "./answerCards";
 import { EMPTY_POST, type Post } from "./model";
 
 const card = (over: Partial<Post>): Post => ({ ...EMPTY_POST, path: "Posts/a.md", text: "", date: "", ...over });

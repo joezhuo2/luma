@@ -2,7 +2,7 @@ import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
 import { getVaultStatus } from "@/lib/vaultNative";
 import { localNow } from "@/modules/jobs/noteBody";
 import { ANALYSIS_FILE, MAX_TO_ANALYSE } from "./analysis";
-import { cardFormat, cardRules } from "./cards";
+import { cardFormat, cardRules } from "./answerCards";
 import { commentsPath } from "./comments";
 import { LEARNED, LESSONS_FILE } from "./lessons";
 import { PLATFORM_LABEL } from "./model";

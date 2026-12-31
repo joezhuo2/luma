@@ -1,26 +1,17 @@
 import { useDeferredValue, useEffect, useMemo, useRef, type ReactNode, type Ref } from "react";
-import { ExternalLink, MailSearch, MessageCircleQuestion, Milestone, Search, X } from "lucide-react";
+import { Briefcase, ExternalLink, MailSearch, MessageCircleQuestion, Milestone, Search, X } from "lucide-react";
+import { CardFrame } from "@/components/cards/CardFrame";
 import { Markdown } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
+import type { CardValues } from "@/lib/cardLayout";
 import { formatDay } from "@/lib/mail";
 import { WAITING_LABEL } from "./model";
-import { sortCards, STATE_LABEL, tabOf, type Card, type Tab } from "./tracker";
+import { sortCards, STATE_LABEL, tabOf, type Card } from "./tracker";
 import { openLink, PROSE } from "./ui";
-
-export type VoyageTab = Tab | "profile";
-const TABS: { id: VoyageTab; label: string; empty: string }[] = [
-  { id: "found", label: "Found", empty: "No open finds. Press Search to look for postings that fit you." },
-  { id: "prepared", label: "Prepared", empty: "Nothing is waiting for you to submit. Press Apply to get forms filled in." },
-  { id: "applied", label: "Applied", empty: "No applications are out." },
-  { id: "interviews", label: "Interviews", empty: "No interviews yet." },
-  { id: "offers", label: "Offers", empty: "No offers yet." },
-  { id: "rejected", label: "Rejected", empty: "No rejections." },
-  { id: "skipped", label: "Skipped", empty: "Nothing skipped." },
-  { id: "profile", label: "Profile", empty: "Your profile is empty. Press Sync profile to fill it from GitHub, LinkedIn and your notes." },
-];
+import { shownTabs, TABS, type VoyageTab } from "./voyageTabs";
 
 export interface CardActions {
   open: (card: Card) => void;
@@ -29,7 +20,7 @@ export interface CardActions {
   ask: (card: Card) => void;
 }
 
-function Application({ card, spot, actions }: { card: Card; spot: boolean; actions: CardActions }) {
+function Application({ card, spot, notes, actions }: { card: Card; spot: boolean; notes: boolean; actions: CardActions }) {
   const { job } = card;
   const waiting = job && job.status !== "closed" && job.waiting_on ? WAITING_LABEL[job.waiting_on] : "";
   const next = job && job.status !== "closed" ? job.next : "";
@@ -45,7 +36,7 @@ function Application({ card, spot, actions }: { card: Card; spot: boolean; actio
     </>
   );
   return (
-    <li data-card={card.key} className={`space-y-2 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 ${spot ? "ring-2 ring-inset ring-primary/60" : ""}`}>
+    <li data-application={card.key} className={`space-y-2 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 ${spot ? "ring-2 ring-inset ring-primary/60" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         {job ? (
           <button type="button" onClick={() => actions.open(card)} className="min-w-0 flex-1 basis-56 rounded-md text-left transition-colors hover:text-primary active:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
@@ -72,7 +63,7 @@ function Application({ card, spot, actions }: { card: Card; spot: boolean; actio
           </span>
         )}
       </p>
-      {card.notes && (
+      {notes && card.notes && (
         <p data-private className="line-clamp-2 break-words text-xs" title={card.notes}>
           {card.notes}
         </p>
@@ -93,9 +84,11 @@ interface Props {
   spot: string | null;
   actions: CardActions;
   welcome: ReactNode;
+  notice?: ReactNode;
+  settings: CardValues;
 }
 
-export function Applications({ cards, profile, tab, onTab, query, onQuery, searchRef, front, spot, actions, welcome }: Props) {
+export function Applications({ cards, profile, tab, onTab, query, onQuery, searchRef, front, spot, actions, welcome, notice, settings }: Props) {
   const box = useRef<HTMLElement>(null);
   const search = useDeferredValue(query.trim().toLowerCase());
   const counts = useMemo(() => {
@@ -122,48 +115,53 @@ export function Applications({ cards, profile, tab, onTab, query, onQuery, searc
   const { empty, label } = TABS.find((t) => t.id === tab) ?? TABS[0];
   const seen = new Map<string, number>();
   return (
-    <section ref={box} aria-label="Applications" className="space-y-3">
-      <PillTabs<VoyageTab> even label="Applications" value={tab} onChange={onTab} items={TABS.map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))} />
-      <div key={tab} role="tabpanel" aria-label={label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col gap-3 p-4">
-        {tab !== "profile" && cards.length > 0 && (
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input
-              ref={searchRef}
-              type="search"
-              aria-label="Search applications"
-              placeholder={`Search ${label.toLowerCase()} by company, role, contact or note`}
-              value={query}
-              onChange={(e) => onQuery(e.target.value)}
-              className="h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <button type="button" onClick={() => onQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-                <X className="h-4 w-4" />
-              </button>
+    <section ref={box} aria-label="Applications" className="h-full">
+      <CardFrame icon={Briefcase}>
+        <div data-no-drag className="flex h-full flex-col gap-3">
+          {notice}
+          <PillTabs<VoyageTab> even label="Applications" value={tab} onChange={onTab} items={shownTabs(settings.closed !== false, tab).map((t) => ({ id: t.id, label: t.label, count: counts[t.id] }))} />
+          <div key={tab} role="tabpanel" aria-label={label} className="flex min-h-40 flex-1 flex-col gap-3">
+            {tab !== "profile" && cards.length > 0 && (
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  ref={searchRef}
+                  type="search"
+                  aria-label="Search applications"
+                  placeholder={`Search ${label.toLowerCase()} by company, role, contact or note`}
+                  value={query}
+                  onChange={(e) => onQuery(e.target.value)}
+                  className="h-8 pl-8 pr-8 focus-visible:ring-inset focus-visible:ring-offset-0 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query && (
+                  <button type="button" onClick={() => onQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            )}
+            {tab === "profile" && profile.trim() ? (
+              <div data-private tabIndex={0} className={`min-h-0 max-w-none flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 ${PROSE}`}>
+                <Markdown>{profile}</Markdown>
+              </div>
+            ) : list.length ? (
+              <LazyList
+                key={`${search} ${front ?? ""}`}
+                className="min-h-0 flex-1 space-y-3 pr-2"
+                rows={list.map((c) => {
+                  const n = seen.get(c.key) ?? 0;
+                  seen.set(c.key, n + 1);
+                  return <Application key={`${c.key} ${n}`} card={c} spot={c.key === spot} notes={settings.notes !== false} actions={actions} />;
+                })}
+              />
+            ) : cards.length === 0 && tab !== "profile" ? (
+              welcome
+            ) : (
+              <p className="text-sm text-muted-foreground">{search && tab !== "profile" ? `Nothing under ${label} matches your search.` : empty}</p>
             )}
           </div>
-        )}
-        {tab === "profile" && profile.trim() ? (
-          <div data-private tabIndex={0} className={`-mr-2 min-h-0 max-w-none flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${PROSE}`}>
-            <Markdown>{profile}</Markdown>
-          </div>
-        ) : list.length ? (
-          <LazyList
-            key={`${search} ${front ?? ""}`}
-            className="-mr-2 min-h-0 flex-1 space-y-3 pr-2"
-            rows={list.map((c) => {
-              const n = seen.get(c.key) ?? 0;
-              seen.set(c.key, n + 1);
-              return <Application key={`${c.key} ${n}`} card={c} spot={c.key === spot} actions={actions} />;
-            })}
-          />
-        ) : cards.length === 0 && tab !== "profile" ? (
-          welcome
-        ) : (
-          <p className="text-sm text-muted-foreground">{search && tab !== "profile" ? `Nothing under ${label} matches your search.` : empty}</p>
-        )}
-      </div>
+        </div>
+      </CardFrame>
     </section>
   );
 }

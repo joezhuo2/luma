@@ -134,6 +134,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   const dropped = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const last = useRef<{ cols: number; shown: Placed } | null>(null);
   const refocus = useRef<string | null>(null);
+  const scrolls = useRef(new Map<Element, [number, number]>());
 
   useEffect(
     () => () => {
@@ -167,6 +168,16 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
         tiles.current.get(id)?.animate?.([{ transform: `translate(${dx}px, ${dy}px)${scaled ? ` scale(${sx}, ${sy})` : ""}` }, { transform: `translate(0, 0)${scaled ? " scale(1, 1)" : ""}` }], GLIDE);
     }
   }, [shown, cols, still]);
+
+  useLayoutEffect(() => {
+    for (const [el, [top, left]] of scrolls.current) {
+      if (!el.isConnected) scrolls.current.delete(el);
+      else if (!el.scrollTop && !el.scrollLeft) {
+        if (top) el.scrollTop = top;
+        if (left) el.scrollLeft = left;
+      }
+    }
+  }, [order]);
 
   const begin = (id: string, e: ReactPointerEvent<HTMLDivElement>) => {
     if (!wide || e.button !== 0 || !e.isPrimary || drag.current || !grid.current) return;
@@ -307,7 +318,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   const ghost = preview?.placed[preview.id];
 
   return (
-    <div ref={grid} className="relative grid" style={{ gap: GAP_PX, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: row }}>
+    <div ref={grid} onScrollCapture={(e) => scrolls.current.set(e.target as Element, [(e.target as Element).scrollTop, (e.target as Element).scrollLeft])} className="relative grid" style={{ gap: GAP_PX, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: row }}>
       {ghost && (
         <div aria-hidden className="pointer-events-none flex items-end justify-end rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 p-3 text-xs font-medium tabular-nums text-primary" style={cell(ghost)} data-card-ghost>
           {ghost.w} × {ghost.h}

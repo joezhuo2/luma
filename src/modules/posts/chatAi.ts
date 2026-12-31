@@ -9,7 +9,7 @@ import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBod
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { imagePart, type AiImage } from "@/modules/observatory/aiImages";
-import { CHAT_RULE, cardLabel, withoutCardText } from "./cards";
+import { CHAT_RULE, cardLabel, withoutCardText } from "./answerCards";
 import { readComments, commentsPath, type Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";

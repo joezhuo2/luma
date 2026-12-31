@@ -87,7 +87,7 @@ export const lessonsPath = (folder: string) => `${folder}/${LESSONS_FILE}`;
 
 export function useLessons(folder: string, enabled: boolean) {
   const query = useQuery({ queryKey: ["vault", "lessons", folder], queryFn: async () => (await readNoteOrNull(lessonsPath(folder)))?.content ?? null, enabled });
-  return useMemo(() => ({ ...readLessons(query.data ?? null), rules: readRules(query.data ?? null), read: query.isSuccess }), [query.data, query.isSuccess]);
+  return useMemo(() => ({ ...readLessons(query.data ?? null), rules: readRules(query.data ?? null), read: query.isSuccess, error: query.data === undefined ? query.error : null }), [query.data, query.isSuccess, query.error]);
 }
 
 const SETTLE_OPEN_MS = 5000;

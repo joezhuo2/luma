@@ -1,5 +1,6 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { useCard } from "./card";
+import { CardFrame } from "./CardFrame";
 
 export function lazyCard<P extends object>(load: () => Promise<{ default: ComponentType<P> }>): ComponentType<P> {
   type Try = LazyExoticComponent<ComponentType<P>>;
@@ -18,6 +19,10 @@ export function lazyCard<P extends object>(load: () => Promise<{ default: Compon
   return function LazyCard(props: P) {
     const { attempt = 0 } = useCard();
     const Card = (loaded ?? tries.get(attempt) ?? start(attempt)) as ComponentType<P>;
-    return <Card {...props} />;
+    return (
+      <Suspense fallback={<CardFrame loading />}>
+        <Card {...props} />
+      </Suspense>
+    );
   };
 }

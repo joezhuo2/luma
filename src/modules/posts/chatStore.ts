@@ -10,7 +10,7 @@ import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modu
 import { errorText } from "@/modules/observatory/errorText";
 import { splitQuote, withQuote } from "@/modules/observatory/quote";
 import { readyAnalysis } from "./analysis";
-import { withoutCardText } from "./cards";
+import { withoutCardText } from "./answerCards";
 import { applyActions, cardKeys, chatInput, chatPictures, chatRunPrompt, draftRefs, parseActions, readCards, readStudio, recentWork, settled, splitReply, type Applied } from "./chatAi";
 import { showChrome } from "./chrome";
 import type { Post } from "./model";

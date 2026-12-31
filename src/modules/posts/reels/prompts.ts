@@ -1,7 +1,7 @@
 import { DATA_RULE } from "@/modules/jobs/prompt";
 import { localNow } from "@/modules/jobs/noteBody";
 import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
-import { cardRules } from "../cards";
+import { cardRules } from "../answerCards";
 import { LEARNED } from "../lessons";
 import { CHECK_RULE, SKILL_RULE } from "../postsAi";
 import { PRIORITIES_FILE } from "../routine";

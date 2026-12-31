@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
-import { Briefcase, ClipboardCheck, FileText, Gauge, History, Send, SquarePen, Square, X, type LucideIcon } from "lucide-react";
+import { Briefcase, ClipboardCheck, FileText, Gauge, History, MessagesSquare, Send, SquarePen, Square, X, type LucideIcon } from "lucide-react";
 import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
 import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
+import type { CardProps } from "@/components/cards/card";
+import { CardFrame } from "@/components/cards/CardFrame";
 import { MicButton } from "@/components/MicButton";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -16,7 +18,6 @@ import { listChats, loadChat, VOYAGE_CHATS } from "@/modules/observatory/askChat
 import { chatsKey, PastChats } from "@/modules/observatory/PastChats";
 import { splitQuote } from "@/modules/observatory/quote";
 import { useVoyageChat, voyageChat } from "./chatStore";
-import { SectionTitle } from "./shared";
 import { PROSE } from "./ui";
 
 const EASE = { duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const;
@@ -60,7 +61,7 @@ function Turn({ turn, onOpen }: { turn: AskTurn; onOpen: (key: string) => void }
   );
 }
 
-export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: string; ready: boolean; setup: ReactNode; onRan: () => Promise<unknown>; onOpen: (key: string) => void }) {
+export function VoyageChat({ w, h, settings, folder, ready, setup, onRan, onOpen }: CardProps & { folder: string; ready: boolean; setup: ReactNode; onRan: () => Promise<unknown>; onOpen: (key: string) => void }) {
   const client = useQueryClient();
   const { chat, live, draft, quote, images, focus } = useVoyageChat();
   const [past, setPast] = useState(false);
@@ -100,6 +101,10 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
     if (answering && log.current) stick.follow(log.current);
   }, [answering, stick]);
 
+  useLayoutEffect(() => {
+    if (log.current) stick.follow(log.current);
+  }, [w, h, stick]);
+
   const [seenFocus] = useState(focus);
   useEffect(() => {
     if (focus === seenFocus) return;
@@ -114,102 +119,111 @@ export function VoyageChat({ folder, ready, setup, onRan, onOpen }: { folder: st
   };
 
   return (
-    <section ref={card} aria-label="Chat about your job hunt" className="glass-card relative space-y-3 p-5" {...pics.drop}>
+    <section ref={card} aria-label="Chat about your job hunt" className="relative h-full" {...pics.drop}>
       <DropHint over={pics.over} />
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <SectionTitle>Chat</SectionTitle>
-        <div className="flex items-center gap-2">
-          <IconButton icon={History} label="Past chats" variant="ghost" aria-expanded={past} className={past ? "bg-primary/15 text-primary" : ""} onClick={() => setPast((v) => !v)} />
-          <IconButton
-            icon={SquarePen}
-            label="New chat"
-            variant="ghost"
-            disabled={!turns.length}
-            onClick={() => {
-              voyageChat.start();
-              setPast(false);
-              input.current?.focus();
-            }}
-          />
-        </div>
-      </div>
-      <AnimatePresence initial={false}>
-        {past && (
-          <m.div key="past" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={EASE} className="overflow-hidden">
-            <PastChats folder={folder} scope={VOYAGE_CHATS} store={voyageChat} shown={id} onClose={() => setPast(false)} />
-          </m.div>
-        )}
-      </AnimatePresence>
-      {(turns.length > 0 || answering) && (
-        <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="-mx-2 max-h-[28rem] space-y-4 overflow-y-auto overscroll-auto rounded-lg px-2 py-1 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" data-private>
-          {turns.map((t, i) => (
-            <Turn key={`${id} ${i}`} turn={t} onOpen={onOpen} />
-          ))}
-          {answering && (
-            <div className="space-y-2">
-              {answering.text && (
-                <div className={PROSE}>
-                  <Markdown>{answering.text}</Markdown>
+      <CardFrame
+        icon={MessagesSquare}
+        actions={
+          <>
+            <IconButton icon={History} label="Past chats" variant="ghost" aria-expanded={past} className={past ? "bg-primary/15 text-primary" : ""} onClick={() => setPast((v) => !v)} />
+            <IconButton
+              icon={SquarePen}
+              label="New chat"
+              variant="ghost"
+              disabled={!turns.length}
+              onClick={() => {
+                voyageChat.start();
+                setPast(false);
+                input.current?.focus();
+              }}
+            />
+          </>
+        }
+      >
+        <div data-no-drag className="flex h-full flex-col gap-3">
+          <AnimatePresence initial={false}>
+            {past && (
+              <m.div key="past" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={EASE} className="shrink-0 overflow-hidden">
+                <PastChats folder={folder} scope={VOYAGE_CHATS} store={voyageChat} shown={id} onClose={() => setPast(false)} />
+              </m.div>
+            )}
+          </AnimatePresence>
+          {turns.length > 0 || answering ? (
+            <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="min-h-24 flex-1 space-y-4 overflow-y-auto overscroll-auto rounded-lg py-1 pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60" data-private>
+              {turns.map((t, i) => (
+                <Turn key={`${id} ${i}`} turn={t} onOpen={onOpen} />
+              ))}
+              {answering && (
+                <div className="space-y-2">
+                  {answering.text && (
+                    <div className={PROSE}>
+                      <Markdown>{answering.text}</Markdown>
+                    </div>
+                  )}
+                  {!answering.text && (
+                    <p role="status" className="text-shimmer text-xs">
+                      {answering.step}
+                    </p>
+                  )}
+                  <BrowserAsk chat={id} />
                 </div>
               )}
-              {!answering.text && (
-                <p role="status" className="text-shimmer text-xs">
-                  {answering.step}
-                </p>
-              )}
-              <BrowserAsk chat={id} />
+            </div>
+          ) : (
+            <p className="m-auto text-sm text-muted-foreground">No messages yet</p>
+          )}
+          {quote && (
+            <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
+              <p data-private className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">
+                {quote}
+              </p>
+              <button type="button" aria-label="Do not ask about this" onClick={voyageChat.detach} className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
             </div>
           )}
-        </div>
-      )}
-      {quote && (
-        <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
-          <p data-private className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">
-            {quote}
-          </p>
-          <button type="button" aria-label="Do not ask about this" onClick={voyageChat.detach} className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-            <X className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
-      )}
-      {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <div className="flex items-end gap-2">
-          <Textarea
-            ref={input}
-            aria-label="Ask about your job hunt"
-            rows={2}
-            maxLength={50_000}
-            value={draft}
-            placeholder={quote ? "Ask about this posting" : turns.length ? "Ask a follow-up" : "Ask, paste a posting, type /search with a keyword, or tell it something about you"}
-            onChange={(e) => voyageChat.setDraft(e.target.value)}
-            onPaste={pics.onPaste}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+          {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
+          <form
+            className="space-y-2"
+            onSubmit={(e) => {
               e.preventDefault();
               send();
             }}
-            className="max-h-60 min-h-[60px] flex-1 resize-none"
-          />
-          <AttachButton picker={pics.picker} saving={pics.saving} onFiles={(files) => void pics.add(files)} />
-          <MicButton onText={(said) => voyageChat.setDraft([voyageChat.get().draft.trim(), said.trim()].filter(Boolean).join(" "))} />
-          {live ? <IconButton icon={Square} label="Stop" onClick={voyageChat.stop} /> : <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!ready || pics.saving || (!draft.trim() && !images.length)} />}
+          >
+            <div className="flex items-end gap-2">
+              <Textarea
+                ref={input}
+                aria-label="Ask about your job hunt"
+                rows={2}
+                maxLength={50_000}
+                value={draft}
+                placeholder={quote ? "Ask about this posting" : turns.length ? "Ask a follow-up" : "Ask, paste a posting, type /search with a keyword, or tell it something about you"}
+                onChange={(e) => voyageChat.setDraft(e.target.value)}
+                onPaste={pics.onPaste}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  send();
+                }}
+                className="max-h-60 min-h-[60px] flex-1 resize-none focus-visible:ring-inset focus-visible:ring-offset-0"
+              />
+              <AttachButton picker={pics.picker} saving={pics.saving} onFiles={(files) => void pics.add(files)} />
+              <MicButton onText={(said) => voyageChat.setDraft([voyageChat.get().draft.trim(), said.trim()].filter(Boolean).join(" "))} />
+              {live ? <IconButton icon={Square} label="Stop" onClick={voyageChat.stop} /> : <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!ready || pics.saving || (!draft.trim() && !images.length)} />}
+            </div>
+            {settings.commands !== false && (
+              <div className="flex flex-wrap gap-2">
+                {TYPED.map(({ command, label, icon: Icon }) => (
+                  <Button key={command} type="button" size="sm" variant="outline" aria-label={`Type the ${label} command`} onClick={() => voyageChat.type(command)}>
+                    <Icon aria-hidden /> {label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </form>
+          {setup}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {TYPED.map(({ command, label, icon: Icon }) => (
-            <Button key={command} type="button" size="sm" variant="outline" aria-label={`Type the ${label} command`} onClick={() => voyageChat.type(command)}>
-              <Icon aria-hidden /> {label}
-            </Button>
-          ))}
-        </div>
-      </form>
-      {setup}
+      </CardFrame>
     </section>
   );
 }

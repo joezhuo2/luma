@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
+import { CardLine, CardSections } from "@/components/cards/CardFrame";
+import { LINE_PX } from "@/components/cards/cardRows";
 import { Markdown } from "@/components/Markdown";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
+import type { CardSize } from "@/lib/cardLayout";
 import { splitNote } from "@/lib/frontmatter";
 import { formatDay } from "@/lib/mail";
 import { readNoteOrNull } from "@/lib/noteFiles";
@@ -20,12 +23,29 @@ function bodyOf(raw: string | null): string {
   }
 }
 
-function NotePanel({ path, open, empty, onOpen, children }: { path: string; open: string; empty: string; onOpen: (path: string) => void; children: (raw: string | null) => { detail?: string; text: string } | null }) {
+const plainLines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^\s*(?:#+|>|[-*]|\d+\.)\s+/, "")
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/\*\*|`/g, "")
+        .trim(),
+    )
+    .filter(Boolean);
+
+export const ShortNote = ({ w, h, detail, text }: CardSize & { detail?: string; text: string }) => (
+  <CardSections w={detail ? w : 1} h={h} topPx={detail ? LINE_PX : 0} top={detail && <p className="h-6 truncate text-sm text-muted-foreground">{detail}</p>} items={plainLines(text)} row={(line) => <CardLine key={line}>{line}</CardLine>} />
+);
+
+function NotePanel({ path, open, empty, size, onOpen, children }: { size?: CardSize; path: string; open: string; empty: string; onOpen: (path: string) => void; children: (raw: string | null) => { detail?: string; text: string } | null }) {
   const { data, isLoading, error } = useQuery({ queryKey: ["vault", "routine", path], queryFn: async () => (await readNoteOrNull(path))?.content ?? null });
   if (isLoading) return <SkeletonLines count={6} />;
   if (error) return <p role="alert" className="text-sm text-destructive">This note could not be read. {errorText(error)}</p>;
   const shown = children(data ?? null);
   if (!shown) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  if (size?.h === 1) return <ShortNote {...size} {...shown} />;
   return (
     <PanelBody detail={shown.detail} open={open} onOpen={() => onOpen(path)}>
       <div className={PROSE}>
@@ -50,10 +70,11 @@ export function PanelBody({ detail, open, onOpen, children }: { detail?: string;
 interface Props {
   folder: string;
   onOpen: (path: string) => void;
+  size?: CardSize;
 }
 
-export const LastRun = ({ folder, onOpen, file = LOG_FILE }: Props & { file?: string }) => (
-  <NotePanel path={`${folder}/${file}`} open="Open the log" empty="No run yet. Press Run today and what it decided shows here." onOpen={onOpen}>
+export const LastRun = ({ folder, onOpen, size, file = LOG_FILE }: Props & { file?: string }) => (
+  <NotePanel path={`${folder}/${file}`} open="Open the log" empty="No run yet. Press Run today and what it decided shows here." size={size} onOpen={onOpen}>
     {(raw) => {
       const run = latestRun(raw);
       return run && { detail: formatDay(run.day), text: run.text || "Nothing was written down." };
@@ -61,8 +82,8 @@ export const LastRun = ({ folder, onOpen, file = LOG_FILE }: Props & { file?: st
   </NotePanel>
 );
 
-export const Priorities = ({ folder, onOpen }: Props) => (
-  <NotePanel path={`${folder}/${PRIORITIES_FILE}`} open="Open the priorities note" empty="No priorities yet. Run today makes the note, then you fill in your goal and pace." onOpen={onOpen}>
+export const Priorities = ({ folder, onOpen, size }: Props) => (
+  <NotePanel path={`${folder}/${PRIORITIES_FILE}`} open="Open the priorities note" empty="No priorities yet. Run today makes the note, then you fill in your goal and pace." size={size} onOpen={onOpen}>
     {(raw) => {
       const text = bodyOf(raw);
       return text ? { text } : null;

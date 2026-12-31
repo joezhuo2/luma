@@ -8,7 +8,8 @@ import { AssistantHint } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
 import { firstLine, PLATFORM_LABEL, type Post } from "./model";
 import { median, MIN_RATED, numbers, type Group, type Rated } from "./lessons";
-import { PanelBody } from "./RoutineCards";
+import type { CardSize } from "@/lib/cardLayout";
+import { PanelBody, ShortNote } from "./RoutineCards";
 
 const DIGITS = new Intl.NumberFormat("en-US");
 
@@ -60,7 +61,7 @@ function Ranked({ title, rows }: { title: string; rows: Rated[] }) {
   );
 }
 
-export function Results({ posts }: { posts: Post[] }) {
+export function Results({ posts, tables = true }: { posts: Post[]; tables?: boolean }) {
   const n = useMemo(() => numbers(posts), [posts]);
   if (!n.rated.length) return <p className="text-sm text-muted-foreground">No results yet. Add views to a post and the numbers show here.</p>;
   return (
@@ -72,16 +73,19 @@ export function Results({ posts }: { posts: Post[] }) {
         <Ranked title="Best" rows={n.best} />
         <Ranked title="Worst" rows={n.worst} />
       </div>
-      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-        <Table title="Opens with" rows={n.openings} />
-        <Table title="Length" rows={n.lengths} />
-      </div>
+      {tables && (
+        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+          <Table title="Opens with" rows={n.openings} />
+          <Table title="Length" rows={n.lengths} />
+        </div>
+      )}
     </div>
   );
 }
 
-export function Lessons({ rules, learned, updated, rated, busy, error, onOpen, need = MIN_RATED, unit = "post" }: { need?: number; unit?: string; rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
+export function Lessons({ rules, learned, updated, rated, busy, error, onOpen, need = MIN_RATED, unit = "post", size }: { size?: CardSize; need?: number; unit?: string; rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
   const ai = useAssistantAi("signal");
+  if (size?.h === 1 && !error && (learned || rules.length)) return <ShortNote {...size} detail={busy ? `Learning from your ${unit}s...` : updated && `Updated ${formatDay(updated)}`} text={[learned, ...rules].filter(Boolean).join("\n")} />;
   return (
     <PanelBody
       detail={busy ? `Learning from your ${unit}s...` : updated ? `Updated ${formatDay(updated)}. Every new draft reads this.` : "Written by itself from your results, drops and rewrites"}

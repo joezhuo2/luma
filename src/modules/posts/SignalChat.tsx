@@ -1,24 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
-import { Check, Clapperboard, History, ListPlus, MessageSquareReply, PencilLine, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
+import { Check, Clapperboard, History, ListPlus, MessageSquareReply, PencilLine, MessagesSquare, Send, SquarePen, Square, StickyNote, X, type LucideIcon } from "lucide-react";
 import { AttachButton, ChatImages, DropHint } from "@/components/ChatImages";
 import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
+import { CardFrame } from "@/components/cards/CardFrame";
 import { MicButton } from "@/components/MicButton";
 import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssistantAi } from "@/lib/assistantSettings";
+import type { CardSize } from "@/lib/cardLayout";
 import { isDesktop } from "@/lib/platform";
 import { ONLY_IMAGES, useChatImages } from "@/lib/chatImages";
 import { stickBottom } from "@/lib/stickBottom";
-import { AssistantHint, SectionTitle } from "@/modules/jobs/shared";
+import { AssistantHint } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { listChats, loadChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { chatsKey, PastChats } from "@/modules/observatory/PastChats";
 import { splitQuote } from "@/modules/observatory/quote";
-import { cardLabel, withoutCardText } from "./cards";
+import { cardLabel, withoutCardText } from "./answerCards";
 import type { Applied } from "./chatAi";
 import { signalChat, useSignalChat, type LiveReply } from "./chatStore";
 import type { Post } from "./model";
@@ -127,7 +129,7 @@ function Live({ live }: { live: LiveReply }) {
   );
 }
 
-interface Props extends RefProps {
+interface Props extends RefProps, CardSize {
   folder: string;
   guides: string[];
   platform: Site;
@@ -135,7 +137,7 @@ interface Props extends RefProps {
   onRan: () => Promise<void>;
 }
 
-export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs }: Props) {
+export function SignalChat({ w, h, folder, guides, platform, onApplied, onRan, ...refs }: Props) {
   const ai = useAssistantAi("signal");
   const client = useQueryClient();
   const { chat, live, draft, quote, images, focus } = useSignalChat();
@@ -185,6 +187,10 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
     if (answering && log.current) stick.follow(log.current);
   }, [answering, stick]);
 
+  useLayoutEffect(() => {
+    if (log.current) stick.follow(log.current);
+  }, [w, h, stick]);
+
   const [seenFocus] = useState(focus);
   useEffect(() => {
     if (focus === seenFocus) return;
@@ -197,82 +203,89 @@ export function SignalChat({ folder, guides, platform, onApplied, onRan, ...refs
   };
 
   return (
-    <section ref={card} aria-label="Chat about your posts" className="glass-card relative space-y-3 p-5" {...pics.drop}>
+    <section ref={card} aria-label="Chat about your posts" className="relative h-full" {...pics.drop}>
       <DropHint over={pics.over} />
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <SectionTitle>Chat</SectionTitle>
-        <div className="flex items-center gap-2">
-          <IconButton icon={History} label="Past chats" variant="ghost" aria-expanded={past} className={past ? "bg-primary/15 text-primary" : ""} onClick={() => setPast((v) => !v)} />
-          <IconButton
-            icon={SquarePen}
-            label="New chat"
-            variant="ghost"
-            disabled={!turns.length}
-            onClick={() => {
-              signalChat.start();
-              setPast(false);
-              input.current?.focus();
-            }}
-          />
-        </div>
-      </div>
-      <AnimatePresence initial={false}>
-        {past && (
-          <m.div key="past" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={EASE} className="overflow-hidden">
-            <PastChats folder={folder} scope={SIGNAL_CHATS} store={signalChat} shown={id} onClose={() => setPast(false)} />
-          </m.div>
-        )}
-      </AnimatePresence>
-      {(turns.length > 0 || answering) && (
-        <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="-mx-2 max-h-[28rem] space-y-4 overflow-y-auto overscroll-auto rounded-lg px-2 py-1 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" data-private>
-          {turns.map((t, i) => (
-            <Turn key={`${id} ${i}`} turn={t} made={made[i]} {...refs} />
-          ))}
-          {answering && <Live live={answering} />}
-          {answering && <BrowserAsk chat={id} />}
-        </div>
-      )}
-      {quote && (
-        <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
-          <p className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">{quote}</p>
-          <button type="button" aria-label="Do not ask about this" onClick={signalChat.detach} className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-            <X className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
-      )}
-      {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
+      <CardFrame
+        icon={MessagesSquare}
+        actions={
+          <>
+            <IconButton icon={History} label="Past chats" variant="ghost" aria-expanded={past} className={past ? "bg-primary/15 text-primary" : ""} onClick={() => setPast((v) => !v)} />
+            <IconButton
+              icon={SquarePen}
+              label="New chat"
+              variant="ghost"
+              disabled={!turns.length}
+              onClick={() => {
+                signalChat.start();
+                setPast(false);
+                input.current?.focus();
+              }}
+            />
+          </>
+        }
       >
-        <Textarea
-          ref={input}
-          aria-label="Ask about your posts"
-          rows={2}
-          maxLength={8000}
-          value={draft}
-          placeholder={quote ? "Ask about this" : turns.length && !!chat.site === onReels ? "Ask a follow-up" : onReels ? "Ask how your reels did, or say which ideas to make" : "Ask how your posts did, or for new posts, comments and responses"}
-          onChange={(e) => signalChat.setDraft(e.target.value)}
-          onPaste={pics.onPaste}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            send();
-          }}
-          className="min-h-[60px] flex-1 resize-none"
-        />
-        <AttachButton picker={pics.picker} saving={pics.saving} onFiles={(files) => void pics.add(files)} />
-        <MicButton onText={(said) => signalChat.setDraft([signalChat.get().draft.trim(), said.trim()].filter(Boolean).join(" "))} />
-        {live ? (
-          <IconButton icon={Square} label="Stop the answer" onClick={signalChat.stop} />
-        ) : (
-          <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!canAsk || pics.saving || (!draft.trim() && !images.length)} />
-        )}
-      </form>
-      {!canAsk && !onReels && <AssistantHint what="The chat needs an AI." />}
+        <div data-no-drag className="flex h-full flex-col gap-3">
+          <AnimatePresence initial={false}>
+            {past && (
+              <m.div key="past" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={EASE} className="shrink-0 overflow-hidden">
+                <PastChats folder={folder} scope={SIGNAL_CHATS} store={signalChat} shown={id} onClose={() => setPast(false)} />
+              </m.div>
+            )}
+          </AnimatePresence>
+          {turns.length > 0 || answering ? (
+            <div ref={log} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => stick.scrolled(e.currentTarget)} className="min-h-24 flex-1 space-y-4 overflow-y-auto overscroll-auto rounded-lg py-1 pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60" data-private>
+              {turns.map((t, i) => (
+                <Turn key={`${id} ${i}`} turn={t} made={made[i]} {...refs} />
+              ))}
+              {answering && <Live live={answering} />}
+              {answering && <BrowserAsk chat={id} />}
+            </div>
+          ) : (
+            <p className="m-auto text-sm text-muted-foreground">No messages yet</p>
+          )}
+          {quote && (
+            <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
+              <p className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">{quote}</p>
+              <button type="button" aria-label="Do not ask about this" onClick={signalChat.detach} className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </div>
+          )}
+          {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            <Textarea
+              ref={input}
+              aria-label="Ask about your posts"
+              rows={2}
+              maxLength={8000}
+              value={draft}
+              placeholder={quote ? "Ask about this" : turns.length && !!chat.site === onReels ? "Ask a follow-up" : onReels ? "Ask how your reels did, or say which ideas to make" : "Ask how your posts did, or for new posts, comments and responses"}
+              onChange={(e) => signalChat.setDraft(e.target.value)}
+              onPaste={pics.onPaste}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                send();
+              }}
+              className="min-h-[60px] flex-1 resize-none focus-visible:ring-inset focus-visible:ring-offset-0"
+            />
+            <AttachButton picker={pics.picker} saving={pics.saving} onFiles={(files) => void pics.add(files)} />
+            <MicButton onText={(said) => signalChat.setDraft([signalChat.get().draft.trim(), said.trim()].filter(Boolean).join(" "))} />
+            {live ? (
+              <IconButton icon={Square} label="Stop the answer" onClick={signalChat.stop} />
+            ) : (
+              <IconButton type="submit" icon={Send} label="Send to the chat" variant="default" disabled={!canAsk || pics.saving || (!draft.trim() && !images.length)} />
+            )}
+          </form>
+          {!canAsk && !onReels && <AssistantHint what="The chat needs an AI." />}
+        </div>
+      </CardFrame>
     </section>
   );
 }
