@@ -12,6 +12,9 @@
 //                             or cloud HSM shows up there too).
 //   CRYSTAL_SIGN_PFX          Path to a .pfx file, with its password in
 //                             CRYSTAL_SIGN_PFX_PASSWORD.
+//   CRYSTAL_SIGN_ENDPOINT     Azure Artifact Signing, with CRYSTAL_SIGN_ACCOUNT
+//                             and CRYSTAL_SIGN_PROFILE. Needs the ArtifactSigning
+//                             PowerShell module and an Azure login (az login).
 //
 // Optional:
 //   CRYSTAL_SIGN_TIMESTAMP_URL  RFC 3161 server (default DigiCert's).
@@ -20,7 +23,7 @@
 //                               PATH or in the Windows SDK's default folder.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const file = process.argv[2];
 if (!file) {
@@ -30,15 +33,28 @@ if (!file) {
 
 const thumbprint = process.env.CRYSTAL_SIGN_THUMBPRINT?.replace(/\s/g, "");
 const pfx = process.env.CRYSTAL_SIGN_PFX;
+const azure = process.env.CRYSTAL_SIGN_ENDPOINT;
 const timestampUrl = process.env.CRYSTAL_SIGN_TIMESTAMP_URL || "http://timestamp.digicert.com";
 
-if (!thumbprint && !pfx) {
+if (!thumbprint && !pfx && !azure) {
   if (process.env.CRYSTAL_SIGN_REQUIRED === "1") {
     console.error("sign-windows: CRYSTAL_SIGN_REQUIRED is set but no certificate is configured");
     process.exit(1);
   }
   console.log(`sign-windows: no certificate configured, leaving ${file} unsigned`);
   process.exit(0);
+}
+
+if (azure) {
+  const command = [
+    "$ErrorActionPreference = 'Stop'",
+    "Invoke-ArtifactSigning -Endpoint $env:CRYSTAL_SIGN_ENDPOINT -CodeSigningAccountName $env:CRYSTAL_SIGN_ACCOUNT -CertificateProfileName $env:CRYSTAL_SIGN_PROFILE -Files $env:CRYSTAL_SIGN_FILE -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -ExcludeWorkloadIdentityCredential $true -ExcludeManagedIdentityCredential $true",
+  ].join("; ");
+  const signed = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", command], {
+    stdio: "inherit",
+    env: { ...process.env, CRYSTAL_SIGN_FILE: resolve(file) },
+  });
+  process.exit(signed.status ?? 1);
 }
 
 /** signtool.exe from SIGNTOOL, PATH, or the newest Windows 10/11 SDK. */

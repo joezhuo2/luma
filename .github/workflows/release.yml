@@ -10,8 +10,10 @@
 # Secrets:
 #   TAURI_SIGNING_PRIVATE_KEY           contents of %USERPROFILE%\.tauri\luma.key (required)
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password, if it has one
-#   CRYSTAL_SIGN_PFX_BASE64             optional code-signing certificate (.pfx, base64)
-#   CRYSTAL_SIGN_PFX_PASSWORD           its password
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+#                                       the Azure login that may sign with the CrystalFlux certificate
+#
+# The build job runs in the `release` environment and waits there for an approval.
 name: Release
 
 on:
@@ -51,8 +53,11 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 60
-    env:
-      HAS_PFX: ${{ secrets.CRYSTAL_SIGN_PFX_BASE64 != '' }}
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
 
@@ -76,16 +81,6 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Decode code-signing certificate
-        if: env.HAS_PFX == 'true'
-        shell: bash
-        env:
-          PFX: ${{ secrets.CRYSTAL_SIGN_PFX_BASE64 }}
-        run: |
-          echo "$PFX" | base64 -d > "$RUNNER_TEMP/crystal-sign.pfx"
-          echo "CRYSTAL_SIGN_PFX=$RUNNER_TEMP/crystal-sign.pfx" >> "$GITHUB_ENV"
-          echo "CRYSTAL_SIGN_REQUIRED=1" >> "$GITHUB_ENV"
-
       # The same steps as `npm run build:release`, with the taskbar built on its
       # own runner meanwhile. It only has to be there for the installer.
       - name: Build the app
@@ -108,12 +103,50 @@ jobs:
           name: taskbar
           path: src-tauri/binaries
 
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the taskbar and luna-api
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: https://eus.codesigning.azure.net/
+          signing-account-name: CrystalFlux
+          certificate-profile-name: CrystalFlux
+          files-folder: ${{ github.workspace }}\src-tauri\binaries
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
       - name: Build installer and latest.json
         run: npx tauri bundle --config src-tauri/tauri.bundle.conf.json --config src-tauri/tauri.release.conf.json && node scripts/updater-manifest.mjs
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          CRYSTAL_SIGN_PFX_PASSWORD: ${{ secrets.CRYSTAL_SIGN_PFX_PASSWORD }}
+          CRYSTAL_SIGN_REQUIRED: 1
+          CRYSTAL_SIGN_ENDPOINT: https://eus.codesigning.azure.net/
+          CRYSTAL_SIGN_ACCOUNT: CrystalFlux
+          CRYSTAL_SIGN_PROFILE: CrystalFlux
+
+      - name: Check the signatures of the installer and what it installs
+        shell: pwsh
+        run: |
+          $setup = "src-tauri\target\release\bundle\nsis\Luna_$($env:VERSION)_x64-setup.exe"
+          $folder = "$env:RUNNER_TEMP\luna"
+          Start-Process $setup -ArgumentList "/S", "/D=$folder" -Wait
+          $files = @(Get-Item $setup) + @(Get-ChildItem $folder -Recurse -Include *.exe, *.dll)
+          foreach ($name in "luna.exe", "luna-api.exe", "luna-bar.exe", "luna-files.exe", "luna-terminal.exe", "uninstall.exe") {
+            if ($files.Name -notcontains $name) { throw "$name was not installed" }
+          }
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file.FullName
+            "$($file.Name): $($signature.Status), $($signature.SignerCertificate.Subject)"
+            if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate) { throw "$($file.Name) is not signed and timestamped" }
+          }
 
       - name: Wait for CI to pass on this commit
         shell: bash
