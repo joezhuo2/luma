@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UNDO_KEY, applyImport, canUndoImport, collectSettings, exportSettings, isSettingKey, planImport, undoImport } from "./settingsFile";
 
 beforeEach(() => localStorage.clear());
@@ -13,7 +13,7 @@ describe("what counts as a setting", () => {
   it.each([
     "luna-api-token", "luna-session", "luna-plaid-secret", "luna-ai-api-key", "luna-observatory-chats", "luna-observatory-ask-chats", "luna-posts-chat-draft",
     "luna-jobs-chat-images", "luna-nebula-active-chat", "luna-mail-cache", "luna-mail-seen-at", "luna-box-draft", "luna-note-draft:Private.md", "luna-jobs-form:new",
-    "luna-offline-queue:local", "luna-orbit-reflection:week-1", "luna-pomodoro", "luna-legacy", "luna:mail-connected", "sb-abc-auth-token", "other", UNDO_KEY,
+    "luna-offline-queue:local", "luna-orbit-reflection:week-1", "luna-legacy", "luna:mail-connected", "sb-abc-auth-token", "other", UNDO_KEY,
   ])("%s is not", (key) => {
     expect(isSettingKey(key)).toBe(false);
   });
@@ -83,5 +83,57 @@ describe("import", () => {
     };
     expect(() => applyImport(planImport(file({ "luna-nav": "[]", "luna-zoom": "2" }), store), store)).toThrow(/full/);
     expect([...data]).toEqual([["luna-theme", "orbit"]]);
+  });
+});
+
+describe("the focus timer", () => {
+  const KEY = "luna-pomodoro";
+  const running = () => ({ phase: "focus", running: true, remaining: 1500, workDuration: 1500, breakDuration: 300, task: { id: "t", title: "Private task" }, endsAt: Date.now() + 1_000_000, focusStartedAt: Date.now() - 500_000, focusLogged: 0 });
+  const lengths = (workDuration: number, breakDuration: number) => JSON.stringify({ workDuration, breakDuration });
+  const reopen = async () => {
+    vi.resetModules();
+    return (await import("./pomodoro")).pomodoro;
+  };
+
+  it("exports only its lengths, never the session or the task", () => {
+    localStorage.setItem(KEY, JSON.stringify({ ...running(), workDuration: 3000 }));
+    const text = exportSettings();
+    expect(JSON.parse(text).settings).toEqual({ [KEY]: lengths(3000, 300) });
+    expect(text).not.toMatch(/Private task|endsAt|running/);
+  });
+
+  it("takes only the lengths from a file", () => {
+    const plan = planImport(file({ [KEY]: JSON.stringify({ ...running(), workDuration: 3000 }) }));
+    expect(plan.settings).toEqual({ [KEY]: lengths(3000, 300) });
+  });
+
+  it.each([600, 3000])("leaves a running session alone and uses %i seconds afterwards", async (work) => {
+    const before = running();
+    localStorage.setItem(KEY, JSON.stringify(before));
+    applyImport(planImport(file({ [KEY]: lengths(work, 120) })));
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(before);
+    expect(collectSettings()).toEqual({ [KEY]: lengths(work, 120) });
+    expect(planImport(file({ [KEY]: lengths(work, 120) })).changes).toEqual([]);
+
+    const timer = await reopen();
+    expect(timer.getState()).toMatchObject({ running: true, workDuration: 1500, task: before.task });
+    expect(timer.endsAt()).toBe(before.endsAt);
+    timer.reset();
+    expect(timer.getState()).toMatchObject({ running: false, remaining: work, workDuration: work, breakDuration: 120 });
+    expect(JSON.parse(localStorage.getItem(KEY)!)).not.toHaveProperty("pending");
+  });
+
+  it("leaves a paused session alone, and undo brings the old lengths back", async () => {
+    localStorage.setItem(KEY, JSON.stringify({ ...running(), running: false, endsAt: null, remaining: 700, workDuration: 1800 }));
+    applyImport(planImport(file({})));
+    expect(collectSettings()).toEqual({});
+    undoImport();
+    expect(collectSettings()).toEqual({ [KEY]: lengths(1800, 300) });
+    expect((await reopen()).getState()).toMatchObject({ running: false, remaining: 700, workDuration: 1800 });
+  });
+
+  it("uses new lengths at once when idle", async () => {
+    applyImport(planImport(file({ [KEY]: lengths(3000, 600) })));
+    expect((await reopen()).getState()).toMatchObject({ running: false, remaining: 3000, workDuration: 3000, breakDuration: 600, task: null });
   });
 });
