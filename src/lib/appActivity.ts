@@ -33,6 +33,7 @@ export interface AppActivity {
 
 const TRIM_AFTER_MS = 60_000;
 const LONGEST_WAKE_MS = 300;
+let trimTimer = 0;
 
 let windowShown = typeof window === "undefined" || !("__LUNA_IN_TRAY__" in window);
 let seen = windowShown;
@@ -81,9 +82,19 @@ export function useAppActivity() {
   return useSyncExternalStore(appActivity.subscribe, appActivity.getState);
 }
 
+function trimSoon() {
+  clearTimeout(trimTimer);
+  trimTimer = window.setTimeout(trim, TRIM_AFTER_MS);
+}
+
 function trim() {
   if (!state.resting || document.querySelector("canvas")) return;
-  import("@tauri-apps/api/core").then(({ invoke }) => invoke("window_trim")).catch(() => undefined);
+  import("@tauri-apps/api/core")
+    .then(({ invoke }) => invoke<boolean>("window_trim"))
+    .then((done) => {
+      if (!done && state.resting) trimSoon();
+    })
+    .catch(() => undefined);
 }
 
 let stopWaking: (() => void) | null = null;
@@ -164,7 +175,6 @@ export function startAppActivity() {
   });
 
   if (isDesktop()) {
-    let trimTimer = 0;
     import("@tauri-apps/api/event")
       .then(({ listen }) =>
         Promise.all([
@@ -176,8 +186,7 @@ export function startAppActivity() {
           listen(REST_EVENT, () => {
             rested = true;
             update();
-            clearTimeout(trimTimer);
-            trimTimer = window.setTimeout(trim, TRIM_AFTER_MS);
+            trimSoon();
           }),
         ]),
       )

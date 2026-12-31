@@ -19,6 +19,7 @@ pub const MAIN_BROWSER_ARGS: &str =
   "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache,SkiaGraphite";
 
 const REST_AFTER: Duration = Duration::from_secs(30);
+const AWAY_AFTER: Duration = Duration::from_secs(10);
 const IN_TRAY: &str = "window.__LUNA_IN_TRAY__ = true;";
 
 static RESTING: AtomicBool = AtomicBool::new(false);
@@ -70,15 +71,38 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
 }
 
 #[tauri::command]
-pub fn window_trim<R: Runtime>(app: AppHandle<R>) {
+pub fn window_trim<R: Runtime>(app: AppHandle<R>) -> bool {
   let shown = app.webview_windows().values().any(|w| w.is_visible().unwrap_or(true));
-  if shown || !RESTING.load(Ordering::SeqCst) || !GPU_USED.swap(false, Ordering::SeqCst) {
-    return;
+  if shown || !RESTING.load(Ordering::SeqCst) || !GPU_USED.load(Ordering::SeqCst) {
+    return true;
   }
+  if !user_away() {
+    return false;
+  }
+  GPU_USED.store(false, Ordering::SeqCst);
   #[cfg(windows)]
   if let Err(err) = crate::portal::restart_gpu(&app) {
     log::warn!("[window] could not restart the GPU process: {err}");
   }
+  true
+}
+
+#[cfg(windows)]
+fn user_away() -> bool {
+  use windows::Win32::System::SystemInformation::GetTickCount;
+  use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+
+  let mut last = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+  unsafe { !GetLastInputInfo(&mut last).as_bool() || long_ago(last.dwTime, GetTickCount()) }
+}
+
+#[cfg(not(windows))]
+fn user_away() -> bool {
+  true
+}
+
+fn long_ago(input: u32, now: u32) -> bool {
+  Duration::from_millis(now.wrapping_sub(input).into()) >= AWAY_AFTER
 }
 
 /// True when the window is the one the user is working in. `is_focused` is not
@@ -137,7 +161,15 @@ pub fn resized<R: Runtime>(window: &Window<R>) {
 
 #[cfg(test)]
 mod tests {
-  use super::MAIN_BROWSER_ARGS;
+  use super::{long_ago, MAIN_BROWSER_ARGS};
+
+  #[test]
+  fn the_user_is_away_after_ten_seconds_without_input() {
+    assert!(!long_ago(5_000, 14_999));
+    assert!(long_ago(5_000, 15_000));
+    assert!(!long_ago(u32::MAX - 1_000, 5_000));
+    assert!(long_ago(u32::MAX - 1_000, 9_000));
+  }
 
   #[test]
   fn extra_windows_share_the_main_window_browser_args() {
