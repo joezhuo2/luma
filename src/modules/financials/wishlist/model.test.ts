@@ -54,7 +54,19 @@ describe("readings", () => {
       expect(wishlistAlerts([after], day(2))).toEqual([]);
     }
     expect(lastPoint(applyRead(before, read({ url: "http://www.shop.example/lamp/?a=1&variant=2" }), day(2)))?.price).toBe(10);
-    expect(applyRead(item({ points: [point(1, 80)] }), read({ url: "https://shop.example/lamps" }), day(2)).points).toHaveLength(1);
+  });
+
+  it("follows a link that always redirects once a price was typed, but not to a third page", () => {
+    const long = "https://shop.example/lamp/desk";
+    const first = applyRead(item(), read({ url: long, price: null }), day(1));
+    expect(first).toMatchObject({ url: "https://shop.example/lamp", points: [], checkedAt: null });
+    const [typed] = parseWishlist(JSON.stringify({ items: [{ ...first, points: [point(1, 50)] }] })).items;
+    expect(applyRead(typed, read({ url: "https://shop.example/lamps", price: 5 }), day(2)).points).toHaveLength(1);
+    const next = applyRead(typed, read({ url: long, price: 45 }), day(2));
+    expect(next).toMatchObject({ url: long, error: null });
+    expect(next.points.map((p) => p.price)).toEqual([50, 45]);
+    expect(applyRead(next, read({ url: "https://shop.example/lamp", price: 5 }), day(3)).points).toHaveLength(2);
+    expect(applyRead(item({ points: [point(1, 50)] }), read({ url: long, price: 45 }), day(2)).points).toHaveLength(2);
   });
 });
 

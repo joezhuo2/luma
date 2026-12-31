@@ -129,6 +129,17 @@ it("says when the saved list was damaged, until dismissed, and keeps the copy", 
   expect(localStorage.getItem(DAMAGED_KEY)).toBe("{broken");
 });
 
+it("asks to sign in to the cart that was read again, not to one left in an old draft", async () => {
+  localStorage.setItem("luna-wishlist-draft:cart", JSON.stringify({ store: "https://www.amazon.com/gp/cart/view.html" }));
+  wishlist.saveCart({ id: "a", store: "Amazon.ca", url: "https://www.amazon.ca/gp/cart/view.html", at: new Date().toISOString(), lines: [] });
+  show();
+  fireEvent.click(screen.getByRole("tab", { name: /Carts/ }));
+  await act(async () => void fireEvent.click(await screen.findByRole("button", { name: "Read the cart again" })));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("Amazon.ca");
+  expect(dialog).not.toHaveTextContent("Amazon.com");
+});
+
 it("refuses text that is not a link and keeps it in the field", async () => {
   show();
   await paste("a new lamp");

@@ -29,6 +29,7 @@ export type OwnField = "name" | "image" | "store";
 export interface WishItem {
   id: string;
   url: string | null;
+  landed: string | null;
   name: string;
   image: string | null;
   store: string;
@@ -138,6 +139,7 @@ export function parseWishlist(raw: string | null): Wishlist {
       {
         id,
         url,
+        landed: safeLink(r.landed),
         name: text(r.name).trim() || storeOf(url),
         image: safeImage(r.image),
         store: text(r.store).trim() || storeOf(url),
@@ -168,6 +170,7 @@ export function newItem(url: string | null, now: Date, over: Partial<WishItem> =
   return {
     id: crypto.randomUUID(),
     url,
+    landed: null,
     name: storeOf(url),
     image: null,
     store: storeOf(url),
@@ -201,7 +204,8 @@ export function typePrice(points: PricePoint[], next: PricePoint): PricePoint[] 
 }
 
 export function applyRead(item: WishItem, read: ProductDetails, now: Date): WishItem {
-  if (item.url && (item.checkedAt || item.points.length > 0) && !sameProduct(item.url, read.url)) return failRead(item, "The link now opens another page, so its price was not used. If the product moved, use Edit to change the link", now);
+  const seen = item.url && (item.landed || item.checkedAt) ? [item.url, item.landed ?? item.url] : [];
+  if (seen.length > 0 && !seen.some((link) => sameProduct(link, read.url))) return failRead(item, "The link now opens another page, so its price was not used. If the product moved, use Edit to change the link", now);
   const at = now.toISOString();
   const own = (field: OwnField) => item.typed.includes(field);
   const { currency } = read;
@@ -209,6 +213,7 @@ export function applyRead(item: WishItem, read: ProductDetails, now: Date): Wish
   const trusted = priced || !item.checkedAt;
   return {
     ...item,
+    landed: safeLink(read.url),
     url: priced && !item.checkedAt ? (safeLink(read.url) ?? item.url) : item.url,
     name: own("name") || !trusted ? item.name : read.name || item.name,
     image: own("image") || !trusted ? item.image : (safeImage(read.image) ?? item.image),

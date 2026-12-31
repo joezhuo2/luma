@@ -95,7 +95,7 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
           price !== null && (edited("price") || edited("listPrice") || edited("currency"))
             ? typePrice(i.points, { at: new Date().toISOString(), price, listPrice: edited("listPrice") ? typed(form.listPrice) : (now?.listPrice ?? null), currency: edited("currency") ? form.currency : (now?.currency ?? form.currency) })
             : i.points,
-        ...(link !== i.url ? { checkedAt: null, triedAt: null, error: null } : {}),
+        ...(link !== i.url ? { landed: null, checkedAt: null, triedAt: null, error: null } : {}),
       };
     });
     leave();
@@ -259,7 +259,7 @@ const OTHER = "other";
 export function CartDialog({ start, onClose, onDone }: { start?: string; onClose: () => void; onDone: () => void }) {
   const navigate = useContext(NoteNavigateContext);
   const known = !start || AMAZON_CARTS.some((s) => s.value === start);
-  const { value: form, change, forget } = useDraft("cart", { store: known ? (start ?? AMAZON_CARTS[0].value) : OTHER, address: known ? "" : (start as string) });
+  const { value: form, change, forget } = useDraft(start ? null : "cart", { store: known ? (start ?? AMAZON_CARTS[0].value) : OTHER, address: known ? "" : (start as string) });
   const [problem, setProblem] = useState<"signed-out" | string | null>(null);
   const [busy, setBusy] = useState(false);
   const open = useRef(true);
