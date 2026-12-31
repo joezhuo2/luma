@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { useVaultNotes } from "@/hooks/useVault";
 import { appUi } from "@/lib/appUi";
+import { IconButton } from "@/components/ui/icon-button";
 import type { TabId } from "@/components/layout/Navigation";
 
 export const NoteNavigateContext = createContext<((tab: TabId) => void) | undefined>(undefined);
@@ -12,19 +13,19 @@ export function NoteLinkButton({ path }: { path: string }) {
   const navigate = useContext(NoteNavigateContext);
   if (!navigate) return null;
   return (
-    <button
-      type="button"
-      title={`Open ${path}`}
-      aria-label={`Open note ${noteName(path)}`}
+    <IconButton
+      icon={FileText}
+      label="Open note" aria-label={`Open note ${noteName(path)}`}
+      hint={path}
+      variant="ghost"
+      small
+      className="-my-1"
       onClick={(e) => {
         e.stopPropagation();
         appUi.setSelectedNotePath(path);
         navigate("archive");
       }}
-      className="text-primary/80 hover:text-primary shrink-0"
-    >
-      <FileText className="w-2.5 h-2.5" />
-    </button>
+    />
   );
 }
 
@@ -39,9 +40,7 @@ export function NotePicker({ value, onChange }: { value: string | undefined; onC
       <div className="flex items-center gap-2 bg-secondary/50 rounded-lg px-3 py-2 text-sm">
         <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
         <span className="flex-1 truncate" title={value}>{value}</span>
-        <button type="button" aria-label="Unlink note" onClick={() => onChange(undefined)} className="text-muted-foreground hover:text-foreground">
-          <X className="w-4 h-4" />
-        </button>
+        <IconButton icon={X} label="Unlink note" variant="ghost" small onClick={() => onChange(undefined)} />
       </div>
     );
   }

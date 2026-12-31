@@ -3,8 +3,7 @@ import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, RotateCcw, 
 import { useTaskCategories, type Priority } from "@/contexts/AppContext";
 import { DateField, Popup, ThemedSelect, usePopupPosition } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
-import { GlassTip } from "@/components/ui/glass-tooltip";
-import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShortcut } from "@/hooks/useShortcut";
@@ -103,16 +102,11 @@ function TaskViewPanel() {
             onChange={(v) => taskView.setSort({ key: v as typeof sort.key })}
             options={SORT_KEYS.map((k) => ({ value: k, label: SORT_LABELS[k] }))}
           />
-          <button
-            type="button"
+          <IconButton
+            icon={sort.dir === "asc" ? ArrowUpNarrowWide : ArrowDownWideNarrow}
+            label={sort.dir === "asc" ? "Ascending, switch to descending" : "Descending, switch to ascending"}
             onClick={() => taskView.setSort({ dir: sort.dir === "asc" ? "desc" : "asc" })}
-            aria-label={sort.dir === "asc" ? "Ascending, switch to descending" : "Descending, switch to ascending"}
-            title={sort.dir === "asc" ? "Ascending" : "Descending"}
-            className="flex items-center gap-1 rounded-lg bg-secondary/50 px-2.5 text-xs text-foreground transition-colors hover:bg-secondary/70"
-          >
-            {sort.dir === "asc" ? <ArrowUpNarrowWide className="h-3.5 w-3.5" /> : <ArrowDownWideNarrow className="h-3.5 w-3.5" />}
-            {sort.dir === "asc" ? "Asc" : "Desc"}
-          </button>
+          />
         </div>
       </Section>
 
@@ -121,18 +115,18 @@ function TaskViewPanel() {
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-foreground">Filter</p>
         {active > 0 && (
-          <button
-            type="button"
+          <IconButton
+            icon={RotateCcw}
+            label="Reset"
+            variant="ghost"
+            small
             onClick={() => {
               taskView.resetFilters();
               taskView.setFilters({ name: filters.name });
               setMinutes("");
               setOp("<=");
             }}
-            className="flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <RotateCcw className="h-3 w-3" /> Reset
-          </button>
+          />
         )}
       </div>
 
@@ -251,19 +245,17 @@ export function TaskSearch() {
         className="h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
       />
       {filters.name && (
-        <GlassTip label="Clear search">
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
+        <IconButton
+          icon={X}
+          label="Clear search"
+          variant="ghost"
+          small
+          className="absolute right-1 top-1/2 -translate-y-1/2"
+          onClick={() => {
               taskView.setFilters({ name: "" });
               ref.current?.focus();
             }}
-            className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-90"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </GlassTip>
+        />
       )}
     </div>
   );
@@ -311,7 +303,6 @@ export function TaskViewMenu() {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-haspopup="dialog"
-          className={GLASS_ICON_BUTTON}
         />
         {count > 0 && (
           <span aria-label={filterText} className="pointer-events-none absolute -right-1 -top-1 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground">

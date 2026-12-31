@@ -1,14 +1,13 @@
+import { Button } from "@/components/ui/button";
 import { AlarmClock, Check, Trash2, X } from "lucide-react";
 import { useAppActions, useTaskCategories, useTasks, type Priority, type Task } from "@/contexts/AppContext";
+import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { PRIORITY_OPTIONS } from "@/lib/homeTasks";
 import { canSnooze } from "@/lib/snooze";
 import { taskSelection, useSelectedTaskIds } from "@/lib/taskSelection";
 import { SnoozePopover } from "./TaskSnooze";
-
-const BUTTON =
-  "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors";
 
 export function TaskBulkBar({ today }: { today: string }) {
   const ids = useSelectedTaskIds();
@@ -31,23 +30,17 @@ export function TaskBulkBar({ today }: { today: string }) {
     <div role="toolbar" aria-label="Selected tasks" className="glass-card sticky top-2 z-20 flex items-center gap-1 flex-wrap rounded-xl px-3 py-2">
       <span className="mr-2 text-xs font-medium">{picked.length} selected</span>
       {open.length > 0 && (
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={() => {
+        <Button size="sm" onClick={() => {
             completeTask(open);
             taskSelection.clear();
-          }}
-        >
-          <Check className="w-3.5 h-3.5" /> Complete
-        </button>
+          }}>
+        <Check /> Complete
+      </Button>
       )}
       {snoozable.length > 0 && (
         <SnoozePopover tasks={snoozable} today={today} onDone={taskSelection.clear}>
           {({ ref, open: menuOpen, toggle }) => (
-            <button ref={ref} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={menuOpen} className={BUTTON}>
-              <AlarmClock className="w-3.5 h-3.5" /> Snooze
-            </button>
+            <IconButton icon={AlarmClock} label="Snooze" variant="ghost" ref={ref} onClick={toggle} aria-haspopup="menu" aria-expanded={menuOpen} />
           )}
         </SnoozePopover>
       )}
@@ -67,19 +60,17 @@ export function TaskBulkBar({ today }: { today: string }) {
         onChange={(p) => setAll({ priority: p as Priority }, PRIORITY_OPTIONS.find((o) => o.value === p)?.label ?? p)}
         className="w-28 py-1 text-xs"
       />
-      <button
-        type="button"
-        className={`${BUTTON} hover:text-destructive`}
+      <IconButton
+        icon={Trash2}
+        label="Delete"
+        variant="ghost"
+        danger
         onClick={() => {
           deleteTask(picked.map((t) => t.id));
           taskSelection.clear();
         }}
-      >
-        <Trash2 className="w-3.5 h-3.5" /> Delete
-      </button>
-      <button type="button" onClick={taskSelection.clear} aria-label="Clear selection" className={`${BUTTON} ml-auto`}>
-        <X className="w-3.5 h-3.5" />
-      </button>
+      />
+      <IconButton icon={X} label="Clear selection" variant="ghost" className="ml-auto" onClick={taskSelection.clear} />
     </div>
   );
 }

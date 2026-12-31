@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render as renderBare, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEFAULT_WORK, pomodoro } from "@/lib/pomodoro";
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 
 vi.mock("@/contexts/AppContext", () => ({ useTasks: () => [] }));
 vi.mock("@/modules/observatory/topicLinkIndex", async () => ({

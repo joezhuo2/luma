@@ -6,6 +6,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, CalendarDays, ChevronLeft, Infinity as InfinityIcon, Sunrise } from "lucide-react";
 import { useAppActions, type Task } from "@/contexts/AppContext";
+import { IconButton } from "@/components/ui/icon-button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popup, useDismiss, usePopupPosition } from "@/components/ui/field-controls";
 import { addDays, cn, toLocalDateStr } from "@/lib/utils";
@@ -133,21 +134,17 @@ export function SnoozeButton({ task, today }: { task: Task; today: string }) {
   return (
     <SnoozePopover tasks={[task]} today={today}>
       {({ ref, open, toggle }) => (
-        <button
+        <IconButton
+          icon={AlarmClock}
+          label={`Snooze ${task.name}`}
+          variant="ghost"
+          small
+          className={open ? undefined : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}
           ref={ref}
-          type="button"
           onClick={toggle}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label={`Snooze ${task.name}`}
-          title="Snooze"
-          className={cn(
-            "transition-opacity text-muted-foreground hover:text-primary",
-            open ? "opacity-100 text-primary" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-          )}
-        >
-          <AlarmClock className="w-4 h-4" />
-        </button>
+        />
       )}
     </SnoozePopover>
   );
@@ -183,15 +180,13 @@ export function SnoozeChip({ task, today }: { task: Task; today: string }) {
 export function UnsnoozeButton({ task }: { task: Task }) {
   const { rescheduleTasks } = useAppActions();
   return (
-    <button
-      type="button"
+    <IconButton
+      icon={Sunrise}
+      label={`Unsnooze ${task.name}`}
+      hint="Bring it back now"
+      variant="ghost"
+      small
       onClick={() => rescheduleTasks([{ id: task.id, updates: UNSNOOZE }], `${task.name} is back`)}
-      aria-label={`Unsnooze ${task.name}`}
-      title="Bring it back now"
-      className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors shrink-0"
-    >
-      <Sunrise className="w-3.5 h-3.5" />
-      Unsnooze
-    </button>
+    />
   );
 }

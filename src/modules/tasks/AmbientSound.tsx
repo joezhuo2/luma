@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BUILT_IN, ambient, customSoundId, useAmbient } from "@/lib/ambient";
 
@@ -54,15 +54,11 @@ export function AmbientSoundManager() {
           e.target.value = "";
         }}
       />
-      <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
-        <Plus /> Add sound
-      </Button>
+      <IconButton icon={Plus} label="Add sound" onClick={() => input.current?.click()} />
       {custom.map((name) => (
         <span key={name} className="flex items-center gap-1 text-xs text-muted-foreground">
           {name}
-          <button type="button" aria-label={`Remove ${name}`} onClick={() => void ambient.removeSound(name)} className="rounded p-0.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-            <X className="h-3 w-3" />
-          </button>
+          <IconButton icon={X} label={`Remove ${name}`} variant="ghost" small danger onClick={() => void ambient.removeSound(name)} />
         </span>
       ))}
     </div>
