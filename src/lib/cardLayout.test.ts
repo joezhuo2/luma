@@ -95,12 +95,31 @@ describe("the home layout from before", () => {
   const old = { order: ["b", "a", "terminal", "c", "d"], hidden: ["d", "terminal"], sizes: { a: 3, b: 2, c: 9 } };
 
   it("keeps the order, widths and hidden cards", () => {
-    expect(migrateHome(old)).toEqual({ cards: { b: at(0, 0, 2), a: at(0, 1, 3), c: at(0, 2) }, hidden: ["d"], settings: {} });
+    const layout = migrateHome(old);
+    expect(layout.hidden).toEqual(["d"]);
+    expect(arrange(layout, specs("a", "b", "c", "d"))).toEqual({ b: at(0, 0, 2), a: at(0, 1, 3), c: at(0, 2) });
+  });
+
+  it("leaves no hole for a card that is off or unknown, and gives it its width once it is back", () => {
+    const layout = migrateHome({ order: ["gone", "off", "a", "b"], sizes: { gone: 3, off: 2, a: 2 } });
+    const placed = arrange(layout, specs("a", "b"));
+    expect(placed).toEqual({ a: at(0, 0, 2), b: at(2, 0) });
+    cardLayouts.set("test", layout);
+    cardLayouts.place("test", placed);
+    cardLayouts._reset();
+    expect(arrange(cardLayouts.get("test"), specs("a", "b", "off")).off).toEqual(at(0, 1, 2));
+  });
+
+  it("shows a hidden card again in its old width", () => {
+    const layout = migrateHome({ order: ["mail", "a"], hidden: ["mail"], sizes: { mail: 3 } });
+    cardLayouts.set("test", layout);
+    cardLayouts.show("test", "mail", arrange(layout, specs("mail", "a")));
+    expect(arrange(cardLayouts.get("test"), specs("mail", "a"))).toEqual({ a: at(0, 0), mail: at(0, 1, 3) });
   });
 
   it("is read once, then the new layout wins", () => {
     localStorage.setItem("luna-home-layout", JSON.stringify(old));
-    expect(Object.keys(cardLayouts.get("home").cards)).toEqual(["b", "a", "c"]);
+    expect(cardLayouts.get("home").waiting?.map((c) => c.id)).toEqual(["b", "a", "c", "d"]);
     cardLayouts.reset("home");
     cardLayouts._reset();
     expect(cardLayouts.get("home")).toEqual({ cards: {}, hidden: [], settings: {} });
@@ -118,6 +137,11 @@ describe("saved data", () => {
   it.each(["not json", "null", "[]", "7", '"x"'])("falls back to the default for %s", (raw) => {
     localStorage.setItem(layoutKey("home"), raw);
     expect(cardLayouts.get("home")).toEqual(empty);
+  });
+
+  it("drops broken waiting cards", () => {
+    expect(readLayout({ waiting: [null, { id: "a", w: 9, h: 1 }, { id: "b", w: 2, h: 1, x: 1 }] }).waiting).toEqual([{ id: "b", w: 2, h: 1 }]);
+    expect(readLayout({ waiting: "no" })).toEqual({ cards: {}, hidden: [], settings: {} });
   });
 
   it("drops only the broken parts", () => {

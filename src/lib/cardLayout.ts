@@ -22,6 +22,7 @@ export interface CardLayout {
   cards: Record<string, CardRect>;
   hidden: string[];
   settings: Record<string, CardValues>;
+  waiting?: (CardSize & { id: string })[];
 }
 
 export interface CardSpec {
@@ -95,10 +96,16 @@ export function arrange(layout: CardLayout, specs: readonly CardSpec[]): Placed 
   const shown = specs.filter((s) => !layout.hidden.includes(s.id));
   const known = shown.filter((s) => layout.cards[s.id]);
   const placed = settle(Object.fromEntries(known.map((s) => [s.id, fit(layout.cards[s.id], s)])));
-  const added = shown.filter((s) => !layout.cards[s.id]).map((s) => ({ id: s.id, ...s.defaultSize }));
-  if (!added.length) return placed;
-  const top = bottomOf(placed);
-  for (const [id, rect] of Object.entries(pack(added, COLS))) placed[id] = { ...rect, y: rect.y + top };
+  const missing = new Map(shown.filter((s) => !layout.cards[s.id]).map((s) => [s.id, { id: s.id, ...s.defaultSize }]));
+  const add = (items: (CardSize & { id: string })[], dense: boolean) => {
+    const top = bottomOf(placed);
+    for (const [id, rect] of Object.entries(pack(items, COLS, dense))) {
+      placed[id] = { ...rect, y: rect.y + top };
+      missing.delete(id);
+    }
+  };
+  add((layout.waiting ?? []).filter((c) => missing.has(c.id)), false);
+  add([...missing.values()], true);
   return placed;
 }
 
@@ -141,7 +148,10 @@ export function readLayout(raw: unknown): CardLayout {
   if (isObject(raw.settings))
     for (const [id, values] of Object.entries(raw.settings))
       if (isObject(values)) settings[id] = Object.fromEntries(Object.entries(values).filter((e): e is [string, CardValue] => isValue(e[1])));
-  return { cards, hidden: strings(raw.hidden), settings };
+  const waiting = Array.isArray(raw.waiting)
+    ? raw.waiting.filter((c) => isObject(c) && typeof c.id === "string" && isUnit(c.w, 1, COLS) && isUnit(c.h, 1, 100)).map(({ id, w, h }) => ({ id, w, h }))
+    : [];
+  return { cards, hidden: strings(raw.hidden), settings, ...(waiting.length && { waiting }) };
 }
 
 export function migrateHome(raw: unknown): CardLayout {
@@ -149,8 +159,8 @@ export function migrateHome(raw: unknown): CardLayout {
   const sizes = isObject(raw.sizes) ? raw.sizes : {};
   const width = (id: string) => (isUnit(sizes[id], 1, COLS) ? (sizes[id] as number) : 1);
   const hidden = strings(raw.hidden).filter((id) => id !== "terminal");
-  const order = strings(raw.order).filter((id) => id !== "terminal" && !hidden.includes(id));
-  return { cards: pack(order.map((id) => ({ id, w: width(id), h: 1 })), COLS, false), hidden, settings: {} };
+  const order = [...new Set([...strings(raw.order), ...hidden, ...Object.keys(sizes)])].filter((id) => id !== "terminal");
+  return { ...EMPTY, hidden, waiting: order.map((id) => ({ id, w: width(id), h: 1 })) };
 }
 
 function readKey(key: string): unknown {
@@ -211,7 +221,7 @@ export const cardLayouts = {
     const layout = this.get(page);
     const { [id]: _rect, ...cards } = layout.cards;
     const { [id]: _values, ...settings } = layout.settings;
-    this.set(page, { cards, settings, hidden: layout.hidden.filter((h) => h !== id) });
+    this.set(page, { ...layout, cards, settings, hidden: layout.hidden.filter((h) => h !== id) });
   },
   setValues(page: string, id: string, values: CardValues) {
     const layout = this.get(page);
