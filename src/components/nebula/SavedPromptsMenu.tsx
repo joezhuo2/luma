@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { savedPrompts, useSavedPrompts } from "@/lib/harness/savedPrompts";
-import NebulaTip from "./NebulaTip";
 
 interface Props {
   projectId: string;
@@ -59,8 +58,8 @@ export default function SavedPromptsMenu({ projectId, draft, onInsert }: Props) 
               >
                 <span className="block truncate">{p.title}</span>
               </button>
-              <NebulaIconButton icon={Pencil} label={`Edit ${p.title}`} variant="ghost" onClick={() => startEdit({ id: p.id, title: p.title, body: p.body })} />
-              <NebulaIconButton icon={Trash2} label={`Delete ${p.title}`} variant="ghost" danger onClick={() => savedPrompts.remove(projectId, p.id)} />
+              <NebulaIconButton icon={Pencil} label={`Edit ${p.title}`} variant="ghost" small onClick={() => startEdit({ id: p.id, title: p.title, body: p.body })} />
+              <NebulaIconButton icon={Trash2} label={`Delete ${p.title}`} variant="ghost" small danger onClick={() => savedPrompts.remove(projectId, p.id)} />
             </div>
           ))}
           <div className="border-t border-white/10 pt-1">

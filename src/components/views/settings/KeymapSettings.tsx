@@ -108,7 +108,9 @@ export function KeymapSettings({ globals, pause }: { globals?: GlobalKeys | null
       ))}
       {!only && Object.keys(overrides).length > 0 && (
         <div className="pt-3">
-          <IconButton icon={RotateCcw} label="Reset all" onClick={() => Object.keys(overrides).forEach((id) => setBinding(id, null))} />
+          <Button variant="outline" size="sm" onClick={() => Object.keys(overrides).forEach((id) => setBinding(id, null))}>
+            <RotateCcw /> Reset all
+          </Button>
         </div>
       )}
     </>

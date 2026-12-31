@@ -125,7 +125,9 @@ function LookSettings() {
     <>
       <Row title="Look of" description="">
         {anyChanged && (
-          <IconButton icon={RotateCcw} label="Reset all" variant="ghost" onClick={() => reset()} />
+          <Button variant="outline" size="sm" onClick={() => reset()}>
+            <RotateCcw /> Reset all
+          </Button>
         )}
         <Select value={scope} onValueChange={(v) => { setDraft({}); setScope(v as TabId | typeof WHOLE_APP); }}>
           <SelectTrigger className="h-8 w-52" aria-label="Look of">

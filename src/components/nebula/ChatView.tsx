@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
-import { NebulaIconButton } from "@/components/nebula/NebulaTip";
+import NebulaTip, { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -264,14 +264,11 @@ export default function ChatView({ chat, messages, running, stopping, loaded, ba
         }}
       >
         {!!chat.checkpoints?.length && (
-          <NebulaIconButton
-            icon={Undo2}
-            label="Undo last run (files)"
-            hint="Restore tracked and non-ignored files to before the last run, including any edits made since it."
-            variant="ghost"
-            disabled={running}
-            onClick={() => void nebula.undoLastRun(chat.id)}
-          />
+          <NebulaTip label="Restore tracked and non-ignored files to before the last run, including any edits made since it.">
+            <Button type="button" variant="ghost" size="sm" className="mb-2" disabled={running} onClick={() => void nebula.undoLastRun(chat.id)}>
+              <Undo2 /> Undo last run (files)
+            </Button>
+          </NebulaTip>
         )}
         <div className="nebula-composer flex items-end gap-2 p-2">
           <SavedPromptsMenu projectId={chat.projectId} draft={draft} onInsert={appendDraft} />

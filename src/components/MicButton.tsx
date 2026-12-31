@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { Mic, Square } from "lucide-react";
+import { Loader2, Mic, Square } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { VOICE_LABEL, useVoice } from "@/lib/voice";
 import { cn } from "@/lib/utils";
@@ -10,13 +10,12 @@ export function MicButton({ onText, className, disabled }: { onText: (text: stri
   const working = phase === "starting" || phase === "writing";
   return (
     <IconButton
-      icon={phase === "listening" ? Square : Mic}
+      icon={working ? Loader2 : phase === "listening" ? Square : Mic}
       label={VOICE_LABEL[phase]}
       variant="ghost"
-      spinning={working}
       disabled={disabled}
       aria-pressed={phase === "listening"}
-      className={cn(phase === "listening" && "aria-pressed:bg-destructive/20 aria-pressed:text-destructive [&_svg]:fill-current", className)}
+      className={cn(working && "motion-safe:[&_svg]:animate-spin", phase === "listening" && "aria-pressed:bg-destructive/20 aria-pressed:text-destructive [&_svg]:fill-current", className)}
       onClick={toggle}
     />
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -188,7 +188,9 @@ function HooksRow({ Row }: { Row: RowComponent }) {
       <Button size="sm" disabled={busy || installed === true} onClick={() => void change(true)}>
         Install
       </Button>
-      <IconButton icon={Trash2} label="Remove" danger disabled={busy || installed === false} onClick={() => void change(false)} />
+      <Button variant="outline" size="sm" disabled={busy || installed === false} onClick={() => void change(false)}>
+        Remove
+      </Button>
     </Row>
   );
 }

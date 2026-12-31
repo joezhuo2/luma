@@ -234,17 +234,13 @@ function Section({ id, icon: Icon, title, children }: { id: string; icon: React.
 }
 
 function CopyDiagnosticsButton() {
-  const [busy, setBusy] = useState(false);
-
   const copy = async () => {
-    setBusy(true);
     try {
       await navigator.clipboard.writeText(await buildDiagnosticsReport());
       toast.success("Diagnostics copied");
     } catch (err) {
       toast.error("Could not copy diagnostics", { description: err instanceof Error ? err.message : String(err) });
-    } finally {
-      setBusy(false);
+      return false;
     }
   };
 

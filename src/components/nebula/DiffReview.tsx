@@ -201,6 +201,7 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
                       label={`Accept ${f.path}`}
                       hint={isAccepted ? "Click to un-accept" : "Keep it and include it in the commit"}
                       variant="ghost"
+                      small
                       onClick={() => toggleAccept(f.path)}
                       aria-pressed={isAccepted}
                     />
@@ -209,6 +210,7 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
                       label={`Revert ${f.path}`}
                       hint={confirmRevert === f.path ? "Click again to revert" : isUntracked(f) ? "Deletes this new file" : "Puts the file back as it was in the last commit"}
                       variant="ghost"
+                      small
                       danger
                       className={confirmRevert === f.path ? "bg-destructive/20 text-destructive" : undefined}
                       disabled={busy}
