@@ -137,16 +137,10 @@ export function UpcomingCard({ onManage }: { onManage: () => void }) {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() =>
-                    addTransaction({
-                      name: b.name,
-                      amount: b.amount!,
-                      type: "expense",
-                      categoryId: categorise(b.name, rules, transactions),
-                      date: today,
-                      sourceId: b.sourceId,
-                    })
-                  }
+                  onClick={() => {
+                    const payment = b.payment(today);
+                    if (payment) void addTransaction({ ...payment, type: "expense", categoryId: categorise(b.name, rules, transactions) });
+                  }}
                 >
                   Log
                 </Button>

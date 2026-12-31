@@ -1,5 +1,6 @@
 import type { Transaction } from "@/contexts/AppContext";
 import { accountBalances, type Account } from "@/lib/finance";
+import { paymentDueDay } from "@/lib/mailPurchases";
 import { convert, inBase, txCurrency, type Currency } from "@/lib/fx";
 import { daysBetween } from "@/lib/timeGrid";
 
@@ -34,15 +35,17 @@ export const bankAccountName = (a: Pick<BankAccount, "name" | "mask">) => (a.mas
 const currencyOf = (code: string | null): Currency => (code === "USD" ? "USD" : "CAD");
 const cents = (n: number) => Math.round(Math.abs(n) * 100);
 
-type Money = Pick<Transaction, "amount" | "date" | "currency">;
+type Money = Pick<Transaction, "amount" | "date" | "currency" | "sourceId">;
+
+const daysApart = (row: Money, target: Money) => Math.min(...[row.date, paymentDueDay(row.sourceId) ?? row.date].map((day) => Math.abs(daysBetween(day, target.date))));
 
 export const sameMoney = (a: Money, b: Money) =>
-  cents(a.amount) === cents(b.amount) && txCurrency(a) === txCurrency(b) && Math.abs(daysBetween(a.date, b.date)) <= MATCH_DAYS;
+  cents(a.amount) === cents(b.amount) && txCurrency(a) === txCurrency(b) && daysApart(a, b) <= MATCH_DAYS;
 
 export const findTwin = <T extends Money>(rows: T[], target: Money, fits: (row: T) => boolean): T | undefined =>
   rows
     .filter((r) => sameMoney(r, target) && fits(r))
-    .sort((a, b) => Math.abs(daysBetween(a.date, target.date)) - Math.abs(daysBetween(b.date, target.date)))[0];
+    .sort((a, b) => daysApart(a, target) - daysApart(b, target))[0];
 
 export function matchAccounts(bankAccounts: BankAccount[], accounts: Account[], liveItems: ReadonlySet<string>) {
   const live = (a: Account) => !!a.plaidItem && liveItems.has(a.plaidItem);

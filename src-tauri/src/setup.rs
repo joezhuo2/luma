@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager, Runtime};
 
-const KEYS: [&str; 6] = ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "PLAID_CLIENT_ID", "PLAID_SECRET"];
+const KEYS: [&str; 7] = ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "MICROSOFT_CLIENT_ID", "PLAID_CLIENT_ID", "PLAID_SECRET"];
 const REDIRECT_KEY: &str = "GOOGLE_REDIRECT_URI";
 const REDIRECT_URI: &str = "http://127.0.0.1:8787/api/calendar/auth/callback";
 const MAX_VALUE: usize = 2048;

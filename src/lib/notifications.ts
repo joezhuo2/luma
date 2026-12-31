@@ -265,12 +265,14 @@ const SENT_KEY = "luna-notified";
 /** Sent keys are forgotten after this, keeping the log small. */
 const SENT_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
+let unsaved: Record<string, number> = {};
+
 function readSent(): Record<string, number> {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(SENT_KEY) ?? "{}");
-    return data && typeof data === "object" ? (data as Record<string, number>) : {};
+    return data && typeof data === "object" ? { ...(data as Record<string, number>), ...unsaved } : { ...unsaved };
   } catch {
-    return {};
+    return { ...unsaved };
   }
 }
 
@@ -288,7 +290,9 @@ export function takeUnsent(alerts: PlannedAlert[], now = Date.now()): PlannedAle
   for (const alert of fresh) sent[alert.key] = now;
   try {
     localStorage.setItem(SENT_KEY, JSON.stringify(sent));
+    unsaved = {};
   } catch {
+    unsaved = sent;
     // Storage blocked: reminders may repeat after a restart.
   }
   return fresh;

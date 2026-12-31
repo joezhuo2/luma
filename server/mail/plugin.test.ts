@@ -153,4 +153,12 @@ describe("mail middleware", () => {
       await rm(seeded, { recursive: true, force: true });
     }
   });
+
+  it("checks what it is told about a subscription", async () => {
+    const post = (body: unknown) => fetch(`${base}/subscriptions`, { method: "POST", headers: { ...authed.headers, "content-type": "application/json" }, body: JSON.stringify(body) });
+    expect((await fetch(`${base}/subscriptions`, { method: "POST" })).status).toBe(401);
+    expect((await post({ key: "", action: "hide" })).status).toBe(400);
+    expect((await post({ key: "acme", action: "explode" })).status).toBe(400);
+    expect(await (await post({ key: "acme", action: "hide" })).json()).toEqual({ subscriptions: [] });
+  });
 });

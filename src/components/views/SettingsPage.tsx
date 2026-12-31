@@ -1307,8 +1307,11 @@ export default function SettingsPage() {
           <Row title="Wishlist prices" description="When a price on your wishlist in The Vault falls to your target, or below every price seen since you added the item.">
             <Switch checked={notifications.wishlistAlerts} onCheckedChange={(on) => notifySettings.setFlag("wishlistAlerts", on)} />
           </Row>
-          <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier.">
+          <Row title="Job follow-up reminders" description="When a job application or interview found in your mail has had no reply for a week, shown when you open The Courier. Open takes you to The Voyage.">
             <Switch checked={notifications.jobFollowUps} onCheckedChange={(on) => notifySettings.setFlag("jobFollowUps", on)} />
+          </Row>
+          <Row title="Expired logins" description="When a mail or calendar account has signed itself out and needs a new sign-in. At most once a day per account, and never because you are offline.">
+            <Switch checked={notifications.loginAlerts} onCheckedChange={(on) => notifySettings.setFlag("loginAlerts", on)} />
           </Row>
           <Row
             title="Habit reminders"

@@ -6,7 +6,7 @@ import { categorise } from "@/lib/finance";
 import type { CategoryRule } from "@/lib/finance";
 import { db } from "@/lib/localDb";
 import type { MailItem, MailTransfer } from "@/lib/mail";
-import { mailPurchases, mailTransfers } from "@/lib/mailPurchases";
+import { isHandLogged, mailPurchases, mailTransfers } from "@/lib/mailPurchases";
 import { vaultAi } from "@/lib/vaultSettings";
 
 let turn: Promise<unknown> = Promise.resolve();
@@ -79,7 +79,8 @@ async function importMail({ items, transfers, known, rules, history, categories,
   const entries = [];
   const logged = await loggedTransactions();
   const taken = new Set(logged.flatMap((t) => [t.sourceId, t.linkedId]));
-  for (const e of [...mailPurchases(items, known).map((p) => ({ ...p, type: "expense" as const, currency: undefined })), ...mailTransfers(transfers, known)]) {
+  const handled = new Set([...known, ...taken].filter((id) => !!id) as string[]);
+  for (const e of [...mailPurchases(items, handled).map((p) => ({ ...p, type: "expense" as const })), ...mailTransfers(transfers, known)]) {
     if (taken.has(e.sourceId)) continue;
     const twin = findTwin(logged, e, (t) => isBankId(t.sourceId) && !t.linkedId && (t.type === "transfer" || t.type === e.type));
     if (twin) {
@@ -102,7 +103,7 @@ export const isImported = (sourceId?: string | null) => !!sourceId && (sourceId.
 
 export function learnedRule(tx: Pick<Transaction, "name" | "categoryId" | "sourceId">, categoryId: string, rules: CategoryRule[]): Omit<CategoryRule, "id"> & { id?: string } | null {
   const keyword = tx.name.trim();
-  if (!isImported(tx.sourceId) || !categoryId || categoryId === tx.categoryId || !keyword) return null;
+  if (!(isImported(tx.sourceId) || isHandLogged(tx.sourceId)) || !categoryId || categoryId === tx.categoryId || !keyword) return null;
   const same = rules.find((r) => r.keyword.trim().toLowerCase() === keyword.toLowerCase());
   if (same?.categoryId === categoryId) return null;
   return same ? { id: same.id, keyword: same.keyword, categoryId } : { keyword, categoryId };

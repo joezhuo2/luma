@@ -178,7 +178,7 @@ function OneBoxOverlay() {
   return used ? <OneBoxDialog /> : null;
 }
 
-const GlobalOverlays = memo(function GlobalOverlays() {
+const GlobalOverlays = memo(function GlobalOverlays({ onOpen }: { onOpen: (tab: TabId) => void }) {
   useTrayQuickAdd(() => {
     if (!installedModules.isInstalled("archive")) return;
     appUi.setQuickAddDraft("");
@@ -190,7 +190,7 @@ const GlobalOverlays = memo(function GlobalOverlays() {
     <>
       {has("archive") && <VaultLiveUpdates />}
       <Suspense fallback={null}>
-        <BackgroundJobs />
+        <BackgroundJobs onOpen={onOpen} />
       </Suspense>
       <TaskbarBridge />
       <FilesBridge />
@@ -386,7 +386,7 @@ const Index = () => {
           {seen && page}
         </main>
         {seen && <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />}
-        <GlobalOverlays />
+        <GlobalOverlays onOpen={setActiveTab} />
         {!uninstalled.includes("orbit") && <OrbitReadyNotifier onOpen={openOrbit} />}
         {/* Inside the page root, so the page's theme reaches it. */}
         <Suspense fallback={null}>

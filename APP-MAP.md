@@ -166,21 +166,24 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Agenda view | List | `src/modules/calendar/CalendarPage.tsx` | `AgendaList`, `EventRow`, `TaskRow` |
 | Side panel | Selected day | `src/modules/calendar/CalendarPage.tsx` | `DayPanel` |
 | Event editor / delete confirm | Dialogs | `src/modules/calendar/CalendarPage.tsx` | `EventForm`, `DeleteEventDialog` |
-| Google connect | Connect prompt; on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
+| Signed out account | A row with **Reconnect** above the toolbar for each expired Google account | `src/modules/calendar/CalendarPage.tsx` | `CalendarPage` |
+| Google connect | Connect prompt (**Reconnect** after an expired sign-in); on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
 
 ## 6. The Courier (mail)
 
 ```
 +----------------------------------------------+
 | header: accounts / connect / fetch           |
-+--------------------+-------------------------+
-| Bills & payments   | Job applications        |
-| Orders & deliveries| Security alerts         |
-+--------------------+-------------------------+
++----------------------------------------------+
+| bills due | subscriptions | orders | security |
++----------------------------------------------+
 | search bar (width of the 4 summary cards)    |
 +----------------------------------------------+
 | All mail card (every cached email, scrolls)  |
-+----------------------------------------------+
++--------------------+-------------------------+
+| Bills & payments   | Subscriptions           |
+| Orders & deliveries| Security alerts         |
++--------------------+-------------------------+
 ```
 
 Mark all as read and Refresh in the header are icon-only `IconButton`s with a themed tooltip. New mail has an `UnreadDot`. Every card scrolls and lazy-loads rows 30 at a time (`LazyList`).
@@ -189,7 +192,9 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 |---|---|---|---|
 | Page and cards | All mail cards | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard`, `Card`, `ItemRow` |
 | Search bar + All mail card | Filters and lists every cached email | `src/modules/mail/MailPage.tsx`, `src/components/ui/lazy-list.tsx` | `Dashboard`, `MailRow`, `Card`, `LazyList` |
-| Accounts/connect | Gmail/Outlook buttons, or **Enter Google keys** on desktop without keys | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
+| Subscriptions card | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/MailPage.tsx`, `src/lib/subscriptions.ts` | `SubscriptionRow`, `useSubscriptionActions`, `subscriptions` |
+| Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
+| Expired login toast | "... is signed out" with **Open**, for The Courier and The Horizon | `src/components/LoginAlerts.tsx`, `src/lib/announce.ts` | `LoginAlerts`, `announce` |
 | Background fetch | Invisible | `src/modules/mail/MailAutoFetch.tsx` | `MailAutoFetch` |
 
 ## 7. The Vault (financials)

@@ -55,6 +55,7 @@ export interface CalendarStatus {
   connected: boolean;
   account?: string;
   accounts?: string[];
+  expired?: string[];
   error?: string;
 }
 
@@ -154,10 +155,19 @@ export function calendarWasConnected(): boolean {
   }
 }
 
-function rememberConnected(connected: boolean) {
+export function calendarEverConnected(): boolean {
+  try {
+    return localStorage.getItem(CONNECTED_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function rememberConnected(connected: boolean, expired = false) {
   if (!connected) clearCalendarCache();
   try {
     if (connected) localStorage.setItem(CONNECTED_KEY, "1");
+    else if (expired) localStorage.setItem(CONNECTED_KEY, "expired");
     else localStorage.removeItem(CONNECTED_KEY);
   } catch {
     /* storage blocked: Home just keeps checking */
@@ -217,7 +227,7 @@ const STATUS_KEY = ["gcal", "status"] as const;
 
 async function fetchCalendarStatus(): Promise<CalendarStatus> {
   const status = await request<CalendarStatus>(`${API_BASE}/status`);
-  rememberConnected(status.connected);
+  rememberConnected(status.connected, Boolean(status.expired?.length));
   return status;
 }
 

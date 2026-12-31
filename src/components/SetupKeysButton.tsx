@@ -3,7 +3,7 @@ import SetupKeysDialog from "@/components/SetupKeysDialog";
 import { Button } from "@/components/ui/button";
 import { getEnvStatus, type EnvStatus } from "@/lib/setup";
 
-export function SetupKeysButton({ onSaved }: { onSaved: () => void }) {
+export function SetupKeysButton({ onSaved, label = "Enter Google keys" }: { onSaved: () => void; label?: string }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<EnvStatus | null>(null);
   useEffect(() => {
@@ -12,7 +12,7 @@ export function SetupKeysButton({ onSaved }: { onSaved: () => void }) {
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
-        Enter Google keys
+        {label}
       </Button>
       <SetupKeysDialog
         open={open}

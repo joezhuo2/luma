@@ -104,3 +104,10 @@ describe("Do Not Disturb schedule", () => {
     expect(parseNotifySettings(JSON.stringify({ dndFrom: "9:00", dndTo: 7 }))).toMatchObject({ dndFrom: "22:00", dndTo: "07:00" });
   });
 });
+
+it("reads settings saved before the wishlist and login switches with both on", () => {
+  const old: Record<string, unknown> = { ...DEFAULT_NOTIFY_SETTINGS, billReminders: false };
+  delete old.wishlistAlerts;
+  delete old.loginAlerts;
+  expect(parseNotifySettings(JSON.stringify(old))).toMatchObject({ billReminders: false, wishlistAlerts: true, loginAlerts: true });
+});

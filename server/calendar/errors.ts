@@ -12,3 +12,14 @@ export class CalendarError extends Error {
     this.status = status;
   }
 }
+
+export const EXPIRED = "The sign-in has expired or was revoked. Reconnect to keep it up to date.";
+
+export class LoginExpiredError extends CalendarError {
+  constructor(message = EXPIRED) {
+    super(message, 401);
+    this.name = "LoginExpiredError";
+  }
+}
+
+export const isRevoked = (err: unknown) => err instanceof LoginExpiredError || /invalid_grant/.test(err instanceof Error ? err.message : String(err));

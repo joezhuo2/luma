@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, extractCompany, extractDeliveryDate, extractDueDate } from "./classify";
+import { AMOUNT, classify, extractCompany, extractDeliveryDate, extractDueDate } from "./classify";
 import { extractOrderDetails } from "./details";
 
 const ref = new Date("2026-11-10T12:00:00Z");
@@ -156,5 +156,12 @@ describe("card transaction alerts", () => {
       { label: "Total", value: "$12.34" },
       { label: "Merchant", value: "ACME COFFEE" },
     ]);
+  });
+});
+
+describe("AMOUNT", () => {
+  it("takes a currency code beside the number, never from the next line", () => {
+    expect(AMOUNT.exec("Order total: $15.20\nUSD 10.99 at 1.383")?.[0]).toBe("$15.20");
+    expect(AMOUNT.exec("Order total: $15.20 USD")?.[0]).toBe("$15.20 USD");
   });
 });

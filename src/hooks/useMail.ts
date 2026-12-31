@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { disconnectMailAccount, fetchMailDigest, fetchMailMessages, fetchMailStatus, saveMailAi, saveMailCache, type MailAccount, type MailDigest } from "@/lib/mail";
+import { changeSubscription, disconnectMailAccount, fetchMailDigest, fetchMailMessages, fetchMailStatus, saveMailAi, saveMailCache, type MailAccount, type MailDigest } from "@/lib/mail";
 
 export function useMailStatus(enabled = true) {
   return useQuery({ queryKey: ["mail", "status"], queryFn: fetchMailStatus, enabled });
@@ -58,5 +58,13 @@ export function useDisconnectMail() {
   return useMutation<{ ok: true }, Error, string>({
     mutationFn: disconnectMailAccount,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mail"] }),
+  });
+}
+
+export function useChangeSubscription(accounts: MailAccount[] = []) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: changeSubscription,
+    onSuccess: ({ subscriptions }) => queryClient.setQueryData<MailDigest>(digestKey(accounts), (digest) => digest && { ...digest, subscriptions }),
   });
 }

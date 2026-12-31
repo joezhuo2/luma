@@ -1,8 +1,9 @@
 import { extractOrderDetails } from "./details";
-import { parseTransfer, toMailItem } from "./transfers";
+import { accountError, parseTransfer, toMailItem, transferId } from "./transfers";
 import type { MailAi } from "./ai";
 import type { MailCache } from "./cache";
 import type { MailStore } from "./store";
+import type { SubscriptionStore } from "./subscriptionStore";
 import type { FetchedMessage, MailDigest, MailItem, MailTransfer, StoredAccount } from "./types";
 
 const CACHE_MS = 5 * 60 * 1000;
@@ -18,13 +19,16 @@ export interface DigestDeps {
   store: MailStore;
   ai: MailAi;
   cache: MailCache;
+  subscriptions: SubscriptionStore;
   fetchAccount: (account: StoredAccount, range: FetchRange) => Promise<FetchedMessage[]>;
 }
 
-export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
-  let last: { at: number; digest: MailDigest } | undefined;
+type BuiltDigest = Omit<MailDigest, "subscriptions">;
 
-  async function build(): Promise<MailDigest> {
+export function createDigest({ store, ai, cache, subscriptions, fetchAccount }: DigestDeps) {
+  let last: { at: number; digest: BuiltDigest } | undefined;
+
+  async function build(): Promise<BuiltDigest> {
     const accounts = await store.list();
     const { fetchDays, retainDays } = await cache.settings();
     const now = Date.now();
@@ -41,11 +45,7 @@ export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
           };
           await cache.merge(account.id, await fetchAccount(account, range));
         } catch (err) {
-          errors.push({
-            accountId: account.id,
-            account: account.email,
-            message: err instanceof Error ? err.message : String(err),
-          });
+          errors.push(accountError(account, err));
         }
       }),
     );
@@ -57,8 +57,10 @@ export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
     const items: MailItem[] = [];
     const transfers: MailTransfer[] = [];
     const bodies = new Map<string, string>();
+    const cachedIds = new Set<string>();
     for (const account of accounts) {
       for (const m of await cache.messages(account.id)) {
+        cachedIds.add(transferId(account.id, m.messageId));
         const transfer = parseTransfer(account.id, m);
         if (transfer) transfers.push(transfer);
         const item = toMailItem(account, m);
@@ -74,10 +76,11 @@ export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
       const verdict = verdicts.get(item.id);
       if (!verdict) return [item];
       if (!verdict.category) return [];
-      const { amount, dueDate, company, jobStatus, deliveryDate, orderStatus, ...rest } = item;
+      const { amount, dueDate, company, jobStatus, deliveryDate, orderStatus, subscription: ruled, ...rest } = item;
       const rules = verdict.category === item.category ? { amount, dueDate, company, jobStatus, deliveryDate, orderStatus } : {};
-      return [{ ...rest, ...rules, ...verdict, category: verdict.category, confident: true, classifiedBy: "ai" }];
-    });
+      const subscription = verdict.subscription === undefined && verdict.category !== "job" && verdict.category !== "security" ? ruled : verdict.subscription || undefined;
+      return [{ ...rest, ...rules, ...verdict, subscription, category: verdict.category, confident: true, classifiedBy: "ai" }];
+    }).filter((item) => item.category !== "subscription" || item.subscription);
 
     for (const item of kept) {
       if (item.category !== "order") continue;
@@ -85,15 +88,18 @@ export function createDigest({ store, ai, cache, fetchAccount }: DigestDeps) {
       if (details.length) item.details = details;
     }
 
+    await subscriptions.sync(await store.list(), kept, cachedIds);
     kept.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
     return { generatedAt: new Date().toISOString(), items: kept, transfers, errors };
   }
 
   async function get(refresh = false): Promise<MailDigest> {
-    if (!refresh && last && Date.now() - last.at < CACHE_MS) return last.digest;
-    const digest = await build();
-    last = { at: Date.now(), digest };
-    return digest;
+    let digest = !refresh && last && Date.now() - last.at < CACHE_MS ? last.digest : undefined;
+    if (!digest) {
+      digest = await build();
+      last = { at: Date.now(), digest };
+    }
+    return { ...digest, subscriptions: await subscriptions.list(await store.list()) };
   }
 
   return {

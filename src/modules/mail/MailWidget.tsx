@@ -4,10 +4,13 @@ import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame"
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { dueLabel, mailWasConnected, sortBills, type MailItem } from "@/lib/mail";
+import { dueLabel, formatDay, mailWasConnected, sortBills, type MailItem } from "@/lib/mail";
 import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
+import { subscriptions } from "@/lib/subscriptions";
 import { usesSidecar } from "@/lib/platform";
 import { addDays, toLocalDateStr } from "@/lib/utils";
+
+const RENEWS_SOON_DAYS = 30;
 
 function NewMail({ count }: { count: number }) {
   return (
@@ -18,16 +21,24 @@ function NewMail({ count }: { count: number }) {
   );
 }
 
-function BillLine({ bill, today }: { bill: MailItem; today: string }) {
+interface Due {
+  id: string;
+  date: string;
+  name: string;
+  amount?: string;
+  note: string;
+}
+
+function DueLine({ due }: { due: Due }) {
   return (
     <CardLine
       end={
         <>
-          <span data-private>{bill.amount}</span> {dueLabel(bill.dueDate!, today)}
+          <span data-private>{due.amount}</span> {due.note}
         </>
       }
     >
-      {bill.from}
+      {due.name}
     </CardLine>
   );
 }
@@ -53,11 +64,17 @@ export function MailWidget({ onClick, ...card }: HomeCardProps) {
   const items = digest.data?.items ?? [];
   const readAt = useMailReadAt();
   const fresh = items.filter((m) => isUnreadMail(m, readAt)).length;
-  const bills = sortBills(items).filter((b) => b.dueDate && b.dueDate >= today);
+  const bills = sortBills(items)
+    .filter((b) => b.dueDate && b.dueDate >= today)
+    .map((b): Due => ({ id: b.id, date: b.dueDate!, name: b.from, amount: b.amount, note: dueLabel(b.dueDate!, today) }));
+  const renewals = subscriptions(digest.data?.subscriptions ?? [], items, today)
+    .filter((s) => s.next && s.next >= today && s.next <= addDays(today, RENEWS_SOON_DAYS) && !bills.some((b) => b.id === s.item.id))
+    .map((s): Due => ({ id: s.key, date: s.next!, name: s.service, amount: s.price, note: `${s.trial ? "trial ends" : s.estimated ? "renews about" : "renews"} ${formatDay(s.next!)}` }));
+  const due = [...bills, ...renewals].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <CardFrame icon={Mail} onOpen={onClick} loading={status.isLoading || digest.isLoading}>
       {accounts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Connect Gmail in The Courier to see your bills here.</p>
+        <p className="text-sm text-muted-foreground">Connect Gmail or Outlook in The Courier to see your bills and subscriptions here.</p>
       ) : digest.isError ? (
         <p className="text-sm text-muted-foreground">Could not load your mail: {(digest.error as Error).message}</p>
       ) : (
@@ -66,9 +83,9 @@ export function MailWidget({ onClick, ...card }: HomeCardProps) {
           h={h}
           max={max}
           top={<NewMail count={fresh} />}
-          items={bills}
-          empty="No bills due."
-          row={(bill) => <BillLine key={bill.id} bill={bill} today={today} />}
+          items={due}
+          empty="No bills or renewals coming up."
+          row={(d) => <DueLine key={d.id} due={d} />}
           extra={big && <MailWeek items={items} today={today} />}
         />
       )}
