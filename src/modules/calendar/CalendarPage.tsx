@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useChanged } from "@/hooks/useChanged";
 import { draftNow, useDraft } from "@/hooks/useDraft";
 import { useDialogExit } from "@/hooks/useDialogExit";
+import { IconButton, IconLink } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
 import { TopicNavigateContext } from "@/modules/observatory/topicLinkIndex";
@@ -186,14 +187,14 @@ function ConnectPanel({
 
       {configured ? (
         <div className="space-y-2">
-          <button
+          <Button
+            size="sm"
             type="button"
             onClick={() => connect.mutate()}
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
           >
             <CalendarDays className="w-4 h-4" />
             {expired ? "Reconnect" : "Connect"} Google Calendar
-          </button>
+          </Button>
           {connect.error && (
             <p role="alert" className="text-xs text-destructive">
               {connect.error.message || "Could not start Google sign-in."}
@@ -262,30 +263,18 @@ function EventRow({
       </div>
       <div className="flex items-center gap-1 shrink-0">
         {event.htmlLink && (
-          <a
-            href={event.htmlLink}
-            target="_blank"
-            rel="noreferrer"
-            title="Open in Google Calendar"
-            className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          <IconLink icon={ExternalLink} label="Open in Google Calendar" small className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100" href={event.htmlLink} />
         )}
-        <button
-          onClick={onEdit}
-          title="Edit event"
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </button>
-        <button
+        <IconButton icon={Pencil} label="Edit event" variant="ghost" small className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100" onClick={onEdit} />
+        <IconButton
+          icon={Trash2}
+          label="Delete event"
+          variant="ghost"
+          small
+          danger
+          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
           onClick={onDelete}
-          title="Delete event"
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       </div>
     </div>
   );
@@ -376,20 +365,8 @@ function MonthGrid({
           </m.h2>
         </AnimatePresence>
         <div className="flex gap-1">
-          <button
-            onClick={onPrev}
-            aria-label="Previous month"
-            className="p-2 rounded-lg hover:bg-secondary transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={onNext}
-            aria-label="Next month"
-            className="p-2 rounded-lg hover:bg-secondary transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <IconButton icon={ChevronLeft} label="Previous month" variant="ghost" onClick={onPrev} />
+          <IconButton icon={ChevronRight} label="Next month" variant="ghost" onClick={onNext} />
         </div>
       </div>
 
@@ -635,13 +612,7 @@ function DayPanel({
                 ` · ${dayTasks.length} ${dayTasks.length === 1 ? "task" : "tasks"}`}
             </DialogDescription>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
 
         {dayEvents.length === 0 && dayTasks.length === 0 ? (
@@ -665,13 +636,13 @@ function DayPanel({
           </div>
         )}
 
-        <button
+        <Button
           onClick={onCreate}
-          className="w-full mt-4 flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors"
+          className="w-full mt-4"
         >
-          <Plus className="w-4 h-4" />
+          <Plus />
           New event on this day
-        </button>
+        </Button>
     </ModalDialog>
   );
 }
@@ -839,13 +810,7 @@ function EventForm({
           <DialogTitle className="text-lg tracking-normal">
             {editing ? "Edit Event" : copying ? "Copy Event" : "New Event"}
           </DialogTitle>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
 
         <input
@@ -1035,24 +1000,18 @@ function EventForm({
           </div>
         )}
 
-        <button
+        <Button
           onClick={submit}
           disabled={!valid || pending}
-          className="w-full flex items-center justify-center bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors"
+          className="w-full"
         >
           {pending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {editing ? "Save Changes" : copying ? "Add Copy" : "Add Event"}
-        </button>
+        </Button>
         {editing && (
-          <button
-            type="button"
-            onClick={() => setCopying(true)}
-            disabled={pending}
-            title="Make a copy: change the day or time, then add it"
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors disabled:opacity-50"
-          >
-            <Copy className="w-3.5 h-3.5" /> Duplicate
-          </button>
+          <Button type="button" variant="ghost" className="w-full" onClick={() => setCopying(true)} disabled={pending} title="Make a copy: change the day or time, then add it">
+            <Copy /> Duplicate
+          </Button>
         )}
     </ModalDialog>
   );
@@ -1564,14 +1523,15 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
             <span key={account} className="text-[11px] text-muted-foreground hidden sm:inline-flex items-center gap-1">
               {account}
               {accounts.length > 1 && (
-                <button
+                <IconButton
+                  icon={X}
+                  label={`Disconnect ${account}`}
+                  variant="ghost"
+                  small
+                  danger
                   onClick={() => disconnectCalendar(account)}
                   disabled={disconnect.isPending}
-                  aria-label={`Disconnect ${account}`}
-                  className="hover:text-destructive transition-colors"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+                />
               )}
             </span>
           ))}
@@ -1663,26 +1623,11 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <h2 className="text-lg font-semibold">{gridTitle}</h2>
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setFocusDate(toLocalDateStr())}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-secondary transition-colors"
-                    >
+                    <Button size="sm" variant="ghost" onClick={() => setFocusDate(toLocalDateStr())}>
                       Today
-                    </button>
-                    <button
-                      onClick={() => pageGrid(-1)}
-                      aria-label={view === "week" ? "Previous week" : "Previous day"}
-                      className="p-2 rounded-lg hover:bg-secondary transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => pageGrid(1)}
-                      aria-label={view === "week" ? "Next week" : "Next day"}
-                      className="p-2 rounded-lg hover:bg-secondary transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
+                    </Button>
+                    <IconButton icon={ChevronLeft} label={view === "week" ? "Previous week" : "Previous day"} variant="ghost" onClick={() => pageGrid(-1)} />
+                    <IconButton icon={ChevronRight} label={view === "week" ? "Next week" : "Next day"} variant="ghost" onClick={() => pageGrid(1)} />
                   </div>
                 </div>
                 </>

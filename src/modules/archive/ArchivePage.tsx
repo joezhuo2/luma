@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { m } from "framer-motion";
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { HeaderActions } from "@/components/layout/HeaderActions";
+import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { readRecents, recordRecent } from "@/lib/recents";
 import { readPinned, togglePinned, writePinned } from "@/lib/pinnedNotes";
@@ -451,12 +453,9 @@ const NoteReader = memo(function NoteReader({
         <p className="text-xs text-muted-foreground mt-1">
           <code>{selectedNotePath}</code> was deleted or moved.
         </p>
-        <button
-          onClick={() => setSelectedNotePath(null)}
-          className="mt-4 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:bg-white/5 transition-colors"
-        >
+        <Button size="sm" variant="outline" className="mt-4" onClick={() => setSelectedNotePath(null)}>
           Close note
-        </button>
+        </Button>
       </div>
     );
   }
@@ -490,22 +489,14 @@ const NoteReader = memo(function NoteReader({
         <p className="text-xs text-muted-foreground uppercase tracking-widest min-w-0 break-all flex-1">
           {note.path}
         </p>
-        <button
+        <IconButton
+          icon={pinned.includes(note.path) ? PinOff : Pin}
+          label={pinned.includes(note.path) ? "Unpin" : "Pin"}
           onClick={() => onTogglePin(note.path)}
           aria-pressed={pinned.includes(note.path)}
-          className="obsidian-action flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border shrink-0"
-        >
-          {pinned.includes(note.path) ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
-          {pinned.includes(note.path) ? "Unpin" : "Pin"}
-        </button>
+        />
         {!editing && (
-          <button
-            onClick={() => setEditingPath(note.path)}
-            className="obsidian-action flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border shrink-0"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            Edit
-          </button>
+          <IconButton icon={Pencil} label="Edit" onClick={() => setEditingPath(note.path)} />
         )}
       </div>
       <h2 className="text-2xl font-bold tracking-tight">{note.title}</h2>
@@ -632,22 +623,15 @@ function VaultUnavailable({ error }: { error: Error }) {
 
           {desktop ? (
             <div className="flex items-center gap-2 mt-4">
-              <button
-                onClick={choose}
-                disabled={pickVault.isPending}
-                className="obsidian-action flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border disabled:opacity-50"
-              >
-                <FolderOpen className="w-3.5 h-3.5" />
+              <Button size="sm" onClick={choose} disabled={pickVault.isPending}>
+                <FolderOpen />
                 Choose vault folder
-              </button>
+              </Button>
               {!setup && (
-                <button
-                  onClick={() => queryClient.invalidateQueries({ queryKey: ["vault"] })}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:bg-white/5 transition-colors"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
+                <Button size="sm" variant="outline" onClick={() => queryClient.invalidateQueries({ queryKey: ["vault"] })}>
+                  <RotateCw />
                   Retry
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -765,16 +749,15 @@ export default function ArchivePage() {
               placeholder="Search the vault…"
               className="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground/40"
             />
-            <button
-              type="button"
+            <IconButton
+              icon={Sparkles}
+              label="Search by meaning"
+              hint="With a model that runs on this device"
+              variant="ghost"
+              small
               aria-pressed={semantic}
-              aria-label="Search by meaning"
-              title="Search by meaning, with a model that runs on this device"
               onClick={() => setSemantic((on) => !on)}
-              className={`shrink-0 rounded-md p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${semantic ? "bg-primary/15 text-primary" : "text-muted-foreground/60 hover:text-foreground"}`}
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
+            />
           </div>
           {meaning.state.status === "indexing" && (
             <p role="status" className="shrink-0 text-xs text-muted-foreground">
