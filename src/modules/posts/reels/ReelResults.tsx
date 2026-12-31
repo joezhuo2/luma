@@ -9,7 +9,7 @@ const DIGITS = new Intl.NumberFormat("en-US");
 const shown = (n: number | null) => (n === null ? "" : DIGITS.format(n));
 const HEADS = ["Views", "Likes", "Comments", "Shares", "Saves", "Watched", "Stars, week"];
 
-export function ReelResults({ reels }: { reels: Reel[] }) {
+export function ReelResults({ reels, tables = true }: { reels: Reel[]; tables?: boolean }) {
   const n = useMemo(() => reelNumbers(reels), [reels]);
   if (!n.rated.length) return <p className="text-sm text-muted-foreground">No results yet. Sync reads them from your Instagram page.</p>;
   return (
@@ -44,11 +44,13 @@ export function ReelResults({ reels }: { reels: Reel[] }) {
           </tbody>
         </table>
       </div>
-      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-        {n.projects.length > 0 && <Table title="Project" rows={n.projects} unit="Reels" />}
-        {n.lengths.length > 0 && <Table title="Length" rows={n.lengths} unit="Reels" />}
-        {n.styles.length > 0 && <Table title="Style" rows={n.styles} unit="Reels" />}
-      </div>
+      {tables && (
+        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+          {n.projects.length > 0 && <Table title="Project" rows={n.projects} unit="Reels" />}
+          {n.lengths.length > 0 && <Table title="Length" rows={n.lengths} unit="Reels" />}
+          {n.styles.length > 0 && <Table title="Style" rows={n.styles} unit="Reels" />}
+        </div>
+      )}
     </div>
   );
 }
