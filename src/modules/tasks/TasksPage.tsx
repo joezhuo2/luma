@@ -44,7 +44,7 @@ import { useChanged } from "@/hooks/useChanged";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
 import { activeFilterCount, applyTaskView, taskView, useTaskView } from "@/lib/taskView";
-import { TaskViewMenu } from "./TaskViewMenu";
+import { TaskSearch, TaskViewMenu } from "./TaskViewMenu";
 import { CompletionCheck, StrikeText } from "./TaskCompletion";
 import { useCompletionHold } from "@/hooks/useCompletionHold";
 import type { TabId } from "@/components/layout/Navigation";
@@ -1128,8 +1128,11 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
             </button>
           ))}
         </GlideEffect>
-        <CategoryManagerButton mode="task" />
-        <TaskViewMenu />
+        <TaskSearch />
+        <div className="flex items-center gap-2">
+          <CategoryManagerButton mode="task" iconOnly />
+          <TaskViewMenu />
+        </div>
         <button onClick={() => setShowTaskForm(true)} className="ml-auto glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary hover:bg-none transition-colors flex items-center gap-1">
           <Plus className="w-3.5 h-3.5" /> Add Task
         </button>

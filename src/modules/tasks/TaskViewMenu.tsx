@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTaskCategories, type Priority } from "@/contexts/AppContext";
 import { DateField, Popup, ThemedSelect, usePopupPosition } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
+import { GlassTip } from "@/components/ui/glass-tooltip";
+import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShortcut } from "@/hooks/useShortcut";
 import { MAX_ESTIMATE } from "@/lib/capacity";
@@ -87,7 +90,7 @@ function TaskViewPanel() {
     });
   };
 
-  const active = activeFilterCount(filters);
+  const active = activeFilterCount({ ...filters, name: "" });
 
   return (
     <div className="w-[320px] max-h-[min(72vh,600px)] overflow-y-auto p-3 space-y-3.5">
@@ -122,6 +125,7 @@ function TaskViewPanel() {
             type="button"
             onClick={() => {
               taskView.resetFilters();
+              taskView.setFilters({ name: filters.name });
               setMinutes("");
               setOp("<=");
             }}
@@ -131,19 +135,6 @@ function TaskViewPanel() {
           </button>
         )}
       </div>
-
-      <Section title="Name">
-        <label className="flex items-center gap-2 rounded-lg bg-secondary/50 px-2.5 py-2 focus-within:ring-1 focus-within:ring-primary/50">
-          <Search className="h-3.5 w-3.5 text-muted-foreground" />
-          <input
-            value={filters.name}
-            onChange={(e) => taskView.setFilters({ name: e.target.value })}
-            placeholder="Contains…"
-            aria-label="Name contains"
-            className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/60"
-          />
-        </label>
-      </Section>
 
       {categories.length > 0 && (
         <Section title="Category">
@@ -240,6 +231,44 @@ function TaskViewPanel() {
   );
 }
 
+export function TaskSearch() {
+  const { filters } = useTaskView();
+  const ref = useRef<HTMLInputElement>(null);
+  useShortcut("engine.search", () => {
+    ref.current?.focus();
+    ref.current?.select();
+  });
+  return (
+    <div className="relative min-w-[12rem] max-w-md flex-[1_1_12rem]">
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Input
+        ref={ref}
+        type="search"
+        aria-label="Search tasks"
+        placeholder="Search tasks"
+        value={filters.name}
+        onChange={(e) => taskView.setFilters({ name: e.target.value })}
+        className="h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {filters.name && (
+        <GlassTip label="Clear search">
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              taskView.setFilters({ name: "" });
+              ref.current?.focus();
+            }}
+            className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-90"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </GlassTip>
+      )}
+    </div>
+  );
+}
+
 /** "Sort & Filter" for the Engine task list: a button and its popover. */
 export function TaskViewMenu() {
   const [open, setOpen] = useState(false);
@@ -267,35 +296,34 @@ export function TaskViewMenu() {
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
   }, [open, close]);
 
-  const count = activeFilterCount(filters);
-  const sorted = sort.key !== "default" || sort.dir !== "asc";
+  const count = activeFilterCount({ ...filters, name: "" });
+  const filterText = `${count} filter${count === 1 ? "" : "s"} active`;
+  const sortText = sort.key !== "default" || sort.dir !== "asc" ? `${SORT_LABELS[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}` : "";
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        className={cn(
-          "glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1",
-          open || count || sorted ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-        )}
-      >
-        <SlidersHorizontal className="w-3.5 h-3.5" />
-        Sort &amp; Filter
-        {sorted && (
-          <span className="text-[11px] text-muted-foreground" title={`${SORT_LABELS[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}`}>
-            · {SORT_LABELS[sort.key]} {sort.dir === "asc" ? "↑" : "↓"}
-          </span>
-        )}
+      <span className="relative inline-flex">
+        <IconButton
+          ref={triggerRef}
+          icon={SlidersHorizontal}
+          label="Sort & Filter"
+          hint={[sortText, count > 0 ? filterText : ""].filter(Boolean).join(" · ") || undefined}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          className={GLASS_ICON_BUTTON}
+        />
         {count > 0 && (
-          <span aria-label={`${count} filter${count === 1 ? "" : "s"} active`} className="ml-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] leading-4 text-center">
+          <span aria-label={filterText} className="pointer-events-none absolute -right-1 -top-1 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground">
             {count}
           </span>
         )}
-      </button>
+        {sortText && (
+          <span aria-label={`Sorted by ${sortText}`} className="pointer-events-none absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            {sort.dir === "asc" ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />}
+          </span>
+        )}
+      </span>
       <Popup open={open} pos={pos} panelRef={panelRef} role="dialog">
         <TaskViewPanel />
       </Popup>

@@ -1,3 +1,4 @@
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
@@ -46,7 +47,7 @@ const base = (over: Partial<Task>): Task => ({
 });
 
 const openBoard = () => {
-  const view = render(<TasksPage />);
+  const view = render(<TasksPage />, { wrapper: TooltipProvider });
   fireEvent.click(screen.getByRole("button", { name: /Board/ }));
   return view;
 };
