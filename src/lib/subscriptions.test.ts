@@ -92,7 +92,32 @@ describe("logging by hand", () => {
     const first = receipt("2026-12-05");
     const second = receipt("2026-12-06");
     expect(mailPurchases([first, second], known).map((p) => p.sourceId)).toEqual([`mail:${second.id}`]);
-    expect(mailPurchases([first, second], new Set([...known, `mail:${first.id}`])).map((p) => p.sourceId)).toEqual([`mail:${second.id}`]);
+  });
+
+  it("gives a payment to the receipt with its exact amount, and to none that was imported before", () => {
+    const paid = new Set([paymentSourceId("Acme Music", 10.99, TODAY, TODAY, "x")]);
+    const other = receipt(TODAY, "$12.49");
+    const own = receipt("2026-12-11", "$10.99");
+    expect(mailPurchases([other, own], paid).map((p) => p.sourceId)).toEqual([`mail:${other.id}`]);
+    expect(mailPurchases([receipt(TODAY, "$12.99")], paid)).toHaveLength(1);
+    const imported = receipt(TODAY, "$10.99");
+    expect(mailPurchases([imported, receipt("2026-12-12", "$10.99")], new Set([...paid, `mail:${imported.id}`]))).toHaveLength(0);
+  });
+
+  it("logs what a receipt charged, and nothing for a refund", () => {
+    const r = receipt("2026-12-09", "$9.99", { amount: undefined, details: [{ label: "Total", value: "$11.29" }] });
+    expect(charge(r)).toMatchObject({ amount: 11.29, sourceId: `mail:${r.id}` });
+    expect(charge(receipt("2026-12-09", "$9.99", { details: [{ label: "Status", value: "Refunded" }] }))).toBeNull();
+  });
+
+  it("settles every notice of a logged renewal, but not another bill", () => {
+    const bill = (over: Partial<MailItem> = {}) =>
+      mail("2026-12-08", { kind: "renewal", service: "Acme Music", price: "$9.99" }, { category: "bill", amount: "$9.99", dueDate: "2026-12-12", ...over });
+    const [first, second] = [bill(), bill({ from: "Acme Music Billing", subscription: undefined, amount: "$11.29" })];
+    const known = new Set([charge(first)!.sourceId]);
+    expect(upcomingBills([first, second], none)).toHaveLength(2);
+    expect(upcomingBills([first, second], known)).toHaveLength(0);
+    for (const other of [bill({ dueDate: "2027-01-12" }), bill({ amount: "$25.00" })]) expect(upcomingBills([first, other], known)).toHaveLength(1);
   });
 
   it("treats bills the same way in both directions", () => {
