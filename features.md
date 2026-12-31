@@ -322,7 +322,7 @@ A trade journal built from your Wealthsimple order emails.
 - One note per application in your vault (`career/jobs`, or `Jobs`), with status, contact, dates, who owes a reply, a log and prep.
 - **Needs you** comes first: no answer for 7 days, a next step due, a reply you owe, a call coming up or one to write down.
 - **The chat** at the top runs an [ai-job-application](https://github.com/joezhuo2/ai-job-application) folder through your own Claude Code, on your Claude plan (`server/ai/jobSkill.ts`). Ask, paste a posting, type a command with a keyword (`/search embedded`), or tell it something about you to save in your profile. **Score**, **Tailor resume** and **Apply** under the box type their command. Past chats and new chats work as in The Signal. Answers are short, and link to the cards of the postings they added or changed.
-- **Search**, **Apply**, **Sync profile** and **Clear cache** are buttons in the header, each in a chat of its own. They use Chrome only when **Claude may use the browser** (Settings → AI) is Ask or Always; without it, **Apply** cannot fill in a form. **Apply** tailors resumes and fills in the forms, then leaves them open: Luna is told never to submit one. Claude can change only the folder's `me/`, and reads your vault to sync the profile.
+- **Search**, **Apply**, **Sync profile** and **Clear cache** are buttons in the header, each in a chat of its own. They use Chrome only when **Claude may use the browser** (Settings → AI) is Ask or Always; on Never, **Apply** first asks in the chat: **Allow this time** opens the browser for that run only, **Not now** goes on without it. **Apply** tailors resumes and fills in the forms, then leaves them open: Luna is told never to submit one. Claude can change only the folder's `me/`, and reads your vault to sync the profile.
 - **Import resume** takes a .tex or .pdf. A .tex with the skill's `%%BEGIN` marks replaces the master at once; Claude rewrites anything else into that layout. The old master is kept in `me/backups`.
 - **Job search settings** change the folder's `me/preferences.md` and `me/companies.json`: lowest score, batch size, how long seen postings are remembered, LinkedIn search, cover letters, targets, deal-breakers, scoring points, form answers and company job boards.
 - Tabs by state: Found, Prepared, Applied, Interviews, Offers, Rejected (with no reply), Skipped, and your Profile, with counts and search. They show the folder's `me/tracker.csv` together with your notes. Each card opens the posting, finds its emails in The Courier, updates its state, and asks about it in the chat.
@@ -553,7 +553,8 @@ The download button between the token chip and the look button saves the open ch
 - Claude Code is launched:
   - without any `ANTHROPIC_*` or `CLAUDE*` variables inherited from Luna;
   - with an override that points it back at api.anthropic.com;
-  - with arguments built only from validated enums, ids, and paths.
+  - with arguments built only from validated enums, ids, and paths;
+  - with a rule that refuses edits of Luna's own `.env.local`. A script it runs could still write that file.
 
   `bypassPermissions` is never used.
 - Every agent process joins a kill-on-close Windows Job Object. Closing Luna or reloading the page ends the agents and everything they started.
@@ -634,6 +635,7 @@ Dedicated sidebar page for every preference: hotkeys, launch at login, notificat
 - **Claude subscription** (Settings → AI, off by default) runs every AI feature set to Claude through your own Claude Code, on your plan and instead of the API key (`server/ai/claudeCode.ts`). **Sign in** runs `claude auth login` in Luna Terminal. At most two requests run at once (chats that may use the browser do not count), with no tools except the browser when you allow it, and no settings, history or file mentions. An area's own API key still wins.
 - **Claude may use the browser** (Settings → AI: Never, Ask or Always; Never by default) covers every chat that runs on Claude Code: The Nebula on High, The Signal's chat, The Voyage, asking in The Observatory, and the log or ask box (`server/ai/browser.ts`, `src/lib/claudeBrowser.ts`).
   - **Never** loads no Chrome tools. **Ask** shows Allow and Deny in the chat the first time Claude wants to read a page, and again before each click, entry or upload. **Always** does not ask.
+  - On **Never**, applying in The Voyage, or asking The Signal's chat about notifications or new comments, shows **Allow this time** and **Not now**. A yes counts for reading in that run only; clicks and entries still ask, and the setting stays as it is.
   - A request nobody answers is refused: after 5 minutes, or when you stop the answer (in The Nebula it waits until you answer or stop).
   - Once it is allowed, Luna opens Chrome when it is not running, and says in the chat what to do when Chrome or the Claude extension is missing or signed out. It needs the Claude in Chrome extension, signed in to the same account as Claude Code.
   - The Signal's Run today and reel runs use Chrome whatever you pick here, for reading only. Other providers never get the browser.
