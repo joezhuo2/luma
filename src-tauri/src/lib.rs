@@ -199,7 +199,6 @@ pub fn run() {
       updater::update_install,
       updater::update_reinstall,
       sidecar::sidecar_ensure,
-      window::window_drawn,
       window::window_trim,
       setup::setup_env_status,
       setup::setup_write_env,
