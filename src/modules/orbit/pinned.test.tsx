@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CardContext, cardSettings } from "@/components/cards/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { CardValues } from "@/lib/cardLayout";
@@ -35,6 +35,10 @@ const show = (w: number, h: number, saved: CardValues = {}) =>
       <CardContext.Provider value={{ label: "Tasks", title: "Tasks", onOpen }}>{tasks.render({ w, h, settings: cardSettings(tasks.settings, saved) })}</CardContext.Provider>
     </TooltipProvider>,
   );
+
+beforeAll(async () => {
+  await import("./TasksCard");
+});
 
 beforeEach(() => {
   asked.length = 0;
