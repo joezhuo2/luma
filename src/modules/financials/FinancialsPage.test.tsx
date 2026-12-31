@@ -41,10 +41,10 @@ vi.mock("@/hooks/useFinance", () => ({
   useFinanceActions: () => ({ save: vi.fn(), remove: vi.fn(), skip }),
 }));
 
-vi.mock("./FinanceCharts", () => ({
-  ChartFrame: () => null,
-  LineAreaChart: () => null,
-  DonutChart: () => null,
+vi.mock("./VaultCharts", () => ({
+  CashFlowChart: () => null,
+  CategoryChart: () => null,
+  SavingsTrend: () => null,
 }));
 vi.mock("./VaultPanels", () => ({
   AccountsCard: () => null,

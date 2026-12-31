@@ -103,23 +103,6 @@ export function barPath(at: number, thick: number, from: number, to: number, rad
   return `M${p(at, from)}L${p(at, to - dir * r)}Q${p(at, to)} ${p(at + r, to)}L${p(end - r, to)}Q${p(end, to)} ${p(end, to - dir * r)}L${p(end, from)}Z`;
 }
 
-/** Indexes of the labels to show so neighbours stay `minGap` apart. Always keeps the last. */
-export function labelIndexes(count: number, width: number, minGap: number): number[] {
-  if (count <= 0) return [];
-  if (count === 1) return [0];
-  const every = Math.max(1, Math.ceil(minGap / (width / (count - 1))));
-  const picked: number[] = [];
-  for (let i = count - 1; i >= 0; i -= every) picked.unshift(i);
-  return picked;
-}
-
-/** Nearest of `count` evenly spaced points across `width` to `x`. */
-export function nearestIndex(x: number, width: number, count: number): number {
-  if (count <= 1) return 0;
-  const i = Math.round((x / width) * (count - 1));
-  return Math.min(count - 1, Math.max(0, i));
-}
-
 /**
  * One donut segment between `start` and `end` radians, measured clockwise
  * from twelve o'clock. A segment covering the whole ring is drawn a hair

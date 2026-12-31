@@ -20,7 +20,7 @@ vi.mock("@/hooks/useFinance", () => ({
 vi.mock("@/lib/fx", () => ({ useBaseTransactions: () => h.transactions }));
 vi.mock("./BankLinks", () => ({ BankLinks: () => null }));
 vi.mock("@/hooks/useBanks", () => ({ useBankStatus: () => ({ data: undefined }) }));
-vi.mock("./FinanceCharts", () => ({ ChartFrame: () => null, LineAreaChart: () => null }));
+vi.mock("./VaultCharts", () => ({ NetWorthChart: () => null }));
 vi.mock("./shared", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./shared")>()),
   useMailItems: () => [],
