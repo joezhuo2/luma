@@ -76,7 +76,7 @@ const GridCell = memo(function GridCell({ cell, size }: { cell: HabitDay | null;
  * this week or this month (following the Weekly/Monthly switch), each day
  * lit by how many habits were done.
  */
-export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today: string }) {
+export function HabitsToday({ kind, today, titled = true }: { kind: "weekly" | "monthly"; today: string; titled?: boolean }) {
   const query = useHabitsData();
   const { setToday, setAmount } = useHabitActions();
   const { decided } = useAutoHabits();
@@ -95,7 +95,7 @@ export function HabitsToday({ kind, today }: { kind: "weekly" | "monthly"; today
     <div className="orbit-habits">
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <h3 className="orbit-habits-title">
-          Habits
+          {titled && "Habits"}
           {active.length > 0 && (
             <span className="orbit-habits-count">
               {doneToday}/{due.length} today

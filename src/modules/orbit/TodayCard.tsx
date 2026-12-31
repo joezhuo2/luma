@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, PenLine, Settings2 } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
+import { PinMenu } from "@/components/cards/CardMenu";
+import { HABITS_CARD } from "@/modules/orbit/cards";
 import { HabitsToday } from "@/modules/orbit/HabitsToday";
 import { MoodPicker } from "@/modules/orbit/MoodPicker";
 import { MoodSettings } from "@/modules/orbit/MoodSettings";
@@ -264,7 +266,11 @@ export function TodayCard({ focusOnMount, kind }: { focusOnMount: boolean; kind:
         </form>
       )}
 
-      <HabitsToday kind={kind} today={day} />
+      <PinMenu page="orbit" card={HABITS_CARD}>
+        <div>
+          <HabitsToday kind={kind} today={day} />
+        </div>
+      </PinMenu>
     </section>
   );
 }
