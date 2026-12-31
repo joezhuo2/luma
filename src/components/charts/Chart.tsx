@@ -89,7 +89,7 @@ function describe(title: string, data: ChartData, format: (value: number) => str
   return `${title}, ${fullKey(keys[0])} to ${fullKey(keys[keys.length - 1])}. Latest: ${latest.join(", ")}`;
 }
 
-const plain = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const plain = (value: number) => (value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 export function Chart({
   data,

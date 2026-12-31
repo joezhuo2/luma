@@ -44,7 +44,7 @@ src/
 │   │   ├── ImageBackdrop.tsx   # Blurred black hole behind Home, Settings, The Horizon, The Engine, The Orbit or The Portal
 │   │   ├── StarCanvas.tsx      # Twinkling star canvas (Atmosphere night sky)
 │   │   └── ObsidianBackdrop.tsx # Crystal backdrop and cursor light for The Archive
-│   ├── charts/                 # Chart kit: data.ts (shape, styles that fit), axis.ts (labels), plots.tsx, Chart.tsx, StylePicker.tsx, chartStyles.ts (saved styles)
+│   ├── charts/                 # Chart kit: data.ts (shape, styles that fit), axis.ts (labels), plots.tsx, PlotBox.tsx (keyboard), Chart.tsx, StylePicker.tsx, chartStyles.ts (saved styles)
 │   ├── portal/
 │   │   ├── PortalNavbar.tsx    # App pills (drag, right-click menu), browser controls
 │   │   ├── PortalSkeleton.tsx  # Themed placeholder shown while an app's page loads

@@ -268,7 +268,7 @@ Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 Transactions, budgets, accounts and goals, filled in from your banks and your mail.
 
 - **Overview.** Income, spending and net for the period, with cash flow, spending by category and savings charts.
-- **Chart styles.** The icon at the top right of each chart switches its style: line, area, bars, stacked bars, dots, radial, lollipop, ridgeline or sparkline. Only styles that suit the data are offered, and each chart remembers its own.
+- **Chart styles.** The icon at the top right of each chart switches its style: line, area, bars, stacked bars, dots, radial, lollipop, ridgeline or sparkline. Only styles that suit the data are offered, and each chart remembers its own. With a chart focused, the arrow keys, Home and End move through its points.
 - **CSV amounts and dates.** Decimal commas, minus signs on either side and brackets for negatives are read as amounts. Dates like 03/04 are read in one order for the whole file, and the preview says which.
 - **Transactions.** Add by hand, by CSV import, from mail or from a connected bank, with receipts and a link to a vault note. Deleting one asks first, and an imported one you delete does not come back on the next sync.
 - **USD and CAD.** Each transaction has a currency, flipped from its badge. USD amounts are converted to CAD at the current rate, and an **All / USD / CAD** bar filters the page once you have a USD transaction.

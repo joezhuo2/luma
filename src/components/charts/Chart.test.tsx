@@ -51,6 +51,38 @@ describe("ChartPlot", () => {
     expect(tip.style.opacity).toBe("0");
   });
 
+  it("keeps the tooltip while the pointer crosses the gaps between dots", () => {
+    const { container } = render(plot(single, "dots"));
+    const hit = [...container.querySelectorAll("rect")].at(-1)!;
+    hit.getBoundingClientRect = () => ({ left: 0, top: 0 }) as DOMRect;
+    const dot = container.querySelectorAll("rect")[0];
+    const x = Number(dot.getAttribute("x")) + 2;
+    const from = Number(dot.getAttribute("y")) + 2;
+    for (let y = from; y < from + 30; y += 0.5) {
+      fireEvent.pointerMove(hit, { clientX: x, clientY: y });
+      expect((container.querySelector(".glass-tooltip") as HTMLElement).style.opacity).toBe("1");
+    }
+    fireEvent.pointerMove(hit, { clientX: 290, clientY: 5 });
+    expect((container.querySelector(".glass-tooltip") as HTMLElement).style.opacity).toBe("0");
+  });
+
+  for (const style of fittingStyles(flow)) {
+    it(`reads each point of ${style} with the keyboard`, () => {
+      const { container } = render(plot(flow, style));
+      const chart = screen.getByRole("slider", { name: "Chart" });
+      expect(chart).toHaveAttribute("tabindex", "0");
+      fireEvent.keyDown(chart, { key: "Home" });
+      expect(chart.getAttribute("aria-valuetext")).toMatch(/^Tue, Dec 30, 2025: Income \$10/);
+      expect(container.querySelector(".glass-tooltip")).toHaveTextContent("Tue, Dec 30, 2025");
+      fireEvent.keyDown(chart, { key: "ArrowLeft" });
+      expect(chart).toHaveAttribute("aria-valuenow", "1");
+      fireEvent.keyDown(chart, { key: "ArrowRight" });
+      expect(chart.getAttribute("aria-valuetext")).toContain("Wed, Dec 31, 2025");
+      fireEvent.blur(chart);
+      expect((container.querySelector(".glass-tooltip") as HTMLElement).style.opacity).toBe("0");
+    });
+  }
+
   it("plays the entrance once, then a short switch, and nothing when still", () => {
     const { container, rerender } = render(plot(single, "line", 300, true));
     expect(container.querySelector(".fin-chart-wipe")).not.toBeNull();
@@ -84,7 +116,7 @@ describe("Chart", () => {
   it("says so when there is nothing to draw", () => {
     render(<Chart data={{ ...single, keys: [], series: [{ ...single.series[0], values: [] }] }} style="line" height={100} title="Savings" empty="No transactions" />);
     expect(screen.getByText("No transactions")).toBeInTheDocument();
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 
   it("holds the space while loading", () => {
@@ -95,7 +127,7 @@ describe("Chart", () => {
   it("draws a style that fits when asked for one that does not", () => {
     const { container } = render(<Chart data={spending} style="ridgeline" height={100} title="Spending" />);
     act(() => void vi.advanceTimersByTime(200));
-    expect(screen.getByRole("img")).toHaveAccessibleName("Spending: Food 30, Rent 90");
+    expect(screen.getByRole("slider")).toHaveAccessibleName("Spending: Food 30, Rent 90");
     expect(container).toHaveTextContent("Food");
   });
 });
@@ -112,5 +144,22 @@ describe("StylePicker", () => {
     expect(screen.getByRole("radio", { name: "Radial" })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "Bars" }));
     expect(onChange).toHaveBeenCalledWith("bars");
+  });
+
+  it("is one Tab stop and moves with the arrow keys", () => {
+    const onChange = vi.fn();
+    render(
+      <TooltipProvider>
+        <StylePicker data={spending} value="radial" onChange={onChange} />
+      </TooltipProvider>,
+    );
+    expect(screen.getAllByRole("radio").map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    const radial = screen.getByRole("radio", { name: "Radial" });
+    radial.focus();
+    fireEvent.keyDown(radial, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("lollipop");
+    expect(screen.getByRole("radio", { name: "Lollipop" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Lollipop" }), { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("bars");
   });
 });

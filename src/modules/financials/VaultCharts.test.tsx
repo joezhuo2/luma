@@ -25,7 +25,7 @@ beforeEach(() => {
 describe("Vault charts", () => {
   it("remembers the picked style", () => {
     render(<TooltipProvider><SavingsTrend start={null} view="ALL" /></TooltipProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Chart style" }));
+    fireEvent.click(screen.getByRole("button", { name: "Net Savings Trend chart style: Line" }));
     expect(screen.getByRole("radio", { name: "Line" })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "Dots" }));
     expect(screen.getByRole("radio", { name: "Dots" })).toBeChecked();
@@ -36,7 +36,7 @@ describe("Vault charts", () => {
     localStorage.setItem(CHART_STYLES_KEY, '{"vault-spending":"ridgeline"}');
     chartStyles._reset();
     render(<TooltipProvider><CategoryChart start={null} view="ALL" /></TooltipProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Chart style" }));
+    fireEvent.click(screen.getByRole("button", { name: "Spending Breakdown chart style: Radial" }));
     expect(screen.getByRole("radio", { name: "Radial" })).toBeChecked();
   });
 
@@ -44,6 +44,6 @@ describe("Vault charts", () => {
     h.transactions = [];
     render(<TooltipProvider><SavingsTrend start={null} view="ALL" /></TooltipProvider>);
     expect(screen.getByText("No transactions in this period")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Chart style" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /chart style/ })).not.toBeInTheDocument();
   });
 });

@@ -2,9 +2,10 @@ import { useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from
 import { useTween } from "@/hooks/useTween";
 import { arcPath, areaPath, barPath, linear, monotonePath, niceTicks, pieAngles, type Point } from "@/lib/chartGeometry";
 import { toLocalDateStr } from "@/lib/utils";
-import { AXIS_FONT, axisLabels, daysBetween, fitText, fullKey, isDay, nearestPoint, pointXs, shortKey, textWidth, tickLabels, type AxisLabel } from "./axis";
+import { AXIS_FONT, axisLabels, daysBetween, fitText, fullKey, isDay, nearestPoint, pointXs, textWidth, tickLabels, type AxisLabel } from "./axis";
 import { foldRows, type ChartData, type ChartSeries, type ChartStyle } from "./data";
-import { Tip } from "./Tip";
+import { PlotBox } from "./PlotBox";
+import { Tip, type TipRow } from "./Tip";
 
 export interface PlotProps {
   data: ChartData;
@@ -55,6 +56,8 @@ const tipRows = (data: ChartData, i: number, format: PlotProps["format"]) =>
     const v = s.values[i];
     return { name: s.name, value: v === null ? "none" : format(v), color: data.colors?.[i] ?? s.color };
   });
+
+const spoken = (title: string, rows: TipRow[]) => `${title}: ${rows.map((r) => (r.value ? `${r.name} ${r.value}` : r.name)).join(", ")}`;
 
 function XLabels({ labels, height }: { labels: AxisLabel[]; height: number }) {
   return labels.map((l) => (
@@ -148,8 +151,8 @@ export function LinePlot({ data, style, width, height, animate, enter, label, fo
   const end = spark && series.length === 1 ? lines[0].points.at(-1) : undefined;
 
   return (
-    <div className="relative" style={{ width, height }}>
-      <svg width={width} height={height} role="img" aria-label={label}>
+    <PlotBox label={label} width={width} height={height} count={keys.length} at={on?.i} read={(i) => spoken(fullKey(keys[i]), tipRows(data, i, format))} show={show} hide={hide}>
+      <svg width={width} height={height} aria-hidden="true">
         <defs>
           {lines.map(({ s, fill }, n) =>
             fill ? (
@@ -209,7 +212,7 @@ export function LinePlot({ data, style, width, height, animate, enter, label, fo
         <rect x={plot.left} y={plot.top} width={plot.right - plot.left} height={plot.bottom - plot.top} fill="transparent" onPointerMove={onMove} onPointerLeave={hide} />
       </svg>
       {on && <Tip visible={on.on} glide={animate} x={plot.xs[on.i]} y={(plot.top + plot.bottom) / 2} width={width} title={fullKey(keys[on.i])} rows={tipRows(data, on.i, format)} />}
-    </div>
+    </PlotBox>
   );
 }
 
@@ -278,8 +281,8 @@ export function BarPlot({ data: full, style, width, height, animate, enter, labe
   const radius = Math.min(5, Math.max(2, thick / 2));
 
   return (
-    <div className="relative" style={{ width, height }}>
-      <svg width={width} height={height} role="img" aria-label={label}>
+    <PlotBox label={label} width={width} height={height} count={data.keys.length} at={on?.i} read={(i) => spoken(fullKey(data.keys[i]), tipRows(data, i, format))} show={show} hide={hide}>
+      <svg width={width} height={height} aria-hidden="true">
         {on && (
           <rect
             x={across ? 0 : middle[on.i] - slot / 2}
@@ -343,7 +346,7 @@ export function BarPlot({ data: full, style, width, height, animate, enter, labe
           rows={tipRows(data, on.i, format)}
         />
       )}
-    </div>
+    </PlotBox>
   );
 }
 
@@ -358,9 +361,18 @@ interface Cell {
   h: number;
 }
 
+interface Cells {
+  cells: Cell[];
+  labels: AxisLabel[];
+  reach: { x: number; y: number };
+}
+
+const cellRow = (c: Cell, format: PlotProps["format"]): TipRow =>
+  c.value === null ? { name: `${c.name}: nothing recorded`, value: "", color: TRACK } : { name: c.name, value: format(c.value), color: c.value < 0 ? LOSS : c.color };
+
 const inner = (slot: number) => Math.max(1, slot - (slot > 8 ? 3 : 1));
 
-function calendarCells(data: ChartData, width: number, height: number): { cells: Cell[]; labels: AxisLabel[] } {
+function calendarCells(data: ChartData, width: number, height: number): Cells {
   const { keys, series } = data;
   const byDay = new Map(keys.map((k, i) => [k, series[0].values[i]]));
   const first = new Date(`${keys[0]}T12:00:00`);
@@ -376,10 +388,10 @@ function calendarCells(data: ChartData, width: number, height: number): { cells:
     starts[week] ??= key;
     return { key, name: series[0].name, value: byDay.get(key) ?? null, color: series[0].color, x: week * slot, y: ((lead + d) % 7) * slot, w: size, h: size };
   });
-  return { cells, labels: axisLabels(starts, starts.map((_, w) => w * slot + size / 2), 0, width) };
+  return { cells, reach: { x: slot / 2, y: slot / 2 }, labels: axisLabels(starts, starts.map((_, w) => w * slot + size / 2), 0, width) };
 }
 
-function matrixCells(data: ChartData, width: number, height: number): { cells: Cell[]; labels: AxisLabel[] } {
+function matrixCells(data: ChartData, width: number, height: number): Cells {
   const { keys, series } = data;
   const left = nameGutter(series.map((s) => s.name), width);
   const slot = Math.min(DOT_MAX, (width - left) / keys.length);
@@ -387,13 +399,13 @@ function matrixCells(data: ChartData, width: number, height: number): { cells: C
   const w = inner(slot);
   const h = Math.max(1, Math.min(row - 4, Math.max(w, 12)));
   const cells = series.flatMap((s, r) => keys.map((key, i) => ({ key, name: s.name, value: s.values[i], color: s.color, x: left + i * slot, y: r * row + (row - h) / 2, w, h })));
-  return { cells, labels: axisLabels(keys, keys.map((_, i) => left + i * slot + w / 2), left, width) };
+  return { cells, reach: { x: slot / 2, y: row / 2 }, labels: axisLabels(keys, keys.map((_, i) => left + i * slot + w / 2), left, width) };
 }
 
 export function DotPlot({ data, width, height, animate, enter, label, format }: PlotProps) {
   const { hover, show, hide } = useHover();
   const calendar = data.series.length === 1 && data.keys.every(isDay);
-  const { cells, labels, bottom } = useMemo(() => {
+  const { cells, labels, reach, bottom } = useMemo(() => {
     const drawn = calendar ? calendarCells(data, width, height) : matrixCells(data, width, height);
     return { ...drawn, bottom: Math.max(...drawn.cells.map((c) => c.y + c.h)) + X_AXIS_HEIGHT };
   }, [calendar, data, width, height]);
@@ -401,9 +413,18 @@ export function DotPlot({ data, width, height, animate, enter, label, format }: 
   const on = hover && cells[hover.i] ? hover : null;
   const cell = on && cells[on.i];
 
+  const onMove = (e: ReactPointerEvent<SVGRectElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - box.left;
+    const y = e.clientY - box.top;
+    const i = cells.findIndex((c) => Math.abs(c.x + c.w / 2 - x) <= reach.x + 0.01 && Math.abs(c.y + c.h / 2 - y) <= reach.y + 0.01);
+    if (i < 0) hide();
+    else show(i);
+  };
+
   return (
-    <div className="relative" style={{ width, height }}>
-      <svg width={width} height={height} role="img" aria-label={label}>
+    <PlotBox label={label} width={width} height={height} count={cells.length} at={on?.i} read={(i) => spoken(fullKey(cells[i].key), [cellRow(cells[i], format)])} across={calendar ? 7 : 1} down={calendar ? 1 : data.keys.length} show={show} hide={hide}>
+      <svg width={width} height={height} aria-hidden="true">
         {!calendar &&
           data.series.map((s, r) => {
             const c = cells[r * data.keys.length];
@@ -413,7 +434,7 @@ export function DotPlot({ data, width, height, animate, enter, label, format }: 
               </text>
             );
           })}
-        <g className={enter} onPointerLeave={hide}>
+        <g className={enter}>
           {cells.map((c, i) => (
             <rect
               key={i}
@@ -424,7 +445,6 @@ export function DotPlot({ data, width, height, animate, enter, label, format }: 
               rx={Math.min(c.w, c.h) * 0.3}
               fill={!c.value ? TRACK : c.value < 0 ? LOSS : c.color}
               fillOpacity={c.value ? 0.25 + 0.75 * (Math.abs(c.value) / max) : undefined}
-              onPointerEnter={() => show(i)}
             />
           ))}
         </g>
@@ -443,6 +463,7 @@ export function DotPlot({ data, width, height, animate, enter, label, format }: 
           />
         )}
         <XLabels labels={labels} height={Math.min(height, bottom)} />
+        <rect width={width} height={height} fill="transparent" onPointerMove={onMove} onPointerLeave={hide} />
       </svg>
       {on && cell && (
         <Tip
@@ -452,10 +473,10 @@ export function DotPlot({ data, width, height, animate, enter, label, format }: 
           y={cell.y + cell.h / 2}
           width={width}
           title={fullKey(cell.key)}
-          rows={[cell.value === null ? { name: "Nothing recorded", value: "", color: TRACK } : { name: cell.name, value: format(cell.value), color: cell.value < 0 ? LOSS : cell.color }]}
+          rows={[cellRow(cell, format)]}
         />
       )}
-    </div>
+    </PlotBox>
   );
 }
 
@@ -479,7 +500,7 @@ export function RadialPlot({ data, width, height, animate, enter, label, format 
       mid,
       slices: angles.map(({ start, end }) => {
         const pad = several ? Math.min(1 / mid, (end - start) / 4) : 0;
-        return end > start ? { d: arcPath(cx, cy, r0, r1, start + pad, end - pad), at: (start + end) / 2 } : null;
+        return end > start ? { d: arcPath(cx, cy, r0, r1, start + pad, end - pad), hit: arcPath(cx, cy, r0, r1, start, end), at: (start + end) / 2 } : null;
       }),
     };
   }, [data, width, height]);
@@ -488,8 +509,8 @@ export function RadialPlot({ data, width, height, animate, enter, label, format 
   const slice = on && slices[on.i];
 
   return (
-    <div className="relative" style={{ width, height }}>
-      <svg width={width} height={height} role="img" aria-label={label}>
+    <PlotBox label={label} width={width} height={height} count={data.keys.length} at={hover?.i} read={(i) => spoken(data.keys[i], tipRows(data, i, format))} show={show} hide={hide}>
+      <svg width={width} height={height} aria-hidden="true">
         {sweep && (
           <defs>
             <mask id={`${id}-sweep`}>
@@ -497,7 +518,7 @@ export function RadialPlot({ data, width, height, animate, enter, label, format 
             </mask>
           </defs>
         )}
-        <g className={sweep ? undefined : enter} mask={sweep ? `url(#${id}-sweep)` : undefined} onPointerLeave={hide}>
+        <g className={sweep ? undefined : enter} mask={sweep ? `url(#${id}-sweep)` : undefined}>
           {slices.map(
             (s, i) =>
               s && (
@@ -507,10 +528,12 @@ export function RadialPlot({ data, width, height, animate, enter, label, format 
                   fill={color(i)}
                   opacity={!on?.on || on.i === i ? 1 : 0.6}
                   style={{ transition: animate ? "opacity 160ms ease-out" : undefined }}
-                  onPointerEnter={() => show(i)}
                 />
               ),
           )}
+        </g>
+        <g fill="transparent" onPointerLeave={hide}>
+          {slices.map((s, i) => s && <path key={i} d={s.hit} onPointerEnter={() => show(i)} />)}
         </g>
       </svg>
       {on && slice && (
@@ -520,10 +543,10 @@ export function RadialPlot({ data, width, height, animate, enter, label, format 
           x={cx + mid * Math.sin(slice.at)}
           y={cy - mid * Math.cos(slice.at)}
           width={width}
-          title={shortKey(data.keys[on.i])}
+          title={data.keys[on.i]}
           rows={[{ name: data.series[0].name, value: format(data.series[0].values[on.i] ?? 0), color: color(on.i) }]}
         />
       )}
-    </div>
+    </PlotBox>
   );
 }

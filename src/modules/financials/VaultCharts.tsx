@@ -18,7 +18,7 @@ function VaultChart({ id, title, heading, data, fallback, height, empty = NO_TRA
     <>
       <div className="mb-4 flex items-start justify-between gap-2">
         {heading ?? <p className={CARD_TITLE}>{title}</p>}
-        {!loading && <StyleButton data={data} value={style} onChange={setStyle} />}
+        {!loading && <StyleButton title={title} data={data} value={style} onChange={setStyle} />}
       </div>
       <Chart data={data} style={style} height={height} title={title} format={money} empty={empty} loading={loading} />
     </>
