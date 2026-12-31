@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { m } from "framer-motion";
 import { ArrowLeft, Flame, FolderOpen, GraduationCap, Inbox, Plus } from "lucide-react";
@@ -27,7 +28,6 @@ import { DeepSkyView } from "./deepsky/DeepSkyView";
 import { DropZone } from "./DropZone";
 import { errorText } from "./errorText";
 import { FileSearch } from "./FileSearch";
-import { IconAction } from "./IconAction";
 import { checkIdle, releaseFocus, startFocusLogging, studyActivity } from "./focus";
 import { FindAllQuestionsButton } from "./FindQuestions";
 import { InboxView } from "./InboxView";
@@ -192,7 +192,7 @@ export default function ObservatoryPage() {
           </div>
           <OutlineButton iconOnly onOutline={importOutline} />
           {unsorted.length > 0 && (
-            <IconAction
+            <IconButton
               icon={Inbox}
               label={`_inbox, ${unsorted.length} unsorted`}
               hint="PDFs that still need a topic"
@@ -208,7 +208,7 @@ export default function ObservatoryPage() {
             <AskButton disabled={!live.length} label="Ask about every topic" onOpen={() => openView("ask")} />
           )}
           {isDesktop() && (
-            <IconAction
+            <IconButton
               icon={FolderOpen}
               label={open ? `Open ${open.course.code} in File Explorer` : "Open The Observatory in File Explorer"}
               hint={open ? `${folder}/${open.course.code}` : folder}
@@ -220,8 +220,10 @@ export default function ObservatoryPage() {
             />
           )}
           {home && cards.length > 0 && <CardControls page="observatory" cards={cards} />}
-          <IconAction icon={GraduationCap} label="Review" hint="Due and new cards (R)" action={() => (reviewing ? undefined : openView("review"))} />
-          <IconAction icon={Plus} label="New topic" hint="N" variant="default" action={openNewCourse} />
+          <IconButton icon={GraduationCap} label="Review" hint="Due and new cards (R)" action={() => (reviewing ? undefined : openView("review"))} />
+          <Button size="sm" onClick={openNewCourse}>
+            <Plus aria-hidden="true" /> New topic
+          </Button>
         </div>
       </header>
 
@@ -259,9 +261,7 @@ export default function ObservatoryPage() {
           <InboxView courses={courses.map((e) => e.course)} onClose={back} />
         ) : asking ? (
           <div className="space-y-3">
-            <Button variant="ghost" size="sm" onClick={back}>
-              <ArrowLeft className="mr-1 h-4 w-4" /> Back
-            </Button>
+            <IconButton icon={ArrowLeft} label="Back" variant="ghost" onClick={back} />
             <div className="observatory-panel">
               <AskWorkspace scopeId={ALL_TOPICS} courses={live} label="Ask about every topic" />
             </div>

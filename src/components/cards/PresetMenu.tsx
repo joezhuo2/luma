@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { LayoutTemplate, Plus, Save, Settings2, Undo2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
+import { IconButton } from "@/components/ui/icon-button";
 import { bindingFor, keyLabel, presetKeyId } from "@/lib/keymap";
 import { MAX_PRESETS, presets, usePresetChanged, usePresets } from "@/lib/presets";
 import { cardLists } from "@/lib/presetCompare";
@@ -76,7 +76,7 @@ export function PresetMenu({ cards, onManage }: { cards?: readonly CardDef[]; on
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton icon={LayoutTemplate} label="Layout presets" hint={list.find((p) => p.id === active)?.name} className={GLASS_ICON_BUTTON} />
+          <IconButton icon={LayoutTemplate} label="Layout presets" hint={list.find((p) => p.id === active)?.name} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64" onCloseAutoFocus={(e) => saving && e.preventDefault()}>
           <MenuItems changed={changed} onSave={() => setSaving(true)} onManage={onManage} />

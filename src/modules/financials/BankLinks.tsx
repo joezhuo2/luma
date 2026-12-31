@@ -28,10 +28,10 @@ export function BankLinks() {
             {b.needsLogin && (
               <>
                 <span className="text-xs text-amber-300">Sign-in expired</span>
-                <IconButton variant="ghost" icon={LogIn} label={`Sign in to ${b.institution} again`} disabled={connect.isPending} onClick={() => connect.mutate(b.id)} />
+                <IconButton variant="ghost" small icon={LogIn} label={`Sign in to ${b.institution} again`} disabled={connect.isPending} onClick={() => connect.mutate(b.id)} />
               </>
             )}
-            <IconButton variant="ghost" icon={Unplug} label={`Disconnect ${b.institution}`} disabled={disconnect.isPending} onClick={() => setLeaving(b)} />
+            <IconButton variant="ghost" small icon={Unplug} label={`Disconnect ${b.institution}`} disabled={disconnect.isPending} onClick={() => setLeaving(b)} />
           </li>
         ))}
       </ul>

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { HeaderActions } from "@/components/layout/HeaderActions";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { useMailDigest, useMailMessages, useMailStatus, useRefreshMailDigest } from "@/hooks/useMail";
 import { useTradesSync } from "@/hooks/useTrades";
@@ -107,9 +107,7 @@ function Dashboard({ status }: { status: MailStatus }) {
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span className="flex-1 min-w-0">Could not read {e.account}: {e.message}</span>
               {status.accounts.some((a) => a.id === e.accountId) && (
-                <Button size="sm" variant="ghost" className="h-6" onClick={() => reconnect(status.accounts.find((a) => a.id === e.accountId) as MailAccount, queryClient)}>
-                  <RefreshCw /> Reconnect
-                </Button>
+                <IconButton icon={RefreshCw} label="Reconnect" variant="ghost" small onClick={() => reconnect(status.accounts.find((a) => a.id === e.accountId) as MailAccount, queryClient)} />
               )}
             </li>
           ))}

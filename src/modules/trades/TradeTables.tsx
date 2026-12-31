@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, NotebookPen, Pencil, Trash2 } from "lucide-react";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UnreadDot } from "@/components/ui/unread-dot";
@@ -57,18 +58,17 @@ function PositionName({ p, onOpen, journal, cutoff }: { p: Position; onOpen: (p:
 
 function NotesButton({ p, journal, onOpen }: { p: Position; journal?: TradeJournal; onOpen: (p: Position) => void }) {
   return (
-    <Button
-      type="button"
-      size="sm"
+    <IconButton
+      icon={NotebookPen}
+      label={journal ? "Edit notes" : "Add notes"}
       variant="ghost"
-      className="h-7 px-2 text-xs whitespace-nowrap"
+      small
+      className={journal ? "text-primary" : undefined}
       onClick={(e) => {
         e.stopPropagation();
         onOpen(p);
       }}
-    >
-      <NotebookPen className={journal ? "text-primary" : undefined} /> {journal ? "Edit notes" : "Add notes"}
-    </Button>
+    />
   );
 }
 
@@ -312,14 +312,10 @@ export function OrdersTable({ rows, cutoff, onEdit, onDelete }: { rows: TradeEve
               <div className="flex justify-end gap-1">
                 <ItemNoteLink kind="trade" itemId={e.id} title={`${e.side === "buy" ? "Buy" : "Sell"} ${e.symbol} · ${e.time.slice(0, 10)}`} />
                 {onEdit && (
-                  <button type="button" aria-label={`Edit the ${e.symbol} order`} onClick={() => onEdit(e)} className="p-1 text-muted-foreground hover:text-primary">
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
+                  <IconButton icon={Pencil} label={`Edit the ${e.symbol} order`} variant="ghost" small onClick={() => onEdit(e)} />
                 )}
                 {onDelete && (
-                  <button type="button" aria-label={`Delete the ${e.symbol} order`} onClick={() => onDelete(e)} className="p-1 text-muted-foreground hover:text-destructive">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <IconButton icon={Trash2} label={`Delete the ${e.symbol} order`} variant="ghost" small danger onClick={() => onDelete(e)} />
                 )}
               </div>
             </Td>

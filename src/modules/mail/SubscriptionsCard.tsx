@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { m } from "framer-motion";
 import { Check, EyeOff, Repeat, Trash2, Wallet } from "lucide-react";
@@ -16,7 +17,8 @@ import { parseAmount, type subscriptionCharge } from "@/lib/mailPurchases";
 import type { Subscription } from "@/lib/subscriptions";
 import { undoToast } from "@/lib/undo";
 import { addDays, toLocalDateStr } from "@/lib/utils";
-import { MailList, PANEL_ACTION, useCourier } from "./courier";
+import { MailList, useCourier } from "./courier";
+import { IconButton } from "@/components/ui/icon-button";
 import { ItemRow } from "./mailRows";
 
 const PERIOD_LABEL = { week: "week", month: "month", quarter: "3 months", year: "year" };
@@ -76,19 +78,15 @@ function SubscriptionRow({ subscription: s, charge, now, showAccount, detail, ac
       actions={
         <>
           {actions.log && charge && (
-            <button type="button" onClick={() => void log()} disabled={charge.logged || saving} className={PANEL_ACTION}>
+            <Button type="button" size="sm" onClick={() => void log()} disabled={charge.logged || saving}>
               {charge.logged ? "Logged in The Vault" : "Log in The Vault"}
               <m.span key={String(charge.logged)} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.2 }} className="inline-flex">
-                <Icon className="w-3 h-3" aria-hidden />
+                <Icon aria-hidden />
               </m.span>
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={() => actions.drop(s, "remove")} className={PANEL_ACTION}>
-            Remove <Trash2 className="w-3 h-3" aria-hidden />
-          </button>
-          <button type="button" onClick={() => actions.drop(s, "hide")} className={PANEL_ACTION}>
-            Not a subscription <EyeOff className="w-3 h-3" aria-hidden />
-          </button>
+          <IconButton icon={Trash2} label="Remove" variant="ghost" small danger onClick={() => actions.drop(s, "remove")} />
+          <IconButton icon={EyeOff} label="Not a subscription" variant="ghost" small onClick={() => actions.drop(s, "hide")} />
           <ItemActions item={{ kind: "subscription", id: `mail:${s.key}`, title: s.service }} />
         </>
       }

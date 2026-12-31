@@ -3,7 +3,6 @@ import { Image, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { VaultImage } from "@/components/Markdown";
-import { Button } from "@/components/ui/button";
 import { readVaultBinary } from "@/lib/vaultNative";
 import { errorText } from "./errorText";
 import type { QuestionDraft, QuestionSource } from "./questions";
@@ -12,6 +11,7 @@ import { questionsMarkdown, recordAi } from "./resources/aiRecord";
 import { isMathGarbled } from "./resources/confidence";
 import { renderPage, renderRegion } from "./resources/pdf";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
+import { IconButton } from "@/components/ui/icon-button";
 import { saveQuestion } from "./store";
 
 export const unverifiedBadge = "rounded-full border border-amber-300/60 px-2 text-[11px] uppercase tracking-wide text-amber-300";
@@ -94,14 +94,10 @@ export function CardSource({ code, slug, question, src, onChange }: {
       <div className="flex flex-wrap items-center gap-2">
         {question.unverified && <span className={unverifiedBadge}>AI, unverified</span>}
         {hasSource && (
-          <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <Image className="h-3.5 w-3.5 mr-1" /> {open ? "Hide source" : "Show source"}
-          </Button>
+          <IconButton icon={Image} label={open ? "Hide source" : "Show source"} variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)} />
         )}
         {canReread && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void reread()}>
-            <Sparkles className="h-3.5 w-3.5 mr-1" /> Re-read with AI
-          </Button>
+          <IconButton icon={Sparkles} label="Re-read with AI" variant="ghost" disabled={busy} onClick={() => void reread()} />
         )}
       </div>
       {open && hasSource && (src.image ? <VaultImage path={src.image} alt="Question source" fallback={src.pdf && src.page ? <PdfSource src={src} /> : undefined} /> : <PdfSource src={src} />)}

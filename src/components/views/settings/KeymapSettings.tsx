@@ -1,4 +1,6 @@
 import { useContext, useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Row, SearchContext } from "@/components/views/settings/rows";
 import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, bindingProblem, moveBinding, setBinding, useKeymapOverrides, type KeymapAction, type KeymapCategory } from "@/lib/keymap";
@@ -97,9 +99,7 @@ export function KeymapSettings({ globals, pause }: { globals?: GlobalKeys | null
                   </Button>
                 )}
                 {!asked && action.id in overrides && (
-                  <Button variant="ghost" size="sm" onClick={() => setBinding(action.id, null)}>
-                    Reset
-                  </Button>
+                  <IconButton icon={RotateCcw} label="Reset" variant="ghost" onClick={() => setBinding(action.id, null)} />
                 )}
               </Row>
             );
@@ -109,7 +109,7 @@ export function KeymapSettings({ globals, pause }: { globals?: GlobalKeys | null
       {!only && Object.keys(overrides).length > 0 && (
         <div className="pt-3">
           <Button variant="outline" size="sm" onClick={() => Object.keys(overrides).forEach((id) => setBinding(id, null))}>
-            Reset all
+            <RotateCcw /> Reset all
           </Button>
         </div>
       )}

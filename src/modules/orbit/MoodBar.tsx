@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
-import { GlassTip } from "@/components/ui/glass-tooltip";
 import { MOOD_MAX, type Mood } from "@/lib/dailyNote";
 import { useOrbitStore } from "@/lib/orbitStore";
+import { IconButton } from "@/components/ui/icon-button";
 import { MOOD_COLORS, moodName } from "@/modules/orbit/moodScale";
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
@@ -55,11 +55,15 @@ export function MoodBar({ mood, onMood, disabled }: { mood: Mood | null; onMood:
         {mood && <span className="orbit-mood-moon" style={{ left: `${(mood - 0.5) * (100 / MOOD_MAX)}%` }} />}
       </div>
       <span className="w-24 shrink-0 truncate text-xs tabular-nums" aria-hidden="true">{said}</span>
-      <GlassTip label="Clear the mood" tone="orbit">
-        <button type="button" className={`orbit-icon-button ${mood ? "" : "invisible"}`} onClick={() => onMood(null)} disabled={disabled} aria-label="Clear the mood">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </GlassTip>
+      <IconButton
+        icon={X}
+        label="Clear the mood"
+        tone="orbit"
+        variant="ghost"
+        className={mood ? undefined : "invisible"}
+        onClick={() => onMood(null)}
+        disabled={disabled}
+      />
     </div>
   );
 }

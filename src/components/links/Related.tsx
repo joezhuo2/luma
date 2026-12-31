@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { Link2, Plus, X } from "lucide-react";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
-import { GlassTip } from "@/components/ui/glass-tooltip";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAppActions, useTasks } from "@/contexts/AppContext";
@@ -145,22 +144,18 @@ export function ItemActions({ item, leave, className }: Props & { className?: st
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <GlassTip label="Related and send to" hint={links.length ? `${links.length} linked` : undefined}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={links.length ? `Related items and send to for ${item.title}, ${links.length} linked` : `Related items and send to for ${item.title}`}
-            onClick={(e) => e.stopPropagation()}
-            className={cn(
-              "shrink-0 rounded-md p-1 transition-[color,transform] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 motion-safe:active:scale-75",
-              links.length ? "text-primary" : "text-muted-foreground",
-              className,
-            )}
-          >
-            <Link2 className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </PopoverTrigger>
-      </GlassTip>
+      <PopoverTrigger asChild>
+        <IconButton
+          icon={Link2}
+          label="Related and send to"
+          hint={links.length ? `${links.length} linked` : undefined}
+          variant="ghost"
+          small
+          aria-label={links.length ? `Related items and send to for ${item.title}, ${links.length} linked` : `Related items and send to for ${item.title}`}
+          className={cn(links.length > 0 && "text-primary", className)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-3" onClick={(e) => e.stopPropagation()}>
         <RelatedList
           item={item}

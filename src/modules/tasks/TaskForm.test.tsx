@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Task } from "@/contexts/AppContext";
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 
 const addTask = vi.fn();
 const updateTask = vi.fn();

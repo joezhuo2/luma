@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -43,12 +44,12 @@ export function PastDrafts({ today }: { today: string }) {
         Unsaved entry from {dayName(day)}
         {(draft.entry.focus || draft.entry.reflection) && `: ${draft.entry.focus || draft.entry.reflection}`}
       </p>
-      <button type="button" className="orbit-button-ghost" disabled={saving !== null} onClick={() => discard(day, draft)}>
+      <Button size="sm" variant="ghost" disabled={saving !== null} onClick={() => discard(day, draft)}>
         Discard
-      </button>
-      <button type="button" className="orbit-button" disabled={saving !== null} onClick={() => void save(day, draft)}>
+      </Button>
+      <Button size="sm" disabled={saving !== null} onClick={() => void save(day, draft)}>
         Save
-      </button>
+      </Button>
     </div>
   ));
 }

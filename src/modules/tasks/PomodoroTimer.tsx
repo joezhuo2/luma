@@ -9,6 +9,7 @@ import { topicPath } from "@/modules/observatory/model";
 import { useObservatorySettings } from "@/modules/observatory/settings";
 import { TopicNavigateContext, useObservatoryLinksEnabled, useTopicLinkIndex } from "@/modules/observatory/topicLinkIndex";
 import PomodoroTask from "./PomodoroTask";
+import { IconButton } from "@/components/ui/icon-button";
 import { AmbientSoundSelect } from "./AmbientSound";
 
 export default function PomodoroTimer() {
@@ -112,15 +113,8 @@ export default function PomodoroTimer() {
         </div>
       </div>
       <div className="flex gap-3 mt-4">
-        <button
-          onClick={pomodoro.toggle}
-          className="p-2.5 rounded-full bg-primary/15 hover:bg-primary/25 text-primary transition-colors"
-        >
-          {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-        </button>
-        <button onClick={pomodoro.reset} aria-label={isBreak ? "Skip break" : "Reset"} className="p-2.5 rounded-full bg-secondary hover:bg-secondary/80 text-muted-foreground transition-colors">
-          <RotateCcw className="w-4 h-4" />
-        </button>
+        <IconButton icon={running ? Pause : Play} label={running ? "Pause" : "Start"} variant="default" onClick={pomodoro.toggle} />
+        <IconButton icon={RotateCcw} label={isBreak ? "Skip break" : "Reset"} onClick={pomodoro.reset} />
       </div>
       <AmbientSoundSelect />
       <PomodoroTask />

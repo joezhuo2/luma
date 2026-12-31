@@ -3,7 +3,7 @@ import { FileInput } from "lucide-react";
 import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { PhaseLabel } from "./ActionButton";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import { htmlText, pdfText, readOutlineWithAi, recordOutline } from "./aiOutline";
 import { errorText } from "./errorText";
 import { OutlineError, parseUwOutline, type ParsedOutline } from "./outline";
@@ -92,7 +92,7 @@ export function OutlineButton({ onOutline, code, children, disabled, iconOnly, .
   return (
     <>
       {iconOnly ? (
-        <IconAction
+        <IconButton
           icon={FileInput}
           label="Import outline"
           hint="A UW outline page (HTML) or PDF"

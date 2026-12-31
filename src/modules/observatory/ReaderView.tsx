@@ -5,6 +5,7 @@ import { m } from "framer-motion";
 import { ArrowLeft, ChevronDown, Eye, EyeOff, FileText, FolderOpen, Maximize2, Minimize2, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
@@ -22,7 +23,6 @@ import { errorText } from "./errorText";
 import { anchorPdfMarks, cleanCapture, dragRect, edgeCursor, edgesAt, loadMarks, mergeMarks, parseMarkBlocks, regionMarks, saveMarks, splitMarks, turnRect, type Capture, type Mark, type Rect } from "./marks";
 import type { Topic } from "./model";
 import { FindQuestionsButton } from "./FindQuestions";
-import { IconAction } from "./IconAction";
 import { here, type Place, type Spot } from "./places";
 import { PoolView } from "./PoolView";
 import { ReaderAi } from "./ReaderAi";
@@ -110,15 +110,15 @@ function MarkView({ mark, onDelete, onMove }: { mark: Mark; onDelete: (id: strin
           className={`pointer-events-auto absolute cursor-move focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pin ? "" : "inset-0"} ${SHAPE_CLASS[mark.shape]}`}
         />
       </GlassTip>
-      <button
-        type="button"
-        aria-label={`Delete mark: ${mark.note}`}
+      <IconButton
+        icon={X}
+        label={`Delete mark: ${mark.note}`}
+        small
+        danger
+        className="pointer-events-auto absolute -right-3 -top-3 bg-background opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={() => onDelete(mark.id)}
-        className="pointer-events-auto absolute -right-2 -top-3 flex h-4 w-4 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow focus:opacity-100 group-hover:opacity-100"
-      >
-        <X className="h-3 w-3" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 }
@@ -524,13 +524,12 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
       transition={still ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Resources
-        </Button>
+        <IconButton icon={ArrowLeft} label="Resources" variant="ghost" onClick={onBack} />
         <h3 className="font-medium truncate">{resource.title || resource.name}</h3>
         <FindQuestionsButton jobs={[{ resource, code, topics }]} label={`Find questions in ${resource.name} with AI`} />
         {isDesktop() && (
-          <IconAction
+          <IconButton
+            variant="ghost"
             icon={FolderOpen}
             label="Show in File Explorer"
             hint="Opens its folder with the file selected"
@@ -540,7 +539,8 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
             }}
           />
         )}
-        <IconAction
+        <IconButton
+          variant="ghost"
           icon={full ? Minimize2 : Maximize2}
           label={full ? "Exit full screen" : "Full screen"}
           hint="F"
@@ -551,7 +551,8 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
           }}
         />
         {marks.length > 0 && (
-          <IconAction
+          <IconButton
+            variant="ghost"
             icon={showMarks ? EyeOff : Eye}
             label={showMarks ? "Hide AI marks" : "Show AI marks"}
             hint={`${marks.length} on this PDF`}
@@ -562,9 +563,9 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
             }}
           />
         )}
-        <IconAction icon={RotateCcw} label="Rotate left" hint="90° counterclockwise" action={() => (setTurns((t) => (t + 1) % 4), false)} />
-        <IconAction icon={ZoomOut} label="Zoom out" hint={`${keyLabel("observatory.zoomOut")}, or Ctrl + scroll`} disabled={zoom <= 0.5} action={() => (zoomBy(0.8), false)} />
-        <IconAction icon={ZoomIn} label="Zoom in" hint={`${keyLabel("observatory.zoomIn")}, or Ctrl + scroll`} disabled={zoom >= 3} action={() => (zoomBy(1.25), false)} />
+        <IconButton variant="ghost" icon={RotateCcw} label="Rotate left" hint="90° counterclockwise" action={() => (setTurns((t) => (t + 1) % 4), false)} />
+        <IconButton variant="ghost" icon={ZoomOut} label="Zoom out" hint={`${keyLabel("observatory.zoomOut")}, or Ctrl + scroll`} disabled={zoom <= 0.5} action={() => (zoomBy(0.8), false)} />
+        <IconButton variant="ghost" icon={ZoomIn} label="Zoom in" hint={`${keyLabel("observatory.zoomIn")}, or Ctrl + scroll`} disabled={zoom >= 3} action={() => (zoomBy(1.25), false)} />
         {zoom !== 1 && (
           <Button variant="ghost" size="sm" className="tabular-nums" aria-label="Reset zoom" onClick={() => zoomBy(1 / zoomTarget.current)}>
             {Math.round(zoom * 100)}%
@@ -611,27 +612,30 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
             {chats.length + (aiAskResource ? 1 : 0) > 1 && (
               <div role="group" aria-label="Chats" className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto bg-background p-1">
                 {aiAskResource && (
-                  <button
+                  <GlassTip label="Chat about the whole PDF">
+                    <button
                     type="button"
                     aria-label="Chat about the whole PDF"
                     aria-pressed={activeChat === 0}
                     onClick={() => setActiveChat(0)}
-                    className={`flex h-10 w-14 shrink-0 items-center justify-center rounded border transition-opacity ${activeChat === 0 ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
+                    className={`flex h-10 w-14 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-80 items-center justify-center rounded border transition-opacity ${activeChat === 0 ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
                   >
                     <FileText className="h-4 w-4" aria-hidden="true" />
                   </button>
+                  </GlassTip>
                 )}
                 {chats.map((c, i) => (
-                  <button
-                    key={c.id}
+                  <GlassTip key={c.id} label={`Chat ${i + 1}`}>
+                    <button
                     type="button"
                     aria-label={`Chat ${i + 1}`}
                     aria-pressed={c.id === activeChat}
                     onClick={() => setActiveChat(c.id)}
-                    className={`h-10 w-14 shrink-0 overflow-hidden rounded border bg-white transition-opacity ${c.id === activeChat ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
+                    className={`h-10 w-14 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-80 overflow-hidden rounded border bg-white transition-opacity ${c.id === activeChat ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
                   >
                     <img src={c.url} alt="" className="h-full w-full object-cover object-left-top" />
                   </button>
+                  </GlassTip>
                 ))}
               </div>
             )}

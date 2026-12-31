@@ -312,8 +312,7 @@
   }
 
   /* Navbar */
-  .portal-pill,
-  .portal-icon-btn {
+  .portal-pill {
     @apply inline-flex h-9 items-center transition-[color,background-color,border-color,box-shadow,text-shadow] duration-200 cursor-pointer select-none;
     color: hsl(var(--glass-bg) / 0.68);
     background: hsl(var(--glass-bg) / 0.04);
@@ -322,16 +321,6 @@
 
   .portal-pill {
     @apply gap-2 rounded-full pl-2.5 pr-3 text-sm font-medium;
-  }
-
-  .portal-icon-btn {
-    @apply w-9 justify-center rounded-full;
-  }
-
-  .portal-icon-btn:hover {
-    color: hsl(var(--glass-bg));
-    background: hsl(var(--glass-bg) / 0.08);
-    border-color: color-mix(in srgb, var(--portal-a) 45%, transparent);
   }
 
   /* App pill hover: a gradient border in the Portal's peach and rose (an opaque
@@ -388,7 +377,6 @@
   }
 
   .portal-pill:focus-visible,
-  .portal-icon-btn:focus-visible,
   .portal-tile:focus-visible {
     outline: 2px solid var(--portal-b);
     outline-offset: 2px;
@@ -773,18 +761,6 @@
   .obsidian-tag {
     color: hsl(var(--obsidian-lavender));
     background: hsl(var(--obsidian-amethyst) / 0.16);
-  }
-
-  .obsidian-action {
-    color: hsl(var(--obsidian-mist));
-    background: linear-gradient(135deg, hsl(var(--obsidian-purple) / 0.3), hsl(var(--obsidian-magenta) / 0.18));
-    border-color: hsl(var(--obsidian-lilac) / 0.3);
-    transition: border-color 150ms, box-shadow 150ms;
-  }
-
-  .obsidian-action:hover:not(:disabled) {
-    border-color: hsl(var(--obsidian-lavender) / 0.55);
-    box-shadow: 0 0 18px hsl(var(--obsidian-amethyst) / 0.35);
   }
 
   .sidebar-obsidian {
@@ -2214,27 +2190,6 @@
     color: hsl(var(--orbit-ink));
   }
 
-  .orbit-icon-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 0.55rem;
-    color: hsl(var(--orbit-ice) / 0.85);
-    transition: color 150ms, background-color 150ms;
-  }
-
-  .orbit-icon-button:hover:not(:disabled) {
-    color: hsl(var(--orbit-ice));
-    background: hsl(var(--orbit-cyan) / 0.14);
-  }
-
-  .orbit-icon-button:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
   .orbit-chip {
     padding: 0.25rem 0.65rem;
     border-radius: 999px;
@@ -2691,16 +2646,8 @@
   }
 
   .orbit-habit-grip {
-    display: inline-flex;
-    padding: 0.15rem;
-    border-radius: 0.35rem;
-    color: hsl(var(--muted-foreground) / 0.7);
     cursor: grab;
     touch-action: none;
-  }
-
-  .orbit-habit-grip:hover {
-    color: hsl(var(--orbit-ice));
   }
 
   .orbit-habit-name {
@@ -3808,6 +3755,21 @@
   }
 }
 
+@keyframes icon-press {
+  40% {
+    transform: scale(0.7) rotate(-14deg);
+  }
+  75% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-press {
+    animation: icon-press 260ms ease-out;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .smooth-slider > span:has(> [role="slider"]),
   .smooth-slider-range {
@@ -4205,17 +4167,6 @@ html.perf-still .horizon-dot-cascade {
   html[data-theme="default"] .obsidian-tag {
     color: hsl(var(--mono-200));
     background: hsl(var(--glass-bg) / 0.1);
-  }
-
-  html[data-theme="default"] .obsidian-action {
-    color: hsl(var(--mono-50));
-    background: hsl(var(--glass-bg) / 0.08);
-    border-color: hsl(var(--glass-bg) / 0.25);
-  }
-
-  html[data-theme="default"] .obsidian-action:hover:not(:disabled) {
-    border-color: hsl(var(--glass-bg) / 0.5);
-    box-shadow: 0 0 18px hsl(var(--glass-bg) / 0.12);
   }
 
   html[data-theme="default"] .home-space::before,

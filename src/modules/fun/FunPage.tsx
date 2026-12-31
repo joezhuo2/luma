@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AlertTriangle, ClipboardPaste, Flame, Gamepad2, Plus, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +13,6 @@ import { GAME_PRESETS, averageScore, recentDays, scoreLabel, streak } from "@/li
 import { fun } from "@/lib/funStore";
 import { isDesktop } from "@/lib/platform";
 import type { PortalApp } from "@/lib/portalApps";
-import { PhaseIcon } from "@/modules/observatory/IconAction";
 import { useActionPhase } from "@/modules/observatory/useActionPhase";
 import { GAME_PREFIX, hidePortal, navigatePortalApp, onPortalShare, removePortalApp, showPortalApp, unloadPortalApp } from "@/lib/portalNative";
 import { createPortalUnloader } from "@/lib/portalLifecycle";
@@ -181,7 +181,7 @@ export default function FunPage() {
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setAdding(true)} className="portal-icon-btn w-auto gap-2 px-3 text-xs font-medium">
+        <button type="button" onClick={() => setAdding(true)} className="portal-pill">
           <Plus className="w-4 h-4" /> Custom game
         </button>
       </div>
@@ -203,7 +203,7 @@ export default function FunPage() {
         <p className="max-w-md text-xs text-white/55 [overflow-wrap:anywhere]">{error.message}</p>
         <button
           type="button"
-          className="portal-icon-btn w-auto gap-2 px-3 text-xs font-medium"
+          className="portal-pill"
           onClick={() => {
             setError(null);
             setAttempt((n) => n + 1);
@@ -238,7 +238,7 @@ export default function FunPage() {
               type="button"
               aria-pressed={game.id === activeId}
               onClick={() => select(game)}
-              className={`portal-icon-btn w-auto gap-2 px-3 text-xs font-medium ${game.id === activeId ? "bg-white/15" : ""}`}
+              className={`portal-pill ${game.id === activeId ? "bg-white/15" : ""}`}
             >
               <AppIcon app={game} size={16} />
               {game.name}
@@ -252,11 +252,7 @@ export default function FunPage() {
             </GlassTip>
           );
         })}
-        <GlassTip tone="portal" label="Add a game">
-          <button type="button" onClick={() => setAdding(true)} aria-label="Add a game" className="portal-icon-btn">
-            <Plus className="w-4 h-4" />
-          </button>
-        </GlassTip>
+        <IconButton icon={Plus} label="Add a game" tone="portal" variant="ghost" onClick={() => setAdding(true)} />
       </nav>
 
       {active && (
@@ -282,45 +278,33 @@ export default function FunPage() {
           </ol>
           <div className="ml-auto flex items-center gap-1">
             {desktop && (
-              <GlassTip tone="portal" label={`Reload ${active.name}`}>
-              <button
-                type="button"
-                aria-label={`Reload ${active.name}`}
-                className="portal-icon-btn"
-                onClick={() =>
-                  navigatePortalApp(webviewOf(active), "reload").catch((err) =>
-                    toast.error(`Could not reload ${active.name}`, { description: errorText(err) }),
-                  )
-                }
-              >
-                <RotateCw className="w-4 h-4" />
-              </button>
-              </GlassTip>
+              <IconButton
+                icon={RotateCw}
+                label={`Reload ${active.name}`}
+                tone="portal"
+                variant="ghost"
+                action={() => navigatePortalApp(webviewOf(active), "reload").then(() => false, (err) => { toast.error(`Could not reload ${active.name}`, { description: errorText(err) }); return false; })}
+              />
             )}
-            <GlassTip tone="portal" label="Log clipboard" hint="Saves the result you copied">
-            <button
-              type="button"
-              aria-label="Log clipboard"
-              aria-live="polite"
-              className="portal-icon-btn"
-              disabled={logging.phase === "pending"}
-              onClick={() => void logging.run(() => logClipboard(active))}
-            >
-              <PhaseIcon phase={logging.phase} icon={ClipboardPaste} />
-            </button>
-            </GlassTip>
-            <GlassTip tone="portal" label={removing ? "Click again to remove" : `Remove ${active.name}`} hint="Also removes its sign-in and scores">
-            <button
-              type="button"
-              aria-label={removing ? `Click again to remove ${active.name}` : `Remove ${active.name}`}
-              aria-live="polite"
-              className={`portal-icon-btn ${removing ? "text-red-400 motion-safe:animate-pulse" : ""}`}
+            <IconButton
+              icon={ClipboardPaste}
+              label="Log clipboard"
+              hint="Saves the result you copied"
+              tone="portal"
+              variant="ghost"
+              action={() => logClipboard(active)}
+            />
+            <IconButton
+              icon={Trash2}
+              label={removing ? `Click again to remove ${active.name}` : `Remove ${active.name}`}
+              hint="Also removes its sign-in and scores"
+              tone="portal"
+              variant="ghost"
+              danger
+              className={removing ? "bg-destructive/20 text-destructive" : undefined}
               onClick={() => (removing ? remove(active) : setRemoving(true))}
               onBlur={() => setRemoving(false)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-            </GlassTip>
+            />
           </div>
         </section>
       )}

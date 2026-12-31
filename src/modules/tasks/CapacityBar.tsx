@@ -1,4 +1,5 @@
 import { CalendarPlus, Gauge } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { toast } from "sonner";
 import { useTasks, type Task } from "@/contexts/AppContext";
@@ -160,15 +161,7 @@ export function CapacityCard() {
         )}
       </div>
       {settings.autoSchedule && capacity.calendarConnected && !capacity.windowOver && (
-        <button
-          type="button"
-          onClick={() => void scheduleToday()}
-          disabled={createEvent.isPending}
-          className="flex items-center gap-1 rounded-md px-2 py-1 -ml-2 text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
-        >
-          <CalendarPlus className="w-3.5 h-3.5" />
-          Schedule today
-        </button>
+        <IconButton icon={CalendarPlus} label="Schedule today" variant="ghost" small spinning={createEvent.isPending} onClick={() => void scheduleToday()} />
       )}
       {(capacity.unestimated > 0 || (!capacity.calendarConnected && !capacity.loadingEvents)) && (
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">

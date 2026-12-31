@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { EditorView } from "@codemirror/view";
@@ -213,9 +214,9 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
         <div>
           <p className="text-sm font-medium text-destructive">Could not open this note for editing</p>
           <p className="text-xs text-muted-foreground mt-1">{error?.message ?? "Unknown error"}</p>
-          <button onClick={onDone} className="mt-3 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:bg-white/5 transition-colors">
+          <Button size="sm" variant="outline" className="mt-4" onClick={onDone}>
             Back to reading
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -227,21 +228,14 @@ export default function NoteEditor({ path, onDone }: { path: string; onDone: () 
         <span className="text-xs text-muted-foreground">
           {dirty ? "Unsaved changes" : "No changes"} · {keyLabel("archive.saveNote")} to save · Paste an image, or drop a PDF or image, to attach it
         </span>
-        <button
-          onClick={cancel}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:bg-white/5 transition-colors"
-        >
-          <X className="w-3.5 h-3.5" />
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={cancel}>
+          <X />
           {confirmDiscard ? "Discard changes?" : "Cancel"}
-        </button>
-        <button
-          onClick={submit}
-          disabled={save.isPending}
-          className="obsidian-action flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border disabled:opacity-50"
-        >
-          {save.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+        </Button>
+        <Button size="sm" onClick={submit} disabled={save.isPending}>
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />}
           Save
-        </button>
+        </Button>
       </div>
 
       {conflict && (

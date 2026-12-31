@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GradesTab } from "./GradesTab";
 import type { Course } from "./model";
@@ -22,6 +23,7 @@ test("exams take a single score while assessments can add more", () => {
     <QueryClientProvider client={new QueryClient()}>
       <GradesTab course={course} onEdit={() => {}} />
     </QueryClientProvider>,
+    { wrapper: TooltipProvider },
   );
   expect(screen.getAllByRole("button", { name: /Add score/ })).toHaveLength(1);
   expect(screen.queryByLabelText("Midterm Exam score 2")).toBeNull();

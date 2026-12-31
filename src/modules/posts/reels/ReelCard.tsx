@@ -1,7 +1,35 @@
-import { AlertTriangle, Bot, Check, CircleCheck, CircleDashed, Clapperboard, Clock, Copy, ExternalLink, FileText, Lightbulb, Link2, MapPin, MessageCircleQuestion, MessageSquarePlus, PenLine, Pencil, PencilLine, Quote, RotateCcw, Send, Share2, Shuffle, Star, TextCursorInput, Trash2, Type, Users, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  Bot,
+  CircleCheck,
+  CircleDashed,
+  Clapperboard,
+  Clock,
+  Copy,
+  ExternalLink,
+  FileText,
+  Lightbulb,
+  Link2,
+  MapPin,
+  MessageCircleQuestion,
+  MessageSquarePlus,
+  PenLine,
+  Pencil,
+  PencilLine,
+  Quote,
+  Send,
+  Share2,
+  Shuffle,
+  Star,
+  TextCursorInput,
+  Trash2,
+  Type,
+  Users,
+  type LucideIcon,
+  Undo2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { MorphButton } from "@/components/ui/morph-button";
 import { morphed } from "@/lib/motion";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
@@ -67,7 +95,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
             {!reel.hook && reel.idea && <p className="break-words text-sm font-semibold">{reel.idea}</p>}
             {reel.text && (
               <Later icon={TextCursorInput} title="Caption" text={reel.text}>
-                <MorphButton icon={Copy} done={Check} label="Copy the caption" doneLabel="Copied" onPress={() => actions.copy(reel.text)} />
+                <IconButton variant="ghost" icon={Copy} label="Copy the caption" doneLabel="Copied" action={() => actions.copy(reel.text)} />
               </Later>
             )}
             {reel.status === "idea" && reel.plan && <PostText text={reel.plan} small />}
@@ -96,7 +124,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
             {COPIED.map(({ key, title: name, icon }) =>
               reel[key] ? (
                 <Later key={key} icon={icon} title={name} text={reel[key]}>
-                  <MorphButton icon={Copy} done={Check} label={`Copy: ${name}`} doneLabel="Copied" onPress={() => actions.copy(reel[key])} />
+                  <IconButton variant="ghost" icon={Copy} label={`Copy: ${name}`} doneLabel="Copied" action={() => actions.copy(reel[key])} />
                 </Later>
               ) : null,
             )}
@@ -127,19 +155,17 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
                 </>
               )}
               {reel.status === "dropped" ? (
-                <Button size="sm" variant="outline" onClick={() => actions.restore(reel)}>
-                  <RotateCcw /> Bring back
-                </Button>
+                <IconButton icon={Undo2} label="Bring back" onClick={() => actions.restore(reel)} />
               ) : (
                 <>
                   {lacking && <IconButton icon={PenLine} label="Write what is missing" hint={busyHint ?? "Caption, pinned comment, alt text and the rest"} variant="ghost" disabled={busy} onClick={() => actions.fill(reel)} />}
                   {open && <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped, and learned from. The files stay." variant="ghost" onClick={() => void actions.drop(reel)} />}
-                  <MorphButton
+                  <IconButton variant="ghost"
                     icon={Pencil}
                     done={PencilLine}
                     label="Edit"
                     doneLabel="Edit"
-                    onPress={() =>
+                    early action={() =>
                       morphed().then(() => {
                         onEdit(reel.path);
                         return true;
@@ -153,7 +179,7 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
                   )}
                   {reel.status === "draft" && (
                     <>
-                      {sent && <MorphButton icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" onPress={() => morphed().then(() => actions.posted(reel))} />}
+                      {sent && <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => actions.posted(reel))} />}
                       <Button size="sm" onClick={() => void actions.send(reel, opening?.video ?? "")}>
                         <Send /> Send
                       </Button>

@@ -61,9 +61,8 @@ export default function NebulaThemeControls() {
         )}
       </div>
 
-      <Button variant="ghost" size="sm" className="w-full" onClick={() => harness.resetTheme()}>
-        <RotateCcw className="mr-2 h-3.5 w-3.5" />
-        Reset look
+      <Button type="button" variant="outline" size="sm" onClick={() => harness.resetTheme()}>
+        <RotateCcw /> Reset look
       </Button>
     </div>
   );

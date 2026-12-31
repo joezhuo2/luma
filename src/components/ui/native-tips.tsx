@@ -56,6 +56,7 @@ export function NativeTips() {
     document.addEventListener("pointerout", out, true);
     document.addEventListener("pointerdown", close, true);
     document.addEventListener("keydown", close, true);
+    document.addEventListener("tooltip.open", close);
     document.addEventListener("scroll", close, true);
     window.addEventListener("blur", release);
     return () => {
@@ -64,6 +65,7 @@ export function NativeTips() {
       document.removeEventListener("pointerout", out, true);
       document.removeEventListener("pointerdown", close, true);
       document.removeEventListener("keydown", close, true);
+      document.removeEventListener("tooltip.open", close);
       document.removeEventListener("scroll", close, true);
       window.removeEventListener("blur", release);
     };

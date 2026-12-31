@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { BookmarkPlus, BookText, Pencil, Plus, Trash2 } from "lucide-react";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { savedPrompts, useSavedPrompts } from "@/lib/harness/savedPrompts";
-import NebulaTip from "./NebulaTip";
 
 interface Props {
   projectId: string;
@@ -41,13 +41,9 @@ export default function SavedPromptsMenu({ projectId, draft, onInsert }: Props) 
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
-        <NebulaTip label="Saved prompts" hint="This project">
-          <PopoverTrigger asChild>
-            <Button type="button" size="icon" variant="ghost" aria-label="Saved prompts">
-              <BookText className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-        </NebulaTip>
+        <PopoverTrigger asChild>
+          <NebulaIconButton icon={BookText} label="Saved prompts" hint="This project" variant="ghost" />
+        </PopoverTrigger>
         <PopoverContent align="start" className="w-72 space-y-1 p-2">
           {prompts.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">No saved prompts for this project yet.</p>}
           {prompts.map((p) => (
@@ -62,12 +58,8 @@ export default function SavedPromptsMenu({ projectId, draft, onInsert }: Props) 
               >
                 <span className="block truncate">{p.title}</span>
               </button>
-              <Button type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${p.title}`} onClick={() => startEdit({ id: p.id, title: p.title, body: p.body })}>
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
-              <Button type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={`Delete ${p.title}`} onClick={() => savedPrompts.remove(projectId, p.id)}>
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+              <NebulaIconButton icon={Pencil} label={`Edit ${p.title}`} variant="ghost" small onClick={() => startEdit({ id: p.id, title: p.title, body: p.body })} />
+              <NebulaIconButton icon={Trash2} label={`Delete ${p.title}`} variant="ghost" small danger onClick={() => savedPrompts.remove(projectId, p.id)} />
             </div>
           ))}
           <div className="border-t border-white/10 pt-1">

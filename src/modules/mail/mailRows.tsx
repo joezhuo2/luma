@@ -4,11 +4,12 @@ import { ChevronDown, ExternalLink, ListPlus } from "lucide-react";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
 import { mailItem } from "@/lib/itemSources";
 import { useOpened } from "@/lib/openItem";
+import { IconButton, IconLink } from "@/components/ui/icon-button";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { relativeDate, type MailItem } from "@/lib/mail";
 import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
 import { sendTo } from "@/lib/sendTo";
-import { openMailLink, PANEL_ACTION } from "./courier";
+import { openMailLink } from "./courier";
 
 interface ItemRowProps {
   detail?: boolean;
@@ -94,12 +95,8 @@ export function ItemRow({ item, itemKey, detail, now, showAccount, title, note, 
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <a href={item.url} target="_blank" rel="noreferrer" onClick={(e) => openMailLink(e, item.url)} className={PANEL_ACTION}>
-                  Open email <ExternalLink className="w-3 h-3" aria-hidden />
-                </a>
-                <button type="button" onClick={() => sendTo("task", mailItem(item))} className={PANEL_ACTION}>
-                  Make task <ListPlus className="w-3 h-3" aria-hidden />
-                </button>
+                <IconLink icon={ExternalLink} label="Open email" small href={item.url} onClick={(e) => openMailLink(e, item.url)} />
+                <IconButton icon={ListPlus} label="Make task" variant="ghost" small onClick={() => sendTo("task", mailItem(item))} />
                 {actions}
                 <ItemNoteLink kind="mail" itemId={item.id} title={item.subject} meta={{ url: item.url }} />
               </div>

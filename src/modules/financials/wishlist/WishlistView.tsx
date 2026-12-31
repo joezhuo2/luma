@@ -263,9 +263,7 @@ function WishlistCard({ settings }: CardProps) {
           carts.length === 0 ? (
             <div className="space-y-3 text-sm text-muted-foreground">
               <p>No carts read yet.</p>
-              <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "cart" })}>
-                Import a cart
-              </Button>
+              <IconButton icon={ShoppingCart} label="Import a cart" onClick={() => setDialog({ kind: "cart" })} />
             </div>
           ) : (
             carts.map((cart) => <CartCard key={cart.id} cart={cart} onDialog={setDialog} />)

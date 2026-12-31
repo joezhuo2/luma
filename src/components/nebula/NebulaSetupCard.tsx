@@ -1,4 +1,5 @@
 import { Download, Loader2, RefreshCw } from "lucide-react";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { installHarnessRuntime, refreshHarnessEnvironment, useHarness } from "@/hooks/useHarness";
 
@@ -29,10 +30,7 @@ export default function NebulaSetupCard() {
           {installing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
           {installing ? "Installing…" : "Install DeepSeek Harness"}
         </Button>
-        <Button variant="ghost" onClick={() => void refreshHarnessEnvironment()} disabled={installing}>
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Check again
-        </Button>
+        <NebulaIconButton icon={RefreshCw} label="Check again" onClick={() => void refreshHarnessEnvironment()} disabled={installing} />
       </div>
       {installLog.length > 0 && (
         <pre className="max-h-48 overflow-auto overscroll-auto rounded-lg bg-black/50 p-3 text-[11px] leading-relaxed text-white/60 scrollbar-thin">{installLog.join("\n")}</pre>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 import { useAppActivity } from "@/lib/appActivity";
@@ -7,7 +7,52 @@ import { hintStore, useHintSettings } from "@/lib/hintStore";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { Home, Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Database, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, Lightbulb, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  Bell,
+  BellRing,
+  Bot,
+  Bug,
+  CandlestickChart,
+  ChevronDown,
+  CloudSun,
+  Compass,
+  Copy,
+  Database,
+  Download,
+  EyeOff,
+  FolderOpen,
+  FolderSearch,
+  Folders,
+  Gauge,
+  Home,
+  ImagePlus,
+  Images,
+  KeyRound,
+  Keyboard,
+  Lightbulb,
+  ListTodo,
+  Mail,
+  MessageCircleQuestion,
+  Orbit,
+  Package,
+  Palette,
+  PanelBottom,
+  PanelLeft,
+  Pencil,
+  Power,
+  RadioTower,
+  RotateCcw,
+  Search,
+  Settings,
+  Sparkles,
+  Telescope,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -27,6 +72,7 @@ import ObservatoryFolderInput, {
   ObservatoryRetentionSlider,
 } from "@/modules/observatory/ObservatorySettingsSection";
 import InstallerSection from "@/components/views/InstallerSection";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
 import { AiPlans } from "@/components/AiPlans";
@@ -52,7 +98,7 @@ import { DataSettings } from "@/components/views/settings/DataSettings";
 import { PresetSettings } from "@/components/views/settings/PresetSettings";
 import { KeymapSettings } from "@/components/views/settings/KeymapSettings";
 import { Row, SearchContext, matchesQuery } from "@/components/views/settings/rows";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { isDesktop } from "@/lib/platform";
 import { clearCalendarCache } from "@/hooks/useGoogleCalendar";
 import { type BlurLevel, MAX_CACHE_MINUTES, MAX_UNLOAD_DELAY, perfSettings, usePerfSettings } from "@/lib/perfSettings";
 import { privacySettings, usePrivacyMode } from "@/lib/privacySettings";
@@ -83,7 +129,6 @@ const ZONE_OPTIONS = [
   ...((Intl as unknown as { supportedValuesOf?(key: string): string[] }).supportedValuesOf?.("timeZone") ?? []).map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })),
 ];
 import { appUi, useAppUi } from "@/lib/appUi";
-import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { TAB_INFO, tabAvailable } from "@/components/layout/Navigation";
 import { ALWAYS_SHOWN, navSettings, useNavSettings } from "@/lib/navSettings";
 import { installedModules, useInstalledModules } from "@/lib/installedModules";
@@ -189,25 +234,18 @@ function Section({ id, icon: Icon, title, children }: { id: string; icon: React.
 }
 
 function CopyDiagnosticsButton() {
-  const [busy, setBusy] = useState(false);
-
   const copy = async () => {
-    setBusy(true);
     try {
       await navigator.clipboard.writeText(await buildDiagnosticsReport());
       toast.success("Diagnostics copied");
     } catch (err) {
       toast.error("Could not copy diagnostics", { description: err instanceof Error ? err.message : String(err) });
-    } finally {
-      setBusy(false);
+      return false;
     }
   };
 
   return (
-    <Button variant="outline" size="sm" onClick={copy} disabled={busy}>
-      <ClipboardCopy className="w-4 h-4" />
-      Copy diagnostics
-    </Button>
+    <IconButton icon={Copy} label="Copy diagnostics" action={copy} />
   );
 }
 
@@ -240,12 +278,8 @@ function NavigationSettings() {
                   title={tab.label}
                   description={id === ALWAYS_SHOWN ? "Always shown, so this page stays reachable." : hidden ? "Hidden from the sidebar." : "Shown in the sidebar."}
                 >
-                  <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => navSettings.move(id, -1)} aria-label={`Move ${tab.label} up`}>
-                    <ArrowUp className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === ids.length - 1} onClick={() => navSettings.move(id, 1)} aria-label={`Move ${tab.label} down`}>
-                    <ArrowDown className="w-4 h-4" />
-                  </Button>
+                  <IconButton icon={ArrowUp} label={`Move ${tab.label} up`} variant="ghost" disabled={i === 0} onClick={() => navSettings.move(id, -1)} />
+                  <IconButton icon={ArrowDown} label={`Move ${tab.label} down`} variant="ghost" disabled={i === ids.length - 1} onClick={() => navSettings.move(id, 1)} />
                   <Select value={bottom ? "bottom" : "top"} onValueChange={(v) => navSettings.setBottom(id, v === "bottom")}>
                     <SelectTrigger className="h-8 w-[6.5rem] text-xs" aria-label={`${tab.label} position`}>
                       <SelectValue />
@@ -268,8 +302,8 @@ function NavigationSettings() {
         );
       })}
       <Row title="Reset navigation" description="Back to the default order, with every page shown.">
-        <Button variant="outline" size="sm" onClick={navSettings.reset}>
-          Reset
+        <Button type="button" variant="outline" size="sm" onClick={navSettings.reset}>
+          <RotateCcw /> Reset
         </Button>
       </Row>
     </>
@@ -369,13 +403,10 @@ function ImagePicker({
         className="hidden"
         onChange={(e) => choose(e.target.files?.[0])}
       />
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-        <ImagePlus className="w-4 h-4 mr-1.5" />
-        {busy ? "Saving…" : custom ? "Change" : "Choose image"}
-      </Button>
+      <IconButton icon={ImagePlus} label={busy ? "Saving…" : custom ? "Change" : "Choose image"} spinning={busy} onClick={() => inputRef.current?.click()} />
       {custom && (
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onClear} aria-label="Remove background image and use the default">
-          <Trash2 className="w-4 h-4" />
+        <Button type="button" variant="outline" size="sm" aria-label="Remove background image and use the default" disabled={busy} onClick={onClear}>
+          <Trash2 /> Remove
         </Button>
       )}
     </div>
@@ -465,8 +496,8 @@ function BackgroundsSettings() {
         <PercentSlider key={`${page}-opacity`} value={c.opacity} label="Image opacity" onCommit={(v) => backdropSettings.setAmount(page, "opacity", v)} />
       </Row>
       <Row title="Reset" description="Puts this page's blurs and opacity back to their defaults. Keeps your image.">
-        <Button variant="outline" size="sm" onClick={() => backdropSettings.resetAmounts(page)}>
-          Reset
+        <Button type="button" variant="outline" size="sm" onClick={() => backdropSettings.resetAmounts(page)}>
+          <RotateCcw /> Reset
         </Button>
       </Row>
     </>
@@ -569,9 +600,7 @@ function TestNotificationButton() {
       .finally(() => setSending(false));
   };
   return (
-    <Button variant="outline" size="sm" disabled={sending} onClick={send}>
-      Send test
-    </Button>
+    <IconButton icon={BellRing} label="Send test" spinning={sending} onClick={send} />
   );
 }
 
@@ -593,9 +622,7 @@ function SetupKeysRow() {
             : "Google and Plaid keys are saved on this device."
       }
     >
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Enter keys
-      </Button>
+      <IconButton icon={KeyRound} label="Enter keys" onClick={() => setOpen(true)} />
       <SetupKeysDialog open={open} status={status} onOpenChange={setOpen} onSaved={setStatus} />
     </Row>
   );
@@ -957,14 +984,7 @@ export default function SettingsPage() {
             className="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
           />
           {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <IconButton icon={X} label="Clear search" variant="ghost" small className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => setSearch("")} />
           )}
         </div>
 
@@ -995,16 +1015,16 @@ export default function SettingsPage() {
                       {entry.title}
                     </button>
                     {entry.children.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => expandNav(entry.id, !open)}
+                      <IconButton
+                        icon={ChevronDown}
+                        label={`${entry.title} sub sections`}
+                        variant="ghost"
+                        small
+                        className={open ? undefined : "-rotate-90"}
                         aria-expanded={open}
                         aria-controls={childrenId}
-                        aria-label={`${entry.title} sub sections`}
-                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      >
-                        <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? "" : "-rotate-90"}`} />
-                      </button>
+                        onClick={() => expandNav(entry.id, !open)}
+                      />
                     )}
                   </div>
                   <AnimatePresence initial={false}>
@@ -1049,9 +1069,7 @@ export default function SettingsPage() {
                 <Combo error={Boolean(status.error)}>
                   {status.error ? "not registered" : status.accelerator ? formatAccelerator(status.accelerator) : "not set"}
                 </Combo>
-                <Button variant="outline" size="sm" onClick={() => editHotkey(action)}>
-                  Change
-                </Button>
+                <IconButton icon={Pencil} label="Change" onClick={() => editHotkey(action)} />
               </Row>
             );
           })}
@@ -1131,9 +1149,13 @@ export default function SettingsPage() {
               title="Obsidian vault folder"
               description={vaultError && vaultPath ? `Unavailable: ${vaultPath}` : vaultPath ?? "No folder chosen yet."}
             >
-              <Button variant="outline" size="sm" disabled={pickVault.isPending} onClick={chooseVault}>
-                {vaultPath ? "Change folder" : "Choose folder"}
-              </Button>
+              {vaultPath ? (
+                <IconButton icon={FolderSearch} label="Change folder" spinning={pickVault.isPending} onClick={chooseVault} />
+              ) : (
+                <Button size="sm" disabled={pickVault.isPending} onClick={chooseVault}>
+                  <FolderSearch aria-hidden="true" /> Choose folder
+                </Button>
+              )}
             </Row>
           </Section>
         )}
@@ -1471,9 +1493,13 @@ export default function SettingsPage() {
             </Row>
             <Row title="Last entry time" description="Warns about option trades opened after this New York time. Clear it for no limit. Default 11:00 AM.">
               <TimeField value={ledger.rules.lastEntry ?? ""} aria-label="Last entry time" placeholder="No limit" disabled={!ledger.rules.on} onChange={(lastEntry) => ledgerSettings.setRules({ lastEntry })} className="w-32 px-2" />
-              <Button size="sm" variant="outline" aria-label="Clear last entry time" disabled={!ledger.rules.on || ledger.rules.lastEntry === null} onClick={() => ledgerSettings.setRules({ lastEntry: null })}>
-                Clear
-              </Button>
+              <IconButton
+                icon={X}
+                label="Clear last entry time"
+                variant="ghost"
+                disabled={!ledger.rules.on || ledger.rules.lastEntry === null}
+                onClick={() => ledgerSettings.setRules({ lastEntry: null })}
+              />
             </Row>
             <Row title="AI provider" description="Used for AI feedback on a trade and the journal analysis in the Ledger stats. Trade details and journal notes are sent to this provider only when you click one of those buttons. None turns them off. Default None.">
               <AiProviderSelect value={ledger.aiProvider} onChange={ledgerSettings.setAiProvider} label="Ledger AI provider" />

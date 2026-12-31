@@ -2,9 +2,9 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { useAppActions, useFinancialCategories, useTaskCategories, useTasks, useTransactions, type FinancialCategory } from "@/contexts/AppContext";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ModalDialog } from "@/components/ui/modal-dialog";
-import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
+import { IconButton } from "@/components/ui/icon-button";
 import { NumberInput } from "@/components/ui/number-input";
 import { ColorSwatchButton } from "@/components/ui/color-picker";
 import { useDebouncedValue } from "@/lib/utils";
@@ -82,13 +82,15 @@ function FinancialRow({ cat, onRemove }: { cat: FinancialCategory; onRemove: () 
         data-private
         className="w-24 bg-secondary/50 rounded-lg px-2 py-1 text-xs text-right outline-none focus:ring-1 focus:ring-primary/50"
       />
-      <button
+      <IconButton
+        icon={Trash2}
+        label={`Delete ${cat.name}`}
+        variant="ghost"
+        small
+        danger
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
         onClick={onRemove}
-        aria-label={`Delete ${cat.name}`}
-        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }
@@ -140,9 +142,7 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
               {mode === "financial" ? "Add, remove, rename, recolour or budget categories" : "Add or remove categories"}
             </DialogDescription>
           </div>
-          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground">
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
 
         {/* Existing categories */}
@@ -153,13 +153,15 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
             <div key={cat.id} className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30 group">
               <div className="w-3 h-3 rounded-full shrink-0" style={{ background: cat.color }} />
               <span className="text-sm font-medium flex-1">{cat.name}</span>
-              <button
+              <IconButton
+                icon={Trash2}
+                label={`Delete ${cat.name}`}
+                variant="ghost"
+                small
+                danger
+                className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
                 onClick={() => ask(cat)}
-                aria-label={`Delete ${cat.name}`}
-                className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              />
             </div>
           ))}
           {categories.length === 0 && (
@@ -211,13 +213,13 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
               <span className="text-[11px] text-muted-foreground shrink-0">Hex</span>
             </div>
           </div>
-          <button
+          <Button
             onClick={add}
             disabled={!name.trim()}
-            className="w-full bg-primary hover:bg-primary/90 disabled:opacity-40 text-primary-foreground rounded-lg py-2 text-sm font-medium transition-colors flex items-center justify-center gap-1.5"
+            className="w-full"
           >
-            <Plus className="w-3.5 h-3.5" /> Add Category
-          </button>
+            <Plus /> Add Category
+          </Button>
         </div>
 
         <AlertDialog open={removing} onOpenChange={setRemoving}>
@@ -241,22 +243,12 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
   );
 }
 
-export function CategoryManagerButton({ mode, label, iconOnly }: { mode: Mode; label?: string; iconOnly?: boolean }) {
+export function CategoryManagerButton({ mode, label }: { mode: Mode; label?: string }) {
   const [open, setOpen] = useState(false);
   useShortcut("engine.editCategories", () => setOpen(true), mode === "task");
   return (
     <>
-      {iconOnly ? (
-        <IconButton icon={Settings} label={label || "Categories"} onClick={() => setOpen(true)} className={GLASS_ICON_BUTTON} />
-      ) : (
-        <button
-          onClick={() => setOpen(true)}
-          className="glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-        >
-          <Settings className="w-3.5 h-3.5" />
-          {label || "Categories"}
-        </button>
-      )}
+      <IconButton icon={Settings} label={label || "Categories"} onClick={() => setOpen(true)} />
       <AnimatePresence>
         {open && <CategoryManager mode={mode} onClose={() => setOpen(false)} />}
       </AnimatePresence>

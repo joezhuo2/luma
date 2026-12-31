@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { toast } from "sonner";
@@ -201,7 +201,7 @@ describe("PoolView", () => {
     show();
     const all = await screen.findByRole("button", { name: /accept all \(0\)/i });
     expect(all).toHaveAttribute("aria-disabled", "true");
-    fireEvent.focus(all);
+    act(() => all.focus());
     expect((await screen.findAllByText(/pick a subtopic for the questions first/i)).length).toBeGreaterThan(0);
     fireEvent.click(all);
     expect(saveQuestion).not.toHaveBeenCalled();

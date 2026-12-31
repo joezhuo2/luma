@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BookOpen, Check, FileQuestion, FolderInput, FolderOpen, Library, Play, Presentation, RefreshCw, Trash2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +23,6 @@ import { unverifiedBadge } from "./CardSource";
 import { errorText } from "./errorText";
 import { FileSearch } from "./FileSearch";
 import { FindAllQuestionsButton, FindQuestionsButton } from "./FindQuestions";
-import { IconAction } from "./IconAction";
 import { isCourse, type Course, type Topic } from "./model";
 import { enterPlace, goBack, here, scrollersOf, type Spot } from "./places";
 import { ProcessAllButton } from "./ProcessAllButton";
@@ -80,7 +80,7 @@ export function ResourceToolbar({ course }: { course: Course }) {
   return (
     <div className="flex items-center gap-1">
       {UPLOADS.map(([t, label, icon]) => (
-        <IconAction
+        <IconButton
           key={t}
           icon={icon}
           label={label}
@@ -138,12 +138,16 @@ function Suggestions({ code, resource, onDone }: { code: string; resource: Resou
           <span>Update _course.md: {suggestionText(s)}</span>
           {s.quote && <span className="italic text-muted-foreground truncate">"{s.quote}"</span>}
           <span className="ml-auto flex gap-1">
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => void act("Could not update the topic", () => acceptSuggestion(folder, code, resource.sidecar, s))}>
+            <Button size="sm" disabled={busy} onClick={() => void act("Could not update the topic", () => acceptSuggestion(folder, code, resource.sidecar, s))}>
               <Check className="h-3.5 w-3.5 mr-1" /> Accept
             </Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void act("Could not dismiss the suggestion", () => dismissSuggestion(resource.sidecar, s.id))}>
-              <X className="h-3.5 w-3.5 mr-1" /> Dismiss
-            </Button>
+            <IconButton
+              icon={X}
+              label="Dismiss"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => void act("Could not dismiss the suggestion", () => dismissSuggestion(resource.sidecar, s.id))}
+            />
           </span>
         </li>
       ))}
@@ -258,16 +262,18 @@ export function ResourcesTab({ course, topics, onReading, initialResource }: { c
                       {r.processed && <span className="rounded-full border border-primary/40 text-primary px-2 text-[11px] uppercase tracking-wide">Processed</span>}
                       {desktop && (
                         <span className="ml-auto flex gap-0.5">
-                          <IconAction
+                          <IconButton
+                            variant="ghost" small
                             icon={r.processed ? RefreshCw : Play}
                             label={`${r.processed ? "Reprocess" : "Process"} ${r.name}`}
                             hint="Pull its questions into the pool"
                             busy={!!p}
                             action={() => process(r)}
                           />
-                          <FindQuestionsButton jobs={[{ resource: r, code: course.code, topics }]} label={`Find questions in ${r.name} with AI`} />
-                          <IconAction icon={BookOpen} label={`Open ${r.name}`} hint="Read it with its question pool" action={() => openResource(r)} />
-                          <IconAction
+                          <FindQuestionsButton small jobs={[{ resource: r, code: course.code, topics }]} label={`Find questions in ${r.name} with AI`} />
+                          <IconButton variant="ghost" small icon={BookOpen} label={`Open ${r.name}`} hint="Read it with its question pool" action={() => openResource(r)} />
+                          <IconButton
+                            variant="ghost" small
                             icon={FolderOpen}
                             label={`Show ${r.name} in File Explorer`}
                             hint="Opens its folder with the file selected"
@@ -277,8 +283,8 @@ export function ResourcesTab({ course, topics, onReading, initialResource }: { c
                               return false;
                             }}
                           />
-                          <IconAction icon={FolderInput} label={`Move ${r.name}`} hint="Another topic or type" action={() => setMoving(r)} />
-                          <IconAction icon={Trash2} label={`Delete ${r.name}`} hint="Asks first, then moves it to the trash" className="hover:text-destructive" action={() => { setDeleting(r); return false; }} />
+                          <IconButton variant="ghost" small icon={FolderInput} label={`Move ${r.name}`} hint="Another topic or type" action={() => setMoving(r)} />
+                          <IconButton variant="ghost" small icon={Trash2} label={`Delete ${r.name}`} hint="Asks first, then moves it to the trash" className="hover:text-destructive" action={() => { setDeleting(r); return false; }} />
                         </span>
                       )}
                     </div>

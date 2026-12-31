@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Orbit, Smile } from "lucide-react";
 import { useCard } from "@/components/cards/card";
 import type { ChartData } from "@/components/charts/data";
+import { IconButton } from "@/components/ui/icon-button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import type { TodayEntry } from "@/lib/dailyNote";
 import { correlate, pairDays, type Correlation } from "@/lib/moodCorrelation";
@@ -111,10 +112,7 @@ function Mood({ w, h, settings, review }: ReviewCardProps) {
       icon={Smile}
       loading={loading && !failed}
       actions={
-        <button type="button" className="orbit-chip inline-flex items-center gap-1.5" onClick={seeYear}>
-          <Orbit className="w-3 h-3" aria-hidden="true" />
-          See the year
-        </button>
+        <IconButton icon={Orbit} label="See the year" variant="ghost" tone="orbit" onClick={seeYear} />
       }
     >
       {failed ? (

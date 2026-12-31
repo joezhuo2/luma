@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, PenLine, Settings2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import type { CardProps } from "@/components/cards/card";
 import { MoodPicker } from "@/modules/orbit/MoodPicker";
@@ -136,11 +138,14 @@ export function TodayCard({ w, settings }: CardProps) {
       actions={
         <>
           <span className="text-[11px] text-muted-foreground">{new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
-          <GlassTip label="Moods and tags" hint="Rename moods, add or remove tags" tone="orbit">
-            <button type="button" className="orbit-icon-button" onClick={() => setMoodSettings(true)} aria-label="Manage moods and tags">
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
+          <IconButton
+            icon={Settings2}
+            label="Manage moods and tags"
+            hint="Rename moods, add or remove tags"
+            tone="orbit"
+            variant="ghost"
+            onClick={() => setMoodSettings(true)}
+          />
         </>
       }
     >
@@ -242,10 +247,10 @@ export function TodayCard({ w, settings }: CardProps) {
               </label>
             )}
             <div className="flex flex-col items-end gap-1.5 min-w-0">
-              <button type="submit" className="orbit-button" disabled={!ready || pending}>
-                {pending || !ready ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <PenLine className="w-4 h-4" aria-hidden="true" />}
+              <Button type="submit" size="sm" disabled={!ready || pending}>
+                {pending || !ready ? <Loader2 className="animate-spin" aria-hidden="true" /> : <PenLine aria-hidden="true" />}
                 Save to daily note
-              </button>
+              </Button>
               {path && (
                 <GlassTip label={path} hint={dirty ? "Unsaved changes" : "Daily note"} tone="orbit">
                   <p className="text-[11px] text-muted-foreground truncate max-w-full">

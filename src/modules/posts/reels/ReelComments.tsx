@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Check, CheckCheck, Copy, ExternalLink, EyeOff, Loader2, Pencil, Sparkles } from "lucide-react";
+import { CheckCheck, Copy, ExternalLink, EyeOff, Loader2, Pencil, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { MorphButton } from "@/components/ui/morph-button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
@@ -61,7 +60,7 @@ export function ReelCommentCard({ comment, reel, studio }: { comment: ReelCommen
               <>
                 <IconButton icon={EyeOff} label="Skip" hint="Needs no answer" variant="ghost" onClick={() => void studio.setComment(comment, { state: "skipped" }, `${comment.from} is off your list`)} />
                 <IconButton icon={Pencil} label={answer ? "Edit the answer" : "Write an answer"} variant="ghost" onClick={() => setEdit(answer)} />
-                {answer && <MorphButton icon={Copy} done={Check} label="Copy the answer" doneLabel="Copied" onPress={() => studio.actions.copy(answer)} />}
+                {answer && <IconButton variant="ghost" icon={Copy} label="Copy the answer" doneLabel="Copied" action={() => studio.actions.copy(answer)} />}
                 <IconButton icon={CheckCheck} label="Mark as answered" variant="ghost" onClick={() => void studio.setComment(comment, { state: "answered" }, `${comment.from} is answered`)} />
               </>
             )}

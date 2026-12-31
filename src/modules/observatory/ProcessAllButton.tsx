@@ -1,7 +1,7 @@
 import { Play, RefreshCw } from "lucide-react";
 import { useShortcut } from "@/hooks/useShortcut";
 import { isDesktop } from "@/lib/platform";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import { useCourseResources } from "./resources/ingest";
 import { useCoursesTopics } from "./useObservatory";
 import { useProcessAll } from "./useProcessAll";
@@ -17,7 +17,7 @@ export function ProcessAllButton({ codes }: { codes: string[] }) {
   useShortcut("observatory.processAll", start, isDesktop() && !loading && !running && jobs.length > 0);
   if (!isDesktop()) return null;
   return (
-    <IconAction
+    <IconButton
       icon={redo ? RefreshCw : Play}
       label={`${redo ? "Reprocess all" : "Process all"} (${jobs.length})`}
       hint={redo ? "Run every PDF again; your pool edits are kept" : "Pull questions from every unprocessed PDF into Review"}

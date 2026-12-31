@@ -73,9 +73,9 @@ function PlanRow({ Row, plan, children }: { Row: RowType; plan: AiPlan; children
             <li key={a.id} className="flex min-h-10 items-center gap-2 rounded-lg border border-border/50 bg-background/20 px-3 py-1">
               <span className="min-w-0 flex-1 truncate text-sm">{a.name}</span>
               <span className={`shrink-0 text-xs ${a.signedIn && !a.limited ? "text-muted-foreground" : "text-amber-500"}`}>{accountState(a)}</span>
-              {!a.signedIn && isDesktop() && <IconButton icon={LogIn} label={`Sign in to ${a.name}`} onClick={() => void signIn(a.env)} disabled={busy} />}
-              {i > 0 && <IconButton icon={ArrowUpToLine} label={`Use ${a.name} first`} onClick={() => act.mutate({ action: "first", plan, id: a.id }, { onError: failed })} disabled={busy} />}
-              {!a.main && <IconButton icon={Trash2} label={`Remove ${a.name}`} onClick={() => setLeaving(a)} disabled={busy} />}
+              {!a.signedIn && isDesktop() && <IconButton small icon={LogIn} label={`Sign in to ${a.name}`} onClick={() => void signIn(a.env)} disabled={busy} />}
+              {i > 0 && <IconButton small icon={ArrowUpToLine} label={`Use ${a.name} first`} onClick={() => act.mutate({ action: "first", plan, id: a.id }, { onError: failed })} disabled={busy} />}
+              {!a.main && <IconButton small icon={Trash2} label={`Remove ${a.name}`} onClick={() => setLeaving(a)} disabled={busy} />}
             </li>
           ))}
         </ul>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, Bell, BellRing, CalendarDays, GripVertical, Plus, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -216,23 +218,23 @@ function HabitRow({
   return (
     <li className={`orbit-habit-row ${dragging ? "orbit-habit-row-dragging" : ""}`} data-habit-id={habit.id}>
       <div className="flex items-center gap-2">
-        <GlassTip label="Drag to reorder" hint="Or use the arrow keys" tone="orbit">
-          <button
-            type="button"
-            className="orbit-habit-grip"
-            aria-label={`Move ${habit.name}`}
-            onPointerDown={onGrab}
-            onKeyDown={(e) => {
+        <IconButton
+          icon={GripVertical}
+          label={`Move ${habit.name}`}
+          hint="Drag to reorder, or use the arrow keys"
+          tone="orbit"
+          variant="ghost"
+          small
+          className="orbit-habit-grip"
+          onPointerDown={onGrab}
+          onKeyDown={(e) => {
               if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
                 onMove(e.key === "ArrowUp" ? -1 : 1);
               }
             }}
-          >
-            <GripVertical className="w-3.5 h-3.5" />
-          </button>
-        </GlassTip>
-        <GlassTip label="Colour" hint={picking ? "Close" : "Change"} tone="orbit">
+        />
+        <GlassTip label={`Colour of ${habit.name}`} hint={picking ? "Close" : "Change"} tone="orbit">
           <button
             type="button"
             className="orbit-habit-dot orbit-habit-dot-button"
@@ -257,44 +259,38 @@ function HabitRow({
           aria-label="Habit name"
           className="orbit-habit-name"
         />
-        <GlassTip label="Schedule and amount" hint={scheduleHint(habit)} tone="orbit">
-          <button
-            type="button"
-            className="orbit-icon-button"
-            aria-label={`Schedule for ${habit.name}`}
-            aria-expanded={scheduling}
-            onClick={() => setScheduling((s) => !s)}
-          >
-            <CalendarDays className="w-3.5 h-3.5" />
-          </button>
-        </GlassTip>
-        <GlassTip label="Reminder" hint={reminder ? `At ${reminder.time}` : "Off"} tone="orbit">
-          <button
-            type="button"
-            className="orbit-icon-button"
-            aria-label={`Reminder for ${habit.name}`}
-            aria-expanded={reminding}
-            onClick={() => setReminding((r) => !r)}
-          >
-            {reminder ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
-          </button>
-        </GlassTip>
-        <GlassTip label="Ticks itself" hint={autoHint(rule)} tone="orbit">
-          <button
-            type="button"
-            className="orbit-icon-button"
-            aria-label={`Ticks itself: ${habit.name}`}
-            aria-expanded={automating}
-            onClick={() => setAutomating((a) => !a)}
-          >
-            <Zap className={`w-3.5 h-3.5 ${rule ? "fill-current" : ""}`} />
-          </button>
-        </GlassTip>
-        <GlassTip label="Remove" hint="Its history stays in past reviews" tone="orbit">
-          <button type="button" className="orbit-icon-button orbit-habit-archive" onClick={onArchive} aria-label={`Remove ${habit.name}`}>
-            <Archive className="w-3.5 h-3.5" />
-          </button>
-        </GlassTip>
+        <IconButton
+          icon={CalendarDays}
+          label={`Schedule for ${habit.name}`}
+          hint={scheduleHint(habit)}
+          tone="orbit"
+          variant="ghost"
+          small
+          aria-expanded={scheduling}
+          onClick={() => setScheduling((s) => !s)}
+        />
+        <IconButton
+          icon={reminder ? BellRing : Bell}
+          label={`Reminder for ${habit.name}`}
+          hint={reminder ? `At ${reminder.time}` : "Off"}
+          tone="orbit"
+          variant="ghost"
+          small
+          aria-expanded={reminding}
+          onClick={() => setReminding((r) => !r)}
+        />
+        <IconButton
+          icon={Zap}
+          label={`Ticks itself: ${habit.name}`}
+          hint={autoHint(rule)}
+          tone="orbit"
+          variant="ghost"
+          small
+          className={rule ? "[&_svg]:fill-current" : undefined}
+          aria-expanded={automating}
+          onClick={() => setAutomating((a) => !a)}
+        />
+        <IconButton icon={Archive} label={`Remove ${habit.name}`} hint="Its history stays in past reviews" tone="orbit" variant="ghost" small danger onClick={onArchive} />
       </div>
       {picking && (
         <div className="mt-2.5 pl-7">
@@ -442,10 +438,10 @@ export function HabitManager({ open, onOpenChange }: { open: boolean; onOpenChan
               className="orbit-textarea"
             />
             <ColorPicker value={color} onChange={setColor} label="New habit colour" />
-            <button type="submit" className="orbit-button" disabled={!name.trim() || adding}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
+            <Button type="submit" size="sm" disabled={!name.trim() || adding}>
+              <Plus aria-hidden="true" />
               Add habit
-            </button>
+            </Button>
           </form>
         </DialogContent>
       </Dialog>

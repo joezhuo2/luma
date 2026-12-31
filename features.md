@@ -64,7 +64,7 @@ Weekly, monthly and yearly reviews, between Home and the Engine.
 Full CRUD task management with categories, due dates, priorities, and completion tracking.
 
 - Repeats every N days, weekly on chosen weekdays, monthly on the start date's day, or N days after you complete it (for chores that slide).
-- Overdue tasks get their own group at the top of the list with a one-click **Today** reschedule.
+- Overdue tasks get their own group at the top of the list with a one-click icon that moves them to today.
 - Each task can carry a time estimate (15m, 30m, 1h, 2h, 4h or any number of minutes), shown on its card, and a **Fits today?** bar at the top of the page weighs today's open estimates against the free time left in your work day, minus timed events in your Horizon calendar.
 - Tasks also carry notes and subtasks: a checklist on the task, and other tasks nested under it, with a **+N subtasks** count on the card.
 - Any open task can be snoozed until a later date or to Someday, and stays out of the way until it wakes.
@@ -86,7 +86,7 @@ Full CRUD task management with categories, due dates, priorities, and completion
 - A second click during the pause cancels it.
 - Unticking plays it in reverse.
 - Instant in performance mode or with the OS reduced-motion setting.
-- Deleting, completing or rescheduling a task (the **Today** button, moving every overdue task to today, snoozing or unsnoozing, a Board drag to another column, or changing its dates in the edit form) shows a toast with an **Undo** button for 5 s that puts it back as it was.
+- Deleting, completing or rescheduling a task (the calendar icon that moves it to today, moving every overdue task to today, snoozing or unsnoozing, a Board drag to another column, or changing its dates in the edit form) shows a toast with an **Undo** button for 5 s that puts it back as it was.
 
 ### Time estimates and capacity
 
@@ -675,6 +675,7 @@ Dedicated sidebar page for every preference: hotkeys, launch at login, notificat
 
 - A search box (Ctrl+F) hides sections that don't match and unfolds the ones that do.
 - **Appearance** holds the theme and the look: accent colour, card corners, glass strength (blur and transparency together, more solid as the blur goes away), spacing, text size and animation speed (Off is the same switch as in Performance). **Look of** picks the whole app or one section, which follows the app until you change something there; the icon next to a value goes back. A preview shows the choice first. A dark accent is lightened until it reads well, and small text never shrinks. Page art, terminals, the note editor, the taskbar and Luna Files keep their own look.
+- **Buttons.** The main action of a page or card shows its name. Every other button outside dialogs is an icon with a tooltip that names it; the icon moves when you press it, spins while it works and turns into a checkmark when there is a result. Dialog buttons, choices, permission questions and anything that cannot be undone, such as resetting all shortcuts, keep their words.
 - **Header buttons.** The more menu (three dots) in the headers of The Engine, The Horizon and The Archive picks which buttons show. A hidden button moves into that menu, so nothing is lost. The Engine's Categories and Sort & Filter always stay in place.
 - **Data** exports all settings and layouts to one JSON file and imports it again. Import lists what will change, replaces the current settings, reloads Luna and keeps a copy for **Undo last import**; a broken file changes nothing. The file holds only settings on a fixed list, never API keys, tokens, sign-ins, mail, chats, journal drafts or the wishlist; a setting with a password or key in it (also in a web address) is left out and named, and import never touches it. It also leaves out the taskbar, Luna Files, the converter, global hotkeys, and your own background images. The focus timer brings only its lengths, and a session in progress keeps its own until it ends.
 - **In-app shortcuts** lists every shortcut of the main window by page, plus, on the web, **Open search bar** under General (Ctrl+K by default; on desktop the one search shortcut is under **Keyboard shortcuts**); click one to record a new key (Esc cancels), with a warning if another action on that page or a general one already uses it. Keys of the global hotkeys, editing keys such as Ctrl+C, and Enter, Space or Tab alone are refused, and a global hotkey cannot take a key an in-app shortcut uses. There is a Reset per row and a **Reset all**.

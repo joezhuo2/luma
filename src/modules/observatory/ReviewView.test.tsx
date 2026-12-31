@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { serializeTopic, topicFromData, type Course, type Topic } from "./model";
 import { parseQuestions } from "./questions";
@@ -55,6 +56,7 @@ const renderView = () =>
     <QueryClientProvider client={new QueryClient()}>
       <ReviewView courses={[course]} onClose={() => {}} />
     </QueryClientProvider>,
+    { wrapper: TooltipProvider },
   );
 
 const key = (code: string) => fireEvent.keyDown(document, { code });

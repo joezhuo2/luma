@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Check, Minus, Plus, Zap } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
@@ -178,19 +179,17 @@ export function HabitsToday({ kind, today, stacked }: { kind: "weekly" | "monthl
                 if (!h.target) return chip;
                 return (
                   <span key={h.id} className="inline-flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      className="orbit-icon-button"
-                      aria-label={`Less ${h.name}`}
+                    <IconButton
+                      icon={Minus}
+                      label={`Less ${h.name}`}
+                      variant="ghost"
+                      tone="orbit"
+                      small
                       disabled={!amount}
                       onClick={() => void setAmount(h.id, amount - step)}
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
+                    />
                     {chip}
-                    <button type="button" className="orbit-icon-button" aria-label={`More ${h.name}`} onClick={() => void setAmount(h.id, amount + step)}>
-                      <Plus className="w-3 h-3" />
-                    </button>
+                    <IconButton icon={Plus} label={`More ${h.name}`} variant="ghost" tone="orbit" small onClick={() => void setAmount(h.id, amount + step)} />
                   </span>
                 );
               })

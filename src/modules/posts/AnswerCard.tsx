@@ -1,8 +1,23 @@
 import { useRef, useState } from "react";
-import { Check, CheckCheck, Circle, CircleCheck, CircleDashed, Clock, Copy, ExternalLink, FileText, Loader2, MessageCircleQuestion, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
+import {
+  CheckCheck,
+  Circle,
+  CircleCheck,
+  CircleDashed,
+  Clock,
+  Copy,
+  ExternalLink,
+  FileText,
+  Loader2,
+  MessageCircleQuestion,
+  Pencil,
+  Send,
+  Trash2,
+  X,
+  Undo2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { MorphButton } from "@/components/ui/morph-button";
 import { morphed } from "@/lib/motion";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
@@ -79,20 +94,18 @@ function AnswerBody({ answer, linked = false, actions, editing, onEdit, sent, on
           <IconButton icon={FileText} label="Open the note" hint={answer.path} variant="ghost" onClick={() => actions.open(answer)} />
           {linked && /^https?:\/\//i.test(answer.target) && <IconButton icon={ExternalLink} label={idIn(answer.target) ? "Open their post" : "Open their profile"} variant="ghost" onClick={() => openLink(answer.target)} />}
           {answer.status === "dropped" ? (
-            <Button size="sm" variant="outline" onClick={() => actions.restore(answer)}>
-              <RotateCcw /> Bring back
-            </Button>
+            <IconButton icon={Undo2} label="Bring back" onClick={() => actions.restore(answer)} />
           ) : answer.status === "posted" ? (
-            <MorphButton icon={Copy} done={Check} label="Copy the response" doneLabel="Copied" onPress={() => actions.copy(answer)} />
+            <IconButton variant="ghost" icon={Copy} label="Copy the response" doneLabel="Copied" action={() => actions.copy(answer)} />
           ) : (
             <>
               <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped" variant="ghost" onClick={() => actions.drop(answer)} />
               <IconButton icon={Pencil} label="Edit" variant="ghost" onClick={() => onEdit(answer.path)} />
-              <MorphButton icon={Copy} done={Check} label="Copy the response" doneLabel="Copied" disabled={!answer.text} onPress={() => actions.copy(answer)} />
+              <IconButton variant="ghost" icon={Copy} label="Copy the response" doneLabel="Copied" disabled={!answer.text} action={() => actions.copy(answer)} />
               {sent.includes(answer.path) && (
                 <>
-                  <MorphButton icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" onPress={() => morphed().then(() => onPosted(answer))} />
-                  <MorphButton icon={Clock} done={X} label="Not posted yet" doneLabel="Not posted yet" onPress={() => morphed().then(() => onNotYet(answer))} />
+                  <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => onPosted(answer))} />
+                  <IconButton variant="ghost" icon={Clock} done={X} label="Not posted yet" doneLabel="Not posted yet" early action={() => morphed().then(() => onNotYet(answer))} />
                 </>
               )}
               <Button size="sm" disabled={!answer.text} onClick={() => actions.send(answer)}>

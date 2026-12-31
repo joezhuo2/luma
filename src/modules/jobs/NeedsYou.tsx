@@ -1,5 +1,5 @@
-import { CalendarClock, Check, MessageSquareReply, Mic, Reply, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CalendarClock, Check, MessageSquareReply, Mic, Reply, type LucideIcon, ClipboardList, NotebookPen } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { LazyList } from "@/components/ui/lazy-list";
 import { ROW } from "./ui";
 import { needText, type Need, type NeedKind } from "./model";
@@ -29,13 +29,15 @@ export function NeedsYou({ needs, now, busy, onOpen, onDone }: { needs: Need[]; 
               </span>
             </Row>
             {!onOpen || !onDone ? null : NEED_DONE[need.kind] ? (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDone(need)} aria-label={`${NEED_DONE[need.kind]}: ${need.job.company}`}>
-                {NEED_DONE[need.kind]}
-              </Button>
+              <IconButton icon={Check} label={`${NEED_DONE[need.kind]}: ${need.job.company}`} variant="ghost" small disabled={busy} onClick={() => onDone(need)} />
             ) : (
-              <Button size="sm" variant="ghost" onClick={() => onOpen(need)} aria-label={`${need.kind === "call" ? "Prepare" : "Add notes"}: ${need.job.company}`}>
-                {need.kind === "call" ? "Prepare" : "Add notes"}
-              </Button>
+              <IconButton
+                icon={need.kind === "call" ? ClipboardList : NotebookPen}
+                label={`${need.kind === "call" ? "Prepare" : "Add notes"}: ${need.job.company}`}
+                variant="ghost"
+                small
+                onClick={() => onOpen(need)}
+              />
             )}
           </li>
         );

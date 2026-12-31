@@ -9,8 +9,6 @@ import { usesSidecar } from "@/lib/platform";
 
 export const FIELD = "w-full bg-secondary/50 rounded-lg px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50";
 export const CARD_TITLE = "text-xs text-muted-foreground uppercase tracking-widest";
-export const GLASS_BUTTON = "glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary hover:bg-none transition-colors flex items-center gap-1";
-export const ICON_BUTTON = "p-1 text-muted-foreground hover:text-primary transition-colors";
 
 export function useCategoryOptions() {
   const categories = useFinancialCategories();

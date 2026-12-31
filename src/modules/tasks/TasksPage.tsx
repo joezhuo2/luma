@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Fragment, memo, useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useAppActions, useLoadError, useTaskCategories, useTasks, type Task, type Priority } from "@/contexts/AppContext";
 import { appUi } from "@/lib/appUi";
@@ -14,6 +15,7 @@ import {
   type RepeatKind,
   type RepeatRule,
 } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
 import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -159,39 +161,48 @@ const TaskItem = memo(function TaskItem({
     </span>
   );
   const rescheduleButton = overdue && (
-    <button
+    <IconButton
+      icon={CalendarClock}
+      label={`Reschedule ${task.name} to today`}
+      variant="ghost"
+      small
+      className="text-amber-300"
       onClick={() =>
         rescheduleTasks([{ id: task.id, updates: rescheduleToToday(task, toLocalDateStr()) }], `${task.name} moved to today`)
       }
-      title="Reschedule to today"
-      aria-label={`Reschedule ${task.name} to today`}
-      className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-amber-300 hover:bg-amber-400/10 transition-colors shrink-0"
-    >
-      <CalendarClock className="w-3.5 h-3.5" />
-      Today
-    </button>
+    />
   );
   const expandButton = (
-    <button
+    <IconButton
+      icon={ChevronDown}
+      label={expanded ? `Hide details of ${task.name}` : `Show details of ${task.name}`}
+      variant="ghost"
+      small
+      className={`${board || expanded || progress.total || task.notes ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"} ${expanded ? "rotate-180" : ""}`}
       onClick={toggleExpanded}
       aria-expanded={expanded}
-      aria-label={expanded ? `Hide details of ${task.name}` : `Show details of ${task.name}`}
-      className={`transition-[opacity,transform] text-muted-foreground hover:text-primary ${
-        board || expanded || progress.total || task.notes ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-      } ${expanded ? "rotate-180" : ""}`}
-    >
-      <ChevronDown className="w-4 h-4" />
-    </button>
+    />
   );
   const actions = (
     <>
       {snoozed ? <UnsnoozeButton task={task} /> : canSnooze(task) && <SnoozeButton task={task} today={today} />}
-      <button onClick={() => edit(task)} aria-label={`Edit ${task.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-primary">
-        <Pencil className="w-4 h-4" />
-      </button>
-      <button onClick={() => deleteTask(task.id)} aria-label={`Delete ${task.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive">
-        <Trash2 className="w-4 h-4" />
-      </button>
+      <IconButton
+        icon={Pencil}
+        label={`Edit ${task.name}`}
+        variant="ghost"
+        small
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        onClick={() => edit(task)}
+      />
+      <IconButton
+        icon={Trash2}
+        label={`Delete ${task.name}`}
+        variant="ghost"
+        small
+        danger
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        onClick={() => deleteTask(task.id)}
+      />
     </>
   );
   const detailsPanel = (
@@ -307,15 +318,15 @@ const TaskItem = memo(function TaskItem({
             <div className="flex-1 min-w-0 cursor-pointer" onClick={toggleOpen}>
               {name}
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={ChevronDown}
+              label={open ? `Collapse ${task.name}` : `Expand ${task.name}`}
+              variant="ghost"
+              small
+              className={open ? "rotate-180" : undefined}
               onClick={toggleOpen}
               aria-expanded={open}
-              aria-label={open ? `Collapse ${task.name}` : `Expand ${task.name}`}
-              className="shrink-0 text-muted-foreground hover:text-primary transition-colors"
-            >
-              <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
-            </button>
+            />
           </div>
           <AnimatePresence initial={false}>
             {open && (
@@ -723,7 +734,7 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
     <ModalDialog onClose={onClose} dirty={dirty} className="p-6 space-y-4 max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-lg tracking-normal">{editingTask ? "Edit Task" : "New Task"}</DialogTitle>
-          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
         <input
           data-autofocus
@@ -850,9 +861,9 @@ export function TaskForm({ onClose, editingTask }: { onClose: () => void; editin
             <ThemedSelect value={parentId} aria-label="Subtask of" onChange={setParentId} options={parentOptions} />
           )}
         </div>
-        <button onClick={submit} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors">
+        <Button onClick={submit} className="w-full">
           {editingTask ? "Save Changes" : "Add Task"}
-        </button>
+        </Button>
     </ModalDialog>
   );
 }
@@ -1154,7 +1165,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
         </GlideEffect>
         <TaskSearch />
         <div className="flex items-center gap-2">
-          <CategoryManagerButton mode="task" iconOnly />
+          <CategoryManagerButton mode="task" />
           <TaskViewMenu />
         </div>
         <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
@@ -1208,13 +1219,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
                       </h2>
                       <span className="text-[11px] text-muted-foreground">{overdueTasks.length}</span>
                       {overdueTasks.length > 1 && (
-                        <button
-                          onClick={rescheduleAll}
-                          className="ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-amber-300 hover:bg-amber-400/10 transition-colors"
-                        >
-                          <CalendarClock className="w-3.5 h-3.5" />
-                          Move all to today
-                        </button>
+                        <IconButton icon={CalendarClock} label="Move all to today" variant="ghost" small className="ml-auto text-amber-300" onClick={rescheduleAll} />
                       )}
                     </div>
                     <AnimatePresence initial={false}>

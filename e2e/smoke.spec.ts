@@ -53,7 +53,7 @@ async function openPage(page: Page, label: string) {
 /** Hover a list row so its hidden edit/delete buttons show, then delete it. */
 async function deleteRow(row: Locator, confirms = false) {
   await row.hover();
-  await row.getByRole("button").last().click();
+  await row.getByRole("button", { name: /^Delete / }).click();
   if (confirms) await row.page().getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
 }
@@ -66,7 +66,7 @@ async function sweepLeftovers(rows: Locator, confirms = false) {
   for (let left = await rows.count(); left > 0; left--) {
     const row = rows.first();
     await row.hover();
-    await row.getByRole("button").last().click();
+    await row.getByRole("button", { name: /^Delete / }).click();
     if (confirms) await row.page().getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(rows).toHaveCount(left - 1);
   }

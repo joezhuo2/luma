@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { toast } from "sonner";
 import { AlertTriangle, ChevronDown, Pencil, Plus, Trash2, X } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThemedSelect } from "@/components/ui/field-controls";
@@ -38,9 +39,7 @@ export function TagInput({ tags, onChange, suggestions }: { tags: string[]; onCh
         {tags.map((t) => (
           <span key={t} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
             {t}
-            <button type="button" aria-label={`Remove tag ${t}`} onClick={() => onChange(tags.filter((x) => x !== t))} className="hover:text-foreground">
-              <X className="w-3 h-3" />
-            </button>
+            <IconButton icon={X} label={`Remove tag ${t}`} variant="ghost" small onClick={() => onChange(tags.filter((x) => x !== t))} />
           </span>
         ))}
       </div>
@@ -409,12 +408,8 @@ export function PositionDialog({
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
-                        <button type="button" aria-label="Edit this fill" onClick={() => onEdit(e)} className="p-1 text-muted-foreground hover:text-primary">
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" aria-label="Delete this fill" onClick={() => onDelete(e)} className="p-1 text-muted-foreground hover:text-destructive">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <IconButton icon={Pencil} label="Edit this fill" variant="ghost" small onClick={() => onEdit(e)} />
+                        <IconButton icon={Trash2} label="Delete this fill" variant="ghost" small danger onClick={() => onDelete(e)} />
                       </div>
                     </td>
                   </tr>

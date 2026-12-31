@@ -195,7 +195,7 @@ describe("CoursePage topics", () => {
     fireEvent.click(screen.getByRole("button", { name: "Limits" }));
     fireEvent.click(screen.getByRole("button", { name: "Add question" }));
     fireEvent.change(screen.getByLabelText("Front"), { target: { value: "Front" } });
-    fireEvent.change(screen.getByLabelText("Back"), { target: { value: "Back" } });
+    fireEvent.change(screen.getByLabelText("Back", { selector: "textarea" }), { target: { value: "Back" } });
     conflicts = 1;
     fireEvent.click(screen.getByRole("button", { name: "Save question" }));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("The subtopic note changed while saving", expect.anything()));

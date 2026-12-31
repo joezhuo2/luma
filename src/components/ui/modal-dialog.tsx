@@ -56,7 +56,10 @@ export function ModalDialog({ onClose, locked, dirty, scrim = "blur", motion = m
           aria-modal="true"
           {...(described ? {} : { "aria-describedby": undefined })}
           onOpenAutoFocus={(e) => {
-            const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-autofocus]");
+            const panel = e.currentTarget as HTMLElement;
+            const first = panel.querySelector<HTMLElement>("input, textarea, select, button");
+            const iconFirst = first instanceof HTMLButtonElement && !first.textContent;
+            const field = panel.querySelector<HTMLElement>("[data-autofocus]") ?? (iconFirst ? panel : null);
             if (!field) return;
             e.preventDefault();
             field.focus();

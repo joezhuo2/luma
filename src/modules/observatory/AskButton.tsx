@@ -1,6 +1,6 @@
 import { MessageCircleQuestion } from "lucide-react";
 import { isDesktop } from "@/lib/platform";
-import { IconAction } from "./IconAction";
+import { IconButton } from "@/components/ui/icon-button";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
 
 export const useCanAsk = (flag: "aiAskAll" | "aiAskCourse") => {
@@ -12,7 +12,7 @@ export const useCanAsk = (flag: "aiAskAll" | "aiAskCourse") => {
 export function AskButton({ disabled, label, onOpen }: { disabled: boolean; label: string; onOpen: () => void }) {
   if (!useCanAsk("aiAskAll")) return null;
   return (
-    <IconAction
+    <IconButton
       icon={MessageCircleQuestion}
       label={label}
       hint="Searches your files and sends your question, a map of them and the pages the AI picks to the selected AI provider"

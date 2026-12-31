@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, NotebookPen, RotateCcw, X } from "lucide-react";
+import { Check, Loader2, NotebookPen, X, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { CardProps } from "@/components/cards/card";
-import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useRawNote } from "@/hooks/useVault";
 import { dailyNotePath, parseToday, pickDailyFolder } from "@/lib/dailyNote";
 import { hasDaySection, mergeDay } from "@/lib/dayDraft";
@@ -15,6 +15,7 @@ import { SleptFields } from "@/modules/orbit/SleptFields";
 import { dayDrafts, offerLabel, type DayDraft } from "@/modules/orbit/draftDays";
 import { usePcTimes } from "@/modules/orbit/sources";
 import { useDayDraft, useOfferedDays } from "@/modules/orbit/useDayDraft";
+import { IconButton } from "@/components/ui/icon-button";
 import { OrbitFrame } from "@/modules/orbit/view";
 
 const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
@@ -119,22 +120,21 @@ function DraftForm({ wide, day, draft, writing, content, redo }: { wide: boolean
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="submit" className="orbit-button" disabled={busy}>
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check className="w-4 h-4" aria-hidden="true" />}
+          <Button type="submit" size="sm" disabled={busy}>
+            {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
             Accept
-          </button>
-          <GlassTip label="Write the draft again" hint={draft.edited ? "Replaces your changes to the draft" : "Reads your apps again"} tone="orbit">
-            <button type="button" className="orbit-button orbit-button-ghost" onClick={redo} disabled={busy}>
-              <RotateCcw className={`w-4 h-4 ${writing ? "animate-spin" : ""}`} aria-hidden="true" />
-              Redo
-            </button>
-          </GlassTip>
-          <GlassTip label="Skip this day" hint="Nothing is written to its note" tone="orbit">
-            <button type="button" className="orbit-button orbit-button-ghost" onClick={dismiss} disabled={busy}>
-              <X className="w-4 h-4" aria-hidden="true" />
-              Dismiss
-            </button>
-          </GlassTip>
+          </Button>
+          <IconButton
+            icon={RefreshCw}
+            label="Redo"
+            hint={draft.edited ? "Writes the draft again and replaces your changes" : "Writes the draft again from your apps"}
+            tone="orbit"
+            variant="ghost"
+            disabled={busy && !writing}
+            spinning={writing}
+            onClick={redo}
+          />
+          <IconButton icon={X} label="Dismiss" hint="Nothing is written to this day's note" tone="orbit" variant="ghost" onClick={dismiss} disabled={busy} />
         </div>
       </div>
     </form>

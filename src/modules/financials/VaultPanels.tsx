@@ -1,7 +1,8 @@
 import { useContext, useMemo, type ReactNode } from "react";
-import { CalendarClock, ExternalLink, Gauge, Landmark, Pencil, Target, Trash2 } from "lucide-react";
+import { CalendarClock, ExternalLink, Gauge, Landmark, Pencil, ReceiptText, Target, Trash2, Settings, X } from "lucide-react";
 import { CardLine, CardSections } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
+import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
@@ -29,7 +30,7 @@ import { upcomingBills } from "@/lib/mailPurchases";
 import { openExternal } from "@/lib/platform";
 import { addDays, cn, toLocalDateStr } from "@/lib/utils";
 import { BankLinks } from "./BankLinks";
-import { FIELD, ICON_BUTTON, useAccountOptions, useKnownSources, useMailItems } from "./shared";
+import { FIELD, useAccountOptions, useKnownSources, useMailItems } from "./shared";
 import { NetWorthChart } from "./VaultCharts";
 import { Figure, VaultFrame } from "./VaultFrame";
 import { useKept, useOpenVault, VaultContext } from "./vaultView";
@@ -155,25 +156,21 @@ export function UpcomingCard({ w, h, settings }: CardProps) {
       amount: b.amount === null ? null : money(b.amount),
       actions: (
         <>
-          <button type="button" aria-label={`Open email for ${b.name}`} title="Open email" className={ICON_BUTTON} onClick={() => void openExternal(b.url)}>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </button>
+          <IconButton icon={ExternalLink} label="Open email" aria-label={`Open email for ${b.name}`} variant="ghost" small onClick={() => void openExternal(b.url)} />
           {b.amount !== null && (
-            <Button
-              type="button"
-              size="sm"
+            <IconButton
+              icon={ReceiptText}
+              label="Log"
+              hint="Adds it to your expenses"
               variant="ghost"
+              small
               onClick={() => {
                 const payment = b.payment(today);
                 if (payment) void addTransaction({ ...payment, type: "expense", categoryId: categorise(b.name, rules, transactions) });
               }}
-            >
-              Log
-            </Button>
+            />
           )}
-          <Button type="button" size="sm" variant="ghost" onClick={() => void skip(b.sourceId)}>
-            Dismiss
-          </Button>
+          <IconButton icon={X} label="Dismiss" variant="ghost" small onClick={() => void skip(b.sourceId)} />
         </>
       ),
     })),
@@ -191,9 +188,7 @@ export function UpcomingCard({ w, h, settings }: CardProps) {
       icon={CalendarClock}
       actions={
         manage && (
-          <Button type="button" size="sm" variant="ghost" onClick={manage}>
-            Manage
-          </Button>
+          <IconButton icon={Settings} label="Manage" variant="ghost" onClick={manage} />
         )
       }
     >
@@ -325,18 +320,15 @@ export function AccountsCard({ w, h, settings }: CardProps) {
               <span data-private className="tabular-nums font-semibold">
                 <AnimatedNumber value={balances.get(a.id) ?? 0} format={money} />
               </span>
-              <button
-                type="button"
-                aria-label={`Edit ${a.name}`}
-                className={ICON_BUTTON}
+              <IconButton
+                icon={Pencil}
+                label="Edit" aria-label={`Edit ${a.name}`}
+                variant="ghost"
+                small
                 onClick={() => setForm({ id: a.id, name: a.name, opening: String(a.openingBalance), card: !!a.dueDay, dueDay: a.dueDay ? String(a.dueDay) : "" })}
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
+              />
               {!synced(a) && (
-                <button type="button" aria-label={`Delete ${a.name}`} className={ICON_BUTTON} onClick={() => void remove("accounts", a.id).then(reloadData)}>
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <IconButton icon={Trash2} label="Delete" aria-label={`Delete ${a.name}`} variant="ghost" small danger onClick={() => void remove("accounts", a.id).then(reloadData)} />
               )}
             </li>
           ))}
@@ -456,19 +448,16 @@ export function GoalsCard({ w, h, settings }: CardProps) {
                   <span className="shrink-0 text-xs text-muted-foreground" data-private>
                     {money(p.saved)} of {money(g.target)}
                   </span>
-                  <button
-                    type="button"
-                    aria-label={`Edit ${g.name}`}
-                    className={ICON_BUTTON}
+                  <IconButton
+                    icon={Pencil}
+                    label="Edit" aria-label={`Edit ${g.name}`}
+                    variant="ghost"
+                    small
                     onClick={() =>
                       setForm({ id: g.id, name: g.name, target: String(g.target), deadline: g.deadline ?? "", accountId: g.accountId ?? "", saved: String(g.saved) })
                     }
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button type="button" aria-label={`Delete ${g.name}`} className={ICON_BUTTON} onClick={() => void remove("goals", g.id)}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  />
+                  <IconButton icon={Trash2} label="Delete" aria-label={`Delete ${g.name}`} variant="ghost" small danger onClick={() => void remove("goals", g.id)} />
                 </div>
                 <Meter label={`${g.name} progress`} value={p.ratio} max={1} color="hsl(160 84% 39%)" />
                 {(g.deadline || p.perMonth !== null) && (

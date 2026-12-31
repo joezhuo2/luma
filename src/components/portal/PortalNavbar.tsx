@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Reorder } from "framer-motion";
 import { ArrowLeft, ArrowRight, ExternalLink, LogOut, Plus, RotateCw, Trash2 } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   ContextMenu,
   ContextMenuCheckboxItem,
@@ -292,36 +293,16 @@ export default function PortalNavbar({
           );
         })}
         <li className="shrink-0 list-none">
-          <PortalTip name="Connect an app">
-            <button type="button" onClick={onAdd} className="portal-icon-btn" aria-label="Connect an app">
-              <Plus className="w-4 h-4" />
-            </button>
-          </PortalTip>
+          <IconButton icon={Plus} label="Connect an app" variant="ghost" tone="portal" onClick={onAdd} />
         </li>
       </Reorder.Group>
 
       {desktop && active && (
         <div className="flex shrink-0 items-center gap-1" role="toolbar" aria-label={`${active.name} controls`}>
-          <PortalTip name="Back" align="end">
-            <button type="button" className="portal-icon-btn" onClick={() => onNavigate(active, "back")} aria-label="Back">
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-          </PortalTip>
-          <PortalTip name="Forward" align="end">
-            <button type="button" className="portal-icon-btn" onClick={() => onNavigate(active, "forward")} aria-label="Forward">
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </PortalTip>
-          <PortalTip name="Reload" align="end">
-            <button type="button" className="portal-icon-btn" onClick={() => onNavigate(active, "reload")} aria-label="Reload">
-              <RotateCw className="w-4 h-4" />
-            </button>
-          </PortalTip>
-          <PortalTip name="Open in browser" align="end">
-            <button type="button" className="portal-icon-btn" onClick={() => onOpenExternal(active)} aria-label="Open in browser">
-              <ExternalLink className="w-4 h-4" />
-            </button>
-          </PortalTip>
+          <IconButton icon={ArrowLeft} label="Back" variant="ghost" tone="portal" onClick={() => onNavigate(active, "back")} />
+          <IconButton icon={ArrowRight} label="Forward" variant="ghost" tone="portal" onClick={() => onNavigate(active, "forward")} />
+          <IconButton icon={RotateCw} label="Reload" variant="ghost" tone="portal" onClick={() => onNavigate(active, "reload")} />
+          <IconButton icon={ExternalLink} label="Open in browser" variant="ghost" tone="portal" onClick={() => onOpenExternal(active)} />
         </div>
       )}
 

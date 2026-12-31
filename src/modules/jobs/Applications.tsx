@@ -134,9 +134,7 @@ export function Applications({ cards, profile, tab, onTab, query, onQuery, searc
                   className="h-8 pl-8 pr-8 focus-visible:ring-inset focus-visible:ring-offset-0 [&::-webkit-search-cancel-button]:hidden"
                 />
                 {query && (
-                  <button type="button" onClick={() => onQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-                    <X className="h-4 w-4" />
-                  </button>
+                  <IconButton icon={X} label="Clear search" variant="ghost" small className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => onQuery("")} />
                 )}
               </div>
             )}

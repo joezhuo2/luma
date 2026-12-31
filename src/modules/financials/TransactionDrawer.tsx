@@ -1,6 +1,8 @@
+import { Button } from "@/components/ui/button";
 import { useRef, useState } from "react";
 import { Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
+import { IconButton } from "@/components/ui/icon-button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -19,7 +21,7 @@ import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { writeVaultBinary } from "@/lib/vaultNative";
 import { learnedRule } from "./mailImport";
-import { GLASS_BUTTON, ICON_BUTTON, useAccountOptions, useCategoryOptions } from "./shared";
+import { useAccountOptions, useCategoryOptions } from "./shared";
 
 type TxType = Transaction["type"];
 
@@ -110,7 +112,7 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
     <ModalDialog onClose={onClose} dirty={dirty} className="p-6 space-y-4 max-w-md">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-lg tracking-normal">{editingTransaction ? "Edit Transaction" : "Add Transaction"}</DialogTitle>
-          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
+          <IconButton icon={X} label="Close" variant="ghost" onClick={onClose} />
         </div>
         <input data-autofocus value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Description..."
           aria-label="Description"
@@ -161,21 +163,19 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
               <>
                 <Paperclip className="w-3.5 h-3.5 text-muted-foreground" />
                 <span className="flex-1 truncate">{form.receiptPath.split("/").pop()}</span>
-                <button type="button" aria-label="Remove receipt" className={ICON_BUTTON} onClick={() => setForm((f) => ({ ...f, receiptPath: "" }))}>
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                <IconButton icon={X} label="Remove receipt" variant="ghost" small onClick={() => setForm((f) => ({ ...f, receiptPath: "" }))} />
               </>
             ) : (
-              <button type="button" className={GLASS_BUTTON} onClick={() => fileInput.current?.click()}>
-                <Paperclip className="w-3.5 h-3.5" /> Attach receipt
-              </button>
+              <Button type="button" size="sm" variant="outline" onClick={() => fileInput.current?.click()}>
+                <Paperclip /> Attach receipt
+              </Button>
             )}
           </div>
         )}
         {item && <RelatedList item={item} leave={leave} />}
-        <button onClick={submit} disabled={!valid} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none">
+        <Button onClick={submit} disabled={!valid} className="w-full">
           {editingTransaction ? "Save Changes" : "Add Transaction"}
-        </button>
+        </Button>
     </ModalDialog>
   );
 }
