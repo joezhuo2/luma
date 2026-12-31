@@ -43,7 +43,18 @@ describe("readings", () => {
       expect(after.error).toBeTruthy();
     }
     expect(applyRead(item(), read({ currency: null }), day(2))).toMatchObject({ points: [], error: expect.stringContaining("currency") });
-    expect(lastPoint(applyRead(before, read({ currency: null, price: 70 }), day(2)))).toMatchObject({ price: 70, currency: "CAD" });
+    expect(applyRead(before, read({ currency: null, price: 70 }), day(2)).points).toBe(before.points);
+  });
+
+  it("refuses the price of another page the link leads to later", () => {
+    const before = item({ url: "https://shop.example/lamp?variant=2", points: [point(1, 80)], checkedAt: day(1).toISOString() });
+    for (const url of ["https://shop.example/lamps", "https://shop.example/lamp", "https://shop.example/lamp?variant=3", "https://other.example/lamp?variant=2"]) {
+      const after = applyRead(before, read({ url, name: "Other", availability: "out" }), day(2));
+      expect(after).toMatchObject({ name: "Lamp", url: before.url, points: before.points, checkedAt: before.checkedAt, availability: null, error: expect.stringContaining("another page") });
+      expect(wishlistAlerts([after], day(2))).toEqual([]);
+    }
+    expect(lastPoint(applyRead(before, read({ url: "http://www.shop.example/lamp/?a=1&variant=2" }), day(2)))?.price).toBe(10);
+    expect(applyRead(item({ points: [point(1, 80)] }), read({ url: "https://shop.example/lamps" }), day(2)).points).toHaveLength(1);
   });
 });
 

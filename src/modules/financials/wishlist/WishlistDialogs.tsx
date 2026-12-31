@@ -61,7 +61,8 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
   }));
   const { value: form, change, forget } = useDraft(`edit:${item.id}`, initial);
   const categories = useCategoryOptions();
-  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => form[k] !== initial[k]);
+  const edited = (field: keyof typeof initial) => form[field] !== initial[field];
+  const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(edited);
   const url = form.url.trim() ? safeLink(form.url) : null;
   const image = form.image.trim() ? safeLink(form.image) : null;
   const badUrl = !!form.url.trim() && !url;
@@ -74,23 +75,29 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
   };
   const save = () => {
     if (!valid) return;
-    const priceChanged = form.price !== initial.price || form.listPrice !== initial.listPrice || form.currency !== initial.currency;
-    const price = typed(form.price);
-    const own = (["name", "image", "store"] as OwnField[]).filter((f) => form[f] !== initial[f] && form[f].trim());
-    wishlist.change(item.id, (i) => ({
-      ...i,
-      name: form.name.trim(),
-      url,
-      image,
-      store: form.store.trim() || storeOf(url),
-      target: typed(form.target),
-      priority: form.priority as Priority,
-      categoryId: form.categoryId,
-      notes: form.notes.trim(),
-      typed: [...new Set([...i.typed, ...own])].filter((f) => form[f].trim()),
-      points: priceChanged && price !== null ? typePrice(i.points, { at: new Date().toISOString(), price, listPrice: typed(form.listPrice), currency: form.currency }) : i.points,
-      ...(url !== i.url ? { checkedAt: null, triedAt: null, error: null } : {}),
-    }));
+    const own = (["name", "image", "store"] as OwnField[]).filter((f) => edited(f) && form[f].trim());
+    wishlist.change(item.id, (i) => {
+      const now = lastPoint(i);
+      const price = edited("price") ? typed(form.price) : (now?.price ?? null);
+      const link = edited("url") ? url : i.url;
+      return {
+        ...i,
+        name: edited("name") ? form.name.trim() : i.name,
+        url: link,
+        image: edited("image") ? image : i.image,
+        store: edited("store") ? form.store.trim() || storeOf(link) : i.store,
+        target: edited("target") ? typed(form.target) : i.target,
+        priority: edited("priority") ? (form.priority as Priority) : i.priority,
+        categoryId: edited("categoryId") ? form.categoryId : i.categoryId,
+        notes: edited("notes") ? form.notes.trim() : i.notes,
+        typed: [...new Set([...i.typed, ...own])].filter((f) => !edited(f) || form[f].trim()),
+        points:
+          price !== null && (edited("price") || edited("listPrice") || edited("currency"))
+            ? typePrice(i.points, { at: new Date().toISOString(), price, listPrice: edited("listPrice") ? typed(form.listPrice) : (now?.listPrice ?? null), currency: edited("currency") ? form.currency : (now?.currency ?? form.currency) })
+            : i.points,
+        ...(link !== i.url ? { checkedAt: null, triedAt: null, error: null } : {}),
+      };
+    });
     leave();
   };
 

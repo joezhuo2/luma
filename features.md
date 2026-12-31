@@ -303,7 +303,7 @@ The **Wishlist** tab in The Vault keeps things you want to buy, grouped by store
 
 - **Add by link.** Paste a product link and Luna fills in the name, picture, store, currency, price, list price, discount and availability. It reads the product data that stores put in their pages (schema.org, Open Graph and product tags) and has its own reader for Amazon.
 - **When a page cannot be read,** the link is kept and a form opens to type the details. Many large stores refuse automated reading, so expect this. What you type is never overwritten by a later check, except the price.
-- **Price history.** Prices are tracked from the day you add an item, so lowest, highest and biggest discount are shown with "Since" and that date; they are not all-time values. Luna checks each price about once a day while it runs, one item at a time, and **Check all prices** does it at once. A check that fails never records a price.
+- **Price history.** Prices are tracked from the day you add an item, so lowest, highest and biggest discount are shown with "Since" and that date; they are not all-time values. Luna checks each price about once a day while it runs, one item at a time, and **Check all prices** does it at once. A check that fails never records a price, and neither does a price without a currency or a link that now opens another page.
 - **Price alerts.** One notification when a price falls to your target or below every price seen so far (**Settings → Notifications → Wishlist prices**).
 - **Budgets.** Give an item a budget category to see whether it fits what is left of that budget this month. CAD and USD prices only.
 - **Bought.** Marking an item as bought can log it as a Vault expense. Delete has Undo.
@@ -312,7 +312,7 @@ The **Wishlist** tab in The Vault keeps things you want to buy, grouped by store
 > [!WARNING]
 > Some stores, Amazon among them, forbid automated reading in their terms. Importing a cart is your choice.
 
-The list is kept in the app's own storage on this computer (`luna-wishlist` in `localStorage`), not in The Vault's database.
+The list is kept in the app's own storage on this computer (`luna-wishlist` in `localStorage`), not in The Vault's database. If that list is ever damaged, Luna starts a new one, says so and keeps a copy of the old data.
 
 ## The Ledger (trades)
 

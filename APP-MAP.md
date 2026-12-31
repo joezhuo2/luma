@@ -194,7 +194,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 |---|---|---|---|
 | Money and Wishlist tabs | Top of the page; the last one opened is remembered (`luna-vault-tab`) | `src/modules/financials/FinancialsPage.tsx` | `FinancialsPage` |
 | Page layout | Header and sections of the Money tab | `src/modules/financials/FinancialsPage.tsx` | `MoneyView`, `SummaryTiles` |
-| Wishlist tab | Link field with Add, Import a cart and Check all prices; Wanted, Carts and Bought tabs; one card per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView` |
+| Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; Wanted, Carts and Bought tabs; one card per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView` |
 | Wishlist item | Picture, price, discount, lowest and highest since the first day, target, budget fit; check, edit, bought and delete buttons | `src/modules/financials/wishlist/WishlistView.tsx` | `ItemRow` |
 | Imported cart | One card per store: total, read again, remove from Luna; each line can join the wishlist | `src/modules/financials/wishlist/WishlistView.tsx` | `CartCard`, `CartRow` |
 | Wishlist dialogs | Edit item, mark as bought, import a cart | `src/modules/financials/wishlist/WishlistDialogs.tsx` | `EditItemDialog`, `BoughtDialog`, `CartDialog` |

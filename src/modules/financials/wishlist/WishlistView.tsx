@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { Check, ImageOff, Pencil, Plus, RefreshCw, ShoppingBag, ShoppingCart, Trash2, Undo2 } from "lucide-react";
+import { Check, Copy, ImageOff, Pencil, Plus, RefreshCw, ShoppingBag, ShoppingCart, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
@@ -11,12 +11,13 @@ import { budgetLines, categorise, money } from "@/lib/finance";
 import { useBaseTransactions, useUsdCad } from "@/lib/fx";
 import { EASE_OUT } from "@/lib/motion";
 import { openExternal } from "@/lib/platform";
+import { linkKey } from "@/lib/productLink";
 import { undoToast } from "@/lib/undo";
 import { toLocalDateStr } from "@/lib/utils";
 import { CARD_TITLE, FIELD } from "../shared";
 import { cartStore, readCart } from "./cart";
 import { atTarget, AVAILABILITY_LABEL, budgetFit, byStore, newItem, price, priceStats, safeLink, sumByCurrency, type BudgetFit, type Cart, type CartLine, type Money, type WishItem } from "./model";
-import { useReading, useWishlist, wishlist } from "./store";
+import { useDamagedList, useReading, useWishlist, wishlist } from "./store";
 import { useDraft } from "./useDraft";
 import { BoughtDialog, CartDialog, EditItemDialog } from "./WishlistDialogs";
 
@@ -39,7 +40,7 @@ function Picture({ src }: { src: string | null }) {
 function Name({ name, url }: { name: string; url: string | null }) {
   if (!url) return <p className="truncate text-sm font-medium">{name}</p>;
   return (
-    <button type="button" title={name} onClick={() => void openExternal(url).catch(() => toast.error("The store could not be opened"))} className="block max-w-full truncate rounded text-left text-sm font-medium transition-colors hover:text-primary active:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+    <button type="button" title={name} onClick={() => void openExternal(url.replace(/^http:/, "https:")).catch(() => toast.error("The store could not be opened"))} className="block max-w-full truncate rounded text-left text-sm font-medium transition-colors hover:text-primary active:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
       {name}
     </button>
   );
@@ -117,7 +118,7 @@ function ItemRow({ item, fit, busy, onDialog }: { item: WishItem; fit: BudgetFit
 
 function CartRow({ line, store }: { line: CartLine; store: string }) {
   const { items } = useWishlist();
-  const listed = items.some((i) => (line.url ? i.url === line.url : i.name === line.name && i.store === store));
+  const listed = items.some((i) => (line.url ? !!i.url && linkKey(i.url) === linkKey(line.url) : i.name === line.name && i.store === store));
   const add = () => {
     const now = new Date();
     const known = line.price !== null && line.currency;
@@ -178,9 +179,29 @@ function CartCard({ cart, onDialog }: { cart: Cart; onDialog: (d: Dialog) => voi
   );
 }
 
+function DamagedNotice({ data }: { data: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(data);
+      setCopied(true);
+    } catch {
+      toast.error("The old data could not be copied", { description: "Click the Luna window, then try again." });
+    }
+  };
+  return (
+    <div role="alert" className="glass-card flex items-center gap-3 p-5">
+      <p className="min-w-0 flex-1 text-sm">Your saved wishlist could not be read, so it was started again empty. Luna kept the old data: copy it to add your links again.</p>
+      <IconButton icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy the old data"} variant="ghost" onClick={() => void copy()} />
+      <IconButton icon={X} label="Dismiss" variant="ghost" onClick={() => wishlist.dismissDamaged()} />
+    </div>
+  );
+}
+
 export default function WishlistView() {
   const { items, carts } = useWishlist();
   const reading = useReading();
+  const damaged = useDamagedList();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [dialog, setDialog] = useState<Dialog>(null);
   const { value: draft, change, forget } = useDraft("link", { link: "" });
@@ -201,19 +222,27 @@ export default function WishlistView() {
   const fits = open.map((i) => budgetFit(i, budgets, rate)).filter((f) => f !== null);
   const editing = dialog && dialog.kind !== "cart" ? items.find((i) => i.id === dialog.id) : undefined;
 
+  const listed = (url: string, except?: string) => wishlist.getState().items.find((i) => i.id !== except && !i.boughtAt && i.url && linkKey(i.url) === linkKey(url));
+  const alreadyListed = (item: WishItem) => toast.info("Already on your wishlist", { description: item.name });
+
   const add = async () => {
     const url = safeLink(draft.link);
     if (!url) return setWrong(true);
     change({ link: "" });
     forget();
     setTab("wishlist");
-    const known = items.find((i) => i.url === url && !i.boughtAt);
-    if (known) return void toast.info("Already on your wishlist", { description: known.name });
+    const known = listed(url);
+    if (known) return void alreadyListed(known);
     const item = newItem(url, new Date());
     wishlist.add([item]);
     const read = await wishlist.check(item.id);
     const now = wishlist.getState().items.find((i) => i.id === item.id);
-    if (!now) return;
+    if (!now?.url) return;
+    const twin = listed(now.url, now.id);
+    if (twin) {
+      wishlist.remove(now.id);
+      return void alreadyListed(twin);
+    }
     if (!now.categoryId) {
       const categoryId = categorise(now.name, rules, history);
       if (categoryId) wishlist.change(item.id, (i) => ({ ...i, categoryId: i.categoryId || categoryId }));
@@ -239,6 +268,7 @@ export default function WishlistView() {
 
   return (
     <div className="space-y-4">
+      {damaged && <DamagedNotice data={damaged} />}
       <form
         className="space-y-1"
         onSubmit={(e) => {

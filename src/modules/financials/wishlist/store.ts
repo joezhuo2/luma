@@ -5,19 +5,34 @@ import { applyRead, EMPTY, failRead, parseWishlist, type Cart, type ProductDetai
 
 export const WISHLIST_KEY = "luna-wishlist";
 export const DAMAGED_KEY = "luna-wishlist-damaged";
+const DAMAGED_SEEN_KEY = "luna-wishlist-damaged-seen";
+
+let damaged: string | null = null;
+
+function noteDamage(raw: string | null) {
+  damaged = raw;
+  try {
+    const kept = localStorage.getItem(DAMAGED_KEY);
+    if (raw && raw !== kept) {
+      localStorage.setItem(DAMAGED_KEY, raw);
+      localStorage.removeItem(DAMAGED_SEEN_KEY);
+    }
+    damaged = localStorage.getItem(DAMAGED_SEEN_KEY) ? null : (raw ?? kept);
+  } catch (err) {
+    console.warn("[wishlist] the damaged list could not be copied:", err);
+  }
+}
 
 function load(): Wishlist {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(WISHLIST_KEY);
-    return parseWishlist(raw);
+    const list = parseWishlist(raw);
+    noteDamage(null);
+    return list;
   } catch (err) {
     console.warn("[wishlist] the saved list could not be read:", err);
-    try {
-      if (raw) localStorage.setItem(DAMAGED_KEY, raw);
-    } catch {
-      return EMPTY;
-    }
+    noteDamage(raw);
     return EMPTY;
   }
 }
@@ -61,6 +76,16 @@ export const wishlist = {
 
   reload() {
     state = load();
+    tell();
+  },
+
+  dismissDamaged() {
+    damaged = null;
+    try {
+      localStorage.setItem(DAMAGED_SEEN_KEY, "1");
+    } catch (err) {
+      console.warn("[wishlist] the choice could not be saved:", err);
+    }
     tell();
   },
 
@@ -113,6 +138,8 @@ export const wishlist = {
 };
 
 const readingNow = () => reading;
+const damagedNow = () => damaged;
 
 export const useWishlist = () => useSyncExternalStore(subscribe, wishlist.getState);
+export const useDamagedList = () => useSyncExternalStore(subscribe, damagedNow);
 export const useReading = () => useSyncExternalStore(subscribe, readingNow);

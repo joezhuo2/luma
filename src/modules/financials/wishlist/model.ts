@@ -1,5 +1,6 @@
 import { convert, type Currency } from "@/lib/fx";
 import type { PlannedAlert } from "@/lib/notifications";
+import { sameProduct } from "@/lib/productLink";
 import { toLocalDateStr } from "@/lib/utils";
 
 export type Availability = "in" | "out" | "preorder" | "limited";
@@ -200,9 +201,10 @@ export function typePrice(points: PricePoint[], next: PricePoint): PricePoint[] 
 }
 
 export function applyRead(item: WishItem, read: ProductDetails, now: Date): WishItem {
+  if (item.url && (item.checkedAt || item.points.length > 0) && !sameProduct(item.url, read.url)) return failRead(item, "The link now opens another page, so its price was not used. If the product moved, use Edit to change the link", now);
   const at = now.toISOString();
   const own = (field: OwnField) => item.typed.includes(field);
-  const currency = read.currency ?? lastPoint(item)?.currency ?? null;
+  const { currency } = read;
   const priced = read.price !== null && currency !== null;
   const trusted = priced || !item.checkedAt;
   return {

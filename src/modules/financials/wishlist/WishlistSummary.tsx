@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { CARD_TITLE } from "../shared";
 import { atTarget, itemMoney, lastPoint, price, priceStats, sumByCurrency } from "./model";
-import { useWishlist } from "./store";
+import { useDamagedList, useWishlist } from "./store";
 
 export function WishlistSummary({ onOpen }: { onOpen?: () => void }) {
   const { items } = useWishlist();
+  const damaged = useDamagedList();
   const { open, totals, best, ready } = useMemo(() => {
     const open = items.filter((i) => !i.boughtAt);
     const deals = open.map((item) => ({ item, off: priceStats(item)?.discount ?? 0 })).filter((d) => d.off > 0);
@@ -17,7 +18,7 @@ export function WishlistSummary({ onOpen }: { onOpen?: () => void }) {
     <Shell {...(onOpen ? { type: "button" as const, onClick: onOpen } : {})} className="glass-card-hover block w-full space-y-2 p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
       <span className={`block ${CARD_TITLE}`}>Wishlist</span>
       {open.length === 0 ? (
-        <span className="block text-xs text-muted-foreground">Nothing on your wishlist yet.</span>
+        <span className="block text-xs text-muted-foreground">{damaged ? "Your saved wishlist could not be read. Open it to copy the old data." : "Nothing on your wishlist yet."}</span>
       ) : (
         <>
           <span className="block text-lg font-semibold tabular-nums">{totals.map((t) => price(t.total, t.currency)).join(" + ") || "No prices yet"}</span>

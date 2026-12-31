@@ -10,10 +10,10 @@ import WishlistAutomation from "./WishlistAutomation";
 import { WishlistSummary } from "./WishlistSummary";
 import WishlistView from "./WishlistView";
 
-const { apiRequest, invoke, addTransaction, undo, deliver } = vi.hoisted(() => ({ apiRequest: vi.fn(), invoke: vi.fn(), addTransaction: vi.fn(), undo: { run: () => undefined as void }, deliver: vi.fn() }));
+const { apiRequest, invoke, addTransaction, undo, deliver, openExternal } = vi.hoisted(() => ({ openExternal: vi.fn(async () => undefined), apiRequest: vi.fn(), invoke: vi.fn(), addTransaction: vi.fn(), undo: { run: () => undefined as void }, deliver: vi.fn() }));
 vi.mock("@/lib/apiRequest", () => ({ apiRequest }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true, openExternal }));
 vi.mock("@/lib/undo", () => ({ undoToast: (_: string, run: () => void) => void (undo.run = run) }));
 vi.mock("@/lib/notifications", () => ({ deliver }));
 vi.mock("@/lib/fx", async (original) => ({ ...(await original<typeof import("@/lib/fx")>()), useUsdCad: () => 1.4, useBaseTransactions: () => transactions }));
@@ -74,6 +74,59 @@ it("keeps the link of a page it cannot read and lets the details be typed", asyn
   apiRequest.mockResolvedValue(page());
   await act(async () => void (await wishlist.check(saved().items[0].id)));
   expect(saved().items[0]).toMatchObject({ name: "My lamp", error: null });
+});
+
+it("saves only what was changed when an old draft is opened again after a price check", async () => {
+  const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  wishlist.add([newItem("https://shop.example/lamp", new Date(), { id: "a", name: "Old name", store: "Old", checkedAt: at(48), points: [{ at: at(48), price: 40, listPrice: null, currency: "CAD" }] })]);
+  show();
+  const edit = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    return within(await screen.findByRole("dialog"));
+  };
+  const first = await edit();
+  fireEvent.change(first.getByLabelText("Notes"), { target: { value: "For the desk" } });
+  fireEvent.click(first.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  apiRequest.mockResolvedValue(page({ price: 60, listPrice: null }));
+  await act(async () => void (await wishlist.check("a")));
+  const second = await edit();
+  expect(second.getByLabelText("Notes")).toHaveValue("For the desk");
+  fireEvent.click(second.getByRole("button", { name: "Save" }));
+  expect(saved().items[0]).toMatchObject({ name: "Desk lamp", store: "Shop", notes: "For the desk", typed: [] });
+  expect(saved().items[0].points.map((p: { price: number }) => p.price)).toEqual([40, 60]);
+});
+
+it("adds a long Amazon link or a redirecting link once", async () => {
+  const long = "https://www.amazon.ca/Some-Name/dp/B0ABCDEF12/ref=sr_1_1?tag=abc";
+  apiRequest.mockResolvedValue(page({ url: "https://www.amazon.ca/dp/B0ABCDEF12" }));
+  show();
+  await paste(long);
+  await paste(long);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  await paste("https://a.co/d/abc");
+  expect(saved().items).toHaveLength(1);
+});
+
+it("opens an http link as https", () => {
+  wishlist.add([newItem("http://shop.example/a", new Date(), { name: "Lamp" })]);
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Lamp" }));
+  expect(openExternal).toHaveBeenCalledWith("https://shop.example/a");
+});
+
+it("says when the saved list was damaged, until dismissed, and keeps the copy", () => {
+  localStorage.setItem(WISHLIST_KEY, "{broken");
+  wishlist.reload();
+  show();
+  expect(screen.getByRole("alert")).toHaveTextContent(/could not be read/);
+  wishlist.add([newItem(null, new Date(), { name: "Lamp" })]);
+  act(() => wishlist.reload());
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  act(() => wishlist.reload());
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(localStorage.getItem(DAMAGED_KEY)).toBe("{broken");
 });
 
 it("refuses text that is not a link and keeps it in the field", async () => {
@@ -143,6 +196,6 @@ it("sums the list up in a card and keeps a copy of damaged data", () => {
   expect(screen.getByText("$40.00, 20% off")).toBeInTheDocument();
   localStorage.setItem(WISHLIST_KEY, "{broken");
   act(() => wishlist.reload());
-  expect(screen.getByText(/Nothing on your wishlist/)).toBeInTheDocument();
+  expect(screen.getByText(/could not be read/)).toBeInTheDocument();
   expect(localStorage.getItem(DAMAGED_KEY)).toBe("{broken");
 });
