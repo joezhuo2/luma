@@ -16,7 +16,7 @@ import { undoToast } from "@/lib/undo";
 import { toLocalDateStr } from "@/lib/utils";
 import { CARD_TITLE, FIELD } from "../shared";
 import { cartStore, readCart } from "./cart";
-import { atTarget, AVAILABILITY_LABEL, budgetFit, byStore, newItem, price, priceStats, safeLink, sumByCurrency, type BudgetFit, type Cart, type CartLine, type Money, type WishItem } from "./model";
+import { atTarget, AVAILABILITY_LABEL, budgetFit, byStore, newItem, price, priceStats, relink, safeLink, sumByCurrency, type BudgetFit, type Cart, type CartLine, type Money, type WishItem } from "./model";
 import { useDamagedList, useReading, useWishlist, wishlist } from "./store";
 import { useDraft } from "./useDraft";
 import { BoughtDialog, CartDialog, EditItemDialog } from "./WishlistDialogs";
@@ -58,6 +58,10 @@ function Totals({ totals, unpriced }: { totals: Money[]; unpriced: number }) {
 function ItemRow({ item, fit, busy, onDialog }: { item: WishItem; fit: BudgetFit | null; busy: boolean; onDialog: (d: Dialog) => void }) {
   const stats = priceStats(item);
   const show = (n: number) => price(n, stats!.current.currency);
+  const accept = () => {
+    wishlist.change(item.id, (i) => relink(i, i.moved));
+    void wishlist.check(item.id);
+  };
   const remove = () => undoToast(`${item.name} deleted`, wishlist.remove(item.id));
   return (
     <m.li {...ROW} className="overflow-hidden">
@@ -98,6 +102,12 @@ function ItemRow({ item, fit, busy, onDialog }: { item: WishItem; fit: BudgetFit
               {item.error}. {stats ? `Showing the price from ${day(item.checkedAt ?? stats.current.at)}.` : "Your link is kept. Use Edit to type the details."}
             </p>
           )}
+          {item.moved && !busy && (
+            <div className="flex items-center gap-2">
+              <Name name={item.moved} url={item.moved} />
+              <IconButton icon={Check} label="Use this address" hint="Only if it is the same product" variant="ghost" onClick={accept} />
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-1">
           {item.boughtAt ? (
@@ -122,7 +132,7 @@ function CartRow({ line, store }: { line: CartLine; store: string }) {
   const add = () => {
     const now = new Date();
     const known = line.price !== null && line.currency;
-    wishlist.add([newItem(line.url, now, { name: line.name, image: line.image, store, points: known ? [{ at: now.toISOString(), price: line.price as number, listPrice: null, currency: line.currency as string }] : [] })]);
+    wishlist.add([newItem(line.url, now, { name: line.name, image: line.image, store, typed: ["name"], points: known ? [{ at: now.toISOString(), price: line.price as number, listPrice: null, currency: line.currency as string }] : [] })]);
   };
   return (
     <li className="flex items-center gap-3 py-3">

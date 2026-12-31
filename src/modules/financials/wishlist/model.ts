@@ -30,6 +30,7 @@ export interface WishItem {
   id: string;
   url: string | null;
   landed: string | null;
+  moved: string | null;
   name: string;
   image: string | null;
   store: string;
@@ -140,6 +141,7 @@ export function parseWishlist(raw: string | null): Wishlist {
         id,
         url,
         landed: safeLink(r.landed),
+        moved: safeLink(r.moved),
         name: text(r.name).trim() || storeOf(url),
         image: safeImage(r.image),
         store: text(r.store).trim() || storeOf(url),
@@ -171,6 +173,7 @@ export function newItem(url: string | null, now: Date, over: Partial<WishItem> =
     id: crypto.randomUUID(),
     url,
     landed: null,
+    moved: null,
     name: storeOf(url),
     image: null,
     store: storeOf(url),
@@ -204,8 +207,9 @@ export function typePrice(points: PricePoint[], next: PricePoint): PricePoint[] 
 }
 
 export function applyRead(item: WishItem, read: ProductDetails, now: Date): WishItem {
-  const seen = item.url && (item.landed || item.checkedAt) ? [item.url, item.landed ?? item.url] : [];
-  if (seen.length > 0 && !seen.some((link) => sameProduct(link, read.url))) return failRead(item, "The link now opens another page, so its price was not used. If the product moved, use Edit to change the link", now);
+  const settled = item.checkedAt || item.landed || item.points.length > 0 || item.typed.length > 0;
+  const known = [item.url, item.typed.includes("name") ? null : item.landed].filter((link) => link !== null);
+  if (settled && !known.some((link) => sameProduct(link, read.url))) return { ...failRead(item, "The link opens another page, so nothing was taken from it", now), moved: safeLink(read.url) };
   const at = now.toISOString();
   const own = (field: OwnField) => item.typed.includes(field);
   const { currency } = read;
@@ -214,6 +218,7 @@ export function applyRead(item: WishItem, read: ProductDetails, now: Date): Wish
   return {
     ...item,
     landed: safeLink(read.url),
+    moved: null,
     url: priced && !item.checkedAt ? (safeLink(read.url) ?? item.url) : item.url,
     name: own("name") || !trusted ? item.name : read.name || item.name,
     image: own("image") || !trusted ? item.image : (safeImage(read.image) ?? item.image),
@@ -226,7 +231,9 @@ export function applyRead(item: WishItem, read: ProductDetails, now: Date): Wish
   };
 }
 
-export const failRead = (item: WishItem, message: string, now: Date): WishItem => ({ ...item, triedAt: now.toISOString(), error: message });
+export const failRead = (item: WishItem, message: string, now: Date): WishItem => ({ ...item, moved: null, triedAt: now.toISOString(), error: message });
+
+export const relink = (item: WishItem, url: string | null): WishItem => (url === item.url ? item : { ...item, url, landed: null, moved: null, checkedAt: null, triedAt: null, error: null });
 
 export const discountOf = (p: Pick<PricePoint, "price" | "listPrice">) => (p.listPrice && p.listPrice > p.price ? Math.round((1 - p.price / p.listPrice) * 100) : 0);
 

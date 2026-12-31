@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPoint, applyRead, budgetFit, byStore, failRead, lastPoint, newItem, nextDue, parseWishlist, price, priceStats, safeLink, sumByCurrency, typePrice, wishlistAlerts, type PricePoint, type ProductDetails, type WishItem } from "./model";
+import { addPoint, applyRead, budgetFit, byStore, failRead, lastPoint, newItem, nextDue, parseWishlist, price, priceStats, relink, safeLink, sumByCurrency, typePrice, wishlistAlerts, type PricePoint, type ProductDetails, type WishItem } from "./model";
 
 const day = (n: number) => new Date(2026, 11, n, 12);
 const point = (n: number, value: number, over: Partial<PricePoint> = {}): PricePoint => ({ at: day(n).toISOString(), price: value, listPrice: null, currency: "CAD", ...over });
@@ -66,7 +66,26 @@ describe("readings", () => {
     expect(next).toMatchObject({ url: long, error: null });
     expect(next.points.map((p) => p.price)).toEqual([50, 45]);
     expect(applyRead(next, read({ url: "https://shop.example/lamp", price: 5 }), day(3)).points).toHaveLength(2);
-    expect(applyRead(item({ points: [point(1, 50)] }), read({ url: long, price: 45 }), day(2)).points).toHaveLength(2);
+  });
+
+  it("keeps what was typed or imported when the first page is not the same product", () => {
+    const at = "https://shop.example/lamps";
+    for (const over of [{ points: [point(1, 50)] }, { typed: ["name" as const] }, { landed: at, typed: ["name" as const], points: [point(1, 50)] }]) {
+      const before = item(over);
+      const after = applyRead(before, read({ url: at, name: "Other", price: 5 }), day(2));
+      expect(after).toEqual({ ...before, moved: at, triedAt: day(2).toISOString(), error: expect.stringContaining("another page") });
+      expect(wishlistAlerts([after], day(2))).toEqual([]);
+      expect(parseWishlist(JSON.stringify({ items: [after] })).items[0].moved).toBe(at);
+      expect(applyRead(relink(after, after.moved), read({ url: at, price: 5 }), day(3))).toMatchObject({ url: at, moved: null, error: null });
+    }
+    expect(applyRead(item(), read({ url: at, name: "Lamp 2" }), day(2))).toMatchObject({ url: at, name: "Lamp 2", error: null, points: [{ price: 10 }] });
+  });
+
+  it("updates a typed price from the same product under a cleaner address", () => {
+    const before = item({ url: "https://www.amazon.ca/Some-Name/dp/B0ABCDEF12/ref=sr_1_1?tag=abc", points: [point(1, 50)] });
+    const after = applyRead(before, read({ url: "https://www.amazon.ca/dp/B0ABCDEF12", price: 45 }), day(2));
+    expect(after).toMatchObject({ url: "https://www.amazon.ca/dp/B0ABCDEF12", error: null });
+    expect(after.points.map((p) => p.price)).toEqual([50, 45]);
   });
 });
 

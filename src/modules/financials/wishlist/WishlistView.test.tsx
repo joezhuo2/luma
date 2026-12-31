@@ -140,6 +140,23 @@ it("asks to sign in to the cart that was read again, not to one left in an old d
   expect(dialog).not.toHaveTextContent("Amazon.com");
 });
 
+it("keeps a cart item when its link opens another page, until that address is accepted", async () => {
+  const url = "https://www.amazon.ca/dp/B0ABCDEF12";
+  const other = "https://www.amazon.ca/dp/B0ZZZZZZ99";
+  wishlist.saveCart({ id: "a", store: "Amazon.ca", url: "https://www.amazon.ca/gp/cart/view.html", at: new Date().toISOString(), lines: [{ name: "Mug", url, image: null, price: null, currency: null, quantity: 1 }] });
+  show();
+  fireEvent.click(screen.getByRole("tab", { name: /Carts/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Add to the wishlist" }));
+  apiRequest.mockResolvedValue(page({ url: other, name: "Other", price: 5 }));
+  await act(async () => void (await wishlist.check(saved().items[0].id)));
+  expect(saved().items[0]).toMatchObject({ name: "Mug", url, points: [], moved: other });
+  fireEvent.click(screen.getByRole("tab", { name: /Wanted/ }));
+  expect(await screen.findByText(/opens another page/)).toBeInTheDocument();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Use this address" })));
+  expect(JSON.parse(apiRequest.mock.lastCall![1].body)).toEqual({ url: other });
+  expect(saved().items[0]).toMatchObject({ name: "Mug", url: other, points: [{ price: 5 }], moved: null, error: null });
+});
+
 it("refuses text that is not a link and keeps it in the field", async () => {
   show();
   await paste("a new lamp");

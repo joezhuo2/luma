@@ -17,7 +17,7 @@ import { toLocalDateStr } from "@/lib/utils";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { FIELD, useAccountOptions, useCategoryOptions } from "../shared";
 import { AMAZON_CARTS, cartStore, openInPortal, readCart } from "./cart";
-import { CURRENCIES, lastPoint, PRIORITIES, safeLink, storeOf, typePrice, vaultCurrency, type OwnField, type Priority, type WishItem } from "./model";
+import { CURRENCIES, lastPoint, PRIORITIES, relink, safeLink, storeOf, typePrice, vaultCurrency, type OwnField, type Priority, type WishItem } from "./model";
 import { wishlist } from "./store";
 import { useDraft } from "./useDraft";
 
@@ -81,9 +81,8 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
       const price = edited("price") ? typed(form.price) : (now?.price ?? null);
       const link = edited("url") ? url : i.url;
       return {
-        ...i,
+        ...relink(i, link),
         name: edited("name") ? form.name.trim() : i.name,
-        url: link,
         image: edited("image") ? image : i.image,
         store: edited("store") ? form.store.trim() || storeOf(link) : i.store,
         target: edited("target") ? typed(form.target) : i.target,
@@ -95,7 +94,6 @@ export function EditItemDialog({ item, onClose }: { item: WishItem; onClose: () 
           price !== null && (edited("price") || edited("listPrice") || edited("currency"))
             ? typePrice(i.points, { at: new Date().toISOString(), price, listPrice: edited("listPrice") ? typed(form.listPrice) : (now?.listPrice ?? null), currency: edited("currency") ? form.currency : (now?.currency ?? form.currency) })
             : i.points,
-        ...(link !== i.url ? { landed: null, checkedAt: null, triedAt: null, error: null } : {}),
       };
     });
     leave();
