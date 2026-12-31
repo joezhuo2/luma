@@ -85,6 +85,17 @@ describe("item links", () => {
     expect(saved[0].rows[0].kind).toBe("pair");
   });
 
+  it("removes only the note it shows, not one another window put in its place", async () => {
+    request.mockResolvedValue({ data: [OLD] });
+    const result = mount(mail);
+    await waitFor(() => expect(result.current.related[0].links).toHaveLength(1));
+    request.mockResolvedValue({ data: [{ ...OLD, note_path: "Other.md" }] });
+    await act(() => result.current.actions.remove(result.current.related[0].links[0].link));
+    const removed = request.mock.calls.map((c) => JSON.parse(String(c[1]?.body))).find((q) => q.op === "delete");
+    expect(removed.filters).toContainEqual({ column: "note_path", op: "eq", value: "Bills.md" });
+    await waitFor(() => expect(result.current.related[0].links[0]?.other.id).toBe("Other.md"));
+  });
+
   it("drops a link that could not be saved while the list cannot be read either", async () => {
     request.mockResolvedValue({ data: [OLD] });
     const result = mount(task, mail);

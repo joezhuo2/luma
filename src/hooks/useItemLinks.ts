@@ -156,12 +156,17 @@ export function useLinkActions() {
       const done = await change(
         (links) => links.filter((l) => l.key !== link.key),
         (links) => [...links.filter((l) => l.key !== link.key), link],
-        () => db.from("links").delete().eq("kind", link.row.kind).eq("item_id", link.row.itemId),
+        () => {
+          const row = db.from("links").delete().eq("kind", link.row.kind).eq("item_id", link.row.itemId);
+          return link.row.kind === PAIR ? row : row.eq("note_path", link.b.id);
+        },
         "Could not remove the link",
       );
-      if (done) undoToast("Link removed", () => void put(link));
+      if (!done) return;
+      undoToast("Link removed", () => void put(link));
+      if (link.row.kind !== PAIR) void queryClient.invalidateQueries({ queryKey: ITEM_LINKS_KEY });
     },
-    [change, put],
+    [change, put, queryClient],
   );
 
   return { add, remove };
