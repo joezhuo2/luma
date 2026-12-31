@@ -9,10 +9,14 @@ import { toLocalDateStr } from "@/lib/utils";
 import { EMPTY_POST, type Post } from "./model";
 import { EMPTY_REEL } from "./reels/model";
 
-const state = vi.hoisted(() => ({ posts: [] as object[], reels: [] as object[], notes: {} as Record<string, string>, page: [] as string[] }));
+const state = vi.hoisted(() => ({ posts: [] as object[], reels: [] as object[], notes: {} as Record<string, string>, page: [] as string[], broken: "" }));
 vi.mock("./usePosts", async (original) => ({ ...(await original<object>()), usePosts: () => ({ posts: state.posts, answers: [], paths: [], folder: "Posts", guides: [], loading: false, error: null }) }));
 vi.mock("./reels/useReels", async (original) => ({ ...(await original<object>()), useReels: () => ({ reels: state.reels, guides: [], loading: false, error: null }) }));
-vi.mock("@/lib/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => (state.notes[path] ? { content: state.notes[path], mtime: 1 } : null) }));
+vi.mock("@/lib/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => {
+    if (state.broken && path.endsWith(state.broken)) throw new Error("Disk error");
+    return state.notes[path] ? { content: state.notes[path], mtime: 1 } : null;
+  },
+}));
 vi.mock("./PostsPage", () => (state.page.push("PostsPage"), { default: () => null }));
 vi.mock("./SignalChat", () => (state.page.push("SignalChat"), { SignalChat: () => null }));
 vi.mock("./PostCard", () => (state.page.push("PostCard"), { PostCard: () => null }));
@@ -25,7 +29,7 @@ const today = toLocalDateStr();
 const post = (n: number, more: Partial<Post> = {}): Post => ({ ...EMPTY_POST, path: `Posts/${n}.md`, text: `Post ${n}`, date: today, status: "posted", posted_at: `${today}T10:00`, views: n * 100, ...more }) as Post;
 const card = (id: string) => SIGNAL_CARDS.find((c) => c.id === id)!;
 const Wrap = ({ children }: { children: React.ReactNode }) => (
-  <QueryClientProvider client={new QueryClient()}>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <TooltipProvider>{children}</TooltipProvider>
   </QueryClientProvider>
 );
@@ -37,6 +41,7 @@ beforeEach(() => {
   state.posts = [];
   state.reels = [];
   state.notes = {};
+  state.broken = "";
 });
 
 describe("The Signal's cards", () => {
@@ -80,6 +85,25 @@ describe("The Signal's cards", () => {
     show("priorities", 1, 1);
     expect(await screen.findByText("Goal: be found")).toBeInTheDocument();
     expect(screen.getByText("Pace: two a week")).toBeInTheDocument();
+  });
+
+  it("gives short notes without a date the full width", async () => {
+    state.notes["Posts/_priorities.md"] = "- Goal: be found\n";
+    const { container } = show("priorities", 3, 1);
+    expect(await screen.findByText("Goal: be found")).toBeInTheDocument();
+    expect(container.querySelector(".grid-cols-2")).toBeNull();
+  });
+
+  it.each([
+    ["x", "luna-posts-tab", "comments", "_comments.md"],
+    ["x", "luna-posts-tab", "replies", "_replies.md"],
+    ["instagram", "luna-posts-reel-tab", "comments", ".md"],
+    ["instagram", "luna-posts-reel-tab", "inspiration", ".md"],
+  ])("says so when a note cannot be read: %s %s %s", async (site, key, tab, file) => {
+    localStorage.setItem(key, JSON.stringify(tab));
+    state.broken = file;
+    show("posts", 3, 3, { site });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Disk error");
   });
 
   it("runs on the home screen without its page, and opens it", async () => {

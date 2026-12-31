@@ -36,7 +36,7 @@ const plainLines = (text: string) =>
     .filter(Boolean);
 
 export const ShortNote = ({ w, h, detail, text }: CardSize & { detail?: string; text: string }) => (
-  <CardSections w={w} h={h} topPx={detail ? LINE_PX : 0} top={detail && <p className="h-6 truncate text-sm text-muted-foreground">{detail}</p>} items={plainLines(text)} row={(line) => <CardLine key={line}>{line}</CardLine>} />
+  <CardSections w={detail ? w : 1} h={h} topPx={detail ? LINE_PX : 0} top={detail && <p className="h-6 truncate text-sm text-muted-foreground">{detail}</p>} items={plainLines(text)} row={(line) => <CardLine key={line}>{line}</CardLine>} />
 );
 
 function NotePanel({ path, open, empty, size, onOpen, children }: { size?: CardSize; path: string; open: string; empty: string; onOpen: (path: string) => void; children: (raw: string | null) => { detail?: string; text: string } | null }) {

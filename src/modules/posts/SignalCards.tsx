@@ -236,6 +236,19 @@ const Line = ({ title, text, at }: { title: string; text?: ReactNode; at?: strin
 
 const itemRow = (item: Item) => <Line key={item.path} title={item.title} text={item.counts.views !== null && `${DIGITS.format(item.counts.views)} views`} at={item.at} />;
 
+const PROBLEM: Record<string, string> = { comments: "Your comments note", replies: "Your replies note", inspiration: "Your inspiration note" };
+
+function NoteRows({ tab, note, rows, empty }: { tab: string; note?: { loading: boolean; error: unknown }; rows: ReactNode[]; empty?: string }) {
+  if (note?.loading) return <SkeletonLines count={3} />;
+  if (note?.error)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {PROBLEM[tab]} could not be read. {errorText(note.error)}
+      </p>
+    );
+  return <Rows rows={rows} empty={empty} />;
+}
+
 function InfoTab({ tab, site }: { tab: Info; site: Site }) {
   const openNote = useOpenNote();
   const { folder } = usePosts();
@@ -251,10 +264,10 @@ const isInfo = (tab: string): tab is Info => ["last-run", "priorities", "results
 function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) {
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
   const { posts, answers, folder } = usePosts();
-  const { comments } = useComments(folder, true);
-  const { replies } = useReplies(folder, true);
-  const mine = comments.filter((c) => c.platform === site);
-  const waiting = replies.filter((r) => r.platform === site && r.state === "open");
+  const comments = useComments(folder, true);
+  const replies = useReplies(folder, true);
+  const mine = comments.comments.filter((c) => c.platform === site);
+  const waiting = replies.replies.filter((r) => r.platform === site && r.state === "open");
   const inTab = (t: Tab) => [...posts, ...answers].filter((p) => p.platform === site && (p.kind === "post" ? p.status === t : p.status === "dropped" && t === "dropped"));
   const count = (t: Tab) => (t === "comments" ? mine.length : t === "replies" ? waiting.length : inTab(t).length);
   const rows =
@@ -267,7 +280,7 @@ function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) 
             .map((p) => itemRow({ ...ofPost(p), at: tab === "queued" ? p.scheduled : p.posted_at || p.date }));
   return (
     <TabbedList<Tab> label={`${PLATFORM_LABEL[site]} posts`} value={tab} onChange={setTab} tabs={shownTabs(TABS, settings, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}>
-      {isInfo(tab) ? <InfoTab tab={tab} site={site} /> : <Rows rows={rows} empty={TABS.find((t) => t.id === tab)?.empty} />}
+      {isInfo(tab) ? <InfoTab tab={tab} site={site} /> : <NoteRows tab={tab} note={tab === "comments" ? comments : tab === "replies" ? replies : undefined} rows={rows} empty={TABS.find((t) => t.id === tab)?.empty} />}
     </TabbedList>
   );
 }
@@ -276,8 +289,10 @@ function ReelTabs({ settings }: { settings: CardValues }) {
   const [tab, setTab] = useStored<ReelTab>("luna-posts-reel-tab", "idea");
   const { folder } = usePosts();
   const { reels } = useReels();
-  const comments = useReelComments(folder, true).value.filter((c) => c.state === "open");
-  const links = useInspiration(folder, true).value;
+  const commentsNote = useReelComments(folder, true);
+  const linksNote = useInspiration(folder, true);
+  const comments = commentsNote.value.filter((c) => c.state === "open");
+  const links = linksNote.value;
   const inTab = (t: ReelTab) => reels.filter((r) => tabOf(r) === t);
   const count = (t: ReelTab) => (t === "comments" ? comments.length : t === "inspiration" ? links.length : inTab(t).length);
   const rows =
@@ -291,7 +306,7 @@ function ReelTabs({ settings }: { settings: CardValues }) {
             .map(itemRow);
   return (
     <TabbedList<ReelTab> label="Reels" value={tab} onChange={setTab} tabs={shownTabs(REEL_TABS, settings, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}>
-      {isInfo(tab) ? <InfoTab tab={tab} site={INSTAGRAM} /> : <Rows rows={rows} empty={REEL_TABS.find((t) => t.id === tab)?.empty ?? "No links yet."} />}
+      {isInfo(tab) ? <InfoTab tab={tab} site={INSTAGRAM} /> : <NoteRows tab={tab} note={tab === "comments" ? commentsNote : tab === "inspiration" ? linksNote : undefined} rows={rows} empty={REEL_TABS.find((t) => t.id === tab)?.empty ?? "No links yet."} />}
     </TabbedList>
   );
 }

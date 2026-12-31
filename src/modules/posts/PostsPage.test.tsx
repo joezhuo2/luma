@@ -394,7 +394,7 @@ describe("The Signal", () => {
     await screen.findByText("Hello world");
     act(() => cardLayouts.hide("posts", "chat", {}));
     act(() => signalChat.attach("Hello world"));
-    expect(await screen.findByLabelText("Ask about your posts")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Ask about your posts")).toHaveFocus());
     act(() => signalChat.detach());
     act(() => cardLayouts.show("posts", "results", {}, SIGNAL_CARDS.find((c) => c.id === "results")!.defaultSize));
     expect(await screen.findByText(/No results yet/)).toBeInTheDocument();
