@@ -69,8 +69,28 @@ describe("subscriptions in mail", () => {
     mail("Netflix is raising the price of its Premium plan to $24.99", "The increase starts in January.", { from: "The Verge" }),
     mail("Your receipt", "Total $42.00", { text: "1 x Mug\nTotal $42.00\nJoin Acme Plus today. Your membership renews automatically at $9.99/month." }),
     mail("Your receipt", "Total $42.00. Become a member: the annual membership auto-renews at $49."),
+    mail("Action needed: update your payment method", "There was a problem with your last payment for your Premium subscription. $9.99"),
+    mail("A note about your Premium plan", "Thanks for your payment. We're having trouble with your current billing information."),
+    mail("You've got a refund", "We've sent back $9.99 you paid for your Premium plan"),
+    mail("Your Premium plan payment", "We've issued you a refund of $9.99."),
+    mail("Spotify price increase: what your subscription will cost", "From $10.99 to $12.99 a month", { from: "Tech Weekly", fromAddress: "news@techweekly.example" }),
+    mail("Thank you for your interest in the Membership Services Intern position", "We will be in touch.", { from: "Northwind" }),
   ])("does not list $subject", (input) => {
     expect(classify(input, ref).subscription).toBeUndefined();
+  });
+
+  it.each([
+    mail("Your Premium plan receipt", "Thanks for your payment of $9.99. Read how to get a refund for your purchase."),
+    mail("Your Premium plan receipt", "Payment of $9.99 received. If your payment failed before, no action is needed. Refunds are available for 14 days."),
+    mail("Your Premium plan renews on January 5", "We charge $9.99. You can update your payment method at any time."),
+    mail("Upcoming price increase for your subscription", "From $9.99 to $12.99 per month"),
+    mail("Acme Music price change", "The price of your subscription is increasing to $12.99"),
+  ])("still lists $subject: $snippet", (input) => {
+    expect(classify(input, ref).subscription).toBeDefined();
+  });
+
+  it("leaves job mail that no rule knows out", () => {
+    expect(classify(mail("Thank you for your interest in the Membership Services Intern position", "", { from: "Northwind" }), ref).category).toBeNull();
   });
 
   it("ends one that stops on a date, unless it only might", () => {
@@ -94,6 +114,14 @@ describe("subscriptions in mail", () => {
     expect(service("Your Acme Fit+ subscription renews on January 9")).toBe("Acme Fit+");
     expect(service("Your receipt from Apple", "Report a Problem\nAcme Cloud\nIndividual (Monthly)\nRenews January 5, 2027\n$3.99")).toBe("Acme Cloud");
     expect(service("Your Premium subscription renews on January 9")).toBe("Apple");
+    expect(service("Your receipt from Apple", "Acme Cloud+ with 200 GB of storage (Monthly)\nRenews January 5, 2027")).toBe("Acme Cloud+");
+    const store = (from: string, text: string) => classify(mail("Your receipt", "", { from, fromAddress: "no-reply@store.example", text }), ref).subscription?.service;
+    const next = "\nNext billing date January 20, 2027";
+    expect(store("Google Play", `YouTube Premium (YouTube)\n$12.99/month${next}`)).toBe("YouTube Premium");
+    expect(store("Google Play", `YouTube Premium (YouTube) $12.99/month\nAuto-renewing subscription${next}`)).toBe("YouTube Premium");
+    expect(store("Google Play", `Order number: 123\nTotal: $12.99/month\nVisa-1234${next}`)).toBe("Google Play");
+    expect(store("PayPal", `Merchant Spotify\nTotal $11.99 CAD${next}`)).toBe("Spotify");
+    expect(store("PayPal", `Jane Doe\nTotal $11.99 CAD${next}`)).toBe("PayPal");
   });
 
   it("counts days from the reader's own day and reads decimal commas", () => {

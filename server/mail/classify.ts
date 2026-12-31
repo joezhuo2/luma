@@ -225,8 +225,36 @@ const PLAN_OFFER = new RegExp(String.raw`\b(?:join|try|become|sign up|start|get|
 const BODY_RENEWAL = new RegExp(String.raw`\bnext billing date\b|\brenews on\b[^.\n]{0,20}\d|\brenews ${MONTH}\s+\d`, "i");
 const BODY_AUTO_RENEWAL = new RegExp(String.raw`\byour (?:[\w+]+ ){0,3}?${PLAN}\b[^.\n]{0,60}\b(?:renews automatically|will (?:automatically |auto-?)?renew)\b`, "i");
 const OTHERS_PLAN = new RegExp(String.raw`\b(?:its|their)\b[^.\n]{0,40}\b(?:${PLAN}|trial|prices?|pricing)\b`, "i");
-const OWN_PRICE = new RegExp(String.raw`\byour (?:[\w+]+ ){0,3}?(?:${PLAN}|plan|price|rate|fee|monthly|annual)\b|\bour (?:[\w+]+ ){0,2}?(?:prices?|pricing)\b|\bwe(?:['’]re| are| will|['’]ll)\b[^.\n]{0,30}\b(?:prices?|pricing)\b`, "i");
-const NOT_PAID = /\brefund (?:(?:for|of) your|has|was|is|issued|processed|confirmation|initiated)\b|\byour refund\b|\b(?:been|was|were|we(?:['’]ve)?|have) refunded\b|\bpayments? (?:(?:has|was|have|were|has been|was not|could not be|couldn['’]t be|did not|didn['’]t) )?(?:failed|declined|unsuccessful|rejected|go through)\b|\bfailed payment\b|\b(?:could not|couldn['’]t|unable to|were not able to|weren['’]t able to) (?:process|charge|collect|complete|renew)\b|\bpayment (?:could not|couldn['’]t|was not|wasn['’]t) (?:be )?(?:processed|completed|successful)\b/i;
+const OWN_PRICE = new RegExp(String.raw`(?<!\b(?:what|how|why|means? for)\s+)\byour (?:[\w+]+ ){0,3}?(?:${PLAN}|plan|price|rate|fee|monthly|annual)\b|\bour (?:[\w+]+ ){0,2}?(?:prices?|pricing)\b|\bwe(?:['’]re| are| will|['’]ll)\b[^.\n]{0,30}\b(?:prices?|pricing)\b`, "i");
+const PRICE_HEADLINE = /^([A-Z][\w+&]*)(?:['’]s)? (?:(?:[\w+]+ ){0,2}?(?:prices?|pricing|cost)\b|(?:(?:is|will|to) )?(?:rais|increas|hik)\w*)/;
+const NOT_BRAND = /^(?:the|an?|this|some|your|our|we|it|price|pricing|cost|upcoming|important|notice|notification|information|reminder|new|small|final|advance|about|regarding|re|changes?|changing|updates?|updated|updating|starting|effective|action|subscription|membership|plan|service|monthly|annual|yearly|premium|pro|plus|family|basic|standard|team|business|individual|student)$/i;
+const FAILED = String.raw`(?:fail(?:ed|ure)|declined|unsuccessful|rejected|overdue|past due|(?:did not|didn['’]t) go through|(?:(?:could|was) not|(?:could|was)n['’]t) (?:be )?(?:processed|completed|collected|successful))`;
+const TROUBLE = String.raw`(?:problem|issue|trouble|error)`;
+const NOT_PAID_SUBJECT = new RegExp(
+  [
+    String.raw`\brefund(?:s|ed)?\b(?! (?:policy|terms))`,
+    String.raw`\b(?:payment|billing|charge|card)\b[^\n]{0,30}\b(?:${FAILED}|${TROUBLE})\b`,
+    String.raw`\b(?:${TROUBLE}|failed|declined|unable to|could not|couldn['’]t)\b[^\n]{0,40}\b(?:payment|card|charge|billing|renew)\b`,
+    String.raw`\b(?:update|fix)\b[^\n]{0,15}\b(?:payment|billing|card)\b`,
+  ].join("|"),
+  "i",
+);
+const NOT_PAID = new RegExp(
+  String.raw`(?<!\b(?:if|how|unless|should|in case)\b[^.\n]{0,80})(?:` +
+    [
+      String.raw`\b(?:been|was|were|we(?:['’]ve)?|have) (?:\w+ )?refunded\b`,
+      String.raw`\brefund (?:has been|was|is) (?:issued|processed|sent|approved|complete|being processed|on (?:its|the) way)\b`,
+      String.raw`\b(?:issued|processed|sent|got|received|approved) (?:you )?(?:an?|your|the) (?:\w+ )?refund\b`,
+      String.raw`\b(?:sent|paid|returned|credited) (?:${AMOUNT.source}) back\b|\bsent back\b|\b(?:returned|credited) (?:${AMOUNT.source})`,
+      String.raw`\b(?:payments?|charge|card|payment method)\b(?: [\w$.,]+){0,5}? ${FAILED}\b`,
+      String.raw`\bfailed payment\b`,
+      String.raw`(?:\b(?:was|is|had|hit|having|have|into)|['’]s) (?:an? |some )?${TROUBLE}\b[^.\n]{0,20}\b(?:payment|card|charg\w+|billing)\b`,
+      String.raw`\b(?:could not|couldn['’]t|(?:was|were|are) (?:unable|not able) to|weren['’]t able to|unable to) (?:process|charge|collect|complete|renew|take)\b`,
+    ].join("|") +
+    ")",
+  "i",
+);
+const JOB_TALK = /\byour interest in\b|\b(?:applying|applicants?|candidates?|intern|internships?|hiring|vacancy|your (?:resume|cv))\b|\b(?:this|the|our)\b[^.\n]{0,40}\b(?:position|role|opening)\b/i;
 const SENTENCE = String.raw`(?<!\b(?:if|unless|cancel|trial)\b[^.\n]{0,80})`;
 const ENDS = new RegExp(String.raw`${SENTENCE}\b${PLAN}\b(?:(?!\btrial\b)[^.\n]){0,40}\b(?:will end|will be cancell?ed|ends on|is ending|is set to (?:end|cancel))\b(?![^.\n]{0,80}\b(?:if|unless|renews?)\b)`, "i");
 const NO_MORE_CHARGES = new RegExp(String.raw`${SENTENCE}\b(?:(?:won['’]t|will not) be (?:charged|billed) (?:again|any ?more|any further)|no (?:further|more|future) (?:charges|payments))\b(?!\s+(?:until|before))`, "i");
@@ -284,17 +312,35 @@ const PRODUCT = String.raw`((?:i(?=[A-Z]))?[A-Z][\w+&'’-]*(?: (?:[A-Z0-9][\w+&
 const STORE_PRODUCTS = [
   new RegExp(String.raw`\b(?:subscription|membership) to (?:the )?${PRODUCT}`),
   new RegExp(String.raw`\b[Yy]our ${PRODUCT} (?:[Ss]ubscription|[Mm]embership|[Pp]lan|[Tt]rial|[Ff]ree [Tt]rial)\b`),
-  /(?:^|\n)([^\n]{2,60})\n(?:[^\n]{0,60}\((?:Weekly|Monthly|Quarterly|Yearly|Annual)\)[^\n]{0,20}\n)?(?:Renews|Next billing)/,
+  new RegExp(String.raw`(?:^|\n)Merchant:?\s+${PRODUCT}`),
 ];
 const TIER = /^(?:(?:premium|pro|plus|family|basic|standard|team|business|individual|student|monthly|annual|yearly|weekly|free|new|current|subscription|receipt)\s*)+$/i;
+
+const NOT_PRODUCT = /\b(?:auto-?renew\w*|renew\w*|subscriptions?|memberships?|plan|total|subtotal|tax|price|payments?|paid|amount|order|invoice|receipt|date|billing|billed|card|visa|mastercard|amex|account|problem|quantity|qty|items?|description|status|details|transaction|merchant|hi|hello|dear|your?|manage|cancel|report)\b/i;
+const WHOLE_PRODUCT = new RegExp(`^${PRODUCT}$`);
+const APP_STORE = /^(?:apple|app store|itunes|google)\b/i;
+const LINES_ABOVE = 4;
+
+const isProduct = (name: string) =>
+  WHOLE_PRODUCT.test(name) && !TIER.test(name) && !NOT_PRODUCT.test(name) && !STORE.test(name.replace(/^(?:apple|google|amazon|microsoft) (?=\S)/i, ""));
+
+function productAboveRenewal(text: string): string | undefined {
+  const lines = text.split("\n").map((l) => l.trim());
+  const at = lines.findIndex((l) => /^(?:renews|next billing)\b/i.test(l));
+  for (const above of at > 0 ? lines.slice(Math.max(0, at - LINES_ABOVE), at).reverse() : []) {
+    const name = above.replace(new RegExp(String.raw`${PRICE}.*$`), "").replace(/\s*\([^)]*\)\s*$/, "").replace(/ with .*$/i, "").trim();
+    if (isProduct(name)) return name;
+    if (name && !TIER.test(name) && !NOT_PRODUCT.test(name)) return undefined;
+  }
+  return undefined;
+}
 
 function storeProduct(from: string, texts: string[]): string | undefined {
   if (!STORE.test(from.trim())) return undefined;
   for (const text of texts) {
-    for (const pattern of STORE_PRODUCTS) {
-      const name = pattern.exec(text)?.[1].replace(/\s*\((?:weekly|monthly|quarterly|yearly|annual)\)\s*$/i, "").trim();
-      if (name && !TIER.test(name) && !STORE.test(name.replace(/^(?:apple|google|amazon|microsoft) (?=\S)/i, ""))) return name;
-    }
+    const named = STORE_PRODUCTS.map((pattern) => pattern.exec(text)?.[1].replace(/[.'’-]+$/, "") ?? "").find(isProduct);
+    const name = named ?? (APP_STORE.test(from.trim()) ? productAboveRenewal(text) : undefined);
+    if (name) return name;
   }
   return undefined;
 }
@@ -304,19 +350,27 @@ function serviceName(from: string, fromAddress: string): string {
   return extractCompany(name, fromAddress) ?? (name || fromAddress);
 }
 
+const isJobTalk = (head: string) => JOB_TALK.test(head) && !AMOUNT.test(head);
+
+function isPriceNews({ subject, from, fromAddress }: ClassifyInput): boolean {
+  const brand = PRICE_HEADLINE.exec(subject)?.[1];
+  return !!brand && !NOT_BRAND.test(brand) && !`${from} ${fromAddress}`.toLowerCase().includes(brand.toLowerCase());
+}
+
 export function findSubscription(input: ClassifyInput, reference: Date): MailSubscription | undefined {
   const head = `${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " ");
   const body = (input.text ?? "").replace(NOT_PLAN, " ");
   let kind = SUBSCRIPTION_KINDS.find(([k, re]) => {
     if (k === "trial" && TRIAL_OFFER.test(head)) return false;
-    if (k === "price" && !(PLAN_WORD.test(`${head}\n${body}`) && OWN_PRICE.test(head))) return false;
+    if (k === "price" && !(PLAN_WORD.test(`${head}\n${body}`) && OWN_PRICE.test(head) && !isPriceNews(input))) return false;
     if (k === "ended" && !KEEPS_RENEWING.test(head) && (ENDS.test(head) || (PLAN_WORD.test(head) && NO_MORE_CHARGES.test(head)))) return true;
     return re.test(head);
   })?.[0];
   const paid = PAID_SUBJECT.test(input.subject);
   if (paid && (kind === "renewal" || kind === "receipt") && PLAN_OFFER.test(head) && !PLAN_WORD.test(input.subject)) kind = undefined;
   if (!kind && paid && (BODY_RENEWAL.test(body) || (BODY_AUTO_RENEWAL.test(body) && !PLAN_OFFER.test(body)))) kind = "receipt";
-  if (!kind || OTHERS_PLAN.test(head) || (kind !== "ended" && NOT_PAID.test(head))) return undefined;
+  if (!kind || OTHERS_PLAN.test(head) || isJobTalk(head)) return undefined;
+  if (kind !== "ended" && (NOT_PAID_SUBJECT.test(input.subject) || NOT_PAID.test(head))) return undefined;
 
   const text = `${head}\n${body}`;
   const move = kind === "price" ? PRICE_MOVE.exec(text) : null;
@@ -363,7 +417,8 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   const unrelated = top.score === 0 || top.category === "security";
   if (subscription && unrelated && top.score < STRONG) return { category: "subscription", confident: true, subscription };
   if (top.score === 0) {
-    const mentioned = PLAN_WORD.test(`${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " "));
+    const head = `${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " ");
+    const mentioned = PLAN_WORD.test(head) && !isJobTalk(head);
     return { category: mentioned ? "subscription" : null, confident: false };
   }
 
