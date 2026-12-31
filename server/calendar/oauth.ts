@@ -1,7 +1,9 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import path from "node:path";
 import { OAuth2Client } from "google-auth-library";
 import { CalendarError, EXPIRED, isRevoked } from "./errors";
 import { saveEnv } from "../ai/config";
+import { loadJson, serial, writeAtomic } from "../files";
 import { type CalendarSource, getPrimaryCalendarId } from "./events";
 
 export const REFRESH_TOKEN_KEY = "GOOGLE_REFRESH_TOKEN";
@@ -20,6 +22,10 @@ export const SCOPES = [
 const DEFAULT_REDIRECT_URI = "http://localhost:8080/api/calendar/auth/callback";
 const STATE_TTL_MS = 10 * 60 * 1000;
 const TIMEOUT_MS = 30_000;
+const NAMES_FILE = "calendar-accounts.json";
+
+const fingerprint = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 16);
+const isNames = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
 export interface CalendarConfig {
   clientId?: string;
@@ -56,6 +62,34 @@ export function createCalendarAuth(config: CalendarConfig) {
   const clients = new Map<string, OAuth2Client>();
   const accounts = new Map<string, string>();
   const names = new Map<string, string>();
+
+  const namesFile = path.join(rootDir, NAMES_FILE);
+  let recalled: Promise<void> | undefined;
+  let written = "";
+
+  const recall = () =>
+    (recalled ??= loadJson(namesFile, isNames)
+      .then((loaded) => {
+        if (loaded.state !== "ok") return;
+        written = JSON.stringify(loaded.value);
+        for (const token of tokens) {
+          const name = loaded.value[fingerprint(token)];
+          if (typeof name === "string" && !names.has(token)) names.set(token, name);
+        }
+      })
+      .catch(() => undefined));
+
+  async function rememberNames(): Promise<void> {
+    await recall();
+    await serial(namesFile, async () => {
+      const text = JSON.stringify(Object.fromEntries(tokens.flatMap((t) => (names.has(t) ? [[fingerprint(t), names.get(t)]] : []))));
+      if (text === (written || "{}")) return;
+      await writeAtomic(namesFile, text);
+      written = text;
+    }).catch((err: NodeJS.ErrnoException) => console.warn(`[calendar] could not save the account names (${err.code ?? "error"})`));
+  }
+
+  const nameOf = (token: string, i: number) => names.get(token) ?? (i === 0 ? "Google Calendar" : `Google Calendar ${i + 1}`);
 
   /** Pending CSRF nonces from /auth/start, consumed by /auth/callback. */
   const pendingStates = new Map<string, number>();
@@ -135,12 +169,13 @@ export function createCalendarAuth(config: CalendarConfig) {
   }
 
   /** Mirror the tokens into .env.local. */
-  function persistTokens(): Promise<void> {
+  async function persistTokens(): Promise<void> {
     const [first, ...extra] = tokens;
-    return saveEnv(rootDir, [
+    await saveEnv(rootDir, [
       [REFRESH_TOKEN_KEY, first ?? null],
       [EXTRA_TOKENS_KEY, extra.join(",") || null],
     ]);
+    await rememberNames();
   }
 
   function buildConsentUrl(): string {
@@ -204,7 +239,8 @@ export function createCalendarAuth(config: CalendarConfig) {
   }
 
   async function disconnect(account?: string): Promise<void> {
-    const leaving = account ? tokens.filter((t) => names.get(t) === account) : tokens;
+    await recall();
+    const leaving = account ? tokens.filter((t, i) => nameOf(t, i) === account) : tokens;
     tokens = tokens.filter((t) => !leaving.includes(t));
     // Not revoked: Google revokes the whole grant for this client, which would sign Courier out too.
     for (const token of leaving) forget(token);
@@ -222,9 +258,11 @@ export function createCalendarAuth(config: CalendarConfig) {
     }
     if (tokens.length === 0) return { configured: true, connected: false };
 
+    await recall();
     const held = tokens;
     const settled = await settleSources();
-    const expired = settled.flatMap((r, i) => (r.status === "rejected" && isRevoked(r.reason) ? [names.get(held[i]) ?? "Google Calendar"] : []));
+    await rememberNames();
+    const expired = settled.flatMap((r, i) => (r.status === "rejected" && isRevoked(r.reason) ? [nameOf(held[i], i)] : []));
     const ended = expired.length > 0 && { expired };
     try {
       const list = liveSources(settled).map((s) => s.account);

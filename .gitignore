@@ -39,6 +39,8 @@ service-account*.json
 # Token / password stores
 token.json
 tokens.json
+calendar-accounts.json
+calendar-accounts.json.tmp
 mail-accounts.json
 mail-accounts.json.tmp
 plaid-items.json

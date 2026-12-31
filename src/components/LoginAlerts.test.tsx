@@ -47,6 +47,17 @@ describe("LoginAlerts", () => {
     expect(h.toast).toHaveBeenCalledTimes(2);
   });
 
+  it("says it once a day also when the storage is full", () => {
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    render(<LoginAlerts onOpen={onOpen} />);
+    act(() => void vi.advanceTimersByTime(3 * HOUR));
+    full.mockRestore();
+    act(() => void vi.advanceTimersByTime(HOUR));
+    expect(h.toast).toHaveBeenCalledTimes(1);
+  });
+
   it("opens The Horizon for a calendar login", () => {
     h.errors = [];
     h.expired = ["work@example.com"];
