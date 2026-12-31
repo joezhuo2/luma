@@ -3,6 +3,7 @@ import { Check, ChevronDown, FileDiff, GitCommitHorizontal, Loader2, RefreshCw, 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { keyLabel, pressed, useKeymapOverrides } from "@/lib/keymap";
 import { harnessNative } from "@/lib/harness/native";
 import {
   stepFile,
@@ -35,6 +36,7 @@ const LINE_CLASS: Record<DiffLine["kind"], string> = {
  * a git repository or nothing has changed.
  */
 export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; chatTitle: string; running: boolean }) {
+  useKeymapOverrides();
   const [files, setFiles] = useState<ChangedFile[]>([]);
   const [open, setOpen] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -133,12 +135,12 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
 
   const onKey = (e: React.KeyboardEvent) => {
     const target = e.target as HTMLElement;
-    if (e.ctrlKey || e.metaKey || e.altKey || target.tagName === "TEXTAREA" || target.tagName === "INPUT") return;
-    const key = e.key.toLowerCase();
-    if (key === "j" || key === "arrowdown") setSelected(stepFile(files, selected, 1));
-    else if (key === "k" || key === "arrowup") setSelected(stepFile(files, selected, -1));
-    else if (key === "a" && current) toggleAccept(current.path);
-    else if (key === "r" && current && !busy) void revert(current);
+    if (target.tagName === "TEXTAREA" || target.tagName === "INPUT") return;
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (pressed("nebula.changeNext", e) || (plain && e.key === "ArrowDown")) setSelected(stepFile(files, selected, 1));
+    else if (pressed("nebula.changePrevious", e) || (plain && e.key === "ArrowUp")) setSelected(stepFile(files, selected, -1));
+    else if (pressed("nebula.changeAccept", e) && current) toggleAccept(current.path);
+    else if (pressed("nebula.changeRevert", e) && current && !busy) void revert(current);
     else return;
     e.preventDefault();
   };
@@ -152,7 +154,7 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
           {files.length} file{files.length === 1 ? "" : "s"}
           {accepted.size > 0 && ` · ${accepted.size} accepted`}
         </span>
-        <span className="hidden text-[11px] text-white/60 lg:inline">J/K file · A accept · R revert (twice)</span>
+        <span className="hidden text-[11px] text-white/60 lg:inline">{keyLabel("nebula.changeNext")}/{keyLabel("nebula.changePrevious")} file · {keyLabel("nebula.changeAccept")} accept · {keyLabel("nebula.changeRevert")} revert (twice)</span>
         <div className="ml-auto flex items-center gap-1">
           <NebulaTip label="Refresh" hint="Read the folder's changes again" side="bottom">
             <button type="button" className="nebula-chip px-2" onClick={refresh} aria-label="Refresh changes">

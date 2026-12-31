@@ -46,6 +46,7 @@ fn main() {
     "portal_remove",
     "portal_rebuild",
     "portal_unload",
+    "portal_set_shortcuts",
     "portal_prune",
     "posts_read",
     "reels_read",

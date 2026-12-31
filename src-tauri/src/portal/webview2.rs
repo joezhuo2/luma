@@ -5,7 +5,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use tauri::{Emitter, EventTarget, Manager, Runtime, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
   ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment8, ICoreWebView2_19, ICoreWebView2_8, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG, COREWEBVIEW2_KEY_EVENT_KIND,
-  COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+  COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
   COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION,
   COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
   COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PHYSICAL_KEY_STATUS, COREWEBVIEW2_PROCESS_KIND_GPU,
@@ -162,19 +162,22 @@ pub fn forward_shortcuts<R: Runtime>(webview: &Webview<R>) -> Result<(), String>
         let Some(args) = args else { return Ok(()) };
         let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
         args.KeyEventKind(&mut kind)?;
-        if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN {
+        if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN {
           return Ok(());
         }
-        let mut key = 0u32;
-        args.VirtualKey(&mut key)?;
+        let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+        args.PhysicalKeyStatus(&mut status)?;
+        let key = match (status.ScanCode, status.IsExtendedKey.as_bool()) {
+          (0x1C, _) => 0x1C,
+          (code, true) => 0xE000 | code,
+          (code, false) => code,
+        };
         let Some(shortcut) = shortcut_for(key, held(VK_CONTROL), held(VK_SHIFT), held(VK_MENU)) else {
           return Ok(());
         };
         // Handled even when repeating, so the page never acts on it (Ctrl+R
         // would reload the page without the loading skeleton).
         args.SetHandled(true)?;
-        let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
-        args.PhysicalKeyStatus(&mut status)?;
         if !status.WasKeyDown.as_bool() {
           let _ = app.emit_to(EventTarget::webview(MAIN), SHORTCUT_EVENT, shortcut);
         }

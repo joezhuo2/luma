@@ -20,6 +20,7 @@ import {
   Tag as TagIcon,
 } from "lucide-react";
 import { appUi, useAppUi } from "@/lib/appUi";
+import { HeaderActions } from "@/components/layout/HeaderActions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { readRecents, recordRecent } from "@/lib/recents";
 import { readPinned, togglePinned, writePinned } from "@/lib/pinnedNotes";
@@ -729,13 +730,10 @@ export default function ArchivePage() {
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">Your Obsidian vault</p>
       </div>
-      <button
-        onClick={openQuickAdd}
-        className="obsidian-action flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border"
-      >
-        <NotebookPen className="w-4 h-4" />
-        Quick Add
-      </button>
+      <HeaderActions
+        section="archive"
+        actions={[{ id: "quick-add", icon: NotebookPen, label: "Quick Add", primary: true, onSelect: openQuickAdd }]}
+      />
     </div>
   );
 

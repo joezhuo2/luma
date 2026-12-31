@@ -14,6 +14,7 @@ import AtmosphereBackdrop from "@/components/layout/AtmosphereBackdrop";
 import ImageBackdrop from "@/components/layout/ImageBackdrop";
 import BackdropSlot from "@/components/layout/BackdropSlot";
 import FluxLines from "@/components/layout/FluxLines";
+import { look } from "@/lib/look";
 import { useThemeSettings } from "@/lib/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
 import { isDesktop } from "@/lib/platform";
@@ -302,6 +303,8 @@ const Index = () => {
     recordVisit(activeTab);
   }, [activeTab]);
 
+  useLayoutEffect(() => look.setSection(viewTab), [viewTab]);
+
   // Popups (dropdowns, pickers) portal to <body>, outside the page root, so
   // the Portal's, the Horizon's, the Engine's, the Orbit's and the Observatory's palettes go on
   // <body> too for them to pick up.
@@ -370,7 +373,7 @@ const Index = () => {
 
   return (
     <AppProvider>
-      <div className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={seen ? rootStyle : { display: "none" }}>
+      <div data-app-look className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={seen ? rootStyle : { display: "none" }}>
         {/* Leaving a tab hides its backdrop instead of unmounting it, so
             coming back skips the WebGL setup, canvas restart or image decode.
             Sorted, so switching never moves a backdrop's DOM node. */}

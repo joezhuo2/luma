@@ -31,6 +31,7 @@ import {
   type BoardTarget,
 } from "@/lib/boardColumns";
 import PomodoroTimer from "./PomodoroTimer";
+import { HeaderActions } from "@/components/layout/HeaderActions";
 import { CategoryManagerButton } from "@/components/views/CategoryManager";
 import { CapacityCard } from "./CapacityBar";
 import { canNest, MAX_NOTES, nestTargets, splitByParent, subtaskProgress, taskDrag, type ChecklistItem } from "@/lib/subtasks";
@@ -1143,9 +1144,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
           <CategoryManagerButton mode="task" iconOnly />
           <TaskViewMenu />
         </div>
-        <button onClick={() => setShowTaskForm(true)} className="ml-auto glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary hover:bg-none transition-colors flex items-center gap-1">
-          <Plus className="w-3.5 h-3.5" /> Add Task
-        </button>
+        <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
       </div>
 
       {/* The Board always shows the Pomodoro on the right (minmax(0, 1fr) lets

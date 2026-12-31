@@ -12,6 +12,7 @@ import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useShortcut } from "@/hooks/useShortcut";
 import { fetchRawNote } from "@/hooks/useVault";
 import { useAppActivity } from "@/lib/appActivity";
+import { keyLabel } from "@/lib/keymap";
 import { isDesktop } from "@/lib/platform";
 import { parseFrontmatter, readVaultBinary, revealVaultPath } from "@/lib/vaultNative";
 import type { AskScope, AskTurn } from "./aiAsk";
@@ -562,8 +563,8 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
           />
         )}
         <IconAction icon={RotateCcw} label="Rotate left" hint="90° counterclockwise" action={() => (setTurns((t) => (t + 1) % 4), false)} />
-        <IconAction icon={ZoomOut} label="Zoom out" hint="−, or Ctrl + scroll" disabled={zoom <= 0.5} action={() => (zoomBy(0.8), false)} />
-        <IconAction icon={ZoomIn} label="Zoom in" hint="=, or Ctrl + scroll" disabled={zoom >= 3} action={() => (zoomBy(1.25), false)} />
+        <IconAction icon={ZoomOut} label="Zoom out" hint={`${keyLabel("observatory.zoomOut")}, or Ctrl + scroll`} disabled={zoom <= 0.5} action={() => (zoomBy(0.8), false)} />
+        <IconAction icon={ZoomIn} label="Zoom in" hint={`${keyLabel("observatory.zoomIn")}, or Ctrl + scroll`} disabled={zoom >= 3} action={() => (zoomBy(1.25), false)} />
         {zoom !== 1 && (
           <Button variant="ghost" size="sm" className="tabular-nums" aria-label="Reset zoom" onClick={() => zoomBy(1 / zoomTarget.current)}>
             {Math.round(zoom * 100)}%

@@ -6,17 +6,21 @@ import { ENGINE_KEYS } from "@/lib/keymaps/engine";
 import { GENERAL_KEYS, SEARCH_ACTION_ID } from "@/lib/keymaps/general";
 import { HORIZON_KEYS } from "@/lib/keymaps/horizon";
 import { NEBULA_KEYS } from "@/lib/keymaps/nebula";
+import { PORTAL_KEYS } from "@/lib/keymaps/portal";
+import { SETTINGS_KEYS } from "@/lib/keymaps/settings";
 import { ORBIT_KEYS } from "@/lib/keymaps/orbit";
 import { SIGNAL_KEYS } from "@/lib/keymaps/signal";
 import { VOYAGE_KEYS } from "@/lib/keymaps/voyage";
 
-export type KeymapCategory = "general" | "engine" | "horizon" | "archive" | "nebula" | "orbit" | "observatory" | "voyage" | "signal";
+export type KeymapCategory = "general" | "engine" | "horizon" | "archive" | "nebula" | "orbit" | "observatory" | "voyage" | "signal" | "portal" | "settings";
 
 export interface KeymapAction {
   id: string;
   category: KeymapCategory;
   title: string;
   defaultKey: string;
+  scope?: string;
+  needsModifier?: boolean;
 }
 
 export const KEYMAP_CATEGORY_LABELS: Record<KeymapCategory, string> = {
@@ -29,6 +33,8 @@ export const KEYMAP_CATEGORY_LABELS: Record<KeymapCategory, string> = {
   orbit: "The Orbit",
   voyage: "The Voyage",
   signal: "The Signal",
+  portal: "The Portal",
+  settings: "Settings",
 };
 
 export const KEYMAP: KeymapAction[] = [
@@ -41,6 +47,8 @@ export const KEYMAP: KeymapAction[] = [
   ...ORBIT_KEYS,
   ...VOYAGE_KEYS,
   ...SIGNAL_KEYS,
+  ...PORTAL_KEYS,
+  ...SETTINGS_KEYS,
 ];
 
 export const KEYMAP_KEY = "luna-keymap";
@@ -54,11 +62,13 @@ type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | 
 
 export function bindingFromEvent(e: KeyLike): string | null {
   if (!e.code || MODIFIER_CODES.has(e.code)) return null;
+  const code = e.code === "NumpadEnter" ? "Enter" : e.code;
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
-  return [...mods, e.code].join("+");
+  return [...mods, code].join("+");
 }
 
 export function formatBinding(binding: string): string {
+  if (!binding) return "Not set";
   return formatAccelerator(binding).replace(/\bSlash$/, "/").replace(/\bBracketLeft$/, "[").replace(/\bBracketRight$/, "]");
 }
 
@@ -69,11 +79,30 @@ export function shortcutBlocked(e: Pick<KeyboardEvent, "target" | "defaultPreven
   return document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
 }
 
+export const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
+
+const BINDING = /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Super\+)?([A-Z][A-Za-z0-9]*)$/;
+const PAGE_KEY = /^(Shift\+)?(Enter|Space|Tab|Escape)$/;
+
+export function bindingProblem(action: KeymapAction, binding: string): string | null {
+  if (binding === "" || binding === action.defaultKey) return null;
+  const code = BINDING.exec(binding)?.[5];
+  if (!code || MODIFIER_CODES.has(code)) return "That key can't be used in a shortcut.";
+  if (PAGE_KEY.test(binding)) return `${formatBinding(binding)} is needed to use buttons and menus from the keyboard. Hold Ctrl or Alt with it.`;
+  if (action.needsModifier && !hasModifier(binding)) return `${formatBinding(binding)} would block typing here. Hold Ctrl or Alt with it.`;
+  return null;
+}
+
 function readOverrides(): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(KEYMAP_KEY) ?? "{}");
     if (!parsed || typeof parsed !== "object") return {};
-    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, string] => {
+        const action = KEYMAP.find((a) => a.id === entry[0]);
+        return !!action && typeof entry[1] === "string" && bindingProblem(action, entry[1]) === null;
+      }),
+    );
   } catch {
     return {};
   }
@@ -102,6 +131,26 @@ export function setBinding(id: string, binding: string | null) {
     // Storage blocked: the rebind still applies for this session.
   }
   listeners.forEach((l) => l());
+}
+
+export function pressed(id: string, e: KeyLike): boolean {
+  const binding = bindingFor(id);
+  if (!binding) return false;
+  const asCtrl = e.metaKey && !e.ctrlKey && binding.startsWith("Ctrl+") && !binding.includes("Super+");
+  return binding === bindingFromEvent({
+    code: e.code,
+    ctrlKey: e.ctrlKey || asCtrl,
+    altKey: e.altKey,
+    shiftKey: e.shiftKey,
+    metaKey: e.metaKey && !asCtrl,
+  });
+}
+
+export const keyLabel = (id: string) => formatBinding(bindingFor(id) ?? "");
+
+export function moveBinding(id: string, from: string, binding: string) {
+  setBinding(from, "");
+  setBinding(id, binding);
 }
 
 const SEARCH_DEFAULT = "Ctrl+KeyK";

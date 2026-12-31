@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { arrange, cardLayouts, layoutKey, migrateHome, moveCard, narrow, overlaps, pack, readingOrder, readLayout, resizeCard, settle, type CardRect, type Placed } from "./cardLayout";
+import { arrange, cardLayouts, GAP_PX, ROW_PX, rowPx, layoutKey, migrateHome, moveCard, narrow, overlaps, pack, readingOrder, readLayout, resizeCard, settle, type CardRect, type Placed } from "./cardLayout";
 
 const at = (x: number, y: number, w = 1, h = 1): CardRect => ({ x, y, w, h });
 const specs = (...ids: string[]) => ids.map((id) => ({ id, defaultSize: { w: 1, h: 1 } }));
@@ -166,5 +166,13 @@ describe("saved data", () => {
     cardLayouts.set("orbit", { cards: { a: at(0, 0), b: at(0, 0) }, hidden: ["b"], settings: {} });
     cardLayouts.show("orbit", "b", { a: at(0, 0) });
     expect(cardLayouts.get("orbit").cards.b).toEqual(at(0, 1));
+  });
+});
+
+describe("rowPx", () => {
+  it("keeps today's height at normal size and leaves room for everything inside when it grows", () => {
+    expect(rowPx(1)).toBe(ROW_PX);
+    for (const scale of [1.05, 1.2, 1.25])
+      for (const h of [1, 2, 3, 4]) expect(h * (rowPx(scale) + GAP_PX) - GAP_PX).toBeGreaterThanOrEqual((h * (ROW_PX + GAP_PX) - GAP_PX) * scale);
   });
 });

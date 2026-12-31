@@ -38,6 +38,7 @@ src/
 │   └── orbit-backdrop.webp     # The Orbit's pale black hole background
 ├── components/
 │   ├── layout/
+│   │   ├── HeaderActions.tsx   # A page header's buttons and its more menu, chosen per section
 │   │   ├── AppSplash.tsx       # "Luna / Loading…" splash while the session restores (Orbit black hole under glass), plus the shared CrystalGem
 │   │   ├── Navigation.tsx      # Sidebar + BottomNav (Portal/Nebula/Atmosphere/Archive/Horizon/Engine restyle the sidebar); the sidebar expands over the page
 │   │   ├── BackdropSlot.tsx    # Keeps a left tab's backdrop mounted, hidden and paused, so switching back is instant
@@ -56,6 +57,7 @@ src/
 │   │   └── dashboard-skeletons.tsx # Loading lines for cards, and The Ledger's skeleton
 │   ├── cards/                  # The shared card grid: CardGrid, CardControls, CardFrame, card settings and right-click menu
 │   ├── views/                  # Core pages and shared view components
+│   │   ├── settings/           # Settings blocks: Appearance, In-app shortcuts, Data, and the shared Row
 │   │   ├── HomePage.tsx        # Home's list of cards, pinned cards, and the Orbit, weather, Archive, Horizon, Engine and Vault cards
 │   │   ├── HomeCard.tsx        # Shared props and settings of the home cards, and the optional section backdrops
 │   │   ├── HomeSpaces.tsx      # The Nebula, Portal and Arcade cards
@@ -142,6 +144,10 @@ src/
 │   ├── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
 │   └── use-toast.ts            # Toast notifications (Sonner)
 ├── lib/
+│   ├── look.ts                 # Accent, corners, glass, spacing, text and animation speed as CSS variables, per app or section
+│   ├── lookMotion.ts           # Applies the animation speed to framer-motion
+│   ├── headerActions.ts        # Which header buttons are hidden, per section
+│   ├── settingsFile.ts         # Settings export and import: what counts as a setting, validation, undo
 │   ├── localDb.ts              # Query client for the local JSON store (server/data)
 │   ├── offlineQueue.ts         # Task/transaction writes kept in localStorage while the local API is unreachable, replayed in order
 │   ├── undo.ts                 # 5 s Undo toast and the patch that restores changed task fields

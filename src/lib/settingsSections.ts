@@ -46,6 +46,8 @@ const KEYMAP_GROUP_MODULE: Record<KeymapCategory, TabId | undefined> = {
   orbit: "orbit",
   voyage: "jobs",
   signal: "posts",
+  portal: "portal",
+  settings: undefined,
 };
 
 const KEYMAP_CATEGORIES = (Object.keys(KEYMAP_CATEGORY_LABELS) as KeymapCategory[]).filter((category) =>
@@ -82,11 +84,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionEntry[] = [
   { id: "observatory", title: "The Observatory", hint: "Topics folder, review, focus, reminder", keywords: ["study", "topics", "courses", "flashcards", "fsrs", "focus", "pomodoro", "auto start", "auto stop", "idle", "review reminder", "sort pdfs", "ai", "claude", "deep sky", "drafting", "ask", "chat", "saved ai chats", "topic map", "chat storage"], module: "observatory" },
   { id: "mail", title: "The Courier", hint: "Mail sorting provider, model and cache", keywords: ["mail", "cache", "fetch window", "retention", "email", "gmail", "bills", "job applications", "orders", "security alerts", "ai provider", "model", "api key override"], module: "mail" },
   { id: "atmosphere", title: "The Atmosphere", hint: "Weather effects, aurora, background", keywords: ["weather effects", "aurora", "background image", "image blur", "sky"], module: "weather" },
-  { id: "theme", title: "Theme", hint: "Default or Orbit, Flux Lines background", keywords: ["appearance", "default theme", "orbit theme", "black and white", "monochrome", "flux lines", "animated background", "dark", "colours", "colors"] },
+  { id: "theme", title: "Appearance", hint: "Theme, accent, corners, glass, spacing, text, animation", keywords: ["theme", "look", "accent colour", "accent color", "corner radius", "rounded", "glass strength", "transparency", "spacing", "compact", "roomy", "text size", "font size", "animation speed", "per section", "default theme", "orbit theme", "black and white", "monochrome", "flux lines", "animated background", "dark", "colours", "colors"] },
   { id: "backgrounds", title: "Backgrounds", hint: "Page and Home box images, blur, opacity", keywords: ["background image", "backdrop", "wallpaper", "blur", "opacity", "home widgets", "home box", "horizon", "engine", "orbit", "portal", "archive", "observatory"] },
   { id: "privacy", title: "Privacy", hint: "Privacy mode", keywords: ["privacy mode", "blur", "hide money", "amounts", "screen share", "archive notes"] },
   { id: "performance", title: "Performance", hint: "Performance mode", keywords: ["performance mode", "animations", "transitions", "backdrops", "backdrop frame rate", "blur", "reduce blur", "reduced blur", "card glow", "cursor glow", "smooth scrolling", "scroll", "background refresh", "button borders", "command box", "log box", "polling", "cache", "lazy load", "portal unload delay", "speed"] },
   { id: "install", title: "Install & update", hint: "Version, updates", keywords: ["update", "version", "installer", "upgrade"], desktopOnly: true },
+  { id: "data", title: "Data", hint: "Export or import settings and layouts", keywords: ["export settings", "import settings", "backup", "restore", "undo import", "json", "layout", "transfer"] },
   { id: "diagnostics", title: "Diagnostics", hint: "Error report", keywords: ["error report", "copy diagnostics", "debug", "bug"] },
 ];
 

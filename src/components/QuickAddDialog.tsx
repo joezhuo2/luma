@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { keyLabel, pressed } from "@/lib/keymap";
 import { cn } from "@/lib/utils";
 import {
   NotebookPen,
@@ -127,7 +128,7 @@ export default function QuickAddDialog() {
   };
 
   const onTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    if (pressed("general.quickAddSave", e)) {
       e.preventDefault();
       submit();
       return;
@@ -160,7 +161,7 @@ export default function QuickAddDialog() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              if (pressed("general.quickAddSave", e)) {
                 e.preventDefault();
                 submit();
               }
@@ -273,7 +274,7 @@ export default function QuickAddDialog() {
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-muted-foreground">
               <kbd className="px-1.5 py-0.5 rounded border border-white/10 bg-white/5">
-                ⌘↵
+                {keyLabel("general.quickAddSave")}
               </kbd>{" "}
               to save
             </span>

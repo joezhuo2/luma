@@ -33,6 +33,13 @@ describe("HotkeySettingsDialog", () => {
     expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
   });
 
+  it.each([["KeyF", /“Search settings” \(Settings\)/], ["KeyC", /“Copy”/]])("refuses Ctrl with %s, which Luna's pages use", (code, message) => {
+    renderDialog("dnd", "Alt+Shift+KeyD");
+    fireEvent.keyDown(screen.getByRole("textbox"), { code, ctrlKey: true });
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
   it("resets a combo with a default to that default", () => {
     renderDialog("dnd", "Alt+Shift+KeyJ");
     expect(screen.getByRole("button", { name: "Reset to Alt + Shift + D" })).toBeEnabled();

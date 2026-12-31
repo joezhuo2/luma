@@ -4,6 +4,7 @@ export const COLS = 3;
 export const MAX_H = 6;
 export const ROW_PX = 240;
 export const GAP_PX = 16;
+export const rowPx = (scale: number) => Math.round((ROW_PX + GAP_PX) * scale) - GAP_PX;
 
 export interface CardSize {
   w: number;

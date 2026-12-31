@@ -12,7 +12,7 @@ import {
   narrow,
   readingOrder,
   resizeCard,
-  ROW_PX,
+  rowPx,
   useCardEditing,
   useCardLayout,
   type CardRect,
@@ -20,6 +20,7 @@ import {
   type Edge,
   type Placed,
 } from "@/lib/cardLayout";
+import { cardScale, lookFor, useLook } from "@/lib/look";
 import { cn } from "@/lib/utils";
 import { CardContext, cardAccent, cardSettings, cardTitle, type CardDef, type CardProps } from "./card";
 import { CardBoundary } from "./CardBoundary";
@@ -115,6 +116,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   const layout = useCardLayout(page);
   const editing = useCardEditing(page);
   const cols = useColumns();
+  const row = rowPx(cardScale(lookFor(page, useLook())));
   const { still } = useAppActivity();
   const wide = cols === COLS;
   const placed = useMemo(() => arrange(layout, cards), [layout, cards]);
@@ -152,7 +154,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
     const changed = Object.keys(shown).filter((id) => id === from?.id || (before.shown[id] && !sameRect(before.shown[id], shown[id])));
     if (!changed.length || !grid.current) return;
     const unit = unitOf(grid.current.clientWidth, cols);
-    const step = ROW_PX + GAP_PX;
+    const step = row + GAP_PX;
     for (const id of changed) {
       const now = shown[id];
       const old = before.shown[id] ?? now;
@@ -215,7 +217,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
         if (tile) tile.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`;
       }
       const right = Math.round(dx / d.unit);
-      const down = Math.round(dy / (ROW_PX + GAP_PX));
+      const down = Math.round(dy / (row + GAP_PX));
       const from = d.start[id];
       const next = d.edge ? resizeCard(d.start, id, d.edge, right, down, min) : moveCard(d.start, id, from.x + right, from.y + down);
       if (!sameRect(next[id], d.next[id])) {
@@ -305,7 +307,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   const ghost = preview?.placed[preview.id];
 
   return (
-    <div ref={grid} className="relative grid gap-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: ROW_PX }}>
+    <div ref={grid} className="relative grid" style={{ gap: GAP_PX, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: row }}>
       {ghost && (
         <div aria-hidden className="pointer-events-none flex items-end justify-end rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 p-3 text-xs font-medium tabular-nums text-primary" style={cell(ghost)} data-card-ghost>
           {ghost.w} × {ghost.h}

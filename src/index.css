@@ -12,7 +12,7 @@
      chain, so backdrop-* utilities on a card still combine with it. */
   .glass-card {
     @apply relative rounded-xl border backdrop-blur-md;
-    --tw-backdrop-blur: var(--glass-card-blur, blur(12px));
+    --tw-backdrop-blur: var(--glass-card-blur, blur(calc(12px * var(--blur-scale, 1))));
     background: var(--glass-card-bg, hsl(var(--glass-bg) / 0.05));
     border-color: var(--glass-card-border, hsl(var(--glass-border) / 0.1));
     box-shadow: var(--glass-card-shadow, 0 8px 32px hsl(var(--background) / 0.4),
@@ -21,7 +21,7 @@
 
   .glass-card-hover {
     @apply relative rounded-xl border backdrop-blur-md transition-[background-color,border-color,box-shadow,transform] duration-300;
-    --tw-backdrop-blur: var(--glass-card-blur, blur(12px));
+    --tw-backdrop-blur: var(--glass-card-blur, blur(calc(12px * var(--blur-scale, 1))));
     background: var(--glass-hover-bg, hsl(var(--glass-bg) / 0.05));
     border-color: var(--glass-hover-border, hsl(var(--glass-border) / 0.1));
     box-shadow: var(--glass-hover-shadow, 0 8px 32px hsl(var(--background) / 0.4),
@@ -733,11 +733,11 @@
       0 8px 32px hsl(var(--obsidian-shadow) / 0.55),
       0 0 36px hsl(var(--obsidian-purple) / 0.08),
       inset 0 1px 0 hsl(var(--obsidian-pink) / 0.08);
-    --glass-card-blur: blur(6px);
+    --glass-card-blur: blur(calc(6px * var(--blur-scale, 1)));
   }
 
   html.perf-backdrop-still .obsidian-root main {
-    --glass-card-blur: blur(12px);
+    --glass-card-blur: blur(calc(12px * var(--blur-scale, 1)));
   }
 
   .obsidian-chip {
@@ -1234,11 +1234,11 @@
       0 8px 32px hsl(var(--atmo-shadow) / 0.5),
       0 0 36px hsl(var(--atmo-teal) / 0.06),
       inset 0 1px 0 hsl(var(--atmo-highlight) / 0.07);
-    --glass-card-blur: blur(6px) saturate(1.2);
+    --glass-card-blur: blur(calc(6px * var(--blur-scale, 1))) saturate(1.2);
   }
 
   html.perf-backdrop-still .atmosphere-root main {
-    --glass-card-blur: blur(14px) saturate(1.2);
+    --glass-card-blur: blur(calc(14px * var(--blur-scale, 1))) saturate(1.2);
   }
 
   .sidebar-atmosphere {
@@ -1388,7 +1388,7 @@
     --border: 214 45% 24%;
     --input: 214 45% 24%;
     --primary: 213 94% 58%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 222 70% 4%;
     --ring: 205 95% 65%;
     --accent: 199 89% 55%;
     --glow-indigo: 210 95% 62%;
@@ -1483,7 +1483,7 @@
     --border: 18 42% 24%;
     --input: 18 42% 24%;
     --primary: 22 95% 55%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 10 45% 4%;
     --ring: 30 95% 62%;
     --accent: 40 95% 58%;
     --glow-indigo: 20 95% 58%;
@@ -1585,7 +1585,7 @@
     --border: 232 30% 26%;
     --input: 232 30% 26%;
     --primary: 232 82% 68%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 235 60% 8%;
     --ring: 220 60% 80%;
     --accent: 215 35% 82%;
     --glow-indigo: 232 85% 66%;
@@ -1785,7 +1785,7 @@
     --border: 330 30% 28%;
     --input: 330 30% 28%;
     --primary: 350 85% 72%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 280 45% 9%;
     --ring: 18 90% 74%;
     --accent: 345 75% 62%;
     --accent-foreground: 0 0% 100%;
@@ -1810,7 +1810,7 @@
   /* Panels: dark rose-indigo glass, so text reads over the bright core. Same
      opacity as the Engine's panels. */
   .settings-root main {
-    --glass-card-blur: blur(14px) saturate(1.25);
+    --glass-card-blur: blur(calc(14px * var(--blur-scale, 1))) saturate(1.25);
     --glass-card-bg: linear-gradient(160deg, hsl(var(--settings-glass-top) / 0.6), hsl(var(--settings-glass-deep) / 0.7));
     --glass-card-border: hsl(var(--settings-frost) / 0.16);
     --glass-card-shadow: 0 8px 32px hsl(var(--settings-shadow) / 0.45), inset 0 1px 0 hsl(var(--settings-highlight) / 0.1);
@@ -4013,10 +4013,43 @@ html.perf-no-blur *::after {
 
 html.perf-reduced-blur {
   --blur-scale: 0.35;
+  --perf-blur: 0.35;
 }
 
 html.perf-no-blur .obsidian-crystal-reflect {
   backdrop-filter: brightness(1.9) saturate(1.8) contrast(1.1) !important;
+}
+
+@layer base {
+  body,
+  body > *,
+  main {
+    font-size: 1rem;
+  }
+}
+
+@layer components {
+  :where(html.look-glass) .glass-card {
+    background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  :where(html.look-glass) .glass-card-hover {
+    background: var(--glass-hover-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  html.look-glass :is([class*="home-card-"], .orbit-card):not(.home-card-nebula) {
+    background-color: hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  html.look-glass :is(.nebula-panel, .home-card-nebula) {
+    background-color: hsl(var(--nebula-glass) / calc(0.55 + 0.4 * var(--glass-solid, 0)));
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"].look-glass :is([class*="home-card-"], .orbit-card, .nebula-panel) {
+    background: linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05)), hsl(var(--background) / var(--glass-solid, 0));
+  }
 }
 
 @layer components {

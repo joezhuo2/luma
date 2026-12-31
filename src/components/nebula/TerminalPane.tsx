@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Terminal } from "@xterm/xterm";
+import { pressed } from "@/lib/keymap";
 import { TerminalHub, TerminalStream, attachTerminal, resizeTerminal, restartTerminal, writeTerminal } from "@/lib/terminalNative";
 
 const DIM = "\x1b[2m";
@@ -9,6 +10,13 @@ const RESET = "\x1b[0m";
 /** Size a shell starts at before its view has measured itself. */
 const DEFAULT_COLS = 80;
 const DEFAULT_ROWS = 24;
+
+const PANE_KEYS: [string, TabShortcut][] = [
+  ["nebula.paneNew", "new"],
+  ["nebula.paneClose", "close"],
+  ["nebula.paneNext", "next"],
+  ["nebula.panePrevious", "previous"],
+];
 
 /** Windows Terminal's defaults: Cascadia Mono at 12pt (16px). */
 const FONT_FAMILY = '"Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace';
@@ -124,19 +132,16 @@ export function TerminalPane({ tab, focused, hub, onChange, onShortcut, register
 
       // Ctrl+C copies when text is selected (otherwise it interrupts the
       // command), Ctrl+V pastes through the browser instead of sending ^V, and
-      // Ctrl+Shift+T / Ctrl+Shift+W / Ctrl+(Shift+)Tab manage tabs.
+      // the pane shortcuts in keymaps/nebula.ts manage tabs.
       term.attachCustomKeyEventHandler((e) => {
-        if (e.type !== "keydown" || !e.ctrlKey || e.altKey) return true;
-        if (e.code === "Tab") {
+        if (e.type !== "keydown") return true;
+        const shortcut = PANE_KEYS.find(([id]) => pressed(id, e))?.[1];
+        if (shortcut) {
           e.preventDefault();
-          callbacks.current.onShortcut(e.shiftKey ? "previous" : "next");
+          callbacks.current.onShortcut(shortcut);
           return false;
         }
-        if (e.shiftKey && (e.code === "KeyT" || e.code === "KeyW")) {
-          e.preventDefault();
-          callbacks.current.onShortcut(e.code === "KeyT" ? "new" : "close");
-          return false;
-        }
+        if (!e.ctrlKey || e.altKey) return true;
         if (e.code === "KeyC" && (e.shiftKey || term.hasSelection())) {
           navigator.clipboard?.writeText(term.getSelection()).catch(() => {});
           term.clearSelection();
