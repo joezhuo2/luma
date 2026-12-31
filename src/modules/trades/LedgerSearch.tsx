@@ -1,4 +1,5 @@
 import { CircleHelp, Search, X } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -27,9 +28,7 @@ export function LedgerSearch({ value, onChange }: { value: string; onChange: (v:
           className="h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
-          <button type="button" onClick={() => onChange("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-            <X className="w-4 h-4" />
-          </button>
+          <IconButton icon={X} label="Clear search" variant="ghost" small className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => onChange("")} />
         )}
       </div>
       <Tooltip delayDuration={150}>

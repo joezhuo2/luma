@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 
 const h = vi.hoisted(() => ({
   accounts: [] as unknown[],

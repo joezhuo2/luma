@@ -2,8 +2,9 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { FileSpreadsheet, Mail, Paperclip, Pencil, ReceiptText, Repeat, Search, Trash2 } from "lucide-react";
 import type { CardProps } from "@/components/cards/card";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { IconButton } from "@/components/ui/icon-button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useAppActions, useFinancialCategories, useTransactions, type Transaction } from "@/contexts/AppContext";
@@ -13,7 +14,7 @@ import { UNCATEGORISED, amountLabel, money, since } from "@/lib/finance";
 import { convert, txCurrency, useUsdCad, type Currency } from "@/lib/fx";
 import { isHandLogged } from "@/lib/mailPurchases";
 import { isImported } from "./mailImport";
-import { FIELD, GLASS_BUTTON, ICON_BUTTON, useCategoryOptions } from "./shared";
+import { FIELD, useCategoryOptions } from "./shared";
 import { VaultFrame } from "./VaultFrame";
 import { useKept, useVault } from "./vaultView";
 
@@ -122,25 +123,36 @@ export default function TransactionsCard({ settings }: CardProps) {
                   </span>
                 )}
                 {tx.receiptPath && (
-                  <button aria-label={`View receipt for ${tx.name}`} onClick={() => setReceipt(tx.receiptPath ?? null)} className={ICON_BUTTON}>
-                    <Paperclip className="w-3.5 h-3.5" />
-                  </button>
+                  <IconButton icon={Paperclip} label="View receipt" aria-label={`View receipt for ${tx.name}`} variant="ghost" small onClick={() => setReceipt(tx.receiptPath ?? null)} />
                 )}
                 <ItemNoteLink kind="transaction" itemId={tx.id} title={tx.name} />
-                <button aria-label={`Edit ${tx.name}`} onClick={() => { setEditingTransaction(tx); setShowTransactionForm(true); }} className={`${ICON_BUTTON} opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100`}>
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button aria-label={`Delete ${tx.name}`} onClick={() => setDeleting(tx)} className={`${ICON_BUTTON} opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100`}>
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <IconButton
+                  icon={Pencil}
+                  label="Edit"
+                  aria-label={`Edit ${tx.name}`}
+                  variant="ghost"
+                  small
+                  className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={() => { setEditingTransaction(tx); setShowTransactionForm(true); }}
+                />
+                <IconButton
+                  icon={Trash2}
+                  label="Delete"
+                  aria-label={`Delete ${tx.name}`}
+                  variant="ghost"
+                  small
+                  danger
+                  className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={() => setDeleting(tx)}
+                />
               </li>
             );
           })}
         </ul>
         {matches.length > limit && (
-          <button onClick={() => setShown({ key, count: limit + PAGE_SIZE })} className={`${GLASS_BUTTON} mx-auto`}>
+          <Button size="sm" variant="outline" className="mx-auto" onClick={() => setShown({ key, count: limit + PAGE_SIZE })}>
             Show more
-          </button>
+          </Button>
         )}
       </div>
       {receipt !== undefined && (

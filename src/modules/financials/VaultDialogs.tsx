@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { VaultImage } from "@/components/Markdown";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
@@ -16,7 +17,7 @@ import { INTERVALS, categorise, money, type Interval, type Recurring } from "@/l
 import { csvTransactions, newCsvRows } from "@/lib/financeCsv";
 import { db } from "@/lib/localDb";
 import { toLocalDateStr } from "@/lib/utils";
-import { FIELD, ICON_BUTTON, useAccountOptions, useCategoryOptions } from "./shared";
+import { FIELD, useAccountOptions, useCategoryOptions } from "./shared";
 
 const VaultPdf = lazy(() => import("@/components/VaultPdf"));
 
@@ -88,17 +89,14 @@ export function RecurringDialog({ open, onClose }: DialogProps) {
                 {money(r.amount)}
               </span>
               <ItemActions item={{ kind: "subscription", id: `rec:${r.id}`, title: r.name }} leave={leaveWhen(!!form.name.trim(), onClose)} />
-              <button
-                type="button"
-                aria-label={`Edit ${r.name}`}
-                className={ICON_BUTTON}
+              <IconButton
+                icon={Pencil}
+                label={`Edit ${r.name}`}
+                variant="ghost"
+                small
                 onClick={() => setForm({ id: r.id, name: r.name, amount: String(r.amount), type: r.type, categoryId: r.categoryId ?? "", accountId: r.accountId ?? "", interval: r.interval, nextDate: r.nextDate })}
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-              <button type="button" aria-label={`Delete ${r.name}`} className={`${ICON_BUTTON} hover:text-destructive`} onClick={() => void remove("recurring", r.id)}>
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              />
+              <IconButton icon={Trash2} label={`Delete ${r.name}`} variant="ghost" small danger onClick={() => void remove("recurring", r.id)} />
             </li>
           ))}
           {recurring.length === 0 && <li className="py-3 text-center text-muted-foreground">Nothing recurring yet</li>}
@@ -163,9 +161,7 @@ export function RulesDialog({ open, onClose }: DialogProps) {
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="h-2 w-2 rounded-full" style={{ background: cat?.color }} /> {cat?.name ?? "Deleted category"}
                 </span>
-                <button type="button" aria-label={`Delete the rule for ${r.keyword}`} className={`${ICON_BUTTON} hover:text-destructive`} onClick={() => void remove("rules", r.id)}>
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <IconButton icon={Trash2} label={`Delete the rule for ${r.keyword}`} variant="ghost" small danger onClick={() => void remove("rules", r.id)} />
               </li>
             );
           })}

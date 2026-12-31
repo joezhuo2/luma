@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
@@ -145,14 +146,7 @@ export function ContributionRoom({ today }: { today: string }) {
               <span className="tabular-nums" data-private>
                 {cad(e.amount)}
               </span>
-              <button
-                type="button"
-                onClick={() => void remove(e.id)}
-                aria-label={`Delete the ${e.account} ${e.kind} of ${cad(e.amount)}`}
-                className="text-muted-foreground hover:text-destructive transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              <IconButton icon={Trash2} label="Delete" aria-label={`Delete the ${e.account} ${e.kind} of ${cad(e.amount)}`} variant="ghost" small danger onClick={() => void remove(e.id)} />
             </li>
           ))}
         </ul>

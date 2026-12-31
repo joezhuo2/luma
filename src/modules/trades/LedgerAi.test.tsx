@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AiStreamEvent, AskAiInput } from "@/lib/ai";
 import { ledgerSettings } from "@/lib/ledgerSettings";
 
@@ -10,6 +11,8 @@ const streamAi = vi.fn(async (_input: AskAiInput, onEvent: (e: AiStreamEvent) =>
 vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), streamAi: (...a: Parameters<typeof streamAi>) => streamAi(...a) }));
 
 import { ANALYSIS_KEY, JournalAnalysis, shareAnalysis, useJournalAnalysis, TradeFeedback } from "./LedgerAi";
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 
 const input = (ai: { provider: AskAiInput["provider"]; model: string }): AskAiInput => ({ provider: ai.provider, model: ai.model || undefined, messages: [{ role: "user", content: "trade" }] });
 

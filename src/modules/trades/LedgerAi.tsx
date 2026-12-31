@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Sparkles, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { streamAi, type AskAiInput } from "@/lib/ai";
 import { clipFeedback } from "@/lib/ledgerAi";
@@ -107,9 +108,7 @@ export function AiOffHint({ what }: { what: string }) {
 
 function AskButton({ live, onAsk, onStop, children }: { live: boolean; onAsk: () => void; onStop: () => void; children: string }) {
   return live ? (
-    <Button type="button" size="sm" variant="ghost" onClick={onStop}>
-      <Square className="h-3.5 w-3.5 mr-1" /> Stop
-    </Button>
+    <IconButton icon={Square} label="Stop" variant="ghost" onClick={onStop} />
   ) : (
     <Button type="button" size="sm" variant="outline" onClick={onAsk}>
       <Sparkles className="h-3.5 w-3.5 mr-1" /> {children}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
 import type { Transaction } from "@/contexts/AppContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { appUi } from "@/lib/appUi";
@@ -75,6 +75,8 @@ vi.mock("./useMailSync", () => ({ useMailSync: () => ({ isPending: false, mutate
 
 import FinancialsPage from "./FinancialsPage";
 import TransactionDrawer from "./TransactionDrawer";
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 
 describe("FinancialsPage", () => {
   beforeEach(() => {
