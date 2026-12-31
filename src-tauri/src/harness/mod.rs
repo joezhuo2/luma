@@ -476,7 +476,7 @@ pub async fn harness_claude_start(app: AppHandle, state: State<'_, HarnessState>
         kind: ProcKind::Claude,
         key: opts.chat_id.clone(),
         program: &program,
-        args: claude::args(&opts),
+        args: claude::args(&opts, &app_dir(&app)?),
         cwd: &cwd,
         env: claude::scrub_env(env),
         log_dir: harness_dir(&app)?.join("logs"),
