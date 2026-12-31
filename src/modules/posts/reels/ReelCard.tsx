@@ -10,9 +10,9 @@ import { parseCount } from "../model";
 import { CountFields } from "../PostCard";
 import { filesOf, type Found } from "./files";
 import { starsGained } from "./lessons";
-import { decimal, REEL_COUNTS, reelTitle, watched, type Reel } from "./model";
+import { codeIn, decimal, isPost, REEL_COUNTS, reelTitle, watched, type Reel } from "./model";
 import { ReelEditor } from "./ReelEditor";
-import { ReelMedia } from "./ReelMedia";
+import { ReelMedia, ReelPreview } from "./ReelMedia";
 import type { ReelStudio } from "./useReelStudio";
 
 const COPIED: { key: "pinned_comment" | "link_message" | "location" | "collaborators" | "alt_text"; title: string; icon: LucideIcon }[] = [
@@ -46,9 +46,11 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
   const lacking = reel.status === "draft" && (!reel.text || WANTED.some((k) => !reel[k]));
   const stars = starsGained(reel);
   const share = watched(reel);
+  const post = isPost(reel);
   const busyHint = busy ? "Claude is working in the chat" : undefined;
   return (
     <li data-path={reel.path} className={`flex flex-col gap-4 rounded-lg border border-border/50 bg-background/20 p-4 transition-shadow duration-300 sm:flex-row ${spot ? "ring-2 ring-inset ring-primary/60" : ""}`}>
+      {!opening && reel.url && <ReelPreview code={codeIn(reel.url)} url={reel.url} title={title} post={post} />}
       {opening && <ReelMedia key={opening.video} dir={dir} opening={opening} seconds={files.seconds} title={title} version={files.changed} onShow={(path) => void actions.showIn(path)} />}
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -110,17 +112,17 @@ export function ReelCard({ reel, dir, found, actions, busy, sent, spot, editing,
             {stars && <Line icon={Star}>{stars}</Line>}
             {reel.status === "posted" && (
               <div className="flex flex-wrap items-center gap-2">
-                <CountFields id={reel.path} title={title} keys={REEL_COUNTS} values={reel} read={(key, text) => (key === "watch" ? decimal(text) : parseCount(text))} onSave={(values) => actions.results(reel, values)} />
+                <CountFields id={reel.path} title={title} keys={post ? REEL_COUNTS.filter((k) => k !== "watch") : REEL_COUNTS} values={reel} read={(key, text) => (key === "watch" ? decimal(text) : parseCount(text))} onSave={(values) => actions.results(reel, values)} />
                 {share !== null && <span className="text-xs tabular-nums text-muted-foreground">{share}% watched</span>}
               </div>
             )}
             <div className="flex flex-wrap items-center justify-end gap-1.5">
-              <IconButton icon={MessageCircleQuestion} label="Ask about this reel" variant="ghost" onClick={() => actions.ask(reel)} />
+              <IconButton icon={MessageCircleQuestion} label={post ? "Ask about this post" : "Ask about this reel"} variant="ghost" onClick={() => actions.ask(reel)} />
               <IconButton icon={FileText} label="Open the note" hint={reel.path} variant="ghost" onClick={() => actions.open(reel)} />
-              {reel.url && <IconButton icon={ExternalLink} label="Open the reel" variant="ghost" onClick={() => openLink(reel.url)} />}
+              {reel.url && <IconButton icon={ExternalLink} label={post ? "Open the post" : "Open the reel"} variant="ghost" onClick={() => openLink(reel.url)} />}
               {reel.status !== "idea" && reel.status !== "dropped" && (
                 <>
-                  <IconButton icon={Shuffle} label="Remix" hint={busyHint ?? "3 ideas that keep what worked and change one thing"} variant="ghost" disabled={busy} onClick={() => actions.remix(reel)} />
+                  {!post && <IconButton icon={Shuffle} label="Remix" hint={busyHint ?? "3 ideas that keep what worked and change one thing"} variant="ghost" disabled={busy} onClick={() => actions.remix(reel)} />}
                   <IconButton icon={Share2} label="Reuse on X and LinkedIn" hint={busyHint ?? "Drafts one post for each"} variant="ghost" disabled={busy} onClick={() => actions.reuse(reel)} />
                 </>
               )}

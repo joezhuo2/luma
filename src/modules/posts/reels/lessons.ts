@@ -5,14 +5,14 @@ import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";
 import { LEARN_REPLY } from "../postsAi";
-import { reelTitle, watched, type Reel } from "./model";
+import { reelTitle, watched, type Reel, isPost } from "./model";
 
 export const reelLessonsPath = (folder: string) => `${folder}/_reel-lessons.md`;
 export const MIN_REELS = 3;
 
 export type RatedReel = Reel & { views: number };
 
-export const ratedReels = (reels: Reel[]) => reels.filter((r): r is RatedReel => r.status === "posted" && r.views !== null).sort((a, b) => b.views - a.views);
+export const ratedReels = (reels: Reel[]) => reels.filter((r): r is RatedReel => r.status === "posted" && !isPost(r) && r.views !== null).sort((a, b) => b.views - a.views);
 
 const lengthOf = (r: Reel) => (r.seconds === null ? "" : r.seconds < 11 ? "Up to 10 seconds" : r.seconds < 16 ? "11 to 15 seconds" : r.seconds < 21 ? "16 to 20 seconds" : "Over 20 seconds");
 

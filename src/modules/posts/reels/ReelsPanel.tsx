@@ -13,7 +13,7 @@ import { Lessons } from "../Insights";
 import { LastRun } from "../RoutineCards";
 import { reelOfComment } from "./answers";
 import { MIN_REELS, reelLessonsPath } from "./lessons";
-import type { Reel, ReelStatus } from "./model";
+import { isPost, tabOf, type Reel, type ReelStatus } from "./model";
 import { ReelCard } from "./ReelCard";
 import { DraftAnswers, ReelCommentCard } from "./ReelComments";
 import { ReelInspiration } from "./ReelInspiration";
@@ -21,12 +21,13 @@ import { ReelResults } from "./ReelResults";
 import { ReelSetup } from "./ReelSetup";
 import type { ReelStudio } from "./useReelStudio";
 
-export type ReelTab = ReelStatus | "comments" | "inspiration" | "last-run" | "results" | "lessons";
+export type ReelTab = ReelStatus | "posts" | "comments" | "inspiration" | "last-run" | "results" | "lessons";
 
 const TABS: { id: ReelTab; label: string; empty?: string }[] = [
   { id: "idea", label: "Ideas", empty: "No ideas. Press Draft reel ideas above, then pick the ones Claude should make." },
   { id: "draft", label: "Ready", empty: "No finished reels. Make one from an idea, or put a video in your reels folder." },
-  { id: "posted", label: "Posted", empty: "Nothing posted yet. Sync brings in the reels of your account." },
+  { id: "posted", label: "Reels", empty: "No reels posted yet. Sync brings in the reels of your account." },
+  { id: "posts", label: "Posts", empty: "No picture or carousel posts yet. Sync brings in the ones on your account." },
   { id: "comments", label: "Comments", empty: "No comments yet. Sync looks for new ones on your reels." },
   { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
   { id: "inspiration", label: "Inspiration" },
@@ -79,7 +80,7 @@ function Released({ studio }: { studio: ReelStudio }) {
   );
 }
 
-const inTab = (reels: Reel[], tab: ReelTab) => reels.filter((r) => r.status === tab).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
+const inTab = (reels: Reel[], tab: ReelTab) => reels.filter((r) => tabOf(r) === tab).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
 
 export function ReelsPanel({ studio, folder, tab, onTab, spot }: { studio: ReelStudio; folder: string; tab: ReelTab; onTab: (tab: ReelTab) => void; spot: string | null }) {
   const [editing, setEditing] = useStored<string | null>("luna-posts-reel-editing", null);
@@ -91,7 +92,7 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot }: { studio: ReelS
     if (spot) front.current = spot;
   }, [spot]);
   const waiting = comments.value.filter((c) => c.state === "open");
-  const count = (t: ReelTab) => (t === "comments" ? waiting.length : t === "inspiration" ? inspiration.value.length : reels.filter((r) => r.status === t).length);
+  const count = (t: ReelTab) => (t === "comments" ? waiting.length : t === "inspiration" ? inspiration.value.length : inTab(reels, t).length);
   const first = spot ?? front.current;
 
   const cards =
@@ -106,7 +107,7 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot }: { studio: ReelS
     tab === "last-run" ? (
       <LastRun folder={folder} file="_reel-log.md" onOpen={openNote} />
     ) : tab === "results" ? (
-      <ReelResults reels={reels} />
+      <ReelResults reels={reels.filter((r) => !isPost(r))} />
     ) : tab === "lessons" ? (
       <Lessons rules={[]} learned={lessons.value.learned} updated={lessons.value.updated} rated={studio.rated} need={MIN_REELS} unit="reel" busy={learning.busy} error={learning.error ?? (lessons.error ? errorText(lessons.error) : null)} onOpen={() => openNote(reelLessonsPath(folder))} />
     ) : null;
@@ -130,7 +131,7 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot }: { studio: ReelS
           items={TABS.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}
         />
         <div key={tab} role="tabpanel" aria-label={shown.label} className="glass-card flex h-[36rem] max-h-[80vh] flex-col p-4">
-          {files.error && (tab === "draft" || tab === "posted") && (
+          {files.error && (tab === "draft" || tab === "posted" || tab === "posts") && (
             <p role="alert" className="mb-3 text-xs text-amber-400">
               Your reels folder could not be read. {errorText(files.error)}
             </p>
