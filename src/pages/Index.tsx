@@ -282,7 +282,7 @@ const Index = () => {
   );
   const backdrops = useMemo(
     () =>
-      monochrome || (resting && DRAWN_BACKDROPS.has(viewTab)) ? [] : [...keptBackdrops].sort().map((tab) => (
+      monochrome ? [] : keptBackdrops.filter((tab) => !(resting && DRAWN_BACKDROPS.has(tab))).sort().map((tab) => (
         <BackdropSlot key={tab} active={tab === viewTab}>
           {backdrop(tab, nebulaTheme)}
         </BackdropSlot>
