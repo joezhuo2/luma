@@ -24,18 +24,37 @@ interface Entry {
   key: string;
   hidden?: boolean;
   removedAt?: string;
+  ids?: string[];
   notes: Note[];
 }
 
 const isFile = (v: unknown): v is { entries: unknown[] } => !!v && typeof v === "object" && Array.isArray((v as { entries?: unknown }).entries);
+const isText = (v: unknown): v is string => typeof v === "string";
 const isNote = (v: unknown): v is Note => {
   const n = v as Partial<Note> | null;
-  return !!n && [n.id, n.category, n.receivedAt, n.url, n.kind, n.service].every((s) => typeof s === "string");
+  return !!n && [n.id, n.category, n.receivedAt, n.url, n.kind, n.service].every(isText) && !Number.isNaN(Date.parse(n.receivedAt!));
 };
 const isEntry = (v: unknown): v is Entry => {
   const e = v as Partial<Entry> | null;
-  return !!e && typeof e.accountId === "string" && typeof e.key === "string" && Array.isArray(e.notes) && e.notes.every(isNote);
+  return !!e && isText(e.accountId) && isText(e.key) && Array.isArray(e.notes);
 };
+
+function mendNote({ price, oldPrice, period, date, ...note }: Note): Note {
+  return {
+    ...note,
+    ...(isText(price) && { price }),
+    ...(isText(oldPrice) && { oldPrice }),
+    ...(isText(period) && Object.hasOwn(PERIOD_DAYS, period) && { period }),
+    ...(isText(date) && /^\d{4}-\d{2}-\d{2}$/.test(date) && { date }),
+  };
+}
+
+const mend = ({ ids, ...e }: Entry): Entry => ({
+  ...e,
+  ...(Array.isArray(ids) && { ids: ids.filter(isText) }),
+  notes: e.notes.filter(isNote).map(mendNote),
+});
+const isDropped = (e: Entry) => !!e.hidden || !!e.removedAt;
 
 const newest = (a: Note, b: Note) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt);
 
@@ -85,7 +104,7 @@ export function createSubscriptionStore(rootDir: string) {
   async function load(): Promise<Entry[]> {
     const loaded = await loadJson(file, isFile);
     if (loaded.state === "damaged") await setAside(file);
-    return loaded.state === "ok" ? loaded.value.entries.filter(isEntry) : [];
+    return loaded.state === "ok" ? loaded.value.entries.filter(isEntry).map(mend) : [];
   }
 
   const update = (change: (entries: Entry[]) => Entry[]): Promise<void> =>
@@ -100,16 +119,22 @@ export function createSubscriptionStore(rootDir: string) {
       if (accounts.length === 0) return entries;
       const next = new Map<string, Entry>();
       const earlier = new Map(entries.flatMap((e) => e.notes.map((n) => [n.id, n] as const)));
+      const dropped = new Map<string, Entry>();
       for (const e of entries) {
-        if (accounts.some((a) => a.id === e.accountId)) next.set(`${e.accountId}|${e.key}`, { ...e, notes: e.notes.filter((n) => !cachedIds.has(n.id)) });
+        if (!accounts.some((a) => a.id === e.accountId)) continue;
+        const ids = isDropped(e) ? [...new Set([...(e.ids ?? []), ...e.notes.map((n) => n.id)])] : [];
+        for (const id of ids) dropped.set(id, e);
+        next.set(`${e.accountId}|${e.key}`, { ...e, ids, notes: e.notes.filter((n) => !cachedIds.has(n.id)) });
       }
       for (const item of items) {
         if (!item.subscription) continue;
-        const key = item.subscription.service.trim().toLowerCase();
+        const held = dropped.get(item.id);
+        const key = held?.key ?? item.subscription.service.trim().toLowerCase();
         const slot = `${item.accountId}|${key}`;
         const entry = next.get(slot) ?? { accountId: item.accountId, key, notes: [] };
-        const note = toNote(item);
         const before = earlier.get(item.id);
+        const note = { ...toNote(item), ...(held && { service: before?.service ?? held.notes[0]?.service ?? key }) };
+        entry.ids = [...new Set([...(entry.ids ?? []), item.id])];
         entry.notes.push({ ...note, ...(!note.period && before?.period && { period: before.period }), ...(!note.price && before?.price && { price: before.price }) });
         next.set(slot, entry);
       }

@@ -81,6 +81,24 @@ describe("subscription store", () => {
     expect(await names()).toEqual([]);
   });
 
+  it("keeps a hidden one hidden when any of its mails gets another name", async () => {
+    const mails = (service: string) => [mail("1", "2026-11-01", { ...yearly, service }), mail("2", "2026-12-01", { ...yearly, service })];
+    await store.sync([me], mails("Acme"), ids("1", "2"), at("2026-12-02"));
+    await store.act("acme", "hide");
+    for (const name of ["Acme Docs", "Docs by Acme"]) {
+      await store.sync([me], mails(name), ids("1", "2"), at("2026-12-02"));
+      expect(await names()).toEqual([]);
+    }
+    await store.act("acme", "restore");
+    expect(await names()).toEqual(["Acme"]);
+  });
+
+  it("skips a field of the wrong type and keeps the rest", async () => {
+    const note = { id: "1", category: "order", receivedAt: "2026-12-01T12:00:00.000Z", url: "", kind: "receipt", service: "Acme", price: 9.99, period: "month" };
+    writeFileSync(path.join(dir, "mail-subscriptions.json"), JSON.stringify({ entries: [{ accountId: "a", key: "acme", notes: [note, { id: 2 }] }] }));
+    expect((await store.list([me])).map((i) => i.subscription)).toEqual([{ kind: "receipt", service: "Acme", period: "month" }]);
+  });
+
   it("removes only what came from a disconnected account", async () => {
     await store.sync([me, other], [mail("1", "2026-12-01", yearly), mail("2", "2026-12-01", { ...yearly, service: "School" }, "b")], ids("1", "2"), at("2026-12-02"));
     await store.forget("b");
