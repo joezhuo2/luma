@@ -16,7 +16,7 @@ One card per section, in a grid you arrange yourself: The Orbit (clock and habit
 - **Edit layout** (the icon at the top right) lets you drag any border or corner to resize (the card and the ones it pushes glide into place), hide cards, show them again and reset the layout (with Undo). With the keyboard, arrow keys move the focused card and Shift with an arrow key resizes it. Escape or switching windows gives up a drag. A card that cannot be shown says so and offers **Try again**; the others stay.
 - **Size decides detail.** One cell shows the key number, then as many whole rows as fit and "+N more". More height or width adds rows, and three or more cells add a chart or extra actions. The pinned Habits card lists today's habits to tick at one cell, and adds the week or month grid from two cells tall. At one cell, The Engine uses the "+N more" line for a third task.
 - **Card settings** (in edit mode, or right-click a card) change its title, accent colour, how many items it lists and whether it shows charts.
-- **Pin to home.** Right-click a card on a page that offers it, such as Habits in The Orbit, to put it on the home screen. **Unpin from home** takes it off. Home loads a page's cards only when one of them is pinned.
+- **Pin to home.** Right-click a card on a page that offers it, such as any card of The Orbit, The Atmosphere or The Observatory's topics, to put it on the home screen. A pinned review card has its own **Period** setting. **Unpin from home** takes it off. Home loads a page's cards only when one of them is pinned.
 - Layouts and card settings are saved per page and device (`luna-cards-<page>` and `luna-home-pins` in `localStorage`). The layout from before v0.24.0 is taken over.
 - Every card has the same dark gray glass. **Settings → The Pulse → Section backdrops** gives the cards their section's picture and colours back (a small Living Sky, the black holes, your Nebula palette); it is off by default.
 - Every card opens its page.
@@ -29,9 +29,11 @@ One card per section, in a grid you arrange yourself: The Orbit (clock and habit
 
 Weekly, monthly and yearly reviews, between Home and the Engine.
 
+- Every card can be moved, resized, hidden, reset and set up with **Edit layout**. Larger cards list more; Tasks, Focus, Money, Sleep and Study have a chart style. **Written for you**, the day's draft, comes first when a day waits, whatever the layout.
+
 - A Weekly/Monthly/Yearly switch shows the latest finished period (ready Sunday at 6 PM, or 6 PM on the month's or year's last day) with arrows to browse back: tasks completed and added (counts and names, the first five then **+N more**), Pomodoro focus total and per-day (and per-week) averages with a bar per day (per month for a year) and a donut of focus by task (a slice per linked task, the rest as **Other**, unlinked time as **No task**; hover for time, share and sessions), an **Estimates vs actual** card comparing each completed task's time estimate with the Pomodoro focus logged to it (since its last completion, for repeats) and showing the average over- or under-run per category, in minutes and percent (tasks with no estimate or no focus are left out; the exported note gets the same table), income and spending against the last period, the next period's calendar events and tasks as a mini agenda (by day, by week for a month, or by month for a year), new vault notes, and a trend list against the last period and the 4-week, 3-month or 2-year average.
-- **Habits**: the Today card has a chip per habit to tick off today, a streak on hover, and a grid of this week (or this month, with the Monthly switch) lit by how many were done each day; the gear opens a manager to add, rename, recolour, reorder, set a reminder time for and remove them.
-- Each review gets a Habits card (days done, rate, longest streak and streak at the end per habit, plus an optional note) and a habit completion trend.
+- **Habits**: a card with a chip per habit to tick off today, a streak on hover, and a grid of this week (or this month, with the Monthly switch) lit by how many were done each day; the gear opens a manager to add, rename, recolour, reorder, set a reminder time for and remove them.
+- Each review gets a **Habit review** card (days done, rate, longest streak and streak at the end per habit, plus an optional note) and a habit completion trend.
 - Pick an optional reflection prompt, add a note, and **Export to vault** writes `Reviews/Weekly/2026-W40.md`, `Reviews/Monthly/2026-10.md` or `Reviews/Yearly/2026.md`, asking before overwriting.
 - A dot on the nav icon and one on the Home card mark a review you have not opened yet, and a toast announces it once when it becomes ready (or on the next launch), with **Open** to go straight to it; **Settings → The Orbit → Auto-export reviews** writes each one, yearly included, when it is ready.
 - The year loads its history (three years) only the first time Yearly is picked, and until 6 PM on December 31 the running year can be browsed as "so far".
@@ -414,6 +416,8 @@ Desktop app only for films, files and numbers. Each reel is one note in `reels` 
 
 Current conditions + 7-day forecast for any of ~840 Canadian locations (searchable city picker, or **Use my location** for the nearest one), the Air Quality Health Index from the nearest station with its 24 h peak, the UV index with advice, and how much daylight is left, over a Living Sky backdrop that follows the time of day and the weather (see [The Atmosphere](#the-atmosphere-weather)).
 
+Its eight cards (Right now, Hourly forecast, Chance of precipitation, Extended forecast, Air quality, UV index, Sun & Moon, Wind details) can be moved, resized, hidden and set up with **Edit layout**. Taller Air quality, UV and Wind cards add a chart of the next hours.
+
 The weather tab draws a Living Sky behind its panels (`src/components/layout/AtmosphereBackdrop.tsx`), and the weather card on Home wears a small CSS-only version of it while Section backdrops is on. The panels and sidebar switch to deep night glass so text stays readable over a bright sky.
 
 - **The sky, always on.** The gradient follows the time of day for the chosen city: dawn and dusk run 45 minutes either side of that day's sunrise and sunset, with day between them and night outside. Phases cross-fade over four seconds. The sun glows high by day and low on the horizon at dawn and dusk; the moon is drawn in its current phase and illumination; stars twinkle at night and faintly at twilight. Without usable sunrise and sunset times, 6:30 and 19:30 are used.
@@ -509,6 +513,7 @@ Code that behaves differently on desktop goes through `src/lib/platform.ts` (`is
 
 Study topics stored as Obsidian vault markdown: one folder per topic with a `_course.md`, subtopic notes and a `progress.md`. A topic is any set of related files and notes; mark it as a course to add a term, exams, assessments and the **Grades** tab.
 
+- Each topic is a card to move, resize, hide or pin to the home screen. It shows its subtopics, how many questions wait for review and the next exam; larger cards list all exams and more subtopics.
 - Create, edit, archive and rename topics, or import a University of Waterloo course outline to fill in the learning outcomes, the weekly plan as subtopics, and the assessments with exam weights.
 - Review questions with FSRS spaced repetition in short, priority-ordered observations, and track grades with a calculator per course.
 - Drop PDFs to file them automatically (PowerPoint, Word and HTML files are saved as PDFs first: slides and documents need PowerPoint, Word or LibreOffice, web pages use Edge or Chrome), then **Process all** to pull questions from textbooks, question sheets and slides (with on-device OCR) into Review.

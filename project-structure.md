@@ -77,8 +77,8 @@ src/
 │   ├── home/, settings/        # Manifests for the two built-in pages (their views stay in components/views)
 │   ├── orbit/                  # manifest.ts + the page and its components
 │   │   ├── OrbitPage.tsx       # The Orbit: weekly/monthly/yearly review cards, reflection and vault export
-│   │   ├── OrbitCharts.tsx     # The Orbit's SVG focus bars, money bars and task rings
-│   │   ├── FocusPie.tsx        # The Orbit's focus-by-task donut chart and legend
+│   │   ├── specs.tsx           # Every Orbit card: name, size, settings
+│   │   ├── view.tsx            # Which review a card shows, on the page or pinned
 │   │   ├── OrbitAutoExport.tsx # Writes each ready review to the vault when auto-export is on
 │   │   ├── OrbitReadyNotifier.tsx # Toast (and native notification) when a review becomes ready
 │   │   ├── MoodYear.tsx        # The year of moods, a dot per day around a moon (places in yearRing.ts)
@@ -111,6 +111,7 @@ src/
 │   │   └── reels/              # The Instagram side: reel notes, files, sync, stars, comments, prompts, runs and cards
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
+│   │   ├── WeatherCards.tsx    # The Atmosphere's cards
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
 │   ├── archive/                # manifest.ts + the page and its components
 │   │   ├── ArchivePage.tsx     # Vault browser: search, tags, markdown reader, virtualised note list
