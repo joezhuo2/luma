@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { AlertTriangle, Check, Clock, Copy, Hourglass, ImageOff, ImagePlay, Lightbulb, MessageSquareOff, MessageSquarePlus, Pencil, PencilLine, type LucideIcon } from "lucide-react";
-import { MorphButton } from "@/components/ui/morph-button";
+import { AlertTriangle, Clock, Copy, Hourglass, ImageOff, ImagePlay, Lightbulb, MessageSquareOff, MessageSquarePlus, Pencil, PencilLine, type LucideIcon } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { morphed } from "@/lib/motion";
 import { firstCommentOf, firstPart, mediaOf, type Post } from "./model";
 import { stillUnknown } from "./postsAi";
@@ -80,12 +80,12 @@ export function PostDetails({ post, actions, editing, onEdit }: { post: Post; ac
   const first = firstCommentOf(post.first_comment);
   const none = !!first?.none;
   const edit = (
-    <MorphButton
+    <IconButton variant="ghost"
       icon={Pencil}
       done={PencilLine}
       label={none ? "Write a first comment" : "Edit the first comment"}
       doneLabel="Edit"
-      onPress={() =>
+      action={() =>
         morphed().then(() => {
           onEdit(firstPart(post));
           return true;
@@ -115,13 +115,13 @@ export function PostDetails({ post, actions, editing, onEdit }: { post: Post; ac
         ) : (
           <Later icon={MessageSquarePlus} title={FIRST_TITLE} text={post.first_comment}>
             {edit}
-            <MorphButton icon={Copy} done={Check} label="Copy the first comment" doneLabel="Copied" onPress={() => actions.copy(post.first_comment)} />
+            <IconButton variant="ghost" icon={Copy} label="Copy the first comment" doneLabel="Copied" action={() => actions.copy(post.first_comment)} />
           </Later>
         ))
       )}
       {post.hold_back && (
         <Later icon={Hourglass} title={`Hold back${post.hold_until ? ` until: ${post.hold_until}` : " for later"}`} text={post.hold_back}>
-          <MorphButton icon={Copy} done={Check} label="Copy the held back answer" doneLabel="Copied" onPress={() => actions.copy(post.hold_back)} />
+          <IconButton variant="ghost" icon={Copy} label="Copy the held back answer" doneLabel="Copied" action={() => actions.copy(post.hold_back)} />
         </Later>
       )}
       {open && <Warnings post={post} />}

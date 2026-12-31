@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Sparkles, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { fetchRawNote, useVaultNotes } from "@/hooks/useVault";
@@ -75,14 +76,16 @@ export function Prep({ job, log, prep, mail, onSave }: { job: Job; log: string; 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle id={`${id}-title`}>Prep</SectionTitle>
         {busy ? (
-          <Button size="sm" variant="outline" onClick={() => ctl.current?.abort()}>
-            <Square /> Stop
-          </Button>
+          <IconButton icon={Square} label="Stop" onClick={() => ctl.current?.abort()} />
         ) : (
           ai && (
-            <Button size="sm" variant={prep ? "ghost" : "outline"} onClick={() => void write()}>
-              <Sparkles /> {prep ? "Write it again" : "Write a prep sheet"}
-            </Button>
+            prep ? (
+          <IconButton icon={Sparkles} label="Write it again" variant="ghost" onClick={() => void write()} />
+        ) : (
+          <Button size="sm" onClick={() => void write()}>
+            <Sparkles /> Write a prep sheet
+          </Button>
+        )
           )
         )}
       </div>

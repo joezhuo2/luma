@@ -13,8 +13,6 @@ import { subscriptionKey, subscriptions } from "@/lib/subscriptions";
 import { toLocalDateStr } from "@/lib/utils";
 import { useKnownSources } from "@/modules/financials/shared";
 
-export const PANEL_ACTION = "inline-flex items-center gap-1 rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:text-muted-foreground disabled:no-underline";
-
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export function openMailLink(e: MouseEvent, url: string) {

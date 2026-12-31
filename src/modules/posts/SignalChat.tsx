@@ -246,9 +246,7 @@ export function SignalChat({ w, h, folder, guides, platform, onApplied, onRan, .
           {quote && (
             <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
               <p className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">{quote}</p>
-              <button type="button" aria-label="Do not ask about this" onClick={signalChat.detach} className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </button>
+              <IconButton icon={X} label="Do not ask about this" variant="ghost" small onClick={signalChat.detach} />
             </div>
           )}
           {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}

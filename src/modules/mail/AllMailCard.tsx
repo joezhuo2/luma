@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { ExternalLink, Mail, Search, X } from "lucide-react";
 import type { CardProps } from "@/components/cards/card";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
@@ -84,9 +85,7 @@ export default function AllMailCard({ settings, home }: CardProps & { home?: boo
             className="h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
-            <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-              <X className="h-4 w-4" />
-            </button>
+            <IconButton icon={X} label="Clear search" variant="ghost" small className="absolute right-1 top-1/2 -translate-y-1/2" onClick={() => setQuery("")} />
           )}
         </div>
         {messages.isLoading ? (

@@ -177,9 +177,7 @@ export function VoyageChat({ w, h, settings, folder, ready, setup, onRan, onOpen
               <p data-private className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">
                 {quote}
               </p>
-              <button type="button" aria-label="Do not ask about this" onClick={voyageChat.detach} className="shrink-0 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </button>
+              <IconButton icon={X} label="Do not ask about this" variant="ghost" small onClick={voyageChat.detach} />
             </div>
           )}
           {images.length > 0 && <ChatImages paths={images} onRemove={pics.remove} />}
