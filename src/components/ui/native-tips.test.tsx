@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { NativeTips } from "./native-tips";
 import { PillTabs } from "./pill-tabs";
 import { TooltipProvider } from "./tooltip";
@@ -71,5 +72,23 @@ describe("PillTabs", () => {
     expect(row.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: "B" }));
     expect(onChange).toHaveBeenCalledWith("b");
+  });
+
+  it("lets one Escape close a dialog under an open tooltip", () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Form</DialogTitle>
+          <b title="More">Text</b>
+        </DialogContent>
+      </Dialog>,
+    );
+    over(screen.getByText("Text"));
+    wait(250);
+    expect(shown()).toBe("More");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(shown()).toBeNull();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

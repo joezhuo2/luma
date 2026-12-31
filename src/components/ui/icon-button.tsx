@@ -15,6 +15,12 @@ export const ICON_LOOK = {
   default: "",
 };
 
+const STILL = {
+  ghost: "hover:bg-transparent hover:text-muted-foreground",
+  outline: "hover:border-foreground/10 hover:bg-foreground/5 hover:text-muted-foreground",
+  default: "hover:bg-primary",
+};
+
 export type IconButtonProps = Omit<ButtonProps, "children" | "size" | "variant" | "asChild"> &
   Pick<ComponentProps<typeof GlassTip>, "tone" | "colors" | "side"> & {
     icon: LucideIcon;
@@ -24,6 +30,7 @@ export type IconButtonProps = Omit<ButtonProps, "children" | "size" | "variant" 
     danger?: boolean;
     small?: boolean;
     action?: () => unknown;
+    early?: boolean;
     busy?: boolean;
     spinning?: boolean;
     done?: LucideIcon;
@@ -32,7 +39,7 @@ export type IconButtonProps = Omit<ButtonProps, "children" | "size" | "variant" 
   };
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon: Icon, label, hint, tone, colors, side, variant = "outline", danger, small, action, busy, spinning, done: Done = Check, doneLabel, badge, className, onClick, ...props },
+  { icon: Icon, label, hint, tone, colors, side, variant = "outline", danger, small, action, early, busy, spinning, done: Done = Check, doneLabel, badge, className, onClick, ...props },
   ref,
 ) {
   const [phase, setPhase] = useState<"idle" | "pending" | "done">("idle");
@@ -72,8 +79,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     if (!action) return;
     running.current = true;
     window.clearTimeout(timer.current);
-    setPhase("idle");
-    wait.current = window.setTimeout(() => setPhase("pending"), WAIT_MS);
+    setPhase(early ? "done" : "idle");
+    if (!early) wait.current = window.setTimeout(() => setPhase("pending"), WAIT_MS);
     let ok = false;
     try {
       ok = (await action()) !== false;
@@ -111,7 +118,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         aria-busy={pending || undefined}
         aria-disabled={pending || props["aria-disabled"]}
         onClick={press}
-        className={cn("relative h-8 w-8 shrink-0", small && "h-6 w-6", ICON_LOOK[variant], danger && "hover:border-destructive/40 hover:bg-destructive/15 hover:text-destructive", "aria-disabled:opacity-50 aria-busy:opacity-100", pending && "cursor-progress", className)}
+        className={cn("relative h-8 w-8 shrink-0", small && "h-6 w-6", ICON_LOOK[variant], danger && "hover:border-destructive/40 hover:bg-destructive/15 hover:text-destructive", "aria-disabled:opacity-50 aria-busy:opacity-100", pending && "cursor-progress", className, props.disabled && cn("cursor-not-allowed disabled:pointer-events-auto motion-safe:active:scale-100", STILL[variant]))}
       >
         <span ref={face} className="relative h-4 w-4" aria-hidden="true">
           <span className={cn(LAYER, (finished || (pending && Working !== Icon)) && "rotate-45 scale-50 opacity-0")}>

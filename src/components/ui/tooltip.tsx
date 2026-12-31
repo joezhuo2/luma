@@ -1,4 +1,5 @@
 import * as React from "react";
+import { flushSync } from "react-dom";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import { cn } from "@/lib/utils";
@@ -11,10 +12,26 @@ const Tooltip = TooltipPrimitive.Root;
 
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
+function EscapeThrough() {
+  const mark = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const card = mark.current?.closest<HTMLElement>(".tooltip-content");
+      if (e.key !== "Escape" || !card) return;
+      card.style.display = "none";
+      flushSync(() => document.dispatchEvent(new CustomEvent("tooltip.open")));
+      flushSync(() => document.dispatchEvent(new CustomEvent("dismissableLayer.update")));
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  return <span ref={mark} hidden />;
+}
+
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 4, children, ...props }, ref) => (
   <TooltipPrimitive.Content
     ref={ref}
     sideOffset={sideOffset}
@@ -23,7 +40,10 @@ const TooltipContent = React.forwardRef<
       className,
     )}
     {...props}
-  />
+  >
+    {children}
+    <EscapeThrough />
+  </TooltipPrimitive.Content>
 ));
 TooltipContent.displayName = TooltipPrimitive.Content.displayName;
 

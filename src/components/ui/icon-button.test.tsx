@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Copy, RefreshCw } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LazyMotion, domAnimation } from "framer-motion";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { IconButton, IconLink, type IconButtonProps } from "./icon-button";
 
 const ui = (props: Partial<IconButtonProps>) => (
@@ -45,6 +49,63 @@ describe("IconButton", () => {
     expect(button).not.toHaveAttribute("aria-busy");
     await flush(1300);
     expect(button).toHaveAccessibleName("Copy link");
+  });
+
+  it("shows an early result at once, and takes it back when the action fails", async () => {
+    let finish = (_ok: boolean) => {};
+    render(ui({ early: true, doneLabel: "Posted", action: () => new Promise<boolean>((r) => (finish = r)) }));
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+    expect(button).toHaveAccessibleName("Posted");
+    await flush(500);
+    expect(button).not.toHaveAttribute("aria-busy");
+    await act(async () => finish(false));
+    expect(button).toHaveAccessibleName("Copy link");
+  });
+
+  it("names a disabled button on hover", async () => {
+    render(ui({ disabled: true }));
+    const button = screen.getByRole("button");
+    expect(button).toHaveClass("disabled:pointer-events-auto");
+    expect(button).not.toHaveClass("disabled:pointer-events-none");
+    fireEvent.pointerMove(button);
+    await flush(300);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Copy link");
+  });
+
+  it.each(["dialog", "modal", "popover"])("lets one Escape close a %s under an open tooltip", async (kind) => {
+    const onClose = vi.fn();
+    const onOpenChange = (open: boolean) => !open && onClose();
+    const button = <IconButton icon={Copy} label="Copy link" />;
+    render(
+      kind === "modal" ? (
+        <LazyMotion features={domAnimation}>
+          <ModalDialog onClose={onClose}>
+            <DialogTitle>Form</DialogTitle>
+            {button}
+          </ModalDialog>
+        </LazyMotion>
+      ) : kind === "dialog" ? (
+        <Dialog open onOpenChange={onOpenChange}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Form</DialogTitle>
+            {button}
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <Popover open onOpenChange={onOpenChange}>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent>{button}</PopoverContent>
+        </Popover>
+      ),
+      { wrapper: TooltipProvider },
+    );
+    fireEvent.pointerMove(screen.getByRole("button", { name: "Copy link" }));
+    await flush(300);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("claims no result when the action fails", async () => {
