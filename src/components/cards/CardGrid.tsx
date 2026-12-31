@@ -95,6 +95,8 @@ function swallowClick(released: boolean) {
 
 const CardContent = ({ card, ...props }: CardProps & { card: CardDef }) => <>{card.render(props)}</>;
 
+let retries = 0;
+
 const CardBody = memo(function CardBody({ card, w, h, saved }: { card: CardDef; w: number; h: number; saved?: CardValues }) {
   const settings = useMemo(() => cardSettings(card.settings, saved), [card.settings, saved]);
   const title = cardTitle(card.label, saved);
@@ -102,7 +104,7 @@ const CardBody = memo(function CardBody({ card, w, h, saved }: { card: CardDef; 
   const info = useMemo(() => ({ label: card.label, title, attempt, onOpen: card.onOpen }), [card.label, card.onOpen, title, attempt]);
   return (
     <CardContext.Provider value={info}>
-      <CardBoundary onRetry={() => setAttempt((n) => n + 1)}>
+      <CardBoundary onRetry={() => setAttempt(++retries)}>
         <CardContent card={card} w={w} h={h} settings={settings} />
       </CardBoundary>
     </CardContext.Provider>

@@ -139,11 +139,12 @@ describe("CardGrid", () => {
     let broken = true;
     const load = vi.fn(() => (broken ? Promise.reject(new Error("offline")) : Promise.resolve({ default: () => <p>Loaded</p> })));
     const Late = lazyCard(load);
-    view([
+    const list: CardDef[] = [
       { ...cards[0], render: () => { if (broken) throw new Error("bad"); return <p>Fine</p>; } },
       { ...cards[1], render: () => <Suspense fallback={null}><Late /></Suspense> },
       cards[2],
-    ]);
+    ];
+    const page = view(list);
     await waitFor(() => expect(screen.getAllByText("This card could not be shown.")).toHaveLength(2));
     expect(screen.getByText(/Box c/)).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(1);
@@ -152,6 +153,10 @@ describe("CardGrid", () => {
     expect(await screen.findByText("Loaded")).toBeInTheDocument();
     expect(screen.getByText("Fine")).toBeInTheDocument();
     expect(opened).not.toHaveBeenCalled();
+    page.unmount();
+    view(list);
+    expect(screen.getByText("Loaded")).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
   it("offers a setting only at the sizes where it does something", async () => {

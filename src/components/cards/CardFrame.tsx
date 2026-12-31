@@ -61,13 +61,22 @@ export function CardSections<T>({ w, h, max, top, topPx = NUMBER_PX, label, item
   const shown = Math.min(fit.shown, items.length);
   const left = fit.more || fit.shown > shown ? total - shown : 0;
   const beside = isBeside(w, h) && shown > 0;
+  const place = beside ? "min-w-0" : "mt-2";
+  const count = left > 0 && `+${left.toLocaleString("en-US")} more`;
   const list =
     items.length === 0 ? (
       empty && <p className="mt-2 text-sm text-muted-foreground">{empty}</p>
+    ) : fit.inline ? (
+      <div className={cn("flex items-center gap-2", place)}>
+        <ul aria-label={label} className="min-w-0 flex-1">
+          {items.slice(0, 1).map(row)}
+        </ul>
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{count}</span>
+      </div>
     ) : shown > 0 ? (
-      <ul aria-label={label} className={beside ? "min-w-0" : "mt-2"}>
+      <ul aria-label={label} className={place}>
         {items.slice(0, shown).map(row)}
-        {left > 0 && <li className="flex h-6 items-center text-xs tabular-nums text-muted-foreground">+{left.toLocaleString("en-US")} more</li>}
+        {count && <li className="flex h-6 items-center text-xs tabular-nums text-muted-foreground">{count}</li>}
       </ul>
     ) : null;
   const columns = w > 1 ? 1 + Number(beside) + Number(!!extra) : 1;

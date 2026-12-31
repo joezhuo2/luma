@@ -15,8 +15,10 @@ describe("fitRows", () => {
     expect(fitRows(5, 120)).toEqual({ shown: 5, more: 0 });
   });
 
-  it("shows one row rather than only a count, and nothing when no row fits", () => {
-    expect(fitRows(5, 24)).toEqual({ shown: 1, more: 0 });
+  it("puts the count beside the only row that fits, and shows nothing when no row fits", () => {
+    expect(fitRows(5, 24)).toEqual({ shown: 1, more: 4, inline: true });
+    expect(fitRows(5, 24, { more: false })).toEqual({ shown: 1, more: 0 });
+    expect(fitRows(1, 24)).toEqual({ shown: 1, more: 0 });
     expect(fitRows(5, 23)).toEqual({ shown: 0, more: 0 });
     expect(fitRows(5, -40)).toEqual({ shown: 0, more: 0 });
   });
@@ -35,8 +37,8 @@ describe("fitRows", () => {
     for (let room = 0; room <= 700; room += 7)
       for (const rowPx of [LINE_PX, 40])
         for (let total = 0; total <= 30; total++) {
-          const { shown, more } = fitRows(total, room, { rowPx });
-          expect(shown * rowPx + (more ? LINE_PX : 0)).toBeLessThanOrEqual(room);
+          const { shown, more, inline } = fitRows(total, room, { rowPx });
+          expect(shown * rowPx + (more && !inline ? LINE_PX : 0)).toBeLessThanOrEqual(room);
         }
   });
 });
@@ -74,6 +76,12 @@ describe("CardSections", () => {
     view(1, 2);
     expect(screen.getAllByText(/^Row/)).toHaveLength(12);
     expect(screen.queryByText(/more$/)).toBeNull();
+  });
+
+  it("still says how many are left when only one row fits", () => {
+    view(1, 1, { topPx: 108 });
+    expect(screen.getAllByText(/^Row/)).toHaveLength(1);
+    expect(screen.getByText("+11 more")).toBeInTheDocument();
   });
 
   it("counts rows the page did not load", () => {
