@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { FolderOpen, RotateCw, SquareTerminal } from "lucide-react";
+import { FolderOpen, SquareTerminal, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { harnessNative } from "@/lib/harness/native";
 import { TerminalHub, closeTerminal, listTerminals, onTerminalEvent, openTerminal, writeTerminal } from "@/lib/terminalNative";
@@ -121,10 +122,7 @@ export default function NebulaCli({ cli, projects }: { cli: CliKind; projects: {
             <span className="ml-auto min-w-0 truncate text-xs text-white/55" title={folder}>
               {folder}
             </span>
-            <button type="button" className="nebula-chip" onClick={() => void start(folder)} disabled={busy}>
-              <RotateCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
+            <NebulaIconButton icon={RefreshCw} label="Refresh" onClick={() => void start(folder)} disabled={busy} />
           </>
         )}
       </div>

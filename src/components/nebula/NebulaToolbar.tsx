@@ -1,4 +1,5 @@
 import { GlideEffect } from "@/components/crystal/GlideEffect";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Coins, Download, Folder, Gauge, Settings2 } from "lucide-react";
 import { toast } from "sonner";
@@ -167,21 +168,14 @@ export default function NebulaToolbar({ chat, messages, projectPath, projectName
           </PopoverContent>
         </Popover>
 
-        <NebulaTip
-          label={messages.length === 0 ? "Nothing to save yet" : "Save chat to vault"}
+        <NebulaIconButton
+          icon={Download}
+          label="Save chat to vault"
           hint={messages.length === 0 ? undefined : chatNotePath(chat, projectName)}
-          side="bottom"
-        >
-          <button
-            type="button"
-            className="nebula-chip disabled:opacity-40"
-            aria-label="Save chat to vault"
-            disabled={messages.length === 0 || create.isPending}
-            onClick={saveToVault}
-          >
-            <Download className="h-3.5 w-3.5" />
-          </button>
-        </NebulaTip>
+          disabled={messages.length === 0}
+          spinning={create.isPending}
+          onClick={saveToVault}
+        />
 
         <Popover>
           <PopoverTrigger className="nebula-chip" aria-label="Nebula look">

@@ -1,7 +1,26 @@
 import { memo, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { AlertTriangle, ArrowRightLeft, Brain, Check, ChevronRight, CircleAlert, Database, Info, Loader2, Send, ShieldQuestion, Square, Wrench, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  Brain,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  Database,
+  Info,
+  Loader2,
+  Send,
+  ShieldQuestion,
+  Square,
+  Wrench,
+  X,
+  Undo2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
+import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -11,7 +30,6 @@ import { harness } from "@/lib/harness/store";
 import type { Block, ChatMessage, ChatMeta } from "@/lib/harness/types";
 import { savedPrompts, usePendingInsert } from "@/lib/harness/savedPrompts";
 import { stickBottom } from "@/lib/stickBottom";
-import NebulaTip from "./NebulaTip";
 import { useFinancialCategories, useTaskCategories, useTasks, useTransactions } from "@/contexts/AppContext";
 import { calendarWasConnected, useCalendarEvents } from "@/hooks/useGoogleCalendar";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
@@ -215,9 +233,7 @@ export default function ChatView({ chat, messages, running, stopping, loaded, ba
         <div className="flex items-start gap-2 border-b border-amber-400/20 bg-amber-400/10 px-4 py-2 text-xs text-amber-200">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span className="flex-1">{banner}</span>
-          <button type="button" onClick={() => harness.setBanner(chat.id, null)} aria-label="Dismiss">
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <IconButton icon={X} label="Dismiss" variant="ghost" small onClick={() => harness.setBanner(chat.id, null)} />
         </div>
       )}
 
@@ -248,26 +264,25 @@ export default function ChatView({ chat, messages, running, stopping, loaded, ba
         }}
       >
         {!!chat.checkpoints?.length && (
-          <Button type="button" variant="ghost" disabled={running} onClick={() => void nebula.undoLastRun(chat.id)}
-            title="Restore tracked and non-ignored files to before the last run, including any edits made since it.">
-            Undo last run (files)
-          </Button>
+          <NebulaIconButton
+            icon={Undo2}
+            label="Undo last run (files)"
+            hint="Restore tracked and non-ignored files to before the last run, including any edits made since it."
+            variant="ghost"
+            disabled={running}
+            onClick={() => void nebula.undoLastRun(chat.id)}
+          />
         )}
         <div className="nebula-composer flex items-end gap-2 p-2">
           <SavedPromptsMenu projectId={chat.projectId} draft={draft} onInsert={appendDraft} />
-          <NebulaTip label="Ask my data" hint={withData ? "On: your tasks, calendar, money and matching notes are sent with each question" : "Off"}>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              aria-label="Ask my data"
-              aria-pressed={withData}
-              onClick={() => setWithData((on) => !on)}
-              className={withData ? "bg-white/15 text-white" : "text-white/50"}
-            >
-              <Database className="h-4 w-4" />
-            </Button>
-          </NebulaTip>
+          <NebulaIconButton
+            icon={Database}
+            label="Ask my data"
+            hint={withData ? "On: your tasks, calendar, money and matching notes are sent with each question" : "Off"}
+            variant="ghost"
+            aria-pressed={withData}
+            onClick={() => setWithData((on) => !on)}
+          />
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -282,21 +297,16 @@ export default function ChatView({ chat, messages, running, stopping, loaded, ba
             className="max-h-48 min-h-[2.5rem] resize-none border-0 bg-transparent text-sm shadow-none focus-visible:ring-0"
           />
           {running ? (
-            <NebulaTip label={stopping ? "Stopping…" : "Stop"} hint={stopping ? "Click again to force stop" : "Esc"}>
-              <Button
-                type="button"
-                size="icon"
-                onClick={() => void nebula.stop(chat.id)}
-                aria-label={stopping ? "Force stop" : "Stop"}
-                className="bg-red-500/85 text-white hover:bg-red-600"
-              >
-                {stopping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-3.5 w-3.5 fill-current" />}
-              </Button>
-            </NebulaTip>
+            <NebulaIconButton
+              icon={stopping ? Loader2 : Square}
+              label={stopping ? "Force stop" : "Stop"}
+              hint={stopping ? "Click again to force stop" : "Esc"}
+              variant="default"
+              className={cn("bg-red-500/85 text-white hover:bg-red-600", stopping && "motion-safe:[&_svg]:animate-spin")}
+              onClick={() => void nebula.stop(chat.id)}
+            />
           ) : (
-            <Button type="submit" size="icon" disabled={!draft.trim()} aria-label="Send" className="nebula-send">
-              <Send className="h-4 w-4" />
-            </Button>
+            <NebulaIconButton icon={Send} label="Send" variant="default" type="submit" className="nebula-send" disabled={!draft.trim()} />
           )}
         </div>
         <p className="mt-1.5 px-1 text-[11px] text-white/60">

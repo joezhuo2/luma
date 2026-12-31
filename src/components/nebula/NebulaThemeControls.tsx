@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { ColorSwatchButton } from "@/components/ui/color-picker";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -61,10 +61,7 @@ export default function NebulaThemeControls() {
         )}
       </div>
 
-      <Button variant="ghost" size="sm" className="w-full" onClick={() => harness.resetTheme()}>
-        <RotateCcw className="mr-2 h-3.5 w-3.5" />
-        Reset look
-      </Button>
+      <IconButton icon={RotateCcw} label="Reset look" variant="ghost" onClick={() => harness.resetTheme()} />
     </div>
   );
 }
