@@ -181,6 +181,7 @@ src/
 │   ├── taskView.ts             # The Engine's sort and filters, applied to List and Board, saved per device in localStorage
 │   ├── cardLayout.ts           # Card grid positions: collisions, narrow windows, migration, saved per page in localStorage
 │   ├── presets.ts              # Layout presets: capture, switch with Undo, manage; saved in localStorage (`luna-presets`)
+│   ├── presetCompare.ts        # Whether two arrangements look the same, defaults included
 │   ├── presetSchedule.ts       # Which preset is due, one timer for the next start, waiting while the user is busy
 │   ├── cardPins.ts             # Cards pinned to Home, and the lazy loading of a page's cards
 │   ├── timeGrid.ts             # Week/day view dates and overlapping-event layout
