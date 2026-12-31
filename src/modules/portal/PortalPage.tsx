@@ -74,7 +74,7 @@ function EmptyState({ onConnect, onCustom }: { onConnect: (app: PortalApp) => vo
           </button>
         ))}
       </div>
-      <button type="button" onClick={onCustom} className="portal-icon-btn w-auto gap-2 px-3 text-xs font-medium">
+      <button type="button" onClick={onCustom} className="portal-pill">
         <Plus className="w-4 h-4" /> Custom app
       </button>
     </div>
@@ -394,7 +394,7 @@ export default function PortalPage() {
         <p className="max-w-md text-xs text-white/55 [overflow-wrap:anywhere]">{error.message}</p>
         <button
           type="button"
-          className="portal-icon-btn w-auto gap-2 px-3 text-xs font-medium"
+          className="portal-pill"
           onClick={() => {
             setError(null);
             setAttempt((n) => n + 1);
