@@ -212,7 +212,7 @@ const isDefault = (l: Look) => (Object.keys(DEFAULT_LOOK) as (keyof Look)[]).eve
 const APP_ROOT = ":root:root, :root:root [data-app-look]";
 const PAGE_ROOT = [
   "#root > :not([data-app-look])",
-  "[data-app-look] > :not([data-app-look])",
+  "#root > [data-app-look] > :not([data-app-look])",
   "main .home-space",
   "body > :not(#root)",
 ].map((s) => `:root:root ${s}`).join(", ");
