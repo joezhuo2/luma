@@ -82,6 +82,14 @@ describe("matching a posted reel to its card", () => {
     expect(planReels([known], [], [seen({ post: true })], "2026-12-30T10:00").edits[0].fields.url).toBe("https://www.instagram.com/p/DEAbc_-1234/");
   });
 
+  it("corrects a reel saved with a post address, and leaves a dropped one dropped", () => {
+    const wrong = reel({ url: "https://www.instagram.com/p/DEAbc_-1234/", status: "posted" });
+    expect(planReels([wrong], [], [seen({ post: false })], "2026-12-30T10:00").edits[0].fields.url).toBe("https://www.instagram.com/reel/DEAbc_-1234/");
+    expect(planReels([wrong], [], [seen({ post: null })], "2026-12-30T10:00").edits[0].fields.url).toBe(wrong.url);
+    const dropped = reel({ url: "https://www.instagram.com/reel/DEAbc_-1234/", status: "dropped" });
+    expect(planReels([dropped], [], [seen()], "2026-12-30T10:00").edits[0].fields.status).toBeUndefined();
+  });
+
   it("uses the length of the file as it is now", () => {
     const cut = [found({ seconds: 11.4 })];
     const [edit] = planReels([cards[0]], cut, [seen({ seconds: 11.01 })], "2026-12-30T10:00").edits;
