@@ -10,6 +10,8 @@ import { EMPTY_POST, postNote, type Post } from "./model";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false, saving: null as Promise<void> | null }));
 
+const linkAdd = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/useItemLinks", async (original) => ({ ...(await original<typeof import("@/hooks/useItemLinks")>()), useLinkActions: () => ({ add: linkAdd, remove: vi.fn() }) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("./usePosts", async (original) => {
   const { useQuery } = await import("@tanstack/react-query");
@@ -48,7 +50,9 @@ vi.mock("@/lib/noteFiles", async (original) => ({
   },
 }));
 
+import { appUi } from "@/lib/appUi";
 import { cardLayouts } from "@/lib/cardLayout";
+import { draftFor } from "@/lib/sendTo";
 import { SIGNAL_CARDS } from "./cards";
 import "./SignalCards";
 import PostsPage from "./PostsPage";
@@ -70,6 +74,33 @@ beforeEach(() => {
   vault.loading = false;
   vault.saving = null;
   vi.restoreAllMocks();
+});
+
+describe("The Signal, opened from elsewhere", () => {
+  it("shows the asked post on its platform and tab", async () => {
+    vault.files.set("Posts/a.md", "---\ntype: post\nplatform: linkedin\nstatus: dropped\n---\nOld idea\n");
+    render();
+    await screen.findByText("The Signal");
+    act(() => appUi.setOpenItem({ kind: "post", id: "Posts/a.md", title: "Old idea" }));
+    expect(await screen.findByText("Old idea")).toBeInTheDocument();
+    expect(appUi.getState().openItem).toBeNull();
+  });
+
+  it("fills a new post from an item, keeps an unfinished one, and cancel leaves nothing", async () => {
+    localStorage.setItem("luna-posts-edit:new", JSON.stringify({ text: "Half written" }));
+    render();
+    await screen.findByText("The Signal");
+    act(() => appUi.setDraft(draftFor("post", { kind: "topic", id: "MATH101/limits", title: "Limits" })));
+    const form = await screen.findByRole("region", { name: "New post" });
+    expect(within(form).getByDisplayValue("Limits")).toBeInTheDocument();
+    expect(vault.files.size).toBe(0);
+    fireEvent.click(within(form).getByRole("button", { name: /Cancel|Discard/ }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "New post" })).toBeNull());
+    expect(appUi.getState().draft).toBeNull();
+    expect(linkAdd).not.toHaveBeenCalled();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("luna-posts-edit:"))).toEqual(["luna-posts-edit:new"]);
+    expect(JSON.parse(localStorage.getItem("luna-posts-edit:new")!).text).toBe("Half written");
+  });
 });
 
 describe("The Signal", () => {

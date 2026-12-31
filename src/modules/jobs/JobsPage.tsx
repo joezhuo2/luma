@@ -20,6 +20,8 @@ import { errorText } from "@/modules/observatory/errorText";
 import { chatsKey } from "@/modules/observatory/PastChats";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { CardControls } from "@/components/cards/CardControls";
+import { PageHints } from "@/components/links/Hints";
+import { useOpenRequest } from "@/lib/openItem";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { Applications, type CardActions } from "./Applications";
 import { VOYAGE_CARDS } from "./cards";
@@ -159,6 +161,16 @@ export default function JobsPage() {
     reveal("jobs", VOYAGE_CARDS, "applications");
     point(key, tabOf(card));
   };
+
+  useOpenRequest(
+    "job",
+    ({ id }) => {
+      if (jobs.some((j) => j.path === id)) setOpen({ kind: "detail", path: id });
+      else if (cards.some((c) => c.key === id)) show(id);
+      else toast("That application no longer exists");
+    },
+    ready && !skillLoading,
+  );
 
   const chatJob = { folder, onRan: refresh, onSaved: () => void client.invalidateQueries({ queryKey: chatsKey(VOYAGE_CHATS, folder) }) };
   const command = (text: string, title: string) => {
@@ -365,6 +377,8 @@ export default function JobsPage() {
           </div>
         )}
       </div>
+
+      <PageHints page="jobs" />
 
       {loading ? (
         <div aria-busy="true" aria-label="Loading applications" className="space-y-4">

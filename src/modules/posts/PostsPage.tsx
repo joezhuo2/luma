@@ -12,10 +12,16 @@ import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
+import { draftNow, useLinkSent } from "@/hooks/useDraft";
+import { appUi, useAppUi } from "@/lib/appUi";
+import { itemKey } from "@/lib/items";
+import { useOpenRequest } from "@/lib/openItem";
+import type { DraftFor } from "@/lib/sendTo";
 import { useAssistantAi } from "@/lib/assistantSettings";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { changeNote } from "@/lib/noteFiles";
+import { readStored, writeStored } from "@/modules/jobs/stored";
 import { PageCards, reveal, useRevealChat, type PageSlots } from "@/modules/jobs/pageCards";
 import { createNote, formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { SectionTitle, VaultProblem } from "@/modules/jobs/shared";
@@ -35,7 +41,7 @@ import { draftPosts } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
 import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
-import { composeUrl, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, NONE, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
+import { composeUrl, editKey, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, NONE, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
 import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
@@ -60,6 +66,7 @@ import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies
 
 const SYNCING = ["posts", "sync"];
 const SPOT_MS = 2500;
+const SENT = "from ";
 const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
@@ -234,6 +241,37 @@ export default function PostsPage() {
     setTab(next);
   };
 
+  useOpenRequest(
+    "post",
+    ({ id, meta }) => {
+      if (!meta?.tab) return show(id);
+      reveal("posts", SIGNAL_CARDS, "posts");
+      setSite(meta.site as Site);
+      if (meta.site === INSTAGRAM) setReelTab(meta.tab as ReelTab);
+      else pickTab(meta.tab as Tab);
+    },
+    ready && !studio.loading,
+  );
+
+  const sentFrom = useRef<DraftFor<"post"> | null>(null);
+  const linkSent = useLinkSent();
+  const asked = useAppUi((s) => s.draft?.target === "post");
+  useEffect(() => {
+    const draft = asked && ready ? draftNow("post") : null;
+    if (!draft) return;
+    const from = `${SENT}${itemKey(draft.source)}`;
+    sentFrom.current = draft;
+    if (!readStored(editKey(from), null)) writeStored(editKey(from), { text: draft.fields.text });
+    if (site === INSTAGRAM) setSite("x");
+    setEditing(from);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, ready]);
+  const closeNew = () => {
+    sentFrom.current = null;
+    if (draftNow("post")) appUi.setDraft(null);
+    setEditing(null);
+  };
+
   const applied = async ({ changes, refs }: Applied) => {
     await refresh();
     const made = refs.filter((r) => r.code !== "rule").length;
@@ -244,6 +282,7 @@ export default function PostsPage() {
     const fields = { ...EMPTY_POST, platform: form.platform, opening: form.opening, scheduled: form.scheduled, status };
     const path = await run("Could not save the post", () => createNote(folder, postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
     if (path) {
+      linkSent(sentFrom.current, { id: path, title: firstLine(form.text) });
       setSite(form.platform);
       setTab(status);
     }
@@ -477,9 +516,9 @@ export default function PostsPage() {
       ) : (
         <>
           {signedOut.length > 0 && !syncing && <SignInToSync platforms={signedOut} onClose={sync.reset} />}
-          {editing === "new" && !onReels && (
+          {(editing === "new" || editing?.startsWith(SENT)) && !onReels && (
             <section aria-label="New post" className="glass-card p-5">
-              <PostEditor platform={platform} onSave={saveNew} onClose={() => setEditing(null)} />
+              <PostEditor key={editing} draft={editing === "new" ? null : editing} platform={platform} onSave={saveNew} onClose={closeNew} />
             </section>
           )}
           {onReels && <ReelSetup />}
