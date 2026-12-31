@@ -8,7 +8,7 @@ import { BackdropActiveContext } from "@/lib/backdropSlot";
  */
 export default function BackdropSlot({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
-    <div className="backdrop-slot" data-inactive={active ? undefined : ""} style={active ? undefined : { visibility: "hidden" }}>
+    <div className="backdrop-slot rest-page" data-inactive={active ? undefined : ""} style={active ? undefined : { visibility: "hidden" }}>
       <BackdropActiveContext.Provider value={active}>{children}</BackdropActiveContext.Provider>
     </div>
   );

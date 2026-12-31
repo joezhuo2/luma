@@ -1,3 +1,4 @@
+import { NowSkeleton } from "@/components/ui/dashboard-skeletons";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   BookOpen,
@@ -809,7 +810,7 @@ export default function HomePage({ onNavigate }: { onNavigate?: (tab: string) =>
         </div>
       </header>
       <OnboardingCard onNavigate={onNavigate} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<NowSkeleton />}>
         <NowCard installed={installed} onNavigate={onNavigate} />
       </Suspense>
       <CardGrid page="home" cards={cards} />
