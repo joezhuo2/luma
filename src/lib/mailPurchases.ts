@@ -38,6 +38,8 @@ const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.pars
 const receivedDay = (item: MailItem) => toLocalDateStr(new Date(item.receivedAt));
 const payeesOf = (item: MailItem) =>
   [item.subscription?.service, detail(item, "Merchant"), item.from].flatMap((n) => (n && payeeKey(n) ? [payeeKey(n)] : []));
+const sellerOf = (item: MailItem) => payeeKey(item.from);
+const isUnnamed = (item: MailItem) => !item.subscription || payeeKey(item.subscription.service) === sellerOf(item);
 const isRefund = (item: MailItem) => detail(item, "Status") === "Refunded";
 
 interface Payment {
@@ -46,18 +48,27 @@ interface Payment {
   paidOn: string;
   due: string;
   mailId: string;
+  seller?: string;
 }
+
+interface Billed {
+  payees: string[];
+  unnamed: boolean;
+}
+
+const isBilledBy = (mail: Billed, payee: string, seller?: string) => mail.payees.includes(payee) || (mail.unnamed && !!seller && mail.payees.includes(seller));
 
 export const isHandLogged = (sourceId?: string | null) => !!sourceId?.startsWith("paid:");
 
 export const paymentSourceId = (name: string, amount: number, paidOn: string, due: string, mailId: string) =>
   `paid:${encodeURIComponent(payeeKey(name) || "unknown")}:${cents(amount)}:${paidOn}:${due}:${mailId}`;
 
-function payments(known: ReadonlySet<string>): Payment[] {
+function payments(known: ReadonlySet<string>, items: MailItem[]): Payment[] {
+  const sellers = new Map(items.map((i) => [i.id, sellerOf(i)]));
   const out: Payment[] = [];
   for (const id of known) {
     const m = PAID.exec(id);
-    if (m) out.push({ payee: decodeURIComponent(m[1]), cents: Number(m[2]), paidOn: m[3], due: m[4], mailId: m[5] });
+    if (m) out.push({ payee: decodeURIComponent(m[1]), cents: Number(m[2]), paidOn: m[3], due: m[4], mailId: m[5], seller: sellers.get(m[5]) });
   }
   return out.sort((a, b) => a.paidOn.localeCompare(b.paidOn) || a.mailId.localeCompare(b.mailId));
 }
@@ -69,8 +80,7 @@ export interface MailPurchase {
   date: string;
 }
 
-interface Receipt extends MailPurchase {
-  payees: string[];
+interface Receipt extends MailPurchase, Billed {
   renews: boolean;
   taken: boolean;
   receivedAt: string;
@@ -89,7 +99,7 @@ function receipts(items: MailItem[], known: ReadonlySet<string>): Receipt[] {
     const earlier = found.get(sourceId);
     if (earlier && date >= earlier.date) continue;
     const name = (detail(item, "Merchant") ?? (item.from.trim() || item.subject.trim())).slice(0, 120);
-    found.set(sourceId, { sourceId, name, amount, date, payees: payeesOf(item), renews: !!item.subscription, taken: known.has(sourceId), receivedAt: item.receivedAt });
+    found.set(sourceId, { sourceId, name, amount, date, payees: payeesOf(item), unnamed: isUnnamed(item), renews: !!item.subscription, taken: known.has(sourceId), receivedAt: item.receivedAt });
   }
   return [...found.values()];
 }
@@ -98,14 +108,14 @@ const isTaxed = (net: number, gross: number) => TAX_RATES.some((rate) => Math.ab
 const paysExactly = (paid: number, receipt: Receipt) => cents(receipt.amount) === paid;
 const paysWithTax = (paid: number, receipt: Receipt) => receipt.renews && isTaxed(paid, cents(receipt.amount));
 
-function claimed(list: Receipt[], known: ReadonlySet<string>): Set<Receipt> {
+function claimed(list: Receipt[], known: ReadonlySet<string>, items: MailItem[]): Set<Receipt> {
   const used = new Set<Receipt>();
-  let open = payments(known);
+  let open = payments(known, items);
   for (const pays of [paysExactly, paysWithTax]) {
     open = open.filter((p) => {
       const away = (r: Receipt) => Math.min(daysBetween(r.date, p.paidOn), daysBetween(r.date, p.due));
       const [match] = list
-        .filter((r) => !r.taken && !used.has(r) && r.payees.includes(p.payee) && pays(p.cents, r) && away(r) <= NEAR_DAYS)
+        .filter((r) => !r.taken && !used.has(r) && isBilledBy(r, p.payee, p.seller) && pays(p.cents, r) && away(r) <= NEAR_DAYS)
         .sort((a, b) => away(a) - away(b) || a.receivedAt.localeCompare(b.receivedAt));
       if (match) used.add(match);
       return !match;
@@ -116,7 +126,7 @@ function claimed(list: Receipt[], known: ReadonlySet<string>): Set<Receipt> {
 
 export function mailPurchases(items: MailItem[], known: ReadonlySet<string>): MailPurchase[] {
   const list = receipts(items, known);
-  const paid = claimed(list, known);
+  const paid = claimed(list, known, items);
   return list.filter((r) => !r.taken && !paid.has(r)).map(({ sourceId, name, amount, date }) => ({ sourceId, name, amount, date }));
 }
 
@@ -128,16 +138,16 @@ export function subscriptionCharge(s: Subscription, items: MailItem[], known: Re
   const amount = receipt?.amount ?? parseAmount(item.subscription?.price ?? s.price);
   if (amount === null || (isReceipt && isRefund(item))) return null;
   if (item.kept && (!s.next || s.next > addDays(today, LOG_AHEAD_DAYS))) return null;
-  const day = item.kept ? s.next! : item.category === "order" ? receivedDay(item) : (item.subscription?.date ?? item.dueDate ?? receivedDay(item));
+  const day = item.kept ? s.next! : item.category === "order" ? receivedDay(item) : (item.dueDate ?? item.subscription?.date ?? receivedDay(item));
   const date = day < today ? day : today;
   const sourceId = isReceipt ? purchaseSourceId(item) : paymentSourceId(s.service, amount, date, day, item.id);
   const payee = payeeKey(s.service);
-  const paid = claimed(list, known);
+  const paid = claimed(list, known, items);
   const logged =
     known.has(sourceId) ||
     (!item.kept && known.has(mailSourceId(item))) ||
-    payments(known).some((p) => p.payee === payee && Math.min(daysBetween(p.due, day), daysBetween(p.paidOn, day)) <= NEAR_DAYS) ||
-    (!isReceipt && list.some((r) => !paid.has(r) && r.payees.includes(payee) && (paysExactly(cents(amount), r) || paysWithTax(cents(amount), r)) && daysBetween(r.date, day) <= NEAR_DAYS));
+    payments(known, items).some((p) => (!item.kept && p.mailId === item.id) || (p.payee === payee && Math.min(daysBetween(p.due, day), daysBetween(p.paidOn, day)) <= NEAR_DAYS)) ||
+    (!isReceipt && list.some((r) => !paid.has(r) && isBilledBy(r, payee, sellerOf(item)) && (paysExactly(cents(amount), r) || paysWithTax(cents(amount), r)) && daysBetween(r.date, day) <= NEAR_DAYS));
   return { sourceId, name: s.service.slice(0, 120), amount, date, logged };
 }
 
@@ -168,7 +178,7 @@ export interface MailBill {
 }
 
 export function upcomingBills(items: MailItem[], known: ReadonlySet<string>): MailBill[] {
-  const paid = payments(known);
+  const paid = payments(known, items);
   const renewals = new Set(items.filter((i) => i.subscription).map((i) => i.id));
   const isLogged = (i: MailItem) => {
     const amount = parseAmount(i.amount);
@@ -177,24 +187,24 @@ export function upcomingBills(items: MailItem[], known: ReadonlySet<string>): Ma
       (p) =>
         p.mailId === i.id ||
         ((renewals.has(i.id) || renewals.has(p.mailId)) &&
-          payeesOf(i).includes(p.payee) &&
+          isBilledBy({ payees: payeesOf(i), unnamed: isUnnamed(i) }, p.payee, p.seller) &&
           daysBetween(p.due, i.dueDate!) <= NEAR_DAYS &&
           (due === null || due === p.cents || isTaxed(p.cents, due) || isTaxed(due, p.cents))),
     );
   };
   const list = receipts(items, known);
-  const used = claimed(list, known);
+  const used = claimed(list, known, items);
   return items
     .filter((i) => i.category === "bill" && i.dueDate && !isInvestmentMail(i) && !known.has(mailSourceId(i)) && !isLogged(i))
     .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
     .filter((i) => {
       const amount = parseAmount(i.amount);
       if (amount === null) return true;
-      const receipt = list.find((r) => !used.has(r) && r.payees.includes(payeeKey(i.from)) && paysExactly(cents(amount), r) && r.receivedAt > i.receivedAt && daysBetween(r.date, i.dueDate!) <= NEAR_DAYS);
+      const receipt = list.find((r) => !used.has(r) && isBilledBy(r, payeeKey(i.subscription?.service ?? i.from), sellerOf(i)) && paysExactly(cents(amount), r) && r.receivedAt > i.receivedAt && daysBetween(r.date, i.dueDate!) <= NEAR_DAYS);
       if (receipt) used.add(receipt);
       return !receipt;
     })
-    .map((i) => ({ sourceId: mailSourceId(i), mailId: i.id, name: (i.from.trim() || i.subject.trim()).slice(0, 120), amount: parseAmount(i.amount), dueDate: i.dueDate!, url: i.url }));
+    .map((i) => ({ sourceId: mailSourceId(i), mailId: i.id, name: (i.subscription?.service.trim() || i.from.trim() || i.subject.trim()).slice(0, 120), amount: parseAmount(i.amount), dueDate: i.dueDate!, url: i.url }));
 }
 
 export function billAlerts(bills: MailBill[], today: string, tomorrow: string) {

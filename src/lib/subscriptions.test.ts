@@ -110,6 +110,21 @@ describe("logging by hand", () => {
     expect(charge(receipt("2026-12-09", "$9.99", { details: [{ label: "Status", value: "Refunded" }] }))).toBeNull();
   });
 
+  it("knows a store's service from the bill, the renewal and a receipt that only names the store", () => {
+    const bill = mail("2026-12-09", { kind: "receipt", service: "Acme Cloud", price: "$10.99" }, { category: "bill", from: "Apple", amount: "$10.99", dueDate: "2027-01-05" });
+    const paidFor = (service?: string) => mail("2026-12-11", service ? { kind: "receipt", service, price: "$10.99" } : undefined, { category: "order", from: "Apple", amount: "$10.99" });
+    const [open] = upcomingBills([bill], none);
+    for (const name of [open.name, "Apple"]) {
+      const known = new Set([paymentSourceId(name, open.amount!, TODAY, open.dueDate, open.mailId)]);
+      expect(charge(bill, [bill], known)?.logged).toBe(true);
+      expect(mailPurchases([bill, paidFor()], known)).toHaveLength(0);
+    }
+    const known = new Set([charge(bill)!.sourceId]);
+    expect(upcomingBills([bill], known)).toHaveLength(0);
+    expect(mailPurchases([bill, paidFor("Acme Cloud")], known)).toHaveLength(0);
+    expect(mailPurchases([bill, paidFor("Acme Music")], known)).toHaveLength(1);
+  });
+
   it("settles every notice of a logged renewal, but not another bill", () => {
     const bill = (over: Partial<MailItem> = {}) =>
       mail("2026-12-08", { kind: "renewal", service: "Acme Music", price: "$9.99" }, { category: "bill", amount: "$9.99", dueDate: "2026-12-12", ...over });
