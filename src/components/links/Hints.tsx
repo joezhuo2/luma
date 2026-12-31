@@ -13,13 +13,13 @@ const NONE: Hint[] = [];
 
 function HintLine({ hint, item, named, leave }: { hint: Hint; item?: Item; named?: boolean; leave?: () => boolean }) {
   const act = () => {
-    if (hint.send) return sendTo(hint.send, item ?? hint.item, leave);
+    if (hint.send) return void sendTo(hint.send, item ?? hint.item, leave);
     const target = hint.open ?? (named ? hint.item : null);
     if (target && (!leave || leave())) openItem(target);
   };
   const acts = !!hint.send || !!hint.open || !!named;
   const text = (
-    <span data-private className="block truncate">
+    <span data-private title={hint.text} className="block truncate">
       {named && <span className="text-foreground">{hint.item.title}: </span>}
       {hint.text}
     </span>
@@ -29,11 +29,11 @@ function HintLine({ hint, item, named, leave }: { hint: Hint; item?: Item; named
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Lightbulb className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
         {acts ? (
-          <button type="button" onClick={act} title={hint.text} className="min-w-0 flex-1 rounded-md text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80">
+          <button type="button" onClick={act} className="min-w-0 flex-1 rounded-md text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80">
             {text}
           </button>
         ) : (
-          <div title={hint.text} className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1">
             {text}
           </div>
         )}

@@ -4,6 +4,7 @@ import type { Recurring } from "@/lib/finance";
 import { eventItem, jobItem, mailItem } from "@/lib/itemSources";
 import { itemKey, KINDS, type ItemRef } from "@/lib/items";
 import { formatDay, jobCompany, type MailItem } from "@/lib/mail";
+import { holds, phrase, words } from "@/lib/phrases";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { lastPoint, type WishItem } from "@/modules/financials/wishlist/model";
 import { companyKey } from "@/modules/jobs/fromMail";
@@ -57,13 +58,11 @@ const CALL_DAYS = 14;
 const LONGEST_EVENT_MINUTES = 240;
 const TAX = [0, 0.05, 0.12, 0.13, 0.14, 0.15];
 
-const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-const holds = (text: string, name: string) => name.trim().length > 2 && words(text).includes(words(name));
 const cents = (n: number) => Math.round(n * 100);
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const only = <T>(list: T[]): T | null => (list.length === 1 ? list[0] : null);
 
-const hint = (kind: HintKind, item: ItemRef, rest: Omit<Hint, "id" | "kind" | "item">, other = ""): Hint => ({ id: `${kind}|${itemKey(item)}|${rest.open ? itemKey(rest.open) : other}`, kind, item, ...rest });
+const hint = (kind: HintKind, item: ItemRef, rest: Omit<Hint, "id" | "kind" | "item">, other = ""): Hint => ({ id: `${kind}|${rest.open ? [itemKey(item), itemKey(rest.open)].sort().join("|") : `${itemKey(item)}|${other}`}`, kind, item, ...rest });
 
 export function mailJob({ now, jobs, mail }: Pick<HintInput, "now" | "jobs" | "mail">): Hint[] {
   const open = new Map<string, Job[]>();
@@ -72,14 +71,16 @@ export function mailJob({ now, jobs, mail }: Pick<HintInput, "now" | "jobs" | "m
     const key = companyKey(job.company);
     if (key.length > 2) open.set(key, [...(open.get(key) ?? []), job]);
   }
+  if (!open.size) return [];
   const since = addDays(toLocalDateStr(now), -MAIL_DAYS);
+  const from = Date.parse(`${since}T00:00:00`);
   const newest = new Map<string, MailItem>();
   for (const m of mail) {
-    if (m.category !== "job" || !m.confident) continue;
+    if (m.category !== "job" || !m.confident || Date.parse(m.receivedAt) < from) continue;
     const job = only(open.get(companyKey(jobCompany(m))) ?? []);
     if (!job) continue;
     const day = toLocalDateStr(new Date(m.receivedAt));
-    if (day < since || day <= (job.last_contact || job.applied)) continue;
+    if (day <= (job.last_contact || job.applied)) continue;
     const known = newest.get(job.path);
     if (!known || known.receivedAt < m.receivedAt) newest.set(job.path, m);
   }
@@ -107,15 +108,18 @@ const purchases = ({ now, transactions }: Pick<HintInput, "now" | "transactions"
 export function purchaseWish(input: Pick<HintInput, "now" | "transactions" | "wishes">): Hint[] {
   const waiting = input.wishes.flatMap((wish) => {
     const point = lastPoint(wish);
-    return !wish.boughtAt && point && point.price >= 5 ? [{ wish, price: point.price, currency: point.currency ?? "CAD", from: toLocalDateStr(new Date(wish.addedAt)) }] : [];
+    if (wish.boughtAt || !point || point.price < 5) return [];
+    const names = [phrase(storeWord(wish)), phrase(wish.store)].filter((n) => n !== null);
+    return [{ wish, names, prices: TAX.map((tax) => cents(point.price * (1 + tax))), currency: point.currency ?? "CAD", from: toLocalDateStr(new Date(wish.addedAt)) }];
   });
   if (!waiting.length) return [];
+  const byPrice = new Map<number, Set<(typeof waiting)[number]>>();
+  for (const w of waiting) for (const p of w.prices) for (const near of [p - 1, p, p + 1]) byPrice.set(near, (byPrice.get(near) ?? new Set()).add(w));
   return purchases(input).flatMap((t) => {
-    const found = only(
-      waiting.filter(
-        ({ wish, price, currency, from }) => t.date >= from && (t.currency ?? "CAD") === currency && (holds(t.name, storeWord(wish)) || holds(t.name, wish.store)) && TAX.some((tax) => Math.abs(cents(price * (1 + tax)) - cents(t.amount)) <= 1),
-      ),
-    );
+    const priced = [...(byPrice.get(cents(t.amount)) ?? [])].filter(({ currency, from }) => t.date >= from && (t.currency ?? "CAD") === currency);
+    if (!priced.length) return [];
+    const name = words(t.name);
+    const found = only(priced.filter(({ names }) => names.some((n) => name.includes(n))));
     if (!found) return [];
     const wish: ItemRef = { kind: "wish", id: found.wish.id, title: found.wish.name || found.wish.store };
     const purchase: ItemRef = { kind: "transaction", id: t.id, title: t.name };
@@ -127,10 +131,12 @@ export function purchaseWish(input: Pick<HintInput, "now" | "transactions" | "wi
 }
 
 export function purchaseSub(input: Pick<HintInput, "now" | "transactions" | "recurring">): Hint[] {
-  const subs = input.recurring.filter((r) => r.type === "expense");
+  const subs = input.recurring.filter((r) => r.type === "expense").map((r) => ({ ...r, price: cents(r.amount), from: addDays(r.nextDate, -3), until: addDays(r.nextDate, 3) }));
   if (!subs.length) return [];
   return purchases(input).flatMap((t) => {
-    const found = only(subs.filter((r) => holds(t.name, r.name) && cents(r.amount) === cents(t.amount) && t.date >= addDays(r.nextDate, -3) && t.date <= addDays(r.nextDate, 3)));
+    if ((t.currency ?? "CAD") !== "CAD") return [];
+    const paid = cents(t.amount);
+    const found = only(subs.filter((r) => r.price === paid && t.date >= r.from && t.date <= r.until && holds(t.name, r.name)));
     if (!found) return [];
     const sub: ItemRef = { kind: "subscription", id: `rec:${found.id}`, title: found.name };
     return [hint("purchase-sub", { kind: "transaction", id: t.id, title: t.name }, { text: `This looks like the ${found.name} payment due ${formatDay(found.nextDate)}`, open: sub })];
@@ -200,19 +206,18 @@ export interface HintIndex {
 
 export const NO_HINTS: HintIndex = { byItem: new Map(), byPage: new Map() };
 
-export function pickHints(input: HintInput, on: (kind: HintKind) => boolean, dismissed: ReadonlySet<string>): HintIndex {
+export const findHints = (input: HintInput, on: (kind: HintKind) => boolean): Hint[] => (Object.keys(RULES) as HintKind[]).flatMap((kind) => (on(kind) ? RULES[kind](input) : []));
+
+export function pickHints(hints: readonly Hint[], dismissed: ReadonlySet<string>): HintIndex {
   const byItem = new Map<string, Hint>();
   const byPage = new Map<TabId, Hint[]>();
-  for (const kind of Object.keys(RULES) as HintKind[]) {
-    if (!on(kind)) continue;
-    for (const h of RULES[kind](input)) {
-      const key = itemKey(h.item);
-      if (dismissed.has(h.id) || byItem.has(key)) continue;
-      byItem.set(key, h);
-      const page = KINDS[h.item.kind].page;
-      const list = byPage.get(page) ?? [];
-      if (list.length < PER_PAGE) byPage.set(page, [...list, h]);
-    }
+  for (const h of hints) {
+    const key = itemKey(h.item);
+    if (dismissed.has(h.id) || byItem.has(key)) continue;
+    byItem.set(key, h);
+    const page = KINDS[h.item.kind].page;
+    const list = byPage.get(page) ?? [];
+    if (list.length < PER_PAGE && !list.some((l) => l.id === h.id)) byPage.set(page, [...list, h]);
   }
   return { byItem, byPage };
 }

@@ -1,11 +1,12 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTasks, useTransactions } from "@/contexts/AppContext";
 import { useFinanceQuery } from "@/hooks/useFinance";
 import { ALL_CALENDARS } from "@/hooks/useGoogleCalendar";
 import { mergeEvents, useCachedCalendar, useCachedDigest, useVaultItems } from "@/hooks/useItems";
 import { useToday } from "@/hooks/useToday";
 import { useVaultNotes } from "@/hooks/useVault";
-import { NO_HINTS, pickHints, type ExamDue } from "@/lib/hints";
+import { useAppActivity } from "@/lib/appActivity";
+import { findHints, NO_HINTS, pickHints, type ExamDue, type Hint } from "@/lib/hints";
 import { hintStore, useDismissedHints, useHintSettings } from "@/lib/hintStore";
 import { useInstalledModules } from "@/lib/installedModules";
 import { addDays } from "@/lib/utils";
@@ -16,6 +17,7 @@ import { coursesIn, useProgress } from "@/modules/observatory/useObservatory";
 
 const EVERY_NOTE = { limit: 100_000 };
 const EXAM_DAYS = 14;
+const SETTLE_MS = 300;
 
 function Runner() {
   const today = useToday();
@@ -45,7 +47,10 @@ function Runner() {
   const codes = useMemo(() => [...new Set(exams.map((x) => x.code))], [exams]);
   const { progress } = useProgress(codes);
 
-  const index = useMemo(() => {
+  const { visible } = useAppActivity();
+  const [hints, setHints] = useState<Hint[]>([]);
+  const done = useRef<unknown>(null);
+  const find = useMemo(() => () => {
     const byId = new Map(events.map((e) => [e.id, e]));
     const due = exams.map((x): ExamDue => {
       const cards = progress[x.code];
@@ -57,13 +62,21 @@ function Runner() {
       const start = new Date(`${day}T00:00:00`).getTime();
       return ranges.some((r) => r.params.calendarId === ALL_CALENDARS && Date.parse(r.params.timeMin) <= start && Date.parse(r.params.timeMax) >= start + 86_400_000);
     };
-    return pickHints(
+    return findHints(
       { now: new Date(), tasks, transactions, events, covered, jobs: vault?.jobList ?? [], mail: digest?.items ?? [], wishes, recurring: recurring ?? [], exams: due },
       (kind) => !off.includes(kind),
-      dismissed,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, tasks, transactions, events, ranges, vault, digest, wishes, recurring, exams, progress, off, dismissed]);
+  }, [today, tasks, transactions, events, ranges, vault, digest, wishes, recurring, exams, progress, off]);
+  useEffect(() => {
+    if (!visible || done.current === find) return;
+    const timer = window.setTimeout(() => {
+      done.current = find;
+      setHints(find());
+    }, SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [find, visible]);
+  const index = useMemo(() => pickHints(hints, dismissed), [hints, dismissed]);
 
   useEffect(() => hintStore.publish(index), [index]);
   useEffect(() => () => hintStore.publish(NO_HINTS), []);

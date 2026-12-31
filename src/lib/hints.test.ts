@@ -4,7 +4,7 @@ import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { WishItem } from "@/modules/financials/wishlist/model";
 import { EMPTY_JOB, type Job } from "@/modules/jobs/model";
 import type { Recurring } from "./finance";
-import { callEvent, examReview, mailJob, pickHints, purchaseSub, purchaseWish, taskEvent, type HintInput } from "./hints";
+import { callEvent, examReview, findHints, mailJob, pickHints, purchaseSub, purchaseWish, taskEvent, type HintInput } from "./hints";
 import { hintStore } from "./hintStore";
 import type { MailItem } from "./mail";
 
@@ -41,6 +41,7 @@ describe("hint rules", () => {
     expect(purchaseSub({ now, transactions: [{ ...paid, amount: 12.5 }], recurring: [rent()] })).toEqual([]);
     expect(purchaseSub({ now, transactions: [paid], recurring: [rent({ nextDate: "2027-01-20" })] })).toEqual([]);
     expect(purchaseSub({ now, transactions: [{ ...paid, sourceId: "rec:r1" } as Transaction], recurring: [rent()] })).toEqual([]);
+    expect(purchaseSub({ now, transactions: [{ ...paid, currency: "USD" }], recurring: [rent()] })).toEqual([]);
   });
 
   it("task-event: due while one event runs", () => {
@@ -77,11 +78,19 @@ describe("picking hints", () => {
   });
 
   it("shows two on a page, and the next one after a dismissal", () => {
-    const first = pickHints(input, () => true, new Set());
+    const first = pickHints(findHints(input, () => true), new Set());
     expect(first.byPage.get("jobs")).toHaveLength(2);
     const gone = first.byPage.get("jobs")![0].id;
-    expect(pickHints(input, () => true, new Set([gone])).byPage.get("jobs")!.map((h) => h.item.id)).toEqual(["Jobs/2.md", "Jobs/3.md"]);
-    expect(pickHints(input, () => false, new Set()).byItem.size).toBe(0);
+    expect(pickHints(findHints(input, () => true), new Set([gone])).byPage.get("jobs")!.map((h) => h.item.id)).toEqual(["Jobs/2.md", "Jobs/3.md"]);
+    expect(pickHints(findHints(input, () => false), new Set()).byItem.size).toBe(0);
+  });
+
+  it("shows one match once on a page, and dismisses both of its sides", () => {
+    const match = findHints({ ...input, jobs: [], transactions: [bought()], wishes: [wish()] }, () => true);
+    const shown = pickHints(match, new Set());
+    expect(shown.byItem.size).toBe(2);
+    expect(shown.byPage.get("financials")).toHaveLength(1);
+    expect(pickHints(match, new Set([match[0].id])).byItem.size).toBe(0);
   });
 
   it("remembers dismissals and switches after a restart", () => {
