@@ -209,8 +209,13 @@ export function lookVars(l: Look): Record<string, string> {
 
 const isDefault = (l: Look) => (Object.keys(DEFAULT_LOOK) as (keyof Look)[]).every((k) => k === "motion" ? MOTION_SCALE[l.motion] === 1 : l[k] === DEFAULT_LOOK[k]);
 
-const APP_ROOT = ":root:root, :root:root #root > *";
-const PAGE_ROOT = ":root:root main, :root:root main .home-space, :root:root body > :not(#root)";
+const APP_ROOT = ":root:root, :root:root [data-app-look]";
+const PAGE_ROOT = [
+  "#root > :not([data-app-look])",
+  "[data-app-look] > :not([data-app-look])",
+  "main .home-space",
+  "body > :not(#root)",
+].map((s) => `:root:root ${s}`).join(", ");
 
 export function lookCss(id: string | null, from: LookState = state): string {
   const page = lookFor(id, from);

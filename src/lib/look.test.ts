@@ -68,7 +68,14 @@ describe("per section", () => {
     const [app, page] = styles().split("\n");
     expect(app).toContain(":root:root,");
     expect(app).toContain("--radius: 0.75rem");
-    expect(page).toContain(":root:root main,");
+    document.body.innerHTML = `<div id="root"><section data-toasts></section><div data-app-look><aside data-app-look></aside><main></main><div data-task-form></div></div></div><div data-popup></div>`;
+    const selectorOf = (rule: string) => rule.slice(0, rule.indexOf(" {"));
+    for (const at of ["[data-toasts]", "main", "[data-task-form]", "[data-popup]"]) expect(document.querySelector(at)!.matches(selectorOf(page))).toBe(true);
+    for (const at of ["aside", "#root > [data-app-look]"]) {
+      expect(document.querySelector(at)!.matches(selectorOf(page))).toBe(false);
+      expect(document.querySelector(at)!.matches(selectorOf(app))).toBe(true);
+    }
+    document.body.innerHTML = "";
     expect(page).toContain("--radius: 0.25rem");
     look.setSection("mail");
     expect(styles()).toBe("");

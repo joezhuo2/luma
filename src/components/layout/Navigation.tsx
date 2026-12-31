@@ -304,7 +304,7 @@ export function SidebarNav({ activeTab, onTabChange }: SidebarNavProps) {
         : button(TAB_INFO[id]);
 
   return (
-    <div ref={shellRef} className="sidebar-shell hidden md:block">
+    <div ref={shellRef} data-app-look className="sidebar-shell hidden md:block">
       <aside
         ref={asideRef}
         onMouseEnter={() => setExpanded(true)}
@@ -350,7 +350,7 @@ export function BottomNav({ activeTab, onTabChange }: SidebarNavProps) {
   const { top, bottom } = navLayout(useNavSettings(), tabAvailable);
   const phoneTabs = [...top, ...bottom].filter((id) => PHONE_TABS.has(id)).map((id) => TAB_INFO[id]);
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 glass-card rounded-none border-l-0 border-r-0 border-b-0 px-2 py-1 flex justify-around">
+    <nav data-app-look className="md:hidden fixed bottom-0 left-0 right-0 z-50 glass-card rounded-none border-l-0 border-r-0 border-b-0 px-2 py-1 flex justify-around">
       {phoneTabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (

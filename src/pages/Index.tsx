@@ -373,7 +373,7 @@ const Index = () => {
 
   return (
     <AppProvider>
-      <div className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={seen ? rootStyle : { display: "none" }}>
+      <div data-app-look className={`h-screen flex isolate overflow-hidden ${rootClass}`} style={seen ? rootStyle : { display: "none" }}>
         {/* Leaving a tab hides its backdrop instead of unmounting it, so
             coming back skips the WebGL setup, canvas restart or image decode.
             Sorted, so switching never moves a backdrop's DOM node. */}
