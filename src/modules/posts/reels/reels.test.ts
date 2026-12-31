@@ -7,7 +7,7 @@ import { filesOf, newFiles, reelOf, type Found } from "./files";
 import { addInspiration, dropInspiration, linksIn, readInspiration } from "./inspiration";
 import { reelLessonsNote, reelNumbers } from "./lessons";
 import { planReels, type SeenReel } from "./match";
-import { codeIn, editReel, EMPTY_REEL, idIn, reelFrom, reelNote, watched, type Reel, type ReelFields } from "./model";
+import { codeIn, editReel, EMPTY_REEL, idIn, reelFrom, reelNote, watched, type Reel, type ReelFields, isPost } from "./model";
 import { modeFor } from "./runs";
 import { cleanName, dirProblem, nameProblem } from "./settings";
 import { parseStars, repoFor, starsAround } from "./stars";
@@ -72,6 +72,22 @@ describe("matching a posted reel to its card", () => {
     expect(planReels(cards, files, [seen(at)], "2026-12-30T13:00").adds).toEqual([]);
     expect(planReels([], [], [seen(at)], "2026-12-30T13:00").adds).toHaveLength(1);
     expect(planReels([], [], [seen()], "2026-12-30T13:00", false).adds).toEqual([]);
+  });
+
+  it("tells an ordinary post from a reel by type, and moves a known one to its post address", () => {
+    const [add] = planReels([], [], [seen({ post: true, text: null, seconds: null })], "2026-12-30T10:00", false).adds;
+    expect(add.fields.url).toBe("https://www.instagram.com/p/DEAbc_-1234/");
+    expect(isPost(add.fields)).toBe(true);
+    const known = reel({ url: "https://www.instagram.com/reel/DEAbc_-1234/", status: "posted" });
+    expect(planReels([known], [], [seen({ post: true })], "2026-12-30T10:00").edits[0].fields.url).toBe("https://www.instagram.com/p/DEAbc_-1234/");
+  });
+
+  it("corrects a reel saved with a post address, and leaves a dropped one dropped", () => {
+    const wrong = reel({ url: "https://www.instagram.com/p/DEAbc_-1234/", status: "posted" });
+    expect(planReels([wrong], [], [seen({ post: false })], "2026-12-30T10:00").edits[0].fields.url).toBe("https://www.instagram.com/reel/DEAbc_-1234/");
+    expect(planReels([wrong], [], [seen({ post: null })], "2026-12-30T10:00").edits[0].fields.url).toBe(wrong.url);
+    const dropped = reel({ url: "https://www.instagram.com/reel/DEAbc_-1234/", status: "dropped" });
+    expect(planReels([dropped], [], [seen()], "2026-12-30T10:00").edits[0].fields.status).toBeUndefined();
   });
 
   it("uses the length of the file as it is now", () => {

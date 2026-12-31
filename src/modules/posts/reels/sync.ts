@@ -3,10 +3,11 @@ import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
 import { createNote, localNow } from "@/modules/jobs/noteBody";
 import { signalChat } from "../chatStore";
 import { syncProgress } from "../syncProgress";
+import { saveCovers } from "./covers";
 import { mergeReelComments, readReelComments, reelCommentsNote, reelCommentsPath } from "./comments";
 import { addNewFiles, scanReels, type Found } from "./files";
 import { planReels, type SeenReel } from "./match";
-import { editReel, INSTAGRAM, reelNote, reelSlug, reelsHome, type Reel } from "./model";
+import { editReel, INSTAGRAM, isPost, reelNote, reelSlug, reelsHome, type Reel } from "./model";
 import { reelSettings } from "./settings";
 import { readStars, repoFor, repoNames, starsAround } from "./stars";
 import { loadReels } from "./useReels";
@@ -44,6 +45,7 @@ async function readInstagram(name: string): Promise<ReadReels> {
 }
 
 const wantsStars = (r: Reel, now: Date) => {
+  if (isPost(r)) return false;
   const age = (now.getTime() - new Date(r.posted_at).getTime()) / DAY;
   return r.status === "posted" && !!r.posted_at && (r.stars_week === null || age < STARS_FOR_DAYS);
 };
@@ -104,6 +106,7 @@ async function sync(folder: string): Promise<ReelSync> {
     result.problems.push(page.state === "signed-out" ? "Instagram wants a sign-in. Open Instagram in The Portal, sign in, then sync again." : `Instagram: Luna found no reels on the page of @${name}.`);
     return result;
   }
+  await saveCovers(page.posts).catch(() => result.problems.push("Instagram: the previews could not be saved on this computer. Sync again."));
   const notes = await fetchVaultNotes();
   const paths = notes.map((n) => n.path);
   const now = new Date();

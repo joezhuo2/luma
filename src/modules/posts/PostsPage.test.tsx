@@ -164,12 +164,13 @@ describe("The Signal", () => {
   it("keeps reels on the Instagram side, and hides what a reel does not need", async () => {
     vault.files.set("Posts/reels/a.md", '---\ntype: post-reel\nstatus: draft\nproject: halo\nhook: "Don\'t blink"\npinned_comment: Fair test?\nvideo: halo/a/reel.mp4\n---\nCaption here\n');
     vault.files.set("Posts/reels/b.md", '---\ntype: post-reel\nstatus: posted\nhook: Old one\nurl: https://www.instagram.com/reel/DEAbc_-1234/\nposted_at: "2026-12-20T10:00"\nviews: 100\nseconds: 10\nwatch: 4\n---\n');
+    vault.files.set("Posts/reels/c.md", '---\ntype: post-reel\nstatus: posted\nurl: https://www.instagram.com/p/DEAbc_-9999/\nposted_at: "2026-12-19T10:00"\n---\nPhoto caption\n');
     vault.files.set("Posts/_reel-comments.md", '---\ntype: reel-comments\ncomments:\n  - id: "1"\n    reel: DEAbc_-1234\n    from: "@ann"\n    at: "2026-12-21T10:00"\n    text: How fast?\n    state: open\n---\n');
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render();
     fireEvent.click(await screen.findByRole("radio", { name: /Instagram/ }));
-    expect(await screen.findByText("0 ideas, 1 ready, 1 posted")).toBeInTheDocument();
+    expect(await screen.findByText("0 ideas, 1 ready, 2 posted")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Write a post" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Ready/ }));
     expect(await screen.findByText("Don't blink")).toBeInTheDocument();
@@ -178,7 +179,11 @@ describe("The Signal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy: Pinned comment" }));
     expect(writeText).toHaveBeenCalledWith("Fair test?");
 
-    fireEvent.click(screen.getByRole("tab", { name: /Posted/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Posts/ }));
+    expect(await screen.findByText("Photo caption")).toBeInTheDocument();
+    expect(screen.queryByText("Old one")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /^Reels/ }));
+    expect(await screen.findByRole("button", { name: "Open Old one on Instagram" })).toBeInTheDocument();
     expect(await screen.findByText("40% watched")).toBeInTheDocument();
     const saves = within(screen.getByRole("group", { name: "Results of Old one" })).getByLabelText("saves");
     fireEvent.change(saves, { target: { value: "7" } });

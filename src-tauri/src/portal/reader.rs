@@ -13,6 +13,7 @@ const EVERY: Duration = Duration::from_secs(1);
 const MAX_JSON: usize = 16 * 1024 * 1024;
 const MAX_POSTS: usize = 5000;
 const MAX_TEXT: usize = 30_000;
+const MAX_COVER: usize = 200_000;
 const MAX_NAME: usize = 400;
 const SIGNED_OUT: &str = "signed-out";
 
@@ -62,6 +63,10 @@ pub struct SaidOnReel {
 pub struct ReadReel {
   id: String,
   code: String,
+  #[serde(default)]
+  post: Option<bool>,
+  #[serde(default)]
+  cover: Option<String>,
   views: Option<u64>,
   likes: Option<u64>,
   comments: Option<u64>,
@@ -129,6 +134,7 @@ impl Read for ReadReels {
     for p in &mut self.posts {
       p.seconds = p.seconds.filter(|s| s.is_finite() && *s > 0.0);
       p.location = p.location.take().filter(|t| t.len() <= MAX_NAME);
+      p.cover = p.cover.take().filter(|c| c.starts_with("data:image/jpeg;base64,") && c.len() <= MAX_COVER);
       p.with.retain(|t| t.len() <= MAX_NAME);
       p.with.truncate(20);
       if let Some(said) = &mut p.said {
@@ -274,8 +280,9 @@ mod tests {
 
   #[test]
   fn reels_are_checked_and_names_cannot_leave_the_script() {
-    let json = r#"{"state":"done","posts":[{"id":"4063109997211665083","code":"DhjEQPjI8K7","views":181,"likes":4,"comments":0,"text":"hi","seconds":13.01,"with":[],"said":[{"id":"18137163508838600","from":"@a","text":"HALO","at":1798672413,"answered":false},{"id":"x","from":"@b","text":"","at":0,"answered":false}]},{"id":"4063109997211665084","code":"../x","views":1,"likes":1,"comments":1}]}"#;
+    let json = r#"{"state":"done","posts":[{"id":"4063109997211665083","code":"DhjEQPjI8K7","post":true,"cover":"https://elsewhere/x.jpg","views":181,"likes":4,"comments":0,"text":"hi","seconds":13.01,"with":[],"said":[{"id":"18137163508838600","from":"@a","text":"HALO","at":1798672413,"answered":false},{"id":"x","from":"@b","text":"","at":0,"answered":false}]},{"id":"4063109997211665084","code":"../x","views":1,"likes":1,"comments":1}]}"#;
     let page: ReadReels = page_from(json).unwrap();
+    assert!(page.posts[0].post == Some(true) && page.posts[0].cover.is_none());
     assert_eq!((page.posts.len(), page.posts[0].views, page.posts[0].said.as_ref().unwrap().len()), (1, Some(181), 1));
     assert!(is_name("somename") && is_name("a.b_1"));
     assert!(["", "a/b", "a\"b", "a b", "\\n"].iter().all(|n| !is_name(n)));

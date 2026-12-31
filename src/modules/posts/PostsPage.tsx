@@ -35,7 +35,7 @@ import { PostCard, ResultFields, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { postOf } from "./replies";
-import { INSTAGRAM, type Site } from "./reels/model";
+import { INSTAGRAM, tabOf, type Site } from "./reels/model";
 import { reelSettings } from "./reels/settings";
 import { ReelsPanel, type ReelTab } from "./reels/ReelsPanel";
 import { syncReels, type ReelSync } from "./reels/sync";
@@ -163,8 +163,8 @@ export default function PostsPage() {
     notes,
     sync: async () => (syncing ? syncReels(folder) : ((await sync.mutateAsync("reels"))?.reels ?? null)),
   });
-  const ofReels = (status: string) => studio.reels.filter((r) => r.status === status).length;
-  const reelsLine = studio.reels.length ? `${ofReels("idea")} ideas, ${ofReels("draft")} ready, ${ofReels("posted")} posted` : "No reels yet";
+  const ofReels = (tab: ReelTab) => studio.reels.filter((r) => tabOf(r) === tab).length;
+  const reelsLine = studio.reels.length ? `${ofReels("idea")} ideas, ${ofReels("draft")} ready, ${ofReels("posted") + ofReels("posts")} posted` : "No reels yet";
 
   const here = useMemo(() => posts.filter((p) => p.platform === platform), [posts, platform]);
   const rows = useMemo(() => byTab(here, tab), [here, tab]);
@@ -205,7 +205,7 @@ export default function PostsPage() {
     const reel = studio.reels.find((r) => r.path === path);
     if (reel) {
       setSite(INSTAGRAM);
-      setReelTab(reel.status);
+      setReelTab(tabOf(reel));
       setSpot(path);
       return;
     }
