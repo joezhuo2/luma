@@ -1639,6 +1639,8 @@
   .orbit-root,
   body.orbit-theme,
   .auth-screen,
+  .orbit-tones,
+  .orbit-dialog,
   .home-space-orbit {
     --orbit-ice: 190 95% 82%;
     --orbit-cyan: 192 88% 66%;
@@ -2080,6 +2082,10 @@
     align-items: center;
   }
 
+  [data-against]:not([data-against="both"]) :is(.orbit-trend-head, .orbit-trends li) {
+    grid-template-columns: minmax(0, 1fr) 5.75rem;
+  }
+
   .orbit-trend-head {
     font-size: 0.65rem;
     color: hsl(var(--muted-foreground) / 0.8);
@@ -2469,23 +2475,6 @@
 
   /* ── Habits (orbit/HabitsToday.tsx, HabitManager.tsx, the review's Habits card) ── */
 
-  .orbit-habits {
-    margin-top: 1rem;
-    padding-top: 0.9rem;
-    border-top: 1px solid hsl(var(--orbit-ice) / 0.1);
-  }
-
-  .orbit-habits-title {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: hsl(var(--orbit-ice) / 0.85);
-  }
-
   .orbit-habits-count {
     font-size: 0.68rem;
     font-weight: 500;
@@ -2824,66 +2813,6 @@
     overflow: visible;
   }
 
-  .orbit-chart-axis {
-    stroke: hsl(var(--orbit-ice) / 0.14);
-    stroke-width: 1;
-  }
-
-  .orbit-chart-track {
-    fill: hsl(var(--orbit-slate) / 0.1);
-  }
-
-  .orbit-chart-best {
-    filter: drop-shadow(0 0 5px hsl(var(--orbit-cyan) / 0.7));
-  }
-
-  .orbit-chart-label {
-    font-size: 8px;
-    fill: hsl(var(--muted-foreground) / 0.85);
-  }
-
-  .orbit-bar-income {
-    fill: hsl(var(--orbit-cyan));
-    filter: drop-shadow(0 0 4px hsl(var(--orbit-cyan) / 0.5));
-  }
-
-  .orbit-bar-spend {
-    fill: hsl(var(--orbit-mauve));
-    filter: drop-shadow(0 0 4px hsl(var(--orbit-mauve) / 0.45));
-  }
-
-  .orbit-bar-prev {
-    opacity: 0.35;
-    filter: none;
-  }
-
-  .orbit-legend {
-    display: flex;
-    justify-content: center;
-    gap: 1rem;
-    margin-top: 0.35rem;
-    font-size: 0.65rem;
-    color: hsl(var(--muted-foreground));
-  }
-
-  .orbit-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
-  .orbit-swatch {
-    display: inline-block;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 0.15rem;
-    background: linear-gradient(135deg, hsl(var(--orbit-cyan)), hsl(var(--orbit-mauve)));
-  }
-
-  .orbit-swatch-prev {
-    opacity: 0.35;
-  }
-
   .orbit-ring-track {
     fill: none;
     stroke: hsl(var(--orbit-slate) / 0.18);
@@ -2907,60 +2836,8 @@
     filter: drop-shadow(0 0 4px hsl(var(--orbit-mauve) / 0.6));
   }
 
-  /* Focus by task (v0.9.5, views/orbit/FocusPie.tsx): a donut and its
-     legend, under the Focus card's daily bars. */
-  .orbit-pie {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 1rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid hsl(var(--orbit-ice) / 0.08);
-  }
-
-  .orbit-pie-chart {
-    width: 7.5rem;
-    height: 7.5rem;
-    flex-shrink: 0;
-  }
-
-  .orbit-pie-track {
-    fill: none;
-    stroke: hsl(var(--orbit-slate) / 0.18);
-    stroke-width: 12;
-  }
-
-  .orbit-pie-slice {
-    fill: none;
-    stroke-width: 12;
-    cursor: pointer;
-    transition:
-      stroke-dasharray 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      stroke-dashoffset 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      stroke-width 160ms ease-out,
-      opacity 160ms ease-out,
-      filter 160ms ease-out;
-  }
-
-  .orbit-pie-slice[data-active] {
-    stroke-width: 15;
-    filter: drop-shadow(0 0 5px hsl(var(--orbit-cyan) / 0.65));
-  }
-
-  .orbit-pie-slice[data-dim],
   .orbit-pie-legend li[data-dim] {
     opacity: 0.45;
-  }
-
-  .orbit-pie-center {
-    font-size: 12px;
-    font-weight: 700;
-    fill: hsl(var(--orbit-ice));
-  }
-
-  .orbit-pie-caption {
-    font-size: 7px;
-    fill: hsl(var(--muted-foreground) / 0.9);
   }
 
   .orbit-pie-legend {
@@ -2995,24 +2872,6 @@
     border-radius: 9999px;
   }
 
-  .orbit-pie-tip {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    min-width: 9rem;
-  }
-
-  .orbit-pie-tip-stats {
-    display: flex;
-    gap: 0.6rem;
-    align-items: baseline;
-  }
-
-  .orbit-pie-tip-stats strong {
-    color: hsl(var(--glass-bg));
-    font-weight: 600;
-  }
-
   .orbit-pie-tip-members {
     display: flex;
     flex-direction: column;
@@ -3029,7 +2888,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .orbit-pie-slice,
     .orbit-pie-legend li {
       transition: none;
     }
@@ -3061,12 +2919,12 @@
      card fades on its own: opacity on an ancestor of a backdrop-filter cuts
      the blur off, and it snapped back with a flicker when the fade ended.
      `both` holds the faded-out state while the next review loads. */
-  .orbit-view[data-fade="out"] :is(.orbit-card, [data-fade-unit]),
+  .orbit-view[data-fade="out"] :is(.orbit-card:not([data-fixed]), [data-fade-unit]),
   .orbit-view[data-fade="out"][data-fade-unit] {
     animation: orbit-view-out 200ms ease-out both;
   }
 
-  .orbit-view[data-fade="in"] :is(.orbit-card, [data-fade-unit]),
+  .orbit-view[data-fade="in"] :is(.orbit-card:not([data-fixed]), [data-fade-unit]),
   .orbit-view[data-fade="in"][data-fade-unit] {
     animation: orbit-view-in 200ms ease-out both;
   }
@@ -3084,7 +2942,7 @@
       animation: none;
     }
 
-    .orbit-view[data-fade] :is(.orbit-card, [data-fade-unit]) {
+    .orbit-view[data-fade] :is(.orbit-card:not([data-fixed]), [data-fade-unit]) {
       animation: none;
     }
   }
@@ -4120,7 +3978,7 @@ html.perf-still .horizon-dot-cascade {
   }
 }
 
-/* Financials charts (FinanceCharts.tsx): the area and line charts wipe in
+/* Charts (components/charts): the area and line charts wipe in
    from the left, the donut sweeps round from twelve o'clock. Played once on
    mount; the component leaves the class off in performance mode. */
 .fin-chart-wipe {
@@ -4189,20 +4047,6 @@ html.perf-still .horizon-dot-cascade {
   }
 }
 
-.trade-bar-grow {
-  transform-origin: left center;
-  animation: trade-bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes trade-bar-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .feedback-pop {
   animation: feedback-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
@@ -4218,34 +4062,16 @@ html.perf-still .horizon-dot-cascade {
   }
 }
 
-.pnl-cell {
-  position: relative;
-  transition:
-    transform 140ms ease-out,
-    box-shadow 140ms ease-out;
-}
-
-.pnl-cell:hover,
-.pnl-cell[data-active="true"] {
-  z-index: 1;
-  transform: scale(1.4);
-  box-shadow:
-    0 0 0 1px hsl(var(--primary) / 0.8),
-    0 0 10px hsl(var(--primary) / 0.45);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fin-chart-wipe,
   .fin-chart-sweep,
   .chart-style-in,
   .chart-hover-halo,
-  .trade-bar-grow,
   .feedback-pop {
     animation: none;
   }
   .graph-glide,
-  .graph-glide :is(rect, circle, path),
-  .pnl-cell {
+  .graph-glide :is(rect, circle, path) {
     transition: none;
   }
 }
@@ -4390,16 +4216,20 @@ html.perf-still .horizon-dot-cascade {
 
 @layer utilities {
   html[data-theme="default"],
-  html[data-theme="default"] .home-space {
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 6%;
-    --muted-foreground: 0 0% 64%;
-    --accent: 0 0% 82%;
+  html[data-theme="default"] :is(.home-space, .orbit-tones, .orbit-dialog) {
     --orbit-ice: 0 0% 92%;
     --orbit-cyan: 0 0% 85%;
     --orbit-slate: 0 0% 55%;
     --orbit-mauve: 0 0% 75%;
     --orbit-rust: 0 0% 65%;
+  }
+
+  html[data-theme="default"],
+  html[data-theme="default"] .home-space {
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 6%;
+    --muted-foreground: 0 0% 64%;
+    --accent: 0 0% 82%;
     --portal-bg: hsl(var(--backdrop-black));
     --portal-surface: hsl(var(--glass-bg) / 0.05);
     --portal-a: hsl(var(--mono-200));

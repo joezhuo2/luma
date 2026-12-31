@@ -18,6 +18,7 @@ export interface CardDef extends CardSpec {
   label: string;
   settings?: readonly CardField[];
   pinnable?: boolean;
+  pinSize?: CardSize;
   onOpen?: () => void;
   render: (props: CardProps) => ReactNode;
 }

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { MailItem } from "@/lib/mail";
 
@@ -40,6 +41,8 @@ vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
 const { appUi } = await import("@/lib/appUi");
 const { NoteNavigateContext } = await import("@/modules/tasks/TaskNoteLink");
 const { default: MailPage } = await import("./MailPage");
+const { default: PINNED } = await import("./cards");
+const { arrange, cardLayouts, layoutKey, overlaps } = await import("@/lib/cardLayout");
 
 const mail = (over: Partial<MailItem>): MailItem => ({
   id: "m1",
@@ -69,8 +72,18 @@ const show = () =>
     </QueryClientProvider>,
   );
 
+const realMatch = window.matchMedia;
+const card = (id: string) => within(document.querySelector<HTMLElement>(`[data-card="${id}"]`)!);
+const place = (id: string, w: number, h: number) => act(() => cardLayouts.place("mail", { [id]: { x: 0, y: 40, w, h } }));
+
+afterEach(() => {
+  window.matchMedia = realMatch;
+});
+
 beforeEach(() => {
+  window.matchMedia = ((query: string) => ({ ...realMatch(query), matches: true })) as typeof window.matchMedia;
   localStorage.clear();
+  cardLayouts._reset();
   vi.clearAllMocks();
   h.notes = undefined;
   h.items = [mail({ subscription: { kind: "renewal", service: "Acme Music", price: "$9.99", period: "month", date: "2099-01-05" } })];
@@ -81,7 +94,7 @@ describe("The Courier", () => {
     show();
     expect(screen.queryByText(/applications/i)).toBeNull();
     expect(screen.getByText("Renews Jan 5, 2099")).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((e) => e.textContent)).toEqual(["All mail", "Bills & payments", "Subscriptions", "Orders & deliveries", "Security alerts"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((e) => e.textContent)).toEqual(["At a glance", "All mail", "Bills & payments", "Subscriptions", "Orders & deliveries", "Security alerts", "Accounts"]);
     expect(screen.getByRole("button", { name: /Connect Outlook/ })).toBeTruthy();
   });
 
@@ -100,7 +113,7 @@ describe("The Courier", () => {
     h.items = [];
     h.notes = [mail({ kept: true, subject: "Acme Docs", subscription: { kind: "renewal", service: "Acme Docs", period: "year", date: "2099-03-01" } })];
     show();
-    expect(screen.getByText("Acme Docs")).toBeTruthy();
+    expect(card("subscriptions").getByText("Acme Docs")).toBeTruthy();
     expect(screen.getByText("Renews Mar 1, 2099")).toBeTruthy();
     expect(screen.getByText(/Last email/)).toBeTruthy();
   });
@@ -122,5 +135,50 @@ describe("The Courier", () => {
     expect(title).toBe("Follow up with Acme");
     options.action.onClick();
     expect(navigate).toHaveBeenCalledWith("jobs");
+  });
+
+  it("places every card by default without overlap", () => {
+    const placed = arrange({ cards: {}, hidden: [], settings: {} }, PINNED);
+    const rects = Object.values(placed);
+    expect(Object.keys(placed)).toEqual(["headlines", "all-mail", "bills", "subscriptions", "orders", "security", "accounts"]);
+    expect(rects.some((a, i) => rects.slice(i + 1).some((b) => overlaps(a, b)))).toBe(false);
+    expect(Math.max(...rects.map((r) => r.y + r.h))).toBe(7);
+  });
+
+  it("shows the number and next rows small, and the rows with their actions large", () => {
+    show();
+    place("subscriptions", 1, 1);
+    expect(card("subscriptions").getByText("subscription")).toBeTruthy();
+    expect(card("subscriptions").queryByRole("button", { name: /Acme Music/ })).toBeNull();
+    place("subscriptions", 3, 3);
+    expect(card("subscriptions").getByRole("button", { name: /Acme Music/ })).toBeTruthy();
+  });
+
+  it("keeps the search through a resize, a move and hiding, and brings the card back for a search from elsewhere", async () => {
+    show();
+    const box = () => screen.getByRole("searchbox", { name: "Search mail" });
+    fireEvent.change(box(), { target: { value: "acme" } });
+    const before = box();
+    place("all-mail", 1, 4);
+    expect(box()).toBe(before);
+    act(() => cardLayouts.hide("mail", "all-mail", arrange(cardLayouts.get("mail"), PINNED)));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    act(() => cardLayouts.show("mail", "all-mail", arrange(cardLayouts.get("mail"), PINNED)));
+    expect(box()).toHaveValue("acme");
+    act(() => cardLayouts.hide("mail", "all-mail", arrange(cardLayouts.get("mail"), PINNED)));
+    act(() => appUi.setMailSearch("from elsewhere"));
+    expect(await screen.findByDisplayValue("from elsewhere")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(layoutKey("mail"))!).hidden).toEqual([]);
+  });
+
+  it("fills a pinned subscriptions card without the page", async () => {
+    const pinned = PINNED.find((c) => c.id === "subscriptions")!;
+    render(
+      <TooltipProvider>
+        <Suspense fallback="loading">{pinned.render({ w: 1, h: 2, settings: { within: "0", items: 20 } })}</Suspense>
+      </TooltipProvider>,
+    );
+    expect(await screen.findByText("Renews Jan 5, 2099")).toBeTruthy();
+    expect(screen.getByText("Acme Music").closest("[data-private]")).toBeTruthy();
   });
 });

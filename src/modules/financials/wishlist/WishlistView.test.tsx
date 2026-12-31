@@ -3,11 +3,12 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { domAnimation, LazyMotion } from "framer-motion";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { arrange, cardLayouts } from "@/lib/cardLayout";
 import { portal } from "@/lib/portalStore";
 import { newItem, type ProductDetails } from "./model";
 import { DAMAGED_KEY, WISHLIST_KEY, wishlist } from "./store";
 import WishlistAutomation from "./WishlistAutomation";
-import { WishlistSummary } from "./WishlistSummary";
+import WishlistSummary from "./WishlistSummary";
 import WishlistView from "./WishlistView";
 
 const { apiRequest, invoke, addTransaction, undo, deliver, openExternal } = vi.hoisted(() => ({ openExternal: vi.fn(async () => undefined), apiRequest: vi.fn(), invoke: vi.fn(), addTransaction: vi.fn(), undo: { run: () => undefined as void }, deliver: vi.fn() }));
@@ -43,6 +44,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   wishlist.reload();
+  cardLayouts._reset();
   for (const app of portal.getState().apps) portal.remove(app.id);
 });
 
@@ -53,7 +55,7 @@ it("fills in a pasted link and groups it under its store with a total", async ()
   const store = await screen.findByRole("region", { name: "Shop" });
   expect(within(store).getByText("Desk lamp")).toBeInTheDocument();
   expect(within(store).getByText("20% off")).toBeInTheDocument();
-  expect(within(store).getByText(/Since .*: lowest \$40\.00/)).toBeInTheDocument();
+  expect(store).toHaveTextContent(/Since .*: lowest \$40\.00/);
   expect(JSON.parse(apiRequest.mock.calls[0][1].body)).toEqual({ url: "https://shop.example/lamp" });
   await paste("https://shop.example/lamp");
   expect(saved().items).toHaveLength(1);
@@ -210,6 +212,30 @@ it("asks to sign in first, then reads a cart and adds a line to the wishlist", a
   expect(saved().items[0]).toMatchObject({ name: "Mug", store: "Amazon.ca", points: [{ price: 12.5 }] });
 });
 
+it("shows a hidden list again when a link is added, and keeps the open tab through a resize", async () => {
+  apiRequest.mockResolvedValue(page());
+  show();
+  fireEvent.click(screen.getByRole("tab", { name: /Bought/ }));
+  act(() => cardLayouts.place("financials", { wishlist: { x: 0, y: 0, w: 1, h: 2 } }));
+  expect(screen.getByRole("tab", { name: /Bought/ })).toHaveAttribute("aria-selected", "true");
+  act(() => cardLayouts.hide("financials", "wishlist", arrange(cardLayouts.get("financials"), [])));
+  expect(screen.queryByRole("tab")).toBeNull();
+  await paste("shop.example/lamp");
+  expect(await screen.findByRole("region", { name: "Shop" })).toBeInTheDocument();
+});
+
+it("shows a hidden list again on its Carts tab when a cart is imported", async () => {
+  portal.add({ id: "shop", name: "Amazon", url: "https://www.amazon.ca/" });
+  invoke.mockResolvedValue({ state: "done", posts: [{ name: "Mug", url: "https://www.amazon.ca/dp/B1", price: 12.5, currency: "CAD", quantity: 1 }] });
+  show();
+  act(() => cardLayouts.hide("financials", "wishlist", arrange(cardLayouts.get("financials"), [])));
+  fireEvent.click(screen.getByRole("button", { name: "Import a cart" }));
+  const dialog = await screen.findByRole("dialog");
+  await act(async () => void fireEvent.click(within(dialog).getByRole("button", { name: "Read my cart" })));
+  expect(await screen.findByRole("region", { name: "Amazon.ca cart", hidden: true })).toBeInTheDocument();
+  expect(cardLayouts.get("financials").hidden).not.toContain("wishlist");
+});
+
 it("checks one due price at a time and stops asking once it is done", async () => {
   apiRequest.mockResolvedValue(page());
   wishlist.add(["a", "b"].map((id) => newItem(`https://shop.example/${id}`, new Date(), { id })));
@@ -219,7 +245,7 @@ it("checks one due price at a time and stops asking once it is done", async () =
 
 it("sums the list up in a card and keeps a copy of damaged data", () => {
   wishlist.add([newItem("https://shop.example/a", new Date(), { name: "Lamp", points: [{ at: new Date().toISOString(), price: 40, listPrice: 50, currency: "CAD" }] })]);
-  show(<WishlistSummary />);
+  show(<WishlistSummary w={1} h={1} settings={{ items: 10, deals: false }} />);
   expect(screen.getByText("$40.00")).toBeInTheDocument();
   expect(screen.getByText("$40.00, 20% off")).toBeInTheDocument();
   localStorage.setItem(WISHLIST_KEY, "{broken");

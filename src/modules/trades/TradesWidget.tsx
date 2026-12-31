@@ -5,8 +5,6 @@ import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame"
 import { isBeside } from "@/components/cards/cardRows";
 import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useTrades } from "@/hooks/useTrades";
-import { mailWasConnected } from "@/lib/mail";
-import { usesSidecar } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { formatMoney, formatPct, instrumentLabel } from "@/lib/trades";
 import { buildLedger, filterPositions, tradeStats } from "@/lib/tradeLedger";
@@ -25,7 +23,7 @@ function TrendLine({ trend, monthName, className }: { trend: { currency: string;
 
 export function TradesWidget({ onClick, ...card }: HomeCardProps) {
   const { w, h, max, big } = homeSize(card);
-  const trades = useTrades(!usesSidecar() || mailWasConnected());
+  const trades = useTrades();
   const today = toLocalDateStr();
   const monthStart = `${today.slice(0, 7)}-01`;
 
@@ -59,10 +57,10 @@ export function TradesWidget({ onClick, ...card }: HomeCardProps) {
     <CardFrame icon={CandlestickChart} onOpen={onClick} loading={trades.isLoading}>
       {trades.isError ? (
         <p className="text-sm text-muted-foreground">Could not load your trades: {(trades.error as Error).message}</p>
-      ) : !trades.data?.connected ? (
-        <p className="text-sm text-muted-foreground">Connect Gmail in The Courier to track your Wealthsimple trades.</p>
       ) : !summary || (!main && summary.open === 0 && summary.recent.length === 0) ? (
-        <p className="text-sm text-muted-foreground">No trades yet. Open The Ledger to collect them.</p>
+        <p className="text-sm text-muted-foreground">
+          {trades.data?.connected ? "No trades yet. Open The Ledger to collect them." : "Connect Gmail in The Courier to track your Wealthsimple trades."}
+        </p>
       ) : (
         <CardSections
           w={w}

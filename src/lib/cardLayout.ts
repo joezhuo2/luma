@@ -31,6 +31,7 @@ export interface CardSpec {
   defaultSize: CardSize;
   minSize?: CardSize;
   startHidden?: boolean;
+  first?: boolean;
 }
 
 export type Placed = Record<string, CardRect>;
@@ -94,12 +95,22 @@ const fit = ({ x, y, w, h }: CardRect, { minSize = ONE }: Pick<CardSpec, "minSiz
   return { x: clamp(x, 0, COLS - wide), y: Math.max(0, y), w: wide, h: clamp(h, minSize.h, Math.max(MAX_H, minSize.h)) };
 };
 
-export const isHidden = (layout: CardLayout, { id, startHidden }: Pick<CardSpec, "id" | "startHidden">) => layout.hidden.includes(id) || (!!startHidden && !layout.cards[id]);
+export const isHidden = (layout: CardLayout, { id, startHidden }: Pick<CardSpec, "id" | "startHidden">) =>
+  layout.hidden.includes(id) || (!!startHidden && !layout.cards[id] && !layout.waiting?.some((c) => c.id === id));
+
+function closeRows(cards: Placed, absent: CardRect[]): Placed {
+  const holds = (y: number) => Object.values(cards).some((c) => c.y <= y && y < c.y + c.h);
+  const rows = [...new Set(absent.flatMap((c) => Array.from({ length: c.h }, (_, i) => c.y + i)))].filter((y) => !holds(y));
+  if (!rows.length) return cards;
+  return Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...c, y: c.y - rows.filter((y) => y < c.y).length }]));
+}
 
 export function arrange(layout: CardLayout, specs: readonly CardSpec[]): Placed {
   const shown = specs.filter((s) => !isHidden(layout, s));
   const known = shown.filter((s) => layout.cards[s.id]);
-  const placed = settle(Object.fromEntries(known.map((s) => [s.id, fit(layout.cards[s.id], s)])));
+  const absent = Object.keys(layout.cards).filter((id) => !specs.some((s) => s.id === id));
+  const placed = closeRows(settle(Object.fromEntries(known.map((s) => [s.id, fit(layout.cards[s.id], s)]))), absent.map((id) => layout.cards[id]));
+  const leads = known.length ? shown.filter((s) => s.first && !layout.cards[s.id]) : [];
   const missing = new Map(shown.filter((s) => !layout.cards[s.id]).map((s) => [s.id, { id: s.id, ...s.defaultSize }]));
   const add = (items: (CardSize & { id: string })[], dense: boolean) => {
     const top = bottomOf(placed);
@@ -108,9 +119,10 @@ export function arrange(layout: CardLayout, specs: readonly CardSpec[]): Placed 
       missing.delete(id);
     }
   };
+  leads.forEach((s) => missing.delete(s.id));
   add((layout.waiting ?? []).filter((c) => missing.has(c.id)), false);
   add([...missing.values()], true);
-  return placed;
+  return leads.reduceRight((cards, s) => settle({ ...cards, [s.id]: { x: 0, y: 0, ...s.defaultSize } }, s.id), placed);
 }
 
 export const moveCard = (cards: Placed, id: string, x: number, y: number): Placed => {
@@ -232,8 +244,11 @@ export const cardLayouts = {
     const layout = this.get(page);
     this.set(page, { ...layout, settings: { ...layout.settings, [id]: values } });
   },
-  reset(page: string) {
-    this.set(page, { ...EMPTY, settings: this.get(page).settings });
+  reset(page: string, ids: readonly string[]) {
+    const { cards, hidden, settings, waiting } = this.get(page);
+    const other = (id: string) => !ids.includes(id);
+    const kept = waiting?.filter((c) => other(c.id)) ?? [];
+    this.set(page, { cards: Object.fromEntries(Object.entries(cards).filter(([id]) => other(id))), hidden: hidden.filter(other), settings, ...(kept.length && { waiting: kept }) });
   },
   editing: () => editing,
   setEditing(page: string | null) {

@@ -13,7 +13,7 @@ export function CardControls({ page, cards }: { page: string; cards: readonly Ca
   const hidden = cards.filter((c) => isHidden(layout, c));
 
   const reset = () => {
-    cardLayouts.reset(page);
+    cardLayouts.reset(page, cards.map((c) => c.id));
     toast.success("Layout reset", { action: { label: "Undo", onClick: () => cardLayouts.set(page, layout) } });
   };
 

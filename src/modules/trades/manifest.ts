@@ -7,4 +7,5 @@ export default {
   icon: CandlestickChart,
   description: "Wealthsimple trades, profit/loss and your trade journal.",
   load: () => import("./TradesPage"),
+  cards: () => import("./cards"),
 } satisfies ModuleManifest<"trades">;

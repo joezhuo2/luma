@@ -75,6 +75,20 @@ export function periodStart(period: Period, today: string): string | null {
   return toLocalDateStr(d);
 }
 
+const monthsBack = (day: string, months: number) => {
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(y, m - months, 0).getDate();
+  return toLocalDateStr(new Date(y, m - 1 - months, Math.min(d, last)));
+};
+
+const PERIOD_MONTHS: Record<Period, number | null> = { month: 1, "3m": 3, ytd: 12, all: null };
+
+export function periodBefore(period: Period, today: string): { from: string; to: string } | null {
+  const start = periodStart(period, today);
+  const months = PERIOD_MONTHS[period];
+  return start && months ? { from: monthsBack(start, months), to: monthsBack(today, months) } : null;
+}
+
 export const since = (transactions: Transaction[], start: string | null) =>
   start ? transactions.filter((t) => t.date >= start) : transactions;
 

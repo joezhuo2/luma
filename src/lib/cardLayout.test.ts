@@ -85,6 +85,17 @@ describe("arrange", () => {
     expect(placed).toEqual({ a: at(1, 0), new: at(0, 1) });
   });
 
+  it("puts a card marked first above a saved layout", () => {
+    const layout = { cards: { a: at(0, 0, 3), b: at(0, 1) }, hidden: [], settings: {} };
+    expect(arrange(layout, [{ id: "new", defaultSize: { w: 3, h: 1 }, first: true }, ...specs("a", "b")])).toEqual({ new: at(0, 0, 3), a: at(0, 1, 3), b: at(0, 2) });
+  });
+
+  it("closes rows only an absent card held, and gives them back with it", () => {
+    const layout = { cards: { a: at(0, 0, 3), gone: at(0, 1, 3), b: at(0, 2) }, hidden: [], settings: {} };
+    expect(arrange(layout, specs("a", "b"))).toEqual({ a: at(0, 0, 3), b: at(0, 1) });
+    expect(arrange(layout, specs("a", "gone", "b"))).toEqual(layout.cards);
+  });
+
   it("raises a card to its minimum size", () => {
     const placed = arrange({ cards: { a: at(2, 0) }, hidden: [], settings: {} }, [{ id: "a", defaultSize: { w: 2, h: 2 }, minSize: { w: 2, h: 2 } }]);
     expect(placed.a).toEqual(at(1, 0, 2, 2));
@@ -120,7 +131,7 @@ describe("the home layout from before", () => {
   it("is read once, then the new layout wins", () => {
     localStorage.setItem("luna-home-layout", JSON.stringify(old));
     expect(cardLayouts.get("home").waiting?.map((c) => c.id)).toEqual(["b", "a", "c", "d"]);
-    cardLayouts.reset("home");
+    cardLayouts.reset("home", ["a", "b", "c", "d", ...cardLayouts.get("home").hidden]);
     cardLayouts._reset();
     expect(cardLayouts.get("home")).toEqual({ cards: {}, hidden: [], settings: {} });
   });
@@ -158,8 +169,20 @@ describe("saved data", () => {
     cardLayouts.setValues("orbit", "a", { title: "Mine" });
     cardLayouts._reset();
     expect(cardLayouts.get("orbit").cards.a).toEqual(at(2, 3));
-    cardLayouts.reset("orbit");
-    expect(cardLayouts.get("orbit")).toEqual({ ...empty, settings: { a: { title: "Mine" } } });
+    cardLayouts.place("orbit", { other: at(0, 9) });
+    cardLayouts.reset("orbit", ["a"]);
+    expect(cardLayouts.get("orbit")).toEqual({ ...empty, cards: { other: at(0, 9) }, settings: { a: { title: "Mine" } } });
+  });
+
+  it("keeps a card that starts hidden away until it is shown, below the others", () => {
+    const list = [...specs("a"), { id: "extra", defaultSize: { w: 2, h: 2 }, startHidden: true }];
+    expect(Object.keys(arrange(cardLayouts.get("orbit"), list))).toEqual(["a"]);
+    cardLayouts.show("orbit", "extra", arrange(cardLayouts.get("orbit"), list), { w: 2, h: 2 });
+    expect(arrange(cardLayouts.get("orbit"), list).extra).toEqual(at(0, 1, 2, 2));
+    cardLayouts.hide("orbit", "extra", arrange(cardLayouts.get("orbit"), list));
+    expect(Object.keys(arrange(cardLayouts.get("orbit"), list))).toEqual(["a"]);
+    cardLayouts.reset("orbit", ["a", "extra"]);
+    expect(Object.keys(arrange(cardLayouts.get("orbit"), list))).toEqual(["a"]);
   });
 
   it("puts a card shown again below what took its place", () => {

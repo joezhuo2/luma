@@ -9,7 +9,7 @@ const streamAi = vi.fn(async (_input: AskAiInput, onEvent: (e: AiStreamEvent) =>
 });
 vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), streamAi: (...a: Parameters<typeof streamAi>) => streamAi(...a) }));
 
-import { ANALYSIS_KEY, JournalAnalysis, useJournalAnalysis, TradeFeedback } from "./LedgerAi";
+import { ANALYSIS_KEY, JournalAnalysis, shareAnalysis, useJournalAnalysis, TradeFeedback } from "./LedgerAi";
 
 const input = (ai: { provider: AskAiInput["provider"]; model: string }): AskAiInput => ({ provider: ai.provider, model: ai.model || undefined, messages: [{ role: "user", content: "trade" }] });
 
@@ -58,6 +58,17 @@ describe("Ledger AI", () => {
     expect(screen.queryByRole("button", { name: "AI feedback" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
+  });
+
+  it("shows a new analysis in every open copy", async () => {
+    render(
+      <>
+        <Analysis />
+        <Analysis />
+      </>,
+    );
+    act(() => shareAnalysis({ text: "Cut losers sooner", at: "2026-01-01T00:00:00.000Z" }));
+    expect(screen.getAllByText("Cut losers sooner")).toHaveLength(2);
   });
 
   it("analyzes the journal and keeps the last analysis", async () => {

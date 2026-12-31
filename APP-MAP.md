@@ -95,29 +95,38 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 ## 3. The Orbit (reviews/analytics)
 
 ```
-+------------------------------------------+
-| header: period picker / history banner   |
-+--------+---------+---------+-------------+
-| Tasks  | Focus   | Money   | Trends      |
-| Habits | Mood/Study | Agenda | Insights   |
-| Estimates | Vault | Reflection           |
-+------------------------------------------+
++------------------------------------------------+
+| header: Edit layout, period arrows, W / M / Y   |
+| history banner                                  |
++------------------------------------------------+
+| Written for you (when a day waits)              |
+| Today                                           |
+| Habits                                          |
+| Year of moods (yearly only)                     |
+| Tasks               | Focus                     |
+| Finished            | Money                     |
+| Trends, Insights, Mood, Sleep, Study, Vault     |
+| notes, Estimates, Habit review, Looking ahead,  |
+| Reflect & export                                |
++------------------------------------------------+
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, header, period | Layout | `src/modules/orbit/OrbitPage.tsx` | `OrbitPage`, `HistoryBanner`, `OrbitSkeleton` |
-| Cards | Each stat card | `src/modules/orbit/OrbitPage.tsx` | `TasksCard`, `FocusCard`, `MoneyCard`, `TrendsCard`, `InsightsCard`, `EstimatesCard`, `HabitsCard`, `VaultCard`, `AgendaCard`, `ReflectionCard` |
-| Charts | Orbit charts | `src/modules/orbit/OrbitCharts.tsx` | exports in file |
-| Focus pie | Focus breakdown | `src/modules/orbit/FocusPie.tsx` | `FocusPie` |
-| Today / habits / mood / study | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsToday.tsx`, `MoodCard.tsx`, `StudyCard.tsx` | same names |
+| Page, header, period | Layout, and which cards a review shows | `src/modules/orbit/OrbitPage.tsx` | `OrbitPage`, `cardsFor`, `HistoryBanner` |
+| Card list | Ids, names, sizes and settings of every card; the home screen loads them from `cards.tsx` | `src/modules/orbit/specs.tsx`, `cards.tsx` | `orbitCards` |
+| Card frame | Frame, and the review a card shows (the page's, or its own when pinned) | `src/modules/orbit/view.tsx`, shared parts in `bits.tsx` | `OrbitFrame`, `reviewCard` |
+| Tasks, Focus, Money, Study | Review cards with a chart style | `src/modules/orbit/TasksCard.tsx`, `FocusCard.tsx`, `MoneyCard.tsx`, `StudyCard.tsx` | same names |
+| Trends, Insights, Vault notes, Estimates, Habit review, Looking ahead | Review lists | `src/modules/orbit/ReviewLists.tsx` | `TrendsCard`, `InsightsCard`, `NotesCard`, `EstimatesCard`, `HabitReviewCard`, `AgendaCard` |
+| Reflect & export | Reflection text and the vault export | `src/modules/orbit/ReflectionCard.tsx` | `ReflectionCard` |
+| Task rings | The Tasks card's own chart style | `src/modules/orbit/TaskOrbit.tsx` | `TaskOrbit` |
+| Today, habits, mood | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsCard.tsx` (grid in `HabitsToday.tsx`), `MoodCard.tsx` | same names |
 | Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
-| Pinnable cards | Habits (right-click: Pin to home) | `src/modules/orbit/cards.tsx` | `HABITS_CARD` |
 | Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
 | Mood bar and tags, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `MoodBar.tsx`, `SleptFields.tsx` | same names |
 | Year of moods | The first card of the yearly review: a dot per day around a moon, colours in `moodScale.ts` | `src/modules/orbit/MoodYear.tsx`, places in `yearRing.ts` | `MoodYear` |
-| Finished, Sleep and energy | Review cards | `src/modules/orbit/FinishedCard.tsx`, `SleepCard.tsx` | same names |
+| Finished, Sleep | Review cards | `src/modules/orbit/FinishedCard.tsx`, `SleepCard.tsx` | same names |
 | Self-ticking choice | Lightning button in the habit editor | `src/modules/orbit/AutoPicker.tsx` | `AutoPicker` |
 
 ## 4. The Engine (tasks)
@@ -179,27 +188,30 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +----------------------------------------------+
-| header: accounts / connect / fetch           |
+| header: Mark all as read, Refresh, more, Edit layout |
 +----------------------------------------------+
-| bills due | subscriptions | orders | security |
+| At a glance: bills due | subscriptions | orders | security |
 +----------------------------------------------+
-| search bar (width of the 4 summary cards)    |
-+----------------------------------------------+
-| All mail card (every cached email, scrolls)  |
-+--------------------+-------------------------+
-| Bills & payments   | Subscriptions           |
-| Orders & deliveries| Security alerts         |
-+--------------------+-------------------------+
+| All mail: search bar, every cached email     |
++---------------+---------------+--------------+
+| Bills         | Subscriptions | Orders       |
++---------------+---------------+--------------+
+| Security      | Accounts                     |
++---------------+------------------------------+
 ```
 
-Mark all as read and Refresh in the header are icon-only `IconButton`s with a themed tooltip. New mail has an `UnreadDot`. Every card scrolls and lazy-loads rows 30 at a time (`LazyList`).
+The cards sit on the shared card grid (page id `mail`). Each one is a file that also works alone when pinned to the home screen. One row high they show a number and lines that fit, higher ones scroll and lazy-load rows 30 at a time (`LazyList`). New mail has an `UnreadDot`.
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page and cards | All mail cards | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard`, `Card`, `ItemRow` |
-| Search bar + All mail card | Filters and lists every cached email | `src/modules/mail/MailPage.tsx`, `src/components/ui/lazy-list.tsx` | `Dashboard`, `MailRow`, `Card`, `LazyList` |
-| Subscriptions card | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/MailPage.tsx`, `src/lib/subscriptions.ts` | `SubscriptionRow`, `useSubscriptionActions`, `subscriptions` |
-| Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/MailPage.tsx`, `src/components/SetupKeysButton.tsx` | `Accounts`, `ConnectButtons`, `SetupKeysButton` |
+| Page | Header buttons, errors, the grid; shows All mail again when a search comes from elsewhere | `src/modules/mail/MailPage.tsx` | `MailPage`, `Dashboard` |
+| Card list | Sizes and settings of every card; the pinned versions | `src/modules/mail/specs.tsx`, `cards.tsx` | `mailCards` |
+| Card data | One hook for the mail a card shows, its frame and list | `src/modules/mail/courier.tsx` | `useCourier`, `CourierFrame`, `MailList` |
+| At a glance | The four headline numbers and what comes next | `src/modules/mail/HeadlinesCard.tsx` | `HeadlinesCard` |
+| All mail | Search bar over every cached email | `src/modules/mail/AllMailCard.tsx` | `AllMailCard`, `MailRow` |
+| Bills, orders, security | Rows that open for details | `src/modules/mail/DetailCards.tsx`, `mailRows.tsx` | `BillsCard`, `OrdersCard`, `SecurityCard`, `ItemRow` |
+| Subscriptions | Service, price, next renewal, trial end or price change; an open row can log the renewal in The Vault, remove it or hide it | `src/modules/mail/SubscriptionsCard.tsx`, `src/lib/subscriptions.ts` | `SubscriptionsCard`, `SubscriptionRow`, `useSubscriptionActions` |
+| Accounts/connect | Gmail and Outlook buttons, with **Enter keys** on desktop while a key is missing | `src/modules/mail/AccountsCard.tsx`, `connect.tsx`, `src/components/SetupKeysButton.tsx` | `AccountsCard`, `ConnectButtons`, `SetupKeysButton` |
 | Expired login toast | "... is signed out" with **Open**, for The Courier and The Horizon | `src/components/LoginAlerts.tsx`, `src/lib/announce.ts` | `LoginAlerts`, `announce` |
 | Background fetch | Invisible | `src/modules/mail/MailAutoFetch.tsx` | `MailAutoFetch` |
 
@@ -207,33 +219,42 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 ```
 +---------------------------------------------------+
-| SummaryTiles                                      |
-| CashFlowChart | CategoryChart | SavingsTrend      |
-| Budgets | Upcoming | Accounts | Goals               |
-| TransactionList                                   |
+| Money | Wishlist tabs                             |
+| Money: Period, currency, Quick Add, Categories, Rules, Recurring, Import CSV, Sync (HeaderActions), Edit layout |
+| Card grid (3 columns):                            |
+| Summary (3)                                       |
+| Cash Flow (2)           | Spending Breakdown (1x2)|
+| Net Savings Trend (2)   |                         |
+| Budgets (1x2) | Upcoming (2x2)                    |
+| Accounts (2x2)          | Savings Goals (1x2)     |
+| Transactions (3x3)                                |
+| Wishlist: link field, Import a cart, Check all prices, Edit layout, then the Wishlist card (3x3) |
 +---------------------------------------------------+
- TransactionDrawer, Recurring/Rules/CSV/Receipt dialogs
+ TransactionDrawer, Categories/Recurring/Rules/CSV/Receipt dialogs
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Money and Wishlist tabs | Top of the page; the last one opened is remembered (`luna-vault-tab`) | `src/modules/financials/FinancialsPage.tsx` | `FinancialsPage` |
-| Page layout | Header and sections of the Money tab | `src/modules/financials/FinancialsPage.tsx` | `MoneyView`, `SummaryTiles` |
-| Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; Wanted, Carts and Bought tabs; one card per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView` |
+| Money tab | Header, dialogs and the card grid | `src/modules/financials/FinancialsPage.tsx` | `MoneyView` |
+| Card list | Sizes, settings and names of the cards, also for the home page | `src/modules/financials/specs.tsx`, `cards.tsx` | `vaultCards`, `wishlistCards`, `wishlistPin` |
+| Card data | Period and currency of the page, or the card's own on the home page; typed text kept while a card is hidden | `src/modules/financials/vaultView.ts`, `VaultFrame.tsx`, `vaultTab.ts` | `useVault`, `useKept`, `VaultFrame`, `vaultTab` |
+| Summary card | Income, Spent, Net, Savings rate with the period before; months when tall | `src/modules/financials/SummaryCard.tsx` | `SummaryCard` |
+| Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; the Wishlist card with Wanted, Carts and Bought tabs, one group per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView`, `WishlistCard` |
 | Wishlist item | Picture, price, discount, lowest and highest since the first day, target, budget fit; check, edit, bought and delete buttons | `src/modules/financials/wishlist/WishlistView.tsx` | `ItemRow` |
 | Imported cart | One card per store: total, read again, remove from Luna; each line can join the wishlist | `src/modules/financials/wishlist/WishlistView.tsx` | `CartCard`, `CartRow` |
 | Wishlist dialogs | Edit item, mark as bought, import a cart | `src/modules/financials/wishlist/WishlistDialogs.tsx` | `EditItemDialog`, `BoughtDialog`, `CartDialog` |
-| Wishlist card | Compact summary for other pages; not shown anywhere yet | `src/modules/financials/wishlist/WishlistSummary.tsx` | `WishlistSummary` |
+| Wishlist home card | Total, targets reached and the best discounts; opens the Wishlist tab | `src/modules/financials/wishlist/WishlistSummary.tsx` | `WishlistSummary` |
 | Wishlist auto-run | Invisible; checks one due price every 3 minutes, each item about once a day, and sends price alerts | `src/modules/financials/wishlist/WishlistAutomation.tsx` | `WishlistAutomation` |
-| Header buttons | Icon-only Categories, Rules, Recurring, Import CSV, Sync (themed tooltips, press animation); Quick Add stays text | `src/modules/financials/FinancialsPage.tsx`, `src/components/ui/icon-button.tsx` | `IconButton`, `CategoryManagerButton iconOnly` |
+| Header buttons | Quick Add, then icon buttons the user can hide | `src/modules/financials/FinancialsPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` section `vault` |
 | Sync | Scans 365 days of Gmail for card alerts and e-Transfers, then fetches connected banks | `src/modules/financials/useMailSync.ts`, `src/modules/financials/mailImport.ts`, `src/hooks/useBanks.ts` | `useMailSync`, `importMailTransactions`, `useBankSync` |
 | Connected banks | Bottom of the Accounts card: connect, sign in again, disconnect (Plaid); synced accounts have no delete button | `src/modules/financials/BankLinks.tsx`, `src/hooks/useBanks.ts`, `src/modules/financials/bankImport.ts`, `src/lib/bank.ts` | `BankLinks`, `useConnectBank`, `importBank`, `planBankImport` |
 | Charts | Cash flow, spending, savings, and net worth in the Accounts card; an icon at the top right of each opens its style picker | `src/modules/financials/VaultCharts.tsx` | `CashFlowChart`, `CategoryChart`, `SavingsTrend`, `NetWorthChart` |
 | Chart kit | Plots, axes, legend, tooltip, empty and loading looks | `src/components/charts/Chart.tsx`, `plots.tsx`, `axis.ts`, `Tip.tsx` | `Chart`, `ChartPlot`, `ChartFrame`, `axisLabels`, `Tip` |
 | Chart style picker | Icon row with only the styles that fit the data | `src/components/charts/StylePicker.tsx`, `data.ts`, `chartStyles.ts` | `StylePicker`, `StyleButton`, `fittingStyles`, `useChartStyle` |
-| Ledger line charts | Wrapper that draws through the kit | `src/modules/financials/FinanceCharts.tsx` | `LineAreaChart` |
 | Currency bar | All / USD / CAD pills beside Period, shown once a USD transaction exists; scopes the summary tiles, charts and list (All converts USD to CAD) | `src/modules/financials/FinancialsPage.tsx`, `src/components/ui/pill-tabs.tsx`, `src/lib/fx.ts` | `FinancialsPage`, `PillTabs`, `inView`, `useUsdCad` |
-| Transactions | Table and add/edit drawer (USD/CAD select); each row's currency badge flips USD/CAD, USD rows show the CAD amount muted | `src/modules/financials/FinancialsPage.tsx` | `TransactionList`, `TransactionDrawer` |
+| Transactions card | Search, category filter and rows; each row's currency badge flips USD/CAD, USD rows show the CAD amount muted | `src/modules/financials/TransactionsCard.tsx` | `TransactionsCard` |
+| Transaction drawer | Add and edit form (USD/CAD select), also opened from other pages | `src/modules/financials/TransactionDrawer.tsx` | `TransactionDrawer` |
 | Panels | Budgets, bills, accounts, goals (always CAD, USD converted) | `src/modules/financials/VaultPanels.tsx` | `BudgetsCard`, `UpcomingCard`, `AccountsCard`, `GoalsCard` |
 | Dialogs | Recurring, rules, CSV, receipt | `src/modules/financials/VaultDialogs.tsx` | `RecurringDialog`, `RulesDialog`, `CsvImportDialog`, `ReceiptDialog` |
 | Auto-run | Invisible; imports mail purchases and e-Transfers, and syncs banks every 6 hours | `src/modules/financials/VaultAutomation.tsx` | `VaultAutomation` |
@@ -242,27 +263,33 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 ```
 +----------------------------------------------+
-| Header: Sync and Import CSV icon buttons, Add trade |
-| StatsStrip                                   |
-| Show results in + 8 stat tiles               |
-| Cumulative P/L | P/L by ticker | calendar    |
-| Benchmark card                               |
-| PillTabs (journal insights) + panel          |
-| PillTabs (sections)                          |
-| Closed / Open / Not taken / Orders / Tags / FX / Dividends / ACB tables |
+| Header: Add trade, Mark all as read, Sync, Import CSV (HeaderActions), Edit layout |
+| Filters: search, account, kind, period, tag, currency |
+| Card grid (3 columns):                       |
+| Rules today | Results (2)                    |
+| Risk and discipline (3)                      |
+| Cumulative P/L (2) | P/L by ticker (1x2)     |
+| Daily P/L (2)      |                         |
+| Benchmark (3)                                |
+| Journal insights: nine tabs + panel (3x2)    |
+| Trades: section tabs + tables (3x3)          |
 +----------------------------------------------+
  TradeDialog, PositionDialog, MissedTradeDialog, ContributionRoom
 ```
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, tabs, stats | Layout, icon-only Sync and Import CSV (`src/components/ui/icon-button.tsx`), tabs from `src/components/ui/pill-tabs.tsx`; loading screen `LedgerSkeleton` in `src/components/ui/dashboard-skeletons.tsx` | `src/modules/trades/TradesPage.tsx` | `TradesPage`, `Ledger`, `StatsStrip`, `PillTabs` |
-| Tables | Closed, open, orders, tags, FX | `src/modules/trades/TradesPage.tsx` | `ClosedTable`, `OpenTable`, `OrdersTable`, `TagsTable`, `FxTable` |
+| Page, header, filters | Header buttons, filter row, dialogs, the grid; loading screen `LedgerSkeleton` in `src/components/ui/dashboard-skeletons.tsx` | `src/modules/trades/TradesPage.tsx` | `TradesPage`, `Ledger` |
+| Card list | Sizes, settings and names of the cards, also for the home page; the nine `insight-*` cards start hidden | `src/modules/trades/specs.tsx`, `cards.tsx` | `ledgerCards` |
+| Card data | The filters of the page, or the card's own period and currency on the home page; loading, empty and failed states | `src/modules/trades/ledgerView.ts`, `LedgerFrame.tsx` | `useLedger`, `ledgerView`, `LedgerFrame`, `LedgerChart` |
+| Results, Risk and discipline | Realized P/L and the other results, P/L by month when tall; unit dropdown and 8 figures, results in R when tall | `src/modules/trades/StatsCards.tsx` | `StatsCard`, `FiguresCard` |
+| Trades card | Section tabs and their panel | `src/modules/trades/TradesListCard.tsx` | `TradesListCard` |
+| Tables | Closed, open, orders, tags, FX | `src/modules/trades/TradeTables.tsx` | `ClosedTable`, `OpenTable`, `OrdersTable`, `TagsTable`, `FxTable` |
 | Not taken tab | Paper trades skipped or passed on, "Not taken" badge, add/edit/delete | `src/modules/trades/MissedTrades.tsx` | `MissedTrades`, `MissedTradeDialog`, `NotTakenBadge` |
-| Stat tiles and benchmark | Between the StatsStrip and the insights tabs: unit dropdown and 8 tiles above the charts, the benchmark card (h-60) below the calendar | `src/modules/trades/LedgerStats.tsx` | `LedgerStats`, `Benchmark` |
-| Journal insights panel | Above the section tabs: tabs Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure over one panel like the trades list's; the chosen tab is remembered | `src/modules/trades/LedgerStats.tsx`, `src/modules/trades/shared.tsx` | `Insights`, `SectorInput`, `TabPanel` |
+| Benchmark card | Your equity against buy and hold | `src/modules/trades/BenchmarkCard.tsx` | `BenchmarkCard` |
+| Journal insights | Tabs Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure over one panel; the chosen tab is remembered. Each tab is also a hidden card | `src/modules/trades/LedgerInsights.tsx`, `ledgerTabs.ts` | `InsightsCard`, `InsightCard` |
 | Dividends, ACB | Tax sections | `src/modules/trades/LedgerSections.tsx` | `DividendsTable`, `AcbSection` |
-| Charts | Performance charts | `src/modules/trades/TradesCharts.tsx` | exports in file |
+| Charts | Cumulative P/L, P/L by ticker and Daily P/L on `src/components/charts`, each with a style button | `src/modules/trades/TradesCharts.tsx` | `CumulativeCard`, `TickerCard`, `CalendarCard` |
 | Search | Ledger search | `src/modules/trades/LedgerSearch.tsx` | file |
 | Dialogs | Add trade / position | `src/modules/trades/TradeDialog.tsx`, `src/modules/trades/PositionDialog.tsx` | `TradeDialog`, `PositionDialog` |
 | Journal editor | Plan, review, collapsible More (setup, style, event day, planned entry, MAE/MFE, sector) | `src/modules/trades/PositionDialog.tsx` | `JournalFields` |
@@ -316,11 +343,11 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page layout | Whole page; asks for a city until one is picked | `src/modules/weather/WeatherPage.tsx` | `WeatherPage` |
-| Top block | Current temp, locate, city picker, moon | `src/modules/weather/WeatherPage.tsx` | `CurrentConditions`, `LocateRow`, `CityPicker`, `MoonChip`, `StatChip` |
-| Forecast | 7-day, hourly, precipitation | `src/modules/weather/WeatherPage.tsx` | `SevenDayForecast`, `HourlyForecastSection`, `HourDetail`, `PrecipitationChart` |
-| Detail cards | Wind/humidity etc. | `src/modules/weather/WeatherPage.tsx` | `DetailCards` |
-| Air / UV / daylight | Cards | `src/modules/weather/AirSunCards.tsx` | `AirQualityCard`, `UvCard`, `DaylightBar` |
+| Page, header | City picker and Edit layout above the cards; asks for a city until one is picked | `src/modules/weather/WeatherPage.tsx`, `CityPicker.tsx` | `WeatherPage`, `CityPicker` |
+| Card list | Ids, names, sizes and settings of every card; the home screen loads them from `cards.tsx` | `src/modules/weather/specs.tsx`, `cards.tsx` | `weatherCards` |
+| Card frame, hourly charts | Loads the picked city's weather | `src/modules/weather/weatherCard.tsx` | `weatherCard`, `HourChart` |
+| Right now, Hourly forecast, Chance of precipitation, Extended forecast, Sun & Moon, Wind details | Cards | `src/modules/weather/WeatherCards.tsx` | `CurrentCard`, `HourlyCard`, `RainCard`, `ForecastCard`, `SunMoonCard`, `WindCard` |
+| Air quality, UV index, daylight bar | Cards | `src/modules/weather/AirSunCards.tsx` | `AirQualityCard`, `UvCard`, `DaylightBar` |
 | Location dialog | Pick location | `src/modules/weather/LocationDialog.tsx` | file |
 
 ## 10. The Archive (notes)
@@ -350,7 +377,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 ```
 +----------------------------------------------+
 | StudyHeader (goal ring) | tabs Topics | Deep Sky  |
-| CourseCard grid  /  DeepSkyView               |
+| Topic card grid  /  DeepSkyView               |
 +----------------------------------------------+
  CoursePage: Overview | Subtopics | Resources | Grades (courses only) | AI
  AI tab: past chats | chat + AI picker | usage and files / side chat
@@ -359,7 +386,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, tabs, topic grid (archived cards have a dotted border) | Landing | `src/modules/observatory/ObservatoryPage.tsx` | `ObservatoryPage`, `CourseCard`, `StudyHeader`, `GoalRing` |
+| Page, tabs | Landing | `src/modules/observatory/ObservatoryPage.tsx` | `ObservatoryPage`, `StudyHeader`, `GoalRing` |
+| Topic cards (archived ones have a dotted border) | One movable card per topic | `src/modules/observatory/TopicCard.tsx`, `cards.tsx` | `TopicCard`, `topicDef`, `pinnedTopics` |
 | Deep Sky tab | Project ideas | `src/modules/observatory/deepsky/DeepSkyView.tsx` | `DeepSkyView` |
 | Topic page (a course is one kind of topic) | Tabs Overview/Subtopics/Resources/Grades/AI | `src/modules/observatory/CoursePage.tsx` | `CoursePage` |
 | Resources / grades tabs | Files, marks; file search box with PDF file names beside titles; Back from the reader restores the list scroll | `src/modules/observatory/ResourcesTab.tsx`, `GradesTab.tsx`, `FileSearch.tsx` | `ResourcesTab`, `GradesTab`, `FileSearch` |

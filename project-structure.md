@@ -81,8 +81,8 @@ src/
 │   ├── home/, settings/        # Manifests for the two built-in pages (their views stay in components/views)
 │   ├── orbit/                  # manifest.ts + the page and its components
 │   │   ├── OrbitPage.tsx       # The Orbit: weekly/monthly/yearly review cards, reflection and vault export
-│   │   ├── OrbitCharts.tsx     # The Orbit's SVG focus bars, money bars and task rings
-│   │   ├── FocusPie.tsx        # The Orbit's focus-by-task donut chart and legend
+│   │   ├── specs.tsx           # Every Orbit card: name, size, settings
+│   │   ├── view.tsx            # Which review a card shows, on the page or pinned
 │   │   ├── OrbitAutoExport.tsx # Writes each ready review to the vault when auto-export is on
 │   │   ├── OrbitReadyNotifier.tsx # Toast (and native notification) when a review becomes ready
 │   │   ├── MoodYear.tsx        # The year of moods, a dot per day around a moon (places in yearRing.ts)
@@ -100,7 +100,8 @@ src/
 │   │   ├── CalendarPage.tsx    # Google Calendar: month, week, day + agenda, event CRUD
 │   │   └── TimeGrid.tsx        # Hour-by-hour columns for the week and day views
 │   ├── financials/             # manifest.ts + the page and its components
-│   │   ├── FinancialsPage.tsx  # Period control, totals, charts, transaction list and form
+│   │   ├── FinancialsPage.tsx  # Money and Wishlist tabs, period and currency, header buttons, card grid
+│   │   ├── TransactionsCard.tsx # Transaction list; the add and edit form is TransactionDrawer.tsx
 │   │   ├── VaultPanels.tsx     # Budgets, Upcoming (recurring, bills and card payments), Accounts and net worth, Goals
 │   │   ├── VaultDialogs.tsx    # Recurring, category rules, CSV import and receipt dialogs
 │   │   ├── VaultAutomation.tsx # Logs recurring items and purchases from mail, syncs banks; budget, bill and card payment alerts
@@ -108,13 +109,14 @@ src/
 │   │   ├── wishlist/           # Wishlist tab: price history maths (model.ts), saved list (store.ts), cart import, dialogs, daily checks, summary card
 │   │   ├── bankImport.ts       # Bank transactions and balances into The Vault, matched to what is already there
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
-│   │   ├── FinanceCharts.tsx   # LineAreaChart for The Ledger, drawn by components/charts
+│   │   ├── specs.tsx           # The cards of Money and Wishlist: sizes, settings; cards.tsx loads them for the home page
 │   │   └── VaultCharts.tsx     # Cash flow, spending, savings and net worth charts with their saved styles
 │   ├── jobs/                   # The Voyage: chat, job folder tracker and settings, application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
 │   ├── posts/                  # The Signal: post notes, drafts, chat, replies, queue and reminder, results and lessons
 │   │   └── reels/              # The Instagram side: reel notes, files, sync, stars, comments, prompts, runs and cards
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
+│   │   ├── WeatherCards.tsx    # The Atmosphere's cards
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
 │   ├── archive/                # manifest.ts + the page and its components
 │   │   ├── ArchivePage.tsx     # Vault browser: search, tags, markdown reader, virtualised note list

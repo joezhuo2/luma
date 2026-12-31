@@ -52,6 +52,25 @@ describe("ChartPlot", () => {
     expect(tip.style.opacity).toBe("0");
   });
 
+  it("stops the halo pulse once the hover marker has faded out, and restarts it on the next hover", () => {
+    const { container } = render(plot(single, "area", 300, true));
+    const hit = [...container.querySelectorAll("rect")].at(-1)!;
+    hit.getBoundingClientRect = () => ({ left: 0, top: 0, width: 232 }) as DOMRect;
+    const halo = () => container.querySelector(".chart-hover-halo");
+    const ended = (propertyName: string) => Object.assign(new Event("transitionend", { bubbles: true }), { propertyName });
+    fireEvent.pointerMove(hit, { clientX: 10 });
+    expect(halo()).not.toBeNull();
+    fireEvent.pointerLeave(hit);
+    const marker = halo()!.closest<SVGGElement>("g[style*='opacity']")!;
+    expect(marker.style.opacity).toBe("0");
+    act(() => void marker.querySelector("line")!.dispatchEvent(ended("transform")));
+    expect(halo()).not.toBeNull();
+    act(() => void marker.dispatchEvent(ended("opacity")));
+    expect(halo()).toBeNull();
+    fireEvent.pointerMove(hit, { clientX: 10 });
+    expect(halo()).not.toBeNull();
+  });
+
   it("keeps the tooltip while the pointer crosses the gaps between dots", () => {
     const { container } = render(plot(single, "dots"));
     const hit = [...container.querySelectorAll("rect")].at(-1)!;
@@ -96,6 +115,18 @@ describe("ChartPlot", () => {
       expect((container.querySelector(".glass-tooltip") as HTMLElement).style.opacity).toBe("0");
     });
   }
+
+  it("prints the numbers above bars where they fit, on a fixed scale", () => {
+    const rain: ChartData = { kind: "time", keys: ["1 PM", "2 PM"], series: [{ id: "r", name: "Rain", color: "blue", values: [10, 5] }] };
+    const draw = (width: number) => (
+      <ChartPlot data={rain} style="bars" width={width} height={160} animate={false} label="Rain" format={(v) => `${v}%`} max={100} numbers />
+    );
+    const { container, rerender } = render(draw(300));
+    const texts = () => [...container.querySelectorAll("text")].map((t) => t.textContent);
+    expect(texts()).toEqual(expect.arrayContaining(["10%", "5%", "100"]));
+    rerender(draw(60));
+    expect(texts()).not.toContain("10%");
+  });
 
   it("plays the entrance once, then a short switch, and nothing when still", () => {
     const { container, rerender } = render(plot(single, "line", 300, true));

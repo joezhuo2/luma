@@ -41,7 +41,7 @@ import { sendResume, useSkill } from "./skill";
 import { SkillSettings } from "./SkillSettings";
 import { StateDialog, type StateChange } from "./StateDialog";
 import { useStored } from "./stored";
-import { cardKey, cardName, isSent, JOB_STATE, jobStatusOf, makeCards, readTracker, rowPatch, STATE_LABEL, tabOf, type Card, type RowPatch, type Tab } from "./tracker";
+import { cardKey, cardName, isSent, jobStatusOf, makeCards, readTracker, rowPatch, STATE_LABEL, tabOf, type Card, type RowPatch, type Tab } from "./tracker";
 import { useJobMail, useJobs } from "./useJobs";
 import { applyMail, useMailUpdates } from "./useMailUpdates";
 import { useNoteActions } from "./useNoteActions";
@@ -131,8 +131,8 @@ export default function JobsPage() {
     const path = await run("Could not add the application", () => createNote(folder, jobSlug(fields), jobNote(fields), paths));
     if (path) {
       toast.success(`${fields.company} added`, { description: path });
-      const key = cardKey(fields);
-      point(key, tabOf(cards.find((c) => c.key === key) ?? { state: JOB_STATE[fields.status] }));
+      const card = makeCards(rows, [...jobs, { ...fields, path }]).find((c) => c.job?.path === path);
+      if (card) point(card.key, tabOf(card));
     }
     return !!path;
   };

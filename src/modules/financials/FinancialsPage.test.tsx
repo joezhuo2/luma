@@ -27,6 +27,7 @@ const skip = vi.fn();
 vi.mock("@/contexts/AppContext", () => ({
   useTransactions: (select?: (t: Transaction[]) => unknown) => (select ? select(transactions) : transactions),
   useFinancialCategories: () => categories,
+  useAppLoading: () => false,
   useAppActions: () => ({ addTransaction, updateTransaction, deleteTransaction }),
 }));
 vi.mock("@/lib/fx", async (importOriginal) => ({
@@ -59,14 +60,15 @@ vi.mock("./VaultDialogs", () => ({
   RulesDialog: () => null,
 }));
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
-vi.mock("@/components/views/CategoryManager", () => ({ CategoryManagerButton: () => null }));
+vi.mock("@/components/views/CategoryManager", () => ({ default: () => null }));
 vi.mock("@/hooks/useBanks", () => ({
   useBankStatus: () => ({ data: undefined }),
   useBankSync: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock("./useMailSync", () => ({ useMailSync: () => ({ isPending: false, mutate: vi.fn() }) }));
 
-import FinancialsPage, { TransactionDrawer } from "./FinancialsPage";
+import FinancialsPage from "./FinancialsPage";
+import TransactionDrawer from "./TransactionDrawer";
 
 describe("FinancialsPage", () => {
   beforeEach(() => {

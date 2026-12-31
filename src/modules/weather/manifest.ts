@@ -8,4 +8,5 @@ export default {
   description: "Weather, air quality and the sky.",
   phone: true,
   load: () => import("./WeatherPage"),
+  cards: () => import("./cards"),
 } satisfies ModuleManifest<"weather">;
