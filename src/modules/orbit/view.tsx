@@ -2,7 +2,8 @@ import { createContext, useContext, type ComponentProps, type ComponentType } fr
 import type { LucideIcon } from "lucide-react";
 import { CardFrame } from "@/components/cards/CardFrame";
 import { useCard, type CardProps } from "@/components/cards/card";
-import { useNow, useOrbitReview, type OrbitReviewResult } from "@/hooks/useOrbitReview";
+import { useOrbitReview, type OrbitReviewResult } from "@/hooks/useOrbitReview";
+import { useSeenNow } from "@/hooks/useSeenNow";
 import { inProgressPeriod, latestReadyPeriod, type Review, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
 import { orbitStore } from "@/lib/orbitStore";
 import { cn } from "@/lib/utils";
@@ -64,12 +65,16 @@ export function reviewCard(Body: ComponentType<ReviewCardProps>, { icon, finishe
 
   function Pinned(props: CardProps) {
     const kind = only ?? (props.settings.period as ReviewKind);
-    const now = useNow();
+    const now = useSeenNow();
     const running = finished ? null : inProgressPeriod(kind, now);
     const period = running ?? latestReadyPeriod(kind, now);
     const result = useOrbitReview(period);
+    const land = () => {
+      orbitStore.setView(kind);
+      if (finished) orbitStore.land("finished");
+    };
     return (
-      <LandContext.Provider value={() => orbitStore.setView(kind)}>
+      <LandContext.Provider value={land}>
         <Shown {...props} view={{ result, period, inProgress: !!running }} />
       </LandContext.Provider>
     );

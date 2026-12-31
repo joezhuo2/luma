@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Check, Repeat, Settings2 } from "lucide-react";
 import { CardLine, CardSections } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
+import { useColumns } from "@/components/cards/useColumns";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useHabitActions, useHabitsData } from "@/hooks/useHabits";
 import { useToday } from "@/hooks/useToday";
 import { dueToday, indexChecks, isActiveOn, openFirst } from "@/lib/habits";
+import { COLS } from "@/lib/cardLayout";
 import { orbitStore } from "@/lib/orbitStore";
 import { itemsOf } from "@/modules/orbit/bits";
 import { HabitManager } from "@/modules/orbit/HabitManager";
@@ -17,6 +19,7 @@ const landOnToday = () => orbitStore.land("today");
 
 export function HabitsCard({ w, h, settings }: CardProps) {
   const page = useOrbitPage();
+  const squeezed = useColumns() < COLS;
   const today = useToday();
   const [managing, setManaging] = useState(false);
   const { data, error, isLoading } = useHabitsData();
@@ -25,7 +28,7 @@ export function HabitsCard({ w, h, settings }: CardProps) {
   const index = indexChecks(checks);
   const { due, done } = dueToday(data?.habits ?? [], checks, today);
   const period = page?.habitGrid ?? (settings.period as "weekly" | "monthly");
-  const full = h > 1 || w === 3 || !data?.habits.some((habit) => isActiveOn(habit, today));
+  const full = squeezed || h > 1 || w === 3 || !data?.habits.some((habit) => isActiveOn(habit, today));
 
   return (
     <OrbitFrame

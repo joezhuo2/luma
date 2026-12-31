@@ -15,6 +15,9 @@ beforeEach(() => {
   setAmount.mockClear();
 });
 
+const cols = vi.hoisted(() => ({ now: 3 }));
+vi.mock("@/components/cards/useColumns", () => ({ useColumns: () => cols.now }));
+
 describe("Habits card at 1x1", () => {
   it("lists open habits first, as many as fit, then how many are left", () => {
     data.habits = [1, 2, 3, 4, 5].map((n) => habit(n));
@@ -23,6 +26,16 @@ describe("Habits card at 1x1", () => {
     expect(screen.getByText("of 5 done today")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Habit/ }).map((b) => b.textContent)).toEqual(["Habit 2", "Habit 3", "Habit 4"]);
     expect(screen.getByText("+2 more")).toBeInTheDocument();
+  });
+
+  it("keeps every habit and the week in a narrow window", () => {
+    data.habits = Array.from({ length: 9 }, (_, i) => habit(i + 1));
+    data.checks = [];
+    cols.now = 1;
+    view();
+    cols.now = 3;
+    expect(screen.getAllByRole("button", { name: /^Habit \d/ })).toHaveLength(9);
+    expect(screen.getByRole("list", { name: "Habits this week" })).toBeInTheDocument();
   });
 
   it("ticks a habit, and fills one with a target", () => {

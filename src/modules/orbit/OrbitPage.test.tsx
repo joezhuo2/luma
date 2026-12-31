@@ -153,6 +153,18 @@ describe("The Orbit reflection", () => {
   });
 });
 
+describe("The Orbit opened from a pinned card", () => {
+  it("lands on the last finished period for Reflect & export", () => {
+    localStorage.clear();
+    orbitStore._reload();
+    status.weekly = "ready";
+    orbitStore.land("finished");
+    render(<OrbitPage />);
+    expect(document.getElementById("orbit-note")).not.toBeNull();
+    expect(orbitStore.getState().landing).toBeNull();
+  });
+});
+
 describe("The Orbit default layout", () => {
   const filled = (period: ReviewPeriod): OrbitReviewResult => {
     const full = result(period);

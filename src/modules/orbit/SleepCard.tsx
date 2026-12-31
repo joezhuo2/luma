@@ -18,7 +18,9 @@ import { usePcTimes } from "@/modules/orbit/sources";
 import { useDayEntries } from "@/modules/orbit/useDayEntries";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
 
-const LINKS_PX = 128;
+const LINK_PX = 41;
+const GAP_PX = 12;
+const NOTE_PX = 17;
 
 const driftText = (minutes: number | null) => {
   if (minutes === null) return "not enough nights";
@@ -91,7 +93,7 @@ function Sleep({ w, h, settings, review }: ReviewCardProps) {
   const body = bodyPx(h);
   const chartPx = wide || !big ? Math.min(320, body - STATS_PX) : 108;
   const list = [...nights].reverse();
-  const room = (wide ? body : body - STATS_PX - chartPx) - (links ? LINKS_PX : 0) - 24;
+  const room = (wide ? body : body - STATS_PX - chartPx - GAP_PX) - (links ? LINK_PX * (result ? 3 : 2) + GAP_PX - 8 : 0) - GAP_PX - NOTE_PX;
 
   return (
     <OrbitFrame icon={MoonStar} loading={(loading && !failed) || times.isLoading}>
@@ -146,7 +148,7 @@ function Sleep({ w, h, settings, review }: ReviewCardProps) {
                   </CardLine>
                 )}
               />
-              <p className="text-[11px] text-muted-foreground">Estimated from when you stop and start using the PC, unless you set the times.</p>
+              <p className="text-[11px] text-muted-foreground">Estimated from PC use, unless you set the times.</p>
             </div>
           )}
         </div>

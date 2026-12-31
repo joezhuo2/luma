@@ -142,12 +142,13 @@ export default function OrbitPage() {
   };
 
   const [target, setTarget] = useState<Target>(() =>
-    landing === "current" ? { kind: "weekly", offset: maxOffset.weekly } : { kind: store.view, offset: maxOffset[store.view] },
+    landing === "current" ? { kind: "weekly", offset: maxOffset.weekly } : { kind: store.view, offset: landing === "finished" ? 0 : maxOffset[store.view] },
   );
   const [offsets, setOffsets] = useState<Record<ReviewKind, number>>(() => ({
     weekly: maxOffset.weekly,
     monthly: maxOffset.monthly,
     yearly: maxOffset.yearly,
+    [target.kind]: target.offset,
   }));
 
   const weeklyOffset = Math.min(offsets.weekly, maxOffset.weekly);

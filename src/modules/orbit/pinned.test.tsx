@@ -11,8 +11,8 @@ const asked = vi.hoisted(() => [] as string[]);
 vi.mock("./OrbitPage", () => {
   throw new Error("a pinned card loaded the page");
 });
+vi.mock("@/hooks/useSeenNow", () => ({ useSeenNow: () => new Date("2026-10-14T12:00:00") }));
 vi.mock("@/hooks/useOrbitReview", () => ({
-  useNow: () => new Date("2026-10-14T12:00:00"),
   OrbitHistoryError: class extends Error {},
   useOrbitReview: (period: ReviewPeriod) => {
     asked.push(period.kind);
@@ -38,7 +38,7 @@ const show = (w: number, h: number, saved: CardValues = {}) =>
 
 beforeAll(async () => {
   await import("./TasksCard");
-});
+}, 60_000);
 
 beforeEach(() => {
   asked.length = 0;

@@ -10,7 +10,7 @@ import { SleptFields } from "@/modules/orbit/SleptFields";
 import { usePcTimes } from "@/modules/orbit/sources";
 import { OrbitFrame, useOrbitPage } from "@/modules/orbit/view";
 import { useHabitsData } from "@/hooks/useHabits";
-import { useNow } from "@/hooks/useOrbitReview";
+import { useSeenNow } from "@/hooks/useSeenNow";
 import { useCreateNote, useRawNote, useSaveNote, useVaultNotes, vaultErrorCode } from "@/hooks/useVault";
 import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/dailyNote";
 import { isActiveOn } from "@/lib/habits";
@@ -24,7 +24,7 @@ const landOnToday = () => orbitStore.land("today");
 
 export function TodayCard({ w, settings }: CardProps) {
   const focusOnMount = !!useOrbitPage()?.focusToday;
-  const now = useNow();
+  const now = useSeenNow();
   const day = toLocalDateStr(now);
   // Same query as the review's note count, so the list is shared, not refetched.
   const notes = useVaultNotes({ limit: 1_000_000 });
