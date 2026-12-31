@@ -5,7 +5,7 @@ import { useAppActivity } from "@/lib/appActivity";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
-import { Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
+import { Compass, ArrowDown, ArrowLeftRight, ArrowUp, Bell, Bot, Bug, CandlestickChart, ChevronDown, ClipboardCopy, CloudSun, Database, Download, EyeOff, FolderOpen, Folders, Gauge, ImagePlus, Images, Keyboard, ListTodo, Mail, MessageCircleQuestion, Orbit, Package, Telescope, Palette, PanelLeft, PanelBottom, Power, RadioTower, Search, Settings, Sparkles, Trash2, Wallet, X } from "lucide-react";
 import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
@@ -43,11 +43,12 @@ import { SETUP_KEYS, getEnvStatus, type EnvStatus } from "@/lib/setup";
 import { useGlobalHotkeys } from "@/hooks/useGlobalHotkey";
 import { usePickVault, useVaultStatus } from "@/hooks/useVault";
 import { HOTKEY_COPY, formatAccelerator, type HotkeyAction } from "@/lib/hotkey";
-import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, searchShortcutLabel, setBinding, useKeymapOverrides, type KeymapCategory } from "@/lib/keymap";
-import { findConflict } from "@/lib/keymapConflicts";
-import { SEARCH_ACTION_ID } from "@/lib/keymaps/general";
+import { pressed, searchShortcutLabel, useKeymapOverrides } from "@/lib/keymap";
+import { AppearanceSettings } from "@/components/views/settings/AppearanceSettings";
+import { DataSettings } from "@/components/views/settings/DataSettings";
+import { KeymapSettings } from "@/components/views/settings/KeymapSettings";
+import { Row, SearchContext, matchesQuery } from "@/components/views/settings/rows";
 import { isDesktop, openExternal } from "@/lib/platform";
-import { themeSettings, useThemeSettings, type Theme } from "@/lib/themeSettings";
 import { clearCalendarCache } from "@/hooks/useGoogleCalendar";
 import { type BlurLevel, MAX_CACHE_MINUTES, MAX_UNLOAD_DELAY, perfSettings, usePerfSettings } from "@/lib/perfSettings";
 import { privacySettings, usePrivacyMode } from "@/lib/privacySettings";
@@ -115,6 +116,7 @@ const SECTION_ICONS: Record<string, React.ElementType> = {
   privacy: EyeOff,
   performance: Gauge,
   install: Download,
+  data: Database,
   diagnostics: Bug,
 };
 
@@ -143,21 +145,8 @@ function readNavOpen(): string[] {
   }
 }
 
-const SearchContext = createContext<{ query: string; report: (id: string, match: boolean) => void; active: string; flash: string | null; still: boolean }>({
-  query: "",
-  report: () => {},
-  active: "",
-  flash: null,
-  still: true,
-});
-
 const NAV_EXPAND = { duration: 0.2, ease: "easeOut" } as const;
 const SECTION_ENTER: Keyframe[] = [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }];
-
-function matchesQuery(query: string, ...texts: (string | null | undefined)[]): boolean {
-  if (!query) return true;
-  return texts.some((t) => t?.toLowerCase().includes(query));
-}
 
 function Section({ id, icon: Icon, title, children }: { id: string; icon: React.ElementType; title: string; children: React.ReactNode }) {
   const { query, report, active, flash, still } = useContext(SearchContext);
@@ -214,24 +203,6 @@ function CopyDiagnosticsButton() {
       <ClipboardCopy className="w-4 h-4" />
       Copy diagnostics
     </Button>
-  );
-}
-
-function Row({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  const { query } = useContext(SearchContext);
-  // Inside a matching section, rows that don't match fade back so the hit stands out.
-  const dim = !matchesQuery(query, title, description);
-  return (
-    <div
-      data-search-dim={dim || undefined}
-      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 transition-opacity ${dim ? "opacity-40" : ""}`}
-    >
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-sm font-medium">{title}</p>
-        {description && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{description}</p>}
-      </div>
-      <div className="flex items-center gap-2 shrink-0">{children}</div>
-    </div>
   );
 }
 
@@ -441,30 +412,6 @@ const BACKDROP_LABELS: Record<BackdropImage, string> = {
   observatory: "The Observatory",
 };
 
-function ThemeSettings() {
-  const { theme, fluxLines } = useThemeSettings();
-  return (
-    <>
-      <Row title="Theme" description="Default is black and white with glass cards and an animated Flux Lines background. Orbit keeps the original colours and the per-page backgrounds.">
-        <Select value={theme} onValueChange={(v) => themeSettings.setTheme(v as Theme)}>
-          <SelectTrigger className="h-8 w-52" aria-label="Theme">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="default">Default</SelectItem>
-            <SelectItem value="orbit">Orbit</SelectItem>
-          </SelectContent>
-        </Select>
-      </Row>
-      {theme === "default" && (
-        <Row title="Flux Lines background" description="The animated lines behind every page in the Default theme. Turn off for a plain black background. Still backdrops freezes it to one frame.">
-          <Switch checked={fluxLines} onCheckedChange={themeSettings.setFluxLines} aria-label="Flux Lines background" />
-        </Row>
-      )}
-    </>
-  );
-}
-
 /** Picks a page, then its background image, blurs and opacity. */
 function BackgroundsSettings() {
   const all = useBackdropSettings();
@@ -648,70 +595,6 @@ function SetupKeysRow() {
 function SearchCombo() {
   useKeymapOverrides();
   return <Combo>{searchShortcutLabel()}</Combo>;
-}
-
-function KeymapSettings() {
-  const overrides = useKeymapOverrides();
-  const [recording, setRecording] = useState<string | null>(null);
-  const { query, active } = useContext(SearchContext);
-  const only = !query && active.startsWith("keymap#") ? active.split("#")[1] : null;
-
-  useEffect(() => {
-    if (!recording) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.repeat) return;
-      if (e.code === "Escape") return setRecording(null);
-      const binding = bindingFromEvent(e);
-      if (!binding) return;
-      setBinding(recording, binding);
-      setRecording(null);
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [recording]);
-
-  const keymap = isDesktop() ? KEYMAP.filter((a) => a.id !== SEARCH_ACTION_ID) : KEYMAP;
-  const groups = (Object.keys(KEYMAP_CATEGORY_LABELS) as KeymapCategory[])
-    .map((category) => ({ category, actions: keymap.filter((a) => a.category === category) }))
-    .filter((g) => g.actions.length > 0 && (!only || g.category === only));
-
-  if (groups.length === 0) return <p className="text-sm text-muted-foreground">No in-app shortcuts yet.</p>;
-
-  return (
-    <>
-      {groups.map(({ category, actions }) => (
-        <div key={category} data-settings-anchor={category} className="space-y-3 pt-3 first:pt-0 scroll-mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{KEYMAP_CATEGORY_LABELS[category]}</p>
-          {actions.map((action) => {
-            const binding = bindingFor(action.id) ?? action.defaultKey;
-            const clash = findConflict(keymap, action, binding, bindingFor);
-            const overridden = action.id in overrides;
-            return (
-              <Row key={action.id} title={action.title} description={clash ? `Also used by “${clash.title}”.` : ""}>
-                <Button variant="outline" size="sm" onClick={() => setRecording(recording === action.id ? null : action.id)}>
-                  {recording === action.id ? "Press a key… (Esc to cancel)" : formatBinding(binding)}
-                </Button>
-                {overridden && (
-                  <Button variant="ghost" size="sm" onClick={() => setBinding(action.id, null)}>
-                    Reset
-                  </Button>
-                )}
-              </Row>
-            );
-          })}
-        </div>
-      ))}
-      {!only && Object.keys(overrides).length > 0 && (
-        <div className="pt-3">
-          <Button variant="outline" size="sm" onClick={() => Object.keys(overrides).forEach((id) => setBinding(id, null))}>
-            Reset all
-          </Button>
-        </div>
-      )}
-    </>
-  );
 }
 
 function KeyForm({ label, saved, placeholder, disabled, onSave, onRemove }: { label: string; saved: boolean; placeholder: string; disabled: boolean; onSave: (key: string, clear: () => void) => void; onRemove: () => void }) {
@@ -964,10 +847,10 @@ export default function SettingsPage() {
   const noMatches = query.length > 0 && !Object.values(sectionMatches).some(Boolean);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Ctrl/Cmd+F finds a setting, since the webview has no find bar of its own.
+  // Finds a setting, since the webview has no find bar of its own.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+      if (pressed("settings.find", e)) {
         e.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -1684,8 +1567,8 @@ export default function SettingsPage() {
           </Section>
         )}
 
-        <Section id="theme" icon={Palette} title="Theme">
-          <ThemeSettings />
+        <Section id="theme" icon={Palette} title="Appearance">
+          <AppearanceSettings />
         </Section>
 
         <Section id="backgrounds" icon={Images} title="Backgrounds">
@@ -1846,6 +1729,10 @@ export default function SettingsPage() {
             </div>
           </Section>
         )}
+
+        <Section id="data" icon={Database} title="Data">
+          <DataSettings />
+        </Section>
 
         <Section id="diagnostics" icon={Bug} title="Diagnostics">
           <Row

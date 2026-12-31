@@ -403,8 +403,10 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | Page, search, left nav | Frame | `src/components/views/SettingsPage.tsx` | `SettingsPage`, `Section`, `Row`, `SECTION_ICONS` |
 | Section titles/search index | Names used by nav and search | `src/lib/settingsSections.ts` | file |
 | Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
-| Theme / Backgrounds | Theme, image, blur | `src/components/views/SettingsPage.tsx` | `ThemeSettings`, `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
-| In-app shortcuts | Keymap editor | `src/components/views/SettingsPage.tsx` | `KeymapSettings`, `KeyForm` |
+| Appearance | Theme, Flux Lines, preview, look of the app or one section | `src/components/views/settings/AppearanceSettings.tsx` | `AppearanceSettings`, `LookSettings`, `Preview` |
+| Backgrounds | Image, blur, opacity | `src/components/views/SettingsPage.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
+| In-app shortcuts | Keymap editor, asks when a key is taken | `src/components/views/settings/KeymapSettings.tsx` | `KeymapSettings` |
+| Data | Export, import with a list of changes, undo | `src/components/views/settings/DataSettings.tsx` | `DataSettings` |
 | AI / API keys | Provider settings | `src/components/views/SettingsPage.tsx` | `AiSettings`, `CourierAiSettings`, `SetupKeysRow` |
 | AI plans and accounts | Claude, Codex and Gemini plans, the accounts of each | `src/components/AiPlans.tsx` | `AiPlans`, `PlanRow` |
 | AI per feature | An AI and model for each assistant feature | `src/components/AssistantFeatures.tsx` | `AssistantFeatures` |
@@ -516,17 +518,17 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Page enter fade | `src/lib/viewFade.ts` |
 | Global CSS, Tailwind layers, per-page roots (`home-root`, `orbit-root`, ...) | `src/index.css`, `src/lite.css` |
 | Theme tokens and themes | `src/theme.css`, `tailwind.config.ts`, `src/lib/themeSettings.ts` |
-| Shared UI primitives (shadcn + custom) | `src/components/ui/` (`button`, `dialog`, `alert-dialog`, `dropdown-menu`, `popover`, `select`, `switch`, `slider`, `input`, `tooltip`, `glass-tooltip`, `native-tips` (shows any `title` as the themed tooltip), `toast`/`toaster`/`sonner`, `command`, `calendar`, `color-picker` (`ColorPicker`, `ColorSwatchButton`: themed HSV popover, conversions in `src/lib/hsv.ts`), `field-controls`, `number-input`, `animated-number`, `dashboard-skeletons`, `modal-dialog`). Home cards open their page through `CardLink` (`src/components/views/CardLink.tsx`) |
-| App data context (tasks, transactions, categories) | `src/contexts/AppContext.tsx` |
 | Look (accent, corners, glass, spacing, text, animation), whole app and per section | `src/lib/look.ts`, `src/lib/lookMotion.ts` (framer-motion), `postcss-look.js` (adds the scale variables to the CSS) |
 | Header action choice per section | `src/lib/headerActions.ts` |
 | Settings file: what counts as a setting, export, import, undo | `src/lib/settingsFile.ts` |
+| Shared UI primitives (shadcn + custom) | `src/components/ui/` (`button`, `dialog`, `alert-dialog`, `dropdown-menu`, `popover`, `select`, `switch`, `slider`, `input`, `tooltip`, `glass-tooltip`, `native-tips` (shows any `title` as the themed tooltip), `toast`/`toaster`/`sonner`, `command`, `calendar`, `color-picker` (`ColorPicker`, `ColorSwatchButton`: themed HSV popover, conversions in `src/lib/hsv.ts`), `field-controls`, `number-input`, `animated-number`, `dashboard-skeletons`, `modal-dialog`). Home cards open their page through `CardLink` (`src/components/views/CardLink.tsx`) |
+| App data context (tasks, transactions, categories) | `src/contexts/AppContext.tsx` |
 | Auth context | `src/contexts/AuthContext.tsx` |
 | UI state store (quick add open etc.) | `src/lib/appUi.ts` |
 | Settings stores | `src/lib/navSettings.ts`, `installedModules.ts`, `perfSettings.ts`, `privacySettings.ts`, `notifySettings.ts`, `backdropSettings.ts` (all in `src/lib/`) |
 | Page-specific stores | `src/lib/orbitStore.ts`, `src/lib/portalStore.ts`, `src/lib/atmosphereStore.ts`, `src/lib/harness/store.ts` |
 | Keybinds: matching and parsing | `src/lib/keymap.ts`, `src/lib/hotkey.ts`, `src/lib/keymapConflicts.ts` |
-| Keybinds: per-page default maps | `src/lib/keymaps/` (`general.ts`, `engine.ts`, `horizon.ts`, `archive.ts`, `orbit.ts`, `observatory.ts`, `nebula.ts`) |
+| Keybinds: per-page default maps | `src/lib/keymaps/` (a file per page) |
 | Keybinds: hooks | `src/hooks/useGlobalHotkey.ts`, `src/hooks/useShortcut.ts`, `src/hooks/usePrivacyHotkey.ts` |
 | Global hotkey registration (OS level) | `src-tauri/src/hotkey.rs` |
 | Toasts | `src/components/ui/toaster.tsx`, `src/components/ui/sonner.tsx` |

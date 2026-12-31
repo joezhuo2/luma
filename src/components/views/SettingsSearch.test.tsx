@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { appUi } from "@/lib/appUi";
 import { KEYMAP_GROUP_SECTIONS, SETTINGS_SECTIONS } from "@/lib/settingsSections";
 
@@ -35,7 +36,7 @@ beforeEach(() => localStorage.clear());
 
 describe("Settings search", () => {
   it("shows every matching section while searching and returns to the active one", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     expect(section("performance").hidden).toBe(true);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), { target: { value: "performance mode" } });
@@ -50,20 +51,20 @@ describe("Settings search", () => {
   });
 
   it("matches text inside a section, not just its title", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "weather effects" } });
     expect(section("atmosphere").hidden).toBe(false);
     expect(section("performance").hidden).toBe(true);
   });
 
   it("still finds the Portal's unload delay under Performance", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "portal" } });
     expect(section("performance").hidden).toBe(false);
   });
 
   it("says so when nothing matches", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz-nothing" } });
     expect(screen.getByText(/No settings match/)).toBeInTheDocument();
   });
@@ -71,7 +72,7 @@ describe("Settings search", () => {
 
 describe("Jumping to a section from the command palette", () => {
   it("lists every web section the page renders", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     for (const entry of SETTINGS_SECTIONS.filter((e) => !e.desktopOnly)) {
       expect(section(entry.id), entry.id).not.toBeNull();
     }
@@ -80,7 +81,7 @@ describe("Jumping to a section from the command palette", () => {
   it("clears the search, activates the section and flashes it", () => {
     vi.useFakeTimers();
     try {
-      render(<SettingsPage />);
+      render(<SettingsPage />, { wrapper: TooltipProvider });
       fireEvent.change(screen.getByRole("searchbox"), { target: { value: "weather effects" } });
       expect(section("performance").hidden).toBe(true);
 
@@ -103,7 +104,7 @@ describe("Jumping to a section from the command palette", () => {
 
   it("opens an in-app shortcut category with its parent expanded", () => {
     try {
-      render(<SettingsPage />);
+      render(<SettingsPage />, { wrapper: TooltipProvider });
       for (const entry of KEYMAP_GROUP_SECTIONS) {
         const [id, anchor] = entry.id.split("#");
         expect(section(id).querySelector(`[data-settings-anchor="${anchor}"]`), entry.id).not.toBeNull();
@@ -123,19 +124,19 @@ describe("Jumping to a section from the command palette", () => {
 
 describe("Settings navbar", () => {
   it("shows only the chosen section", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     expect(screen.getByRole("navigation", { name: "Settings sections" })).toBeInTheDocument();
     expect(section("shortcuts").hidden).toBe(false);
     expect(section("theme").hidden).toBe(true);
 
-    fireEvent.click(navButton({ name: "Theme" }));
+    fireEvent.click(navButton({ name: "Appearance" }));
     expect(section("theme").hidden).toBe(false);
     expect(section("shortcuts").hidden).toBe(true);
-    expect(navButton({ name: "Theme" })).toHaveAttribute("aria-current", "page");
+    expect(navButton({ name: "Appearance" })).toHaveAttribute("aria-current", "page");
   }, 40_000);
 
   it("expands In-app shortcuts into its categories and narrows to the chosen one", () => {
-    render(<SettingsPage />);
+    render(<SettingsPage />, { wrapper: TooltipProvider });
     const toggle = navButton({ name: "In-app shortcuts sub sections" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(document.getElementById("settings-nav-keymap")).toBeNull();
