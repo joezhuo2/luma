@@ -250,12 +250,13 @@ The consent flow carries a random `state` nonce that is verified on callback and
 
 Your Gmail and Outlook inboxes, read-only, sorted into what needs you.
 
-- **Four cards.** Bills & payments, Job applications, Orders & deliveries and Security alerts. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
+- **Four cards.** Bills & payments, Subscriptions, Orders & deliveries and Security alerts, under the search bar and the All mail card. Built-in rules sort the mail, and an AI provider picked in **Settings → The Courier** can sort what the rules are unsure about.
 - **New mail** has a small dot. **Mark all as read** clears the dots and the counts on The Pulse and the taskbar, in Luna only.
 - **All mail.** A search bar and a card with every cached email, newest first. Typing filters by sender, subject and preview.
 - **Job applications** move through Applied, Interview, Offer and Rejected. One with no email for a week shows **Follow up** and reminds you once.
 - **Bills** can be logged in The Vault, and remind you the day before they are due and on the day.
-- **Accounts.** Connect several Gmail and Outlook accounts, and reconnect or disconnect each one.
+- **Subscriptions.** Services that renew by themselves, found in your mail, with the price, the period and what comes next first: the next renewal (worked out from the period when no mail names it), a trial about to end or a price change. One-off receipts are left out, and a cancelled subscription drops off. Open a row to log the renewal in The Vault or to hide a wrong one. A yearly subscription shows only while its last email is still kept (**Settings → The Courier**).
+- **Accounts.** Connect several Gmail and Outlook accounts, and reconnect or disconnect each one. Outlook takes work, school and personal accounts, and needs a free Microsoft app ID, with the steps in the keys dialog. Luna says so when a school or company has to approve it first.
 - **Background mail.** **Settings → The Courier → Auto fetch in the background** refreshes on an interval, even from the tray, and notifies you of new mail with the sender, the subject and the first lines. Off by default.
 
 > [!NOTE]
@@ -949,7 +950,8 @@ Luna shows native toasts (Windows notifications on desktop through `tauri-plugin
 - **Bill reminders.** The day before and on the day a bill found in your mail is due, until it is logged or dismissed in The Vault.
 - **Card payments.** When a credit card account's payment in The Vault is three days away or less, and again on its due day ("Visa payment due in 3 days"). They follow the **Bill reminders** switch.
 - **New mail.** With **Settings → The Courier → Auto fetch in the background** set to a number of minutes (0, the default, is off), mail is fetched on that interval, even from the tray, and one toast announces what is new: the sender and subject, or a count.
-- **Job follow-up reminders.** When a job application or interview found in your mail has had no reply for a week ("Follow up with Acme"), shown when you open The Courier.
+- **Job follow-up reminders.** When a job application or interview found in your mail has had no reply for a week ("Follow up with Acme"), shown when you open The Courier. **Open** goes to The Voyage.
+- **Expired logins.** When the sign-in of a mail or calendar account has expired or was revoked, at most once a day per account until it is connected again. **Open** goes to The Courier or The Horizon, where **Reconnect** is. Being offline never counts.
 - **Habit reminders.** Set a time on a habit with the bell in The Orbit's habit manager ("Habit: Read", "Not ticked yet today · reminder set for 8:00 PM"). From that time it reminds once an hour while the habit is not ticked today, up to its **times a day** (1 by default, 0 for no limit until midnight). **Remind habits on every startup** also reminds once on each launch for every habit past its time and not ticked, even after its count for the day. Reminder times are kept on this device in `localStorage` (`luna-habit-reminders`); archived habits stay quiet.
 
 What to say and when lives in `src/lib/notifications.ts` (pure, tested); `src/components/NotificationScheduler.tsx` checks tasks and events every 30 s while signed in, and the Pomodoro and Portal stores are watched from `main.tsx`. Each task and event reminder is shown once: its key is kept in `localStorage` (`luna-notified`, two days), so a restart does not repeat it. Settings are saved in `luna-notifications`.
