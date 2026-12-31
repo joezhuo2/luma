@@ -19,15 +19,16 @@ vi.mock("@/contexts/AppContext", async (original) => ({
 }));
 vi.mock("@/hooks/useTodayCapacity", async (original) => ({
   ...(await original<object>()),
-  useTodayCapacity: () => ({ freeMinutes: 120, plannedMinutes: 0, remainingWindowMinutes: 240, slackMinutes: 120, unestimated: 5, fits: true, windowOver: false, hourKey: 1, events: [] }),
+  useTodayCapacity: () => ({ freeMinutes: 120, plannedMinutes: 60, remainingWindowMinutes: 240, slackMinutes: 60, unestimated: 5, fits: true, windowOver: false, hourKey: 1, events: [] }),
 }));
 
 const { default: HomePage } = await import("./HomePage");
 
 beforeEach(() => localStorage.clear());
 
-it("lists three tasks and suggests the next one at 1x1", () => {
+it("lists three tasks, the free and planned time and the next task at 1x1", () => {
   render(<HomePage />, { wrapper: TooltipProvider });
   expect(screen.getAllByRole("button", { name: /^Complete Task/ })).toHaveLength(3);
   expect(document.querySelector("p.italic")?.textContent).toMatch(/Task \d/);
+  expect(screen.getByText(/unestimated/)).toHaveTextContent(/2h free · .*1h planned · 5 unestimated · Fits/);
 });

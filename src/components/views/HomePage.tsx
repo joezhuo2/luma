@@ -68,7 +68,7 @@ import { addDays, isTaskOverdue, taskFallsOnDate, toLocalDateStr } from "@/lib/u
 import { weatherNudge } from "@/lib/weatherNudge";
 import { MailWidget } from "@/modules/mail/MailWidget";
 import { moduleById, type TabId } from "@/modules/registry";
-import { CapacityStrip } from "@/modules/tasks/CapacityBar";
+import { CapacityStrip, CapacityText } from "@/modules/tasks/CapacityBar";
 import { SubtaskChip } from "@/modules/tasks/TaskSubtasks";
 import { TradesWidget } from "@/modules/trades/TradesWidget";
 import { HOME_FIELDS, HomeCard, homeSize, LIST_FIELDS, PORTAL_FIELDS, type HomeCardProps } from "./HomeCard";
@@ -555,6 +555,7 @@ function EngineWidget({ onClick, ...card }: HomeCardProps) {
   const rows: { task: Task; label: string }[] = showingUpcoming
     ? upcoming.map(({ task, date }) => ({ task, label: formatUpcomingDay(date, today) }))
     : openTasks.map((task) => ({ task, label: isOverdue(task) ? "Overdue" : task.startTime ? formatEventTime(task.startTime) : "" }));
+  const counted = showingUpcoming ? `upcoming task${rows.length !== 1 ? "s" : ""}, today is clear` : `open task${rows.length !== 1 ? "s" : ""} today`;
 
   return (
     <HomeCard
@@ -581,12 +582,20 @@ function EngineWidget({ onClick, ...card }: HomeCardProps) {
         max={max}
         top={
           <>
-            <p className="flex items-baseline gap-2">
-              <AnimatedNumber className="text-3xl font-bold" value={rows.length} />
-              <span className="truncate text-sm text-muted-foreground">
-                {showingUpcoming ? `upcoming task${rows.length !== 1 ? "s" : ""}, today is clear` : `open task${rows.length !== 1 ? "s" : ""} today`}
-              </span>
-            </p>
+            {tiny ? (
+              <div className="flex h-9 items-center gap-2">
+                <AnimatedNumber className="text-3xl font-bold" value={rows.length} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs text-muted-foreground">{counted}</p>
+                  <CapacityText short />
+                </div>
+              </div>
+            ) : (
+              <p className="flex items-baseline gap-2">
+                <AnimatedNumber className="text-3xl font-bold" value={rows.length} />
+                <span className="truncate text-sm text-muted-foreground">{counted}</span>
+              </p>
+            )}
             <div className={tiny ? "mt-1" : "mt-2"}>
               <CapacityStrip compact={tiny} openTasks={openTasks} upcoming={showingUpcoming ? upcoming.map(({ task, date }) => ({ task, when: formatUpcomingDay(date, today) })) : undefined} />
             </div>
