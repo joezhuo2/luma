@@ -15,6 +15,7 @@ export interface ItemInfo {
   time?: string;
   end?: string;
   amount?: number;
+  currency?: "USD";
   url?: string;
   text?: string;
   spend?: boolean;

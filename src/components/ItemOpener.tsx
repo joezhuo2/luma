@@ -22,7 +22,7 @@ export function ItemOpener({ onOpen }: { onOpen: (tab: TabId) => void }) {
   useEffect(() => {
     if (!asked) return;
     const { kind, id, title, meta = {} } = asked;
-    const target = KINDS[kind].page;
+    const target = kind === "subscription" && id.startsWith("mail:") ? "mail" : KINDS[kind].page;
     const done = () => appUi.setOpenItem(null);
     const gone = () => toast(`That ${KINDS[kind].label.toLowerCase()} no longer exists`);
     if (!isInstalled(target)) {

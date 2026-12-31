@@ -19,6 +19,8 @@ describe("send to", () => {
     expect(fits(mail)).toContain("transaction");
     expect(fits({ ...mail, info: { ...mail.info, spend: false } })).not.toContain("transaction");
     for (const kind of ["task", "event", "note", "post"] as const) expect(fits({ kind, id: "1", title: "x" })).not.toContain(kind);
+    expect(targetsFor(mail, { calendar: false }).map((t) => t.id)).toContain("transaction");
+    expect(targetsFor({ kind: "task", id: "1", title: "Buy a lamp" }, { calendar: false }).map((t) => t.id)).toContain("wish");
     expect(targetsFor(job, { calendar: false }).map((t) => t.id)).not.toContain("event");
     expect(targetsFor(job, { calendar: true }).map((t) => t.id)).toContain("event");
   });
@@ -29,6 +31,7 @@ describe("send to", () => {
     expect(draftFor("event", { ...job, info: { date: "2026-01-01", time: "14:00" } }, TODAY).fields).toMatchObject({ date: TODAY });
     expect(draftFor("note", mail, TODAY).fields).toMatchObject({ path: "Your order total $24.50.md", text: expect.stringContaining("https://mail.example/1") });
     expect(draftFor("transaction", mail, TODAY).fields).toMatchObject({ amount: "24.5", type: "expense", date: "2026-12-29" });
+    expect(draftFor("transaction", { ...mail, info: { ...mail.info, currency: "USD" } }, TODAY).fields).toMatchObject({ currency: "USD" });
     expect(draftFor("wish", mail, TODAY).fields).toEqual({ name: mail.title, url: "https://mail.example/1" });
     expect(draftFor("post", job, TODAY).fields).toEqual({ text: "Fern, Developer" });
     expect(draftFor("task", job, TODAY).source).toMatchObject({ kind: "job", id: "Jobs/fern.md" });

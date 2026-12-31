@@ -14,8 +14,8 @@ export const leaveWhen = (dirty: boolean, close: () => void) => () => {
   return true;
 };
 
-export function useOpenRequest(kind: ItemKind, open: (item: ItemRef) => void, ready = true) {
-  const asked = useAppUi((s) => (s.openItem?.kind === kind ? s.openItem : null));
+export function useOpenRequest(kind: ItemKind, open: (item: ItemRef) => void, ready = true, prefix = "") {
+  const asked = useAppUi((s) => (s.openItem?.kind === kind && s.openItem.id.startsWith(prefix) ? s.openItem : null));
   const latest = useRef(open);
   latest.current = open;
   useEffect(() => {

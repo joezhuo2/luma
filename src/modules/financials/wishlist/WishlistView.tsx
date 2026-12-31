@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { Check, Copy, Heart, ImageOff, Pencil, Plus, RefreshCw, ShoppingBag, ShoppingCart, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,13 @@ import { arrange, cardLayouts, type CardValues } from "@/lib/cardLayout";
 import { budgetLines, categorise, money } from "@/lib/finance";
 import { useBaseTransactions, useUsdCad } from "@/lib/fx";
 import { EASE_OUT } from "@/lib/motion";
+import { appUi, useAppUi } from "@/lib/appUi";
+import { itemKey } from "@/lib/items";
+import { useOpenRequest } from "@/lib/openItem";
+import type { DraftFor } from "@/lib/sendTo";
+import { spotItem } from "@/lib/spotItem";
+import { ItemActions } from "@/components/links/Related";
+import { draftNow, useLinkSent } from "@/hooks/useDraft";
 import { openExternal } from "@/lib/platform";
 import { linkKey } from "@/lib/productLink";
 import { undoToast } from "@/lib/undo";
@@ -29,7 +36,7 @@ import { useDraft } from "./useDraft";
 import { BoughtDialog, CartDialog, EditItemDialog } from "./WishlistDialogs";
 
 type Tab = "wishlist" | "carts" | "bought";
-type Dialog = { kind: "edit" | "bought"; id: string } | { kind: "cart"; start?: string } | null;
+type Dialog = { kind: "edit" | "bought"; id: string } | { kind: "cart"; start?: string } | { kind: "new"; item: WishItem; from: DraftFor<"wish"> } | null;
 
 const ROW = { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto" }, exit: { opacity: 0, height: 0 }, transition: { duration: 0.2, ease: EASE_OUT } };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
@@ -71,7 +78,7 @@ function ItemRow({ item, fit, busy, parts, onDialog }: { item: WishItem; fit: Bu
   };
   const remove = () => undoToast(`${item.name} deleted`, wishlist.remove(item.id));
   return (
-    <m.li {...ROW} className="overflow-hidden">
+    <m.li {...ROW} data-item={itemKey({ kind: "wish", id: item.id })} className="overflow-hidden">
       <div className="flex flex-wrap items-start gap-3 py-3">
         {parts.pictures && <Picture src={item.image} />}
         <div className="min-w-0 flex-1 basis-40 space-y-1">
@@ -126,6 +133,7 @@ function ItemRow({ item, fit, busy, parts, onDialog }: { item: WishItem; fit: Bu
               <IconButton icon={ShoppingBag} label="Mark as bought" variant="ghost" onClick={() => onDialog({ kind: "bought", id: item.id })} />
             </>
           )}
+          <ItemActions item={{ kind: "wish", id: item.id, title: item.name }} className="flex h-8 w-8 items-center justify-center p-0 [&_svg]:h-4 [&_svg]:w-4" />
           <IconButton icon={Trash2} label="Delete" variant="ghost" onClick={remove} />
         </div>
       </div>
@@ -301,7 +309,7 @@ export default function WishlistView() {
   const { rules } = useFinance();
 
   const open = items.filter((i) => !i.boughtAt);
-  const editing = dialog && dialog.kind !== "cart" ? items.find((i) => i.id === dialog.id) : undefined;
+  const editing = dialog && "id" in dialog ? items.find((i) => i.id === dialog.id) : undefined;
 
   const listed = (url: string, except?: string) => wishlist.getState().items.find((i) => i.id !== except && !i.boughtAt && i.url && linkKey(i.url) === linkKey(url));
   const alreadyListed = (item: WishItem) => toast.info("Already on your wishlist", { description: item.name });
@@ -310,6 +318,24 @@ export default function WishlistView() {
     setTab(next);
     const layout = cardLayouts.get("financials");
     if (layout.hidden.includes("wishlist")) cardLayouts.show("financials", "wishlist", arrange(layout, CARDS));
+  };
+
+  useOpenRequest("wish", (asked) => {
+    const item = items.find((i) => i.id === asked.id);
+    if (!item) return void toast("That wishlist item no longer exists");
+    reveal(item.boughtAt ? "bought" : "wishlist");
+    spotItem(asked);
+  });
+
+  const linkSent = useLinkSent();
+  const sent = useAppUi((s) => s.draft?.target === "wish");
+  useEffect(() => {
+    const from = sent ? draftNow("wish") : null;
+    if (from) setDialog({ kind: "new", from, item: newItem(from.fields.url ? safeLink(from.fields.url) : null, new Date(), { name: from.fields.name, typed: ["name"] }) });
+  }, [sent]);
+  const closeNew = () => {
+    if (draftNow("wish")) appUi.setDraft(null);
+    setDialog(null);
   };
 
   const add = async () => {
@@ -400,6 +426,19 @@ export default function WishlistView() {
 
       <AnimatePresence>
         {dialog?.kind === "edit" && editing && <EditItemDialog key={`edit:${editing.id}`} item={editing} onClose={() => setDialog(null)} />}
+        {dialog?.kind === "new" && (
+          <EditItemDialog
+            key="new"
+            item={dialog.item}
+            onAdd={(item) => {
+              wishlist.add([item]);
+              linkSent(dialog.from, { id: item.id, title: item.name });
+              reveal("wishlist");
+              if (item.url) void wishlist.check(item.id);
+            }}
+            onClose={closeNew}
+          />
+        )}
         {dialog?.kind === "bought" && editing && <BoughtDialog key={`bought:${editing.id}`} item={editing} onClose={() => setDialog(null)} />}
         {dialog?.kind === "cart" && (
           <CartDialog

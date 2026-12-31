@@ -6,11 +6,14 @@ import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { NumberInput } from "@/components/ui/number-input";
 import { useAppActions, useFinancialCategories, useTransactions, type Transaction } from "@/contexts/AppContext";
+import { RelatedList } from "@/components/links/Related";
 import { useChanged } from "@/hooks/useChanged";
+import { useDraft } from "@/hooks/useDraft";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
 import { attachmentPath } from "@/lib/attachments";
 import { categorise } from "@/lib/finance";
 import { txCurrency, type Currency } from "@/lib/fx";
+import { leaveWhen, useOpened } from "@/lib/openItem";
 import { isDesktop } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { writeVaultBinary } from "@/lib/vaultNative";
@@ -30,17 +33,18 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
   const today = toLocalDateStr();
   const fileInput = useRef<HTMLInputElement>(null);
   const [categoryPicked, setCategoryPicked] = useState(false);
-  const [form, setForm] = useState({
-    name: editingTransaction?.name || "",
-    amount: editingTransaction ? String(editingTransaction.amount) : "",
+  const { draft, saved: linkSent } = useDraft("transaction");
+  const [form, setForm] = useState(() => ({
+    name: editingTransaction?.name || draft?.name || "",
+    amount: editingTransaction ? String(editingTransaction.amount) : draft?.amount || "",
     type: (editingTransaction?.type || "expense") as TxType,
-    categoryId: editingTransaction ? editingTransaction.categoryId : financialCategories[0]?.id || "",
-    date: editingTransaction?.date || today,
+    categoryId: editingTransaction ? editingTransaction.categoryId : (draft && categorise(draft.name, rules, transactions)) || financialCategories[0]?.id || "",
+    date: editingTransaction?.date || draft?.date || today,
     accountId: editingTransaction ? editingTransaction.accountId || "" : accounts[0]?.id || "",
     toAccountId: editingTransaction?.toAccountId || "",
     receiptPath: editingTransaction?.receiptPath || "",
-    currency: editingTransaction ? txCurrency(editingTransaction) : ("CAD" as Currency),
-  });
+    currency: editingTransaction ? txCurrency(editingTransaction) : ((draft?.currency ?? "CAD") as Currency),
+  }));
   const transfer = form.type === "transfer";
   const amount = Number(form.amount);
   const valid =
@@ -56,6 +60,9 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
 
   const saving = useRef(false);
   const dirty = useChanged(form);
+  const leave = leaveWhen(dirty, onClose);
+  const item = editingTransaction ? { kind: "transaction" as const, id: editingTransaction.id, title: editingTransaction.name } : null;
+  useOpened(item, leave);
   const submit = async () => {
     if (!valid || saving.current) return;
     saving.current = true;
@@ -70,9 +77,11 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
       receiptPath: form.receiptPath || null,
       currency: form.currency,
     };
-    const saved = await (editingTransaction ? updateTransaction(editingTransaction.id, payload) : addTransaction(payload));
+    const id = editingTransaction?.id ?? crypto.randomUUID();
+    const saved = await (editingTransaction ? updateTransaction(id, payload) : addTransaction({ id, ...payload }));
     saving.current = saved;
     if (!saved) return;
+    if (!editingTransaction) linkSent({ id, title: payload.name });
     const rule = editingTransaction && learnedRule(editingTransaction, payload.categoryId, rules);
     if (rule) void save("rules", rule);
     onClose();
@@ -161,6 +170,7 @@ export default function TransactionDrawer({ onClose, editingTransaction }: { onC
             )}
           </div>
         )}
+        {item && <RelatedList item={item} leave={leave} />}
         <button onClick={submit} disabled={!valid} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none">
           {editingTransaction ? "Save Changes" : "Add Transaction"}
         </button>

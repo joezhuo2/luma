@@ -9,7 +9,7 @@ export interface DraftFields {
   task: { name: string; notes: string; startDate: string; endDate: string; startTime?: string; endTime?: string };
   event: { summary: string; description: string; date: string; start?: string; end?: string };
   note: { text: string; path: string };
-  transaction: { name: string; amount: string; type: "expense"; date: string };
+  transaction: { name: string; amount: string; type: "expense"; date: string; currency: "CAD" | "USD" };
   wish: { name: string; url: string };
   post: { text: string };
 }
@@ -29,8 +29,6 @@ export const TARGETS: { id: SendTarget; label: string; icon: LucideIcon; page: T
   { id: "ask", label: "Ask Claude", icon: MessageCircleQuestion, page: null },
 ];
 
-export const NOT_HOOKED: ReadonlySet<SendTarget> = new Set(["transaction", "wish"]);
-
 const FITS: Record<ItemKind, readonly SendTarget[]> = {
   task: ["event", "note", "wish", "post", "ask"],
   event: ["task", "note", "ask"],
@@ -48,7 +46,7 @@ const FITS: Record<ItemKind, readonly SendTarget[]> = {
 export const fits = (item: Item): SendTarget[] => FITS[item.kind].filter((t) => t !== "transaction" || item.kind !== "mail" || !!item.info?.spend);
 
 export const targetsFor = (item: Item, { calendar }: { calendar: boolean }) =>
-  TARGETS.filter((t) => fits(item).includes(t.id) && !NOT_HOOKED.has(t.id) && (t.id !== "event" || calendar) && (!t.page || isInstalled(t.page)));
+  TARGETS.filter((t) => fits(item).includes(t.id) && (t.id !== "event" || calendar) && (!t.page || isInstalled(t.page)));
 
 const fileName = (title: string) =>
   title
@@ -81,7 +79,7 @@ export function draftFor(target: DraftTarget, item: Item, today = toLocalDateStr
     case "note":
       return { target, source, fields: { text: [about(item), info.text].filter(Boolean).join("\n\n"), path: `${fileName(item.title)}.md` } };
     case "transaction":
-      return { target, source, fields: { name, amount: info.amount ? String(info.amount) : "", type: "expense", date: item.kind === "mail" && item.at ? toLocalDateStr(new Date(item.at)) : today } };
+      return { target, source, fields: { name, amount: info.amount ? String(info.amount) : "", type: "expense", currency: info.currency ?? "CAD", date: item.kind === "mail" && item.at ? toLocalDateStr(new Date(item.at)) : today } };
     case "wish":
       return { target, source, fields: { name, url: info.url ?? "" } };
     case "post":

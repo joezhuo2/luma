@@ -9,6 +9,9 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Switch } from "@/components/ui/switch";
 import { useAppActions, useFinancialCategories, useTransactions } from "@/contexts/AppContext";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
+import { ItemActions } from "@/components/links/Related";
+import { itemKey } from "@/lib/items";
+import { leaveWhen } from "@/lib/openItem";
 import { INTERVALS, categorise, money, type Interval, type Recurring } from "@/lib/finance";
 import { csvTransactions, newCsvRows } from "@/lib/financeCsv";
 import { db } from "@/lib/localDb";
@@ -73,7 +76,7 @@ export function RecurringDialog({ open, onClose }: DialogProps) {
         </DialogHeader>
         <ul className="divide-y divide-border/40 text-sm" aria-label="Recurring transactions">
           {recurring.map((r) => (
-            <li key={r.id} className="flex items-center gap-2 py-2">
+            <li key={r.id} data-item={itemKey({ kind: "subscription", id: `rec:${r.id}` })} className="flex items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{r.name}</p>
                 <p className="text-[11px] text-muted-foreground">
@@ -84,6 +87,7 @@ export function RecurringDialog({ open, onClose }: DialogProps) {
                 {r.type === "income" ? "+" : "-"}
                 {money(r.amount)}
               </span>
+              <ItemActions item={{ kind: "subscription", id: `rec:${r.id}`, title: r.name }} leave={leaveWhen(!!form.name.trim(), onClose)} />
               <button
                 type="button"
                 aria-label={`Edit ${r.name}`}

@@ -34,6 +34,13 @@ describe("open this item", () => {
     expect(go).not.toHaveBeenCalled();
   });
 
+  it("opens a subscription in The Vault or The Courier, by where it came from", () => {
+    act(() => openItem({ kind: "subscription", id: "rec:1", title: "Plan" }));
+    expect(go).toHaveBeenLastCalledWith("financials");
+    act(() => openItem({ kind: "subscription", id: "mail:acme", title: "Acme" }));
+    expect(go).toHaveBeenLastCalledWith("mail");
+  });
+
   it("says when the item is gone", () => {
     act(() => openItem({ kind: "task", id: "t2", title: "Old" }));
     expect(state()).toMatchObject({ showTaskForm: false, openItem: null });

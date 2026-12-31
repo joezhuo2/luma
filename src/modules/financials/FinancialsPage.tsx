@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { AnimatePresence } from "framer-motion";
 import { FileSpreadsheet, Plus, RefreshCw, Repeat, Settings, Wand2 } from "lucide-react";
 import { CardControls } from "@/components/cards/CardControls";
@@ -10,7 +11,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import CategoryManager from "@/components/views/CategoryManager";
 import { useTransactions } from "@/contexts/AppContext";
 import { useBankStatus, useBankSync } from "@/hooks/useBanks";
-import { appUi } from "@/lib/appUi";
+import { PageHints } from "@/components/links/Hints";
+import { useFinanceQuery } from "@/hooks/useFinance";
+import { appUi, useAppUi } from "@/lib/appUi";
+import { useOpenRequest } from "@/lib/openItem";
+import { spotItem } from "@/lib/spotItem";
 import { PERIODS, type Period } from "@/lib/finance";
 import type { CurrencyView } from "@/lib/fx";
 import { vaultCards } from "./specs";
@@ -42,6 +47,10 @@ export default function FinancialsPage() {
   const [period, setPeriod] = useState<Period>("3m");
   const [currency, setCurrency] = useState<CurrencyView>("ALL");
   const kept = useRef(new Map<string, unknown>()).current;
+  const asked = useAppUi(({ openItem, draft }) => (openItem?.kind === "wish" || draft?.target === "wish" ? "wishlist" : openItem?.kind === "subscription" && openItem.id.startsWith("rec:") ? "money" : null));
+  useEffect(() => {
+    if (asked) vaultTab.set(asked);
+  }, [asked]);
   return (
     <div className="space-y-4">
       <PillTabs
@@ -83,6 +92,17 @@ function MoneyView({ period, setPeriod, currency, setCurrency, kept }: MoneyProp
     if (banks > 0) bankSync.mutate();
   };
   const hasUsd = useTransactions(anyUsd);
+  const finance = useFinanceQuery();
+  useOpenRequest(
+    "subscription",
+    (item) => {
+      if (!finance.data?.recurring.some((r) => `rec:${r.id}` === item.id)) return void toast("That subscription no longer exists");
+      setDialog("recurring");
+      spotItem(item);
+    },
+    !finance.isLoading,
+    "rec:",
+  );
   const page = useMemo(() => ({ period, currency, kept, manageRecurring: () => setDialog("recurring") }), [period, currency, kept]);
 
   return (
@@ -124,6 +144,7 @@ function MoneyView({ period, setPeriod, currency, setCurrency, kept }: MoneyProp
         />
         <CardControls page="financials" cards={CARDS} />
       </div>
+      <PageHints page="financials" />
       <VaultContext.Provider value={page}>
         <CardGrid page="financials" cards={CARDS} />
       </VaultContext.Provider>

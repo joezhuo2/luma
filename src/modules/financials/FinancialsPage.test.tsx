@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Transaction } from "@/contexts/AppContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { appUi } from "@/lib/appUi";
 
 const tx = (over: Partial<Transaction> & Pick<Transaction, "id" | "name">): Transaction => ({
   amount: 10,
@@ -23,6 +24,8 @@ const updateTransaction = vi.fn();
 const deleteTransaction = vi.fn();
 const addTransaction = vi.fn();
 const skip = vi.fn();
+const linkAdd = vi.hoisted(() => vi.fn(async () => true));
+const recurring = [{ id: "r1", name: "Phone plan" }];
 
 vi.mock("@/contexts/AppContext", () => ({
   useTransactions: (select?: (t: Transaction[]) => unknown) => (select ? select(transactions) : transactions),
@@ -37,7 +40,10 @@ vi.mock("@/lib/fx", async (importOriginal) => ({
 
 const categories = [{ id: "c1", name: "Food", color: "red", budget: null }];
 
+vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: linkAdd }) }));
+vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section>, ItemActions: () => null }));
 vi.mock("@/hooks/useFinance", () => ({
+  useFinanceQuery: () => ({ data: { recurring }, isLoading: false }),
   useFinance: () => ({ accounts: [], recurring: [], rules: [], goals: [], skips: [] }),
   useFinanceActions: () => ({ save: vi.fn(), remove: vi.fn(), skip }),
 }));
@@ -56,7 +62,7 @@ vi.mock("./VaultPanels", () => ({
 vi.mock("./VaultDialogs", () => ({
   CsvImportDialog: () => null,
   ReceiptDialog: () => null,
-  RecurringDialog: () => null,
+  RecurringDialog: ({ open }: { open: boolean }) => (open ? <p data-item="subscription:rec:r1">Recurring dialog</p> : null),
   RulesDialog: () => null,
 }));
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
@@ -76,7 +82,54 @@ describe("FinancialsPage", () => {
     vi.setSystemTime(new Date("2026-06-15T12:00:00"));
     vi.clearAllMocks();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    appUi.setDraft(null);
+    appUi.setOpenItem(null);
+  });
+
+  const source = { kind: "mail" as const, id: "a:1", title: "Your order" };
+  const fromMail = () => appUi.setDraft({ target: "transaction", source, fields: { name: "Your order", amount: "24.5", type: "expense", date: "2026-06-09", currency: "USD" } });
+
+  it("fills the form from another item, and links it only once it is saved", async () => {
+    addTransaction.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    fromMail();
+    render(<TransactionDrawer onClose={() => {}} />);
+    expect(screen.getByLabelText("Description")).toHaveValue("Your order");
+    expect(screen.getByLabelText("Amount")).toHaveValue(24.5);
+    expect(screen.queryByRole("region", { name: "Related" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add Transaction" }));
+    await act(async () => {});
+    expect(linkAdd).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add Transaction" }));
+    await waitFor(() => expect(linkAdd).toHaveBeenCalledTimes(1));
+    const made = addTransaction.mock.calls[1][0];
+    expect(made).toMatchObject({ name: "Your order", amount: 24.5, currency: "USD", date: "2026-06-09" });
+    expect(linkAdd).toHaveBeenCalledWith({ kind: "transaction", id: made.id, title: "Your order" }, source);
+  });
+
+  it("saves and links nothing when a form filled from another item is closed", () => {
+    fromMail();
+    const { unmount } = render(<TransactionDrawer onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    unmount();
+    expect(addTransaction).not.toHaveBeenCalled();
+    expect(linkAdd).not.toHaveBeenCalled();
+  });
+
+  it("lists what a saved transaction is linked to", () => {
+    render(<TransactionDrawer editingTransaction={transactions[2]} onClose={() => {}} />);
+    expect(screen.getByRole("region", { name: "Related" })).toHaveTextContent("t3");
+  });
+
+  it("opens the recurring list for a subscription, and says when it is gone", async () => {
+    render(<TooltipProvider><FinancialsPage /></TooltipProvider>);
+    act(() => appUi.setOpenItem({ kind: "subscription", id: "rec:gone", title: "Old plan" }));
+    expect(screen.queryByText("Recurring dialog")).toBeNull();
+    act(() => appUi.setOpenItem({ kind: "subscription", id: "rec:r1", title: "Phone plan" }));
+    expect(await screen.findByText("Recurring dialog")).toBeInTheDocument();
+    expect(appUi.getState().openItem).toBeNull();
+  });
 
   it("shows a transaction with a deleted category as Uncategorised", () => {
     render(<TooltipProvider><FinancialsPage /></TooltipProvider>);

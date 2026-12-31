@@ -62,6 +62,8 @@ const amountIn = (text: string | undefined) => {
   return found ? Number(found[0].replace(/,/g, "")) : undefined;
 };
 
+const usd = (text: string | undefined) => (/US\s?\$|\bUSD\b/i.test(text ?? "") ? ("USD" as const) : undefined);
+
 const PAID: ReadonlySet<string> = new Set(["bill", "order", "subscription"]);
 
 export const mailItem = (m: Pick<MailItem, "id" | "subject" | "from" | "receivedAt" | "url"> & Partial<MailItem>): Item => ({
@@ -71,7 +73,7 @@ export const mailItem = (m: Pick<MailItem, "id" | "subject" | "from" | "received
   fact: m.from,
   at: m.receivedAt,
   meta: { url: m.url },
-  info: { date: m.dueDate, amount: amountIn(m.amount), url: m.url, text: m.snippet, spend: PAID.has(m.category ?? "") },
+  info: { date: m.dueDate, amount: amountIn(m.amount), currency: usd(m.amount), url: m.url, text: m.snippet, spend: PAID.has(m.category ?? "") },
 });
 
 export const mailItems = once((digest: MailDigest) => digest.items.map(mailItem));
@@ -80,14 +82,14 @@ export const subscriptionItems = (recurring: Recurring[], digest: MailDigest | u
   source([
     ...recurring.map((r): Item => ({ kind: "subscription", id: `rec:${r.id}`, title: r.name, fact: `${money(r.amount)}, next ${formatDay(r.nextDate)}`, at: r.nextDate, info: { date: r.nextDate, amount: r.amount } })),
     ...(digest ? subscriptions(digest.subscriptions, digest.items, today) : []).map(
-      (s): Item => ({ kind: "subscription", id: `mail:${s.key}`, title: s.service, fact: [s.price, s.next && `next ${formatDay(s.next)}`].filter(Boolean).join(", "), at: s.next ?? s.item.receivedAt, info: { date: s.next, amount: amountIn(s.price) } }),
+      (s): Item => ({ kind: "subscription", id: `mail:${s.key}`, title: s.service, fact: [s.price, s.next && `next ${formatDay(s.next)}`].filter(Boolean).join(", "), at: s.next ?? s.item.receivedAt, info: { date: s.next, amount: amountIn(s.price), currency: usd(s.price) } }),
     ),
   ]);
 
 export const wishItems = once((items: WishItem[]) =>
   items.map((w): Item => {
     const point = lastPoint(w);
-    return { kind: "wish", id: w.id, title: w.name || w.store, fact: w.boughtAt ? "Bought" : point ? `${money(point.price)}${point.currency && point.currency !== "CAD" ? ` ${point.currency}` : ""}` : w.store, at: w.addedAt, info: { amount: point?.price, url: w.url ?? undefined, text: w.notes } };
+    return { kind: "wish", id: w.id, title: w.name || w.store, fact: w.boughtAt ? "Bought" : point ? `${money(point.price)}${point.currency && point.currency !== "CAD" ? ` ${point.currency}` : ""}` : w.store, at: w.addedAt, info: { amount: point?.price, currency: usd(point?.currency ?? undefined), url: w.url ?? undefined, text: w.notes } };
   }),
 );
 

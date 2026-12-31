@@ -140,7 +140,7 @@ export function RelatedList({ item, leave }: Props) {
   );
 }
 
-export function ItemActions({ item, className }: { item: Item; className?: string }) {
+export function ItemActions({ item, leave, className }: Props & { className?: string }) {
   const { links } = useRelated(item);
   const [open, setOpen] = useState(false);
   return (
@@ -165,6 +165,7 @@ export function ItemActions({ item, className }: { item: Item; className?: strin
         <RelatedList
           item={item}
           leave={() => {
+            if (leave && !leave()) return false;
             setOpen(false);
             return true;
           }}
