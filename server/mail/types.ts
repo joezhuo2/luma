@@ -1,7 +1,19 @@
 import type { AiChoice } from "../ai/config";
 
 export type MailProvider = "google" | "microsoft";
-export type MailCategory = "bill" | "job" | "order" | "security";
+export type MailCategory = "bill" | "job" | "order" | "security" | "subscription";
+export type SubscriptionKind = "renewal" | "trial" | "price" | "receipt" | "ended";
+export type SubscriptionPeriod = "week" | "month" | "quarter" | "year";
+
+export interface MailSubscription {
+  kind: SubscriptionKind;
+  service: string;
+  price?: string;
+  oldPrice?: string;
+  period?: SubscriptionPeriod;
+  date?: string;
+}
+
 export type OrderStatus = "ordered" | "shipped" | "out" | "delivered";
 export type JobStatus = "applied" | "interview" | "offer" | "rejected" | "update";
 
@@ -46,6 +58,7 @@ export interface MailExtras {
   jobStatus?: JobStatus;
   deliveryDate?: string;
   orderStatus?: OrderStatus;
+  subscription?: MailSubscription;
 }
 
 export interface MailItem extends MailExtras {
@@ -75,11 +88,18 @@ export interface MailTransfer {
   withdrawal?: boolean;
 }
 
+export interface MailAccountError {
+  accountId: string;
+  account: string;
+  message: string;
+  expired?: boolean;
+}
+
 export interface MailDigest {
   generatedAt: string;
   items: MailItem[];
   transfers: MailTransfer[];
-  errors: { accountId: string; account: string; message: string }[];
+  errors: MailAccountError[];
 }
 
 export interface MailListItem {

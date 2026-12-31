@@ -92,4 +92,15 @@ describe("mail ai", () => {
     await ai.classify([{ id: "c", from: "", subject: "", snippet: "" }]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("reads subscription details and a clear no", async () => {
+    const verdicts = [
+      { i: 0, category: "subscription", subscription: { service: "Acme Music", kind: "renewal", price: "$9.99", period: "month", date: "2027-01-05", extra: 1 } },
+      { i: 1, category: "order", subscription: false },
+    ];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(JSON.stringify(verdicts))));
+    const out = await createMailAi(withKey("k")).classify(items);
+    expect(out.get("a")).toEqual({ category: "subscription", subscription: { service: "Acme Music", kind: "renewal", price: "$9.99", period: "month", date: "2027-01-05" } });
+    expect(out.get("b")).toMatchObject({ category: "order", subscription: false });
+  });
 });

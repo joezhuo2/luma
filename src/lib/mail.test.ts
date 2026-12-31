@@ -103,7 +103,7 @@ describe("mailSummary", () => {
       item({ category: "order", receivedAt: local("2026-11-05") }),
       item({ category: "security", receivedAt: local("2026-11-13", "09:00") }),
     ];
-    expect(mailSummary(items, now)).toEqual({ billsDue: 2, activeJobs: 1, orders: 1, security: 1 });
+    expect(mailSummary(items, now)).toEqual({ billsDue: 2, orders: 1, security: 1 });
   });
 });
 

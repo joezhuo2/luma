@@ -82,6 +82,7 @@ export function useFinanceActions() {
       remove: (table: FinanceTable, id: string) => done("delete that", db.from(TABLES[table]).delete().eq("id", id)),
       skip: (sourceId: string) =>
         done("dismiss that", db.from("import_skips").upsert({ source_id: sourceId }, { onConflict: "source_id", ignoreDuplicates: true })),
+      unskip: (sourceId: string) => done("bring that back", db.from("import_skips").delete().eq("source_id", sourceId)),
     };
   }, [queryClient]);
 }

@@ -4,7 +4,18 @@ import { apiRequest } from "@/lib/apiRequest";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 export type MailProvider = "google" | "microsoft";
-export type MailCategory = "bill" | "job" | "order" | "security";
+export type MailCategory = "bill" | "job" | "order" | "security" | "subscription";
+export type SubscriptionPeriod = "week" | "month" | "quarter" | "year";
+
+export interface MailSubscription {
+  kind: "renewal" | "trial" | "price" | "receipt" | "ended";
+  service: string;
+  price?: string;
+  oldPrice?: string;
+  period?: SubscriptionPeriod;
+  date?: string;
+}
+
 export type JobStatus = "applied" | "interview" | "offer" | "rejected" | "update";
 export type OrderStatus = "ordered" | "shipped" | "out" | "delivered";
 
@@ -61,6 +72,7 @@ export interface MailItem {
   jobStatus?: JobStatus;
   deliveryDate?: string;
   orderStatus?: OrderStatus;
+  subscription?: MailSubscription;
   details?: { label: string; value: string }[];
 }
 
@@ -78,7 +90,7 @@ export interface MailDigest {
   generatedAt: string;
   items: MailItem[];
   transfers: MailTransfer[];
-  errors: { accountId: string; account: string; message: string }[];
+  errors: { accountId: string; account: string; message: string; expired?: boolean }[];
 }
 
 export type MailListItem = Pick<MailItem, "id" | "accountId" | "account" | "provider" | "from" | "fromAddress" | "subject" | "snippet" | "receivedAt" | "url">;
@@ -231,7 +243,6 @@ export function mailSummary(items: MailItem[], now: Date) {
   const recent = (category: MailCategory) => items.filter((i) => i.category === category && Date.parse(i.receivedAt) >= weekAgo).length;
   return {
     billsDue: items.filter((i) => i.category === "bill" && dueWithin(i, today, 7)).length,
-    activeJobs: latestJobs(items).filter((i) => i.jobStatus !== "rejected").length,
     orders: recent("order"),
     security: recent("security"),
   };

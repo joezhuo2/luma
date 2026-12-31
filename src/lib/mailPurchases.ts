@@ -1,5 +1,6 @@
 import type { MailItem, MailTransfer } from "@/lib/mail";
-import { toLocalDateStr } from "@/lib/utils";
+import { subscriptionKey, type Subscription } from "@/lib/subscriptions";
+import { addDays, toLocalDateStr } from "@/lib/utils";
 
 const INVESTMENT_SENDER =
   /wealthsimple|questrade|interactive\s?brokers|ibkr|robinhood|fidelity|schwab|vanguard|e-?trade|coinbase|kraken|binance|webull|moomoo|qtrade|disnat|direct\s?investing|investorline|newton\.co|shakepay/i;
@@ -24,6 +25,10 @@ export function purchaseSourceId(item: MailItem): string {
   return order ? `order:${(item.fromAddress.split("@")[1] ?? item.from).toLowerCase()}:${order.toLowerCase()}` : mailSourceId(item);
 }
 
+const NEAR_DAYS = [-3, -2, -1, 0, 1, 2, 3];
+const renewalSourceId = (key: string, date: string) => `renewal:${key}:${date}`;
+const renewalLogged = (known: ReadonlySet<string>, key: string, date: string) => NEAR_DAYS.some((d) => known.has(renewalSourceId(key, addDays(date, d))));
+
 export interface MailPurchase {
   sourceId: string;
   name: string;
@@ -39,10 +44,21 @@ export function mailPurchases(items: MailItem[], known: ReadonlySet<string>): Ma
     const sourceId = purchaseSourceId(item);
     if (amount === null || known.has(sourceId) || known.has(mailSourceId(item))) continue;
     const date = toLocalDateStr(new Date(item.receivedAt));
+    if (item.subscription && renewalLogged(known, subscriptionKey(item.subscription.service), date)) continue;
     const earlier = found.get(sourceId);
     if (!earlier || date < earlier.date) found.set(sourceId, { sourceId, name: (detail(item, "Merchant") ?? (item.from.trim() || item.subject.trim())).slice(0, 120), amount, date });
   }
   return [...found.values()];
+}
+
+export function subscriptionCharge(s: Subscription, known: ReadonlySet<string>, today: string): (MailPurchase & { logged: boolean }) | null {
+  const amount = parseAmount(s.item.subscription?.price ?? s.price);
+  if (amount === null) return null;
+  const received = toLocalDateStr(new Date(s.item.receivedAt));
+  const day = s.item.category === "order" ? received : (s.item.subscription?.date ?? received);
+  const sourceId = s.item.category === "subscription" ? renewalSourceId(s.key, day) : purchaseSourceId(s.item);
+  const logged = known.has(sourceId) || known.has(mailSourceId(s.item)) || renewalLogged(known, s.key, day);
+  return { sourceId, name: s.service.slice(0, 120), amount, date: day < today ? day : today, logged };
 }
 
 export interface MailTransferEntry extends MailPurchase {

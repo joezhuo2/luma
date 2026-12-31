@@ -1,10 +1,11 @@
-import type { JobStatus, MailCategory, MailExtras, OrderStatus } from "./types";
+import type { JobStatus, MailCategory, MailExtras, MailSubscription, OrderStatus, SubscriptionKind, SubscriptionPeriod } from "./types";
 
 export interface ClassifyInput {
   from: string;
   fromAddress: string;
   subject: string;
   snippet: string;
+  text?: string;
 }
 
 export interface Classification extends MailExtras {
@@ -12,7 +13,8 @@ export interface Classification extends MailExtras {
   confident: boolean;
 }
 
-const CATEGORIES: MailCategory[] = ["bill", "job", "order", "security"];
+type RuledCategory = Exclude<MailCategory, "subscription">;
+const CATEGORIES: RuledCategory[] = ["bill", "job", "order", "security"];
 const STRONG = 3;
 
 const ATS_LABELS = new Set([
@@ -42,7 +44,7 @@ const MARKETING = [
   /\bwebinar\b/,
 ];
 
-const RULES: Record<MailCategory, { sender: RegExp; terms: RegExp[] }> = {
+const RULES: Record<RuledCategory, { sender: RegExp; terms: RegExp[] }> = {
   bill: {
     sender: /\b(billing|invoices?|ebill|statements?|payments?)\b/,
     terms: [
@@ -208,6 +210,92 @@ export function extractCompany(from: string, fromAddress: string): string | unde
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+const PLAN = String.raw`(?:subscription|membership|(?:monthly|annual|yearly|premium|pro|plus|family|basic|standard|team|business|individual|student) plan)`;
+const NOT_PLAN = /\b(?:e-?mail|newsletter|mailing list|notification)s? subscriptions?\b|\bsubscription (?:preferences|settings)\b|\b(?:manage|update|change|confirm) (?:your )?subscriptions?\b|\bunsubscribe\b/gi;
+const PLAN_WORD = new RegExp(String.raw`\b(?:${PLAN}|free trial|trial period)\b`, "i");
+const RENEWS = String.raw`(?:renews|renewed|renewal|renewing|will (?:\w+ )?renew|auto-?renew\w*)`;
+const PAID = String.raw`(?:receipt|invoice|payment|charged|billed|paid|thanks? (?:you )?for)`;
+const TRIAL_OFFER = /\b(?:start|try|get|claim|begin|activate|enjoy)\b[^.\n]{0,30}\btrial\b/i;
+const BODY_RENEWAL = /\bnext billing date\b|\brenews (?:on|automatically)\b|\bwill (?:automatically |auto-?)?renew\b/i;
+const PAID_SUBJECT = /\b(?:receipt|invoice|payment (?:received|confirmation|confirmed|successful))\b/i;
+
+const SUBSCRIPTION_KINDS: [SubscriptionKind, RegExp][] = [
+  ["ended", new RegExp(String.raw`\b(?:${PLAN}|trial)\b[^.\n]{0,40}(?<!\buntil |\bunless )\b(?:cancell?ed|cancellation|has (?:ended|expired)|won['’]t renew|will not renew)\b(?<!\btrial has (?:ended|expired))|\bcancell(?:ed|ation)\b[^.\n]{0,30}\b${PLAN}\b`, "i")],
+  ["price", /\b(?:price|cost|rate|fee)s?\b[^.\n]{0,50}\b(?:increas\w+|going up|goes up|chang(?:es?|ing)|rais(?:es?|ed|ing))\b|\b(?:increas\w+|chang(?:es?|ing)|rais(?:es?|ed|ing)|updat(?:es?|ed|ing))\b[^.\n]{0,40}\b(?:price|pricing)\b/i],
+  ["trial", /\btrial\b[^.\n]{0,60}\b(?:ends?|ending|expires?|expiring|is (?:almost )?over|converts?)\b|\b(?:ends?|ending|expires?|expiring)\b[^.\n]{0,20}\btrial\b/i],
+  ["renewal", new RegExp(String.raw`\b${PLAN}\b[^.\n]{0,80}\b${RENEWS}\b|\b${RENEWS}\b[^.\n]{0,60}\b${PLAN}\b|\bnext billing date\b|\bauto-?renew\w*|\brenews (?:on|in|today|tomorrow|automatically)\b|\b${PLAN}\b[^.\n]{0,80}\bnext (?:payment|charge)\b`, "i")],
+  ["receipt", new RegExp(String.raw`\b${PLAN}\b[^.\n]{0,60}\b${PAID}\b|\b${PAID}\b[^.\n]{0,60}\b${PLAN}\b`, "i")],
+];
+
+const PERIODS: [SubscriptionPeriod, RegExp][] = [
+  ["quarter", /\bquarterly\b|\bevery (?:3|three) months\b/i],
+  ["month", /\bmonthly\b|(?:\/|\bper |\bevery |\beach |\d a )\s*mo(?:nth)?\b/i],
+  ["year", /\b(?:annual(?:ly)?|yearly)\b|(?:\/|\bper |\bevery |\beach |\d a )\s*(?:yr|year)\b/i],
+  ["week", /\bweekly\b|(?:\/|\bper |\bevery |\beach |\d a )\s*(?:wk|week)\b/i],
+];
+const PRICE = `(?:${AMOUNT.source})`;
+const PRICE_PER = new RegExp(String.raw`(${PRICE})\s*(?:\/|per|a|every|each)\s*(?:mo|month|yr|year|wk|week|quarter)\b`, "i");
+const PRICE_MOVE = new RegExp(String.raw`\bfrom\s+(${PRICE})[^.\n]{0,30}?\s+to\s+(${PRICE})`, "i");
+const PRICE_NEW = new RegExp(String.raw`\b(?:to|be|pay|now)\s+(${PRICE})`, "i");
+const NEXT_DATE = dateAfter(String.raw`next\s+(?:billing|payment|charge|renewal)(?:\s+date)?|renews?|renewal(?:\s+date)?|ends?|ending|expires?|expiring`);
+const ANY_DATE = dateAfter(String.raw`renewed|charged|billed|effective|starting|beginning|from|as\s+of|on|until`);
+const SOON = /\b(?:renews?|renewing|ends?|ending|expires?|expiring)\s+(?:in\s+(\d{1,2})\s+(day|week)s?|(today|tomorrow))\b/i;
+const SENDER_NOISE = /\s*[-|,:]?\s*\b(?:billing|support|payments?|receipts?|invoices?|subscriptions?|memberships?|accounts?|notifications?|customer (?:service|care)|no-?reply|inc\.?|ltd\.?|llc)(?:\s.*)?$/i;
+
+const isFree = (amount: string) => !/[1-9]/.test(amount);
+
+function subscriptionPrice(head: string, body: string): string | undefined {
+  const per = PRICE_PER.exec(head)?.[1] ?? PRICE_PER.exec(body)?.[1];
+  if (per && !isFree(per)) return per.trim();
+  const all = `${head}\n${body}`.match(new RegExp(PRICE, "g")) ?? [];
+  return all.find((amount) => !isFree(amount))?.trim();
+}
+
+function subscriptionPeriod(text: string): SubscriptionPeriod | undefined {
+  const found = PERIODS.map(([period, re]) => ({ period, at: text.search(re) })).filter((p) => p.at >= 0);
+  return found.sort((a, b) => a.at - b.at)[0]?.period;
+}
+
+function subscriptionDate(text: string, reference: Date): string | undefined {
+  const soon = SOON.exec(text);
+  if (soon) {
+    const days = soon[3] ? (soon[3].toLowerCase() === "today" ? 0 : 1) : Number(soon[1]) * (soon[2].toLowerCase() === "week" ? 7 : 1);
+    return new Date(reference.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  }
+  return extractDueDate(text, reference, NEXT_DATE) ?? extractDueDate(text, reference, ANY_DATE);
+}
+
+function serviceName(from: string, fromAddress: string): string {
+  const name = from.includes("@") ? "" : from.replace(SENDER_NOISE, "").trim();
+  return extractCompany(name, fromAddress) ?? (name || fromAddress);
+}
+
+export function findSubscription(input: ClassifyInput, reference: Date): MailSubscription | undefined {
+  const head = `${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " ");
+  const body = (input.text ?? "").replace(NOT_PLAN, " ");
+  let kind = SUBSCRIPTION_KINDS.find(([k, re]) => {
+    if (k === "trial" && TRIAL_OFFER.test(head)) return false;
+    if (k === "price" && !PLAN_WORD.test(`${head}\n${body}`)) return false;
+    return re.test(head);
+  })?.[0];
+  if (!kind && PAID_SUBJECT.test(input.subject) && BODY_RENEWAL.test(body)) kind = "receipt";
+  if (!kind) return undefined;
+
+  const text = `${head}\n${body}`;
+  const move = kind === "price" ? PRICE_MOVE.exec(text) : null;
+  const price = move ? move[2].trim() : ((kind === "price" && PRICE_NEW.exec(text)?.[1].trim()) || subscriptionPrice(head, body));
+  const period = subscriptionPeriod(text);
+  const date = subscriptionDate(text, reference);
+  return {
+    kind,
+    service: serviceName(input.from, input.fromAddress).slice(0, 80),
+    ...(price && { price }),
+    ...(move && { oldPrice: move[1].trim() }),
+    ...(period && { period }),
+    ...(date && { date }),
+  };
+}
+
 export function classify(input: ClassifyInput, reference: Date): Classification {
   const subject = input.subject.toLowerCase();
   const snippet = input.snippet.toLowerCase();
@@ -234,7 +322,13 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   }).sort((a, b) => b.score - a.score);
 
   const [top, second] = scores;
-  if (top.score === 0) return { category: null, confident: false };
+  const subscription = findSubscription(input, reference);
+  const unrelated = top.score === 0 || top.category === "job" || top.category === "security";
+  if (subscription && unrelated && top.score < STRONG) return { category: "subscription", confident: true, subscription };
+  if (top.score === 0) {
+    const mentioned = PLAN_WORD.test(`${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " "));
+    return { category: mentioned ? "subscription" : null, confident: false };
+  }
 
   const result: Classification = {
     category: top.category,
@@ -242,6 +336,7 @@ export function classify(input: ClassifyInput, reference: Date): Classification 
   };
   const text = `${input.subject}\n${input.snippet}`;
 
+  if (subscription && !unrelated) result.subscription = subscription;
   if (top.category === "bill") {
     const amount = AMOUNT.exec(text)?.[0].trim();
     const dueDate = extractDueDate(text, reference);
