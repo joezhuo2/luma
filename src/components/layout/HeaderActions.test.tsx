@@ -48,7 +48,7 @@ describe("HeaderActions", () => {
     );
     const [first, second] = screen.getAllByRole("button");
     expect(first).toHaveTextContent("Add");
-    expect(first).toHaveClass("bg-primary", "text-primary-foreground", "px-3", "py-1.5");
+    expect(first).toHaveClass("bg-primary", "text-primary-foreground", "px-3", "h-8");
     expect(second).toHaveAccessibleName("Edit");
   });
 

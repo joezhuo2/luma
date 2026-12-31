@@ -1,9 +1,9 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { Loader2, MoreHorizontal, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { GlassTip } from "@/components/ui/glass-tooltip";
+import { IconButton } from "@/components/ui/icon-button";
 import { headerActions, useHiddenHeaderActions } from "@/lib/headerActions";
-import { cn } from "@/lib/utils";
 
 export interface HeaderAction {
   id: string;
@@ -17,34 +17,14 @@ export interface HeaderAction {
   busy?: boolean;
 }
 
-const PRIMARY = "bg-primary px-3 text-primary-foreground hover:bg-primary/90";
-const SECONDARY = "glass-card-hover px-2.5 text-muted-foreground";
-const BUTTON =
-  "inline-flex items-center gap-1 rounded-lg py-1.5 text-xs font-medium transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50";
-
 function ActionButton({ section, action, tipColors }: { section: string; action: HeaderAction; tipColors?: [string, string] }) {
-  const Icon = action.busy ? Loader2 : action.icon;
-  const button = (
-    <button
-      type="button"
-      data-header-action={`${section}.${action.id}`}
-      onClick={(e) => action.onSelect(e.currentTarget)}
-      disabled={action.disabled || action.busy}
-      aria-label={action.primary ? undefined : action.label}
-      className={cn(
-        BUTTON,
-        action.primary ? PRIMARY : cn(SECONDARY, action.danger ? "hover:text-destructive" : "hover:text-foreground"),
-      )}
-    >
-      <Icon className={cn("h-3.5 w-3.5", action.busy && "animate-spin")} aria-hidden="true" />
-      {action.primary && action.label}
-    </button>
-  );
-  if (action.primary) return button;
+  const shared = { "data-header-action": `${section}.${action.id}`, disabled: action.disabled, onClick: (e: MouseEvent<HTMLButtonElement>) => action.onSelect(e.currentTarget) };
+  if (!action.primary) return <IconButton {...shared} icon={action.icon} label={action.label} hint={action.hint} side="bottom" colors={tipColors} danger={action.danger} spinning={action.busy} />;
   return (
-    <GlassTip label={action.label} hint={action.hint} side="bottom" colors={tipColors}>
-      {button}
-    </GlassTip>
+    <Button type="button" size="sm" {...shared} disabled={action.disabled || action.busy}>
+      {action.busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <action.icon aria-hidden="true" />}
+      {action.label}
+    </Button>
   );
 }
 
@@ -73,16 +53,7 @@ export function HeaderActions({ section, actions, tipColors, primaryFirst, child
         {shown.filter((a) => !primaryFirst || !a.primary).map(button)}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <button
-              ref={more}
-              type="button"
-              data-header-more={section}
-              title="More actions"
-              aria-label="More actions"
-              className={cn(BUTTON, SECONDARY, "hover:text-foreground data-[state=open]:text-foreground")}
-            >
-              <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <IconButton ref={more} data-header-more={section} icon={MoreHorizontal} label="More actions" side="bottom" colors={tipColors} />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"

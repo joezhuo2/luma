@@ -312,8 +312,7 @@
   }
 
   /* Navbar */
-  .portal-pill,
-  .portal-icon-btn {
+  .portal-pill {
     @apply inline-flex h-9 items-center transition-[color,background-color,border-color,box-shadow,text-shadow] duration-200 cursor-pointer select-none;
     color: hsl(var(--glass-bg) / 0.68);
     background: hsl(var(--glass-bg) / 0.04);
@@ -322,16 +321,6 @@
 
   .portal-pill {
     @apply gap-2 rounded-full pl-2.5 pr-3 text-sm font-medium;
-  }
-
-  .portal-icon-btn {
-    @apply w-9 justify-center rounded-full;
-  }
-
-  .portal-icon-btn:hover {
-    color: hsl(var(--glass-bg));
-    background: hsl(var(--glass-bg) / 0.08);
-    border-color: color-mix(in srgb, var(--portal-a) 45%, transparent);
   }
 
   /* App pill hover: a gradient border in the Portal's peach and rose (an opaque
@@ -388,7 +377,6 @@
   }
 
   .portal-pill:focus-visible,
-  .portal-icon-btn:focus-visible,
   .portal-tile:focus-visible {
     outline: 2px solid var(--portal-b);
     outline-offset: 2px;
@@ -2214,27 +2202,6 @@
     color: hsl(var(--orbit-ink));
   }
 
-  .orbit-icon-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 0.55rem;
-    color: hsl(var(--orbit-ice) / 0.85);
-    transition: color 150ms, background-color 150ms;
-  }
-
-  .orbit-icon-button:hover:not(:disabled) {
-    color: hsl(var(--orbit-ice));
-    background: hsl(var(--orbit-cyan) / 0.14);
-  }
-
-  .orbit-icon-button:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
   .orbit-chip {
     padding: 0.25rem 0.65rem;
     border-radius: 999px;
@@ -3805,6 +3772,21 @@
   100% {
     outline: 2px solid hsl(var(--primary) / 0);
     outline-offset: 2px;
+  }
+}
+
+@keyframes icon-press {
+  40% {
+    transform: scale(0.7) rotate(-14deg);
+  }
+  75% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-press {
+    animation: icon-press 260ms ease-out;
   }
 }
 
