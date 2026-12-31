@@ -1,3 +1,4 @@
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -64,6 +65,19 @@ describe("ChartPlot", () => {
     }
     fireEvent.pointerMove(hit, { clientX: 290, clientY: 5 });
     expect((container.querySelector(".glass-tooltip") as HTMLElement).style.opacity).toBe("0");
+  });
+
+  it("does not redraw while the pointer moves over the empty part", () => {
+    const redraw = vi.fn();
+    const { container } = render(<Profiler id="dots" onRender={redraw}>{plot(single, "dots")}</Profiler>);
+    const hit = [...container.querySelectorAll("rect")].at(-1)!;
+    hit.getBoundingClientRect = () => ({ left: 0, top: 0 }) as DOMRect;
+    const dot = container.querySelectorAll("rect")[0];
+    fireEvent.pointerMove(hit, { clientX: Number(dot.getAttribute("x")) + 2, clientY: Number(dot.getAttribute("y")) + 2 });
+    fireEvent.pointerMove(hit, { clientX: 200, clientY: 5 });
+    redraw.mockClear();
+    for (let x = 200; x < 290; x++) fireEvent.pointerMove(hit, { clientX: x, clientY: 5 });
+    expect(redraw.mock.calls.length).toBeLessThanOrEqual(1);
   });
 
   for (const style of fittingStyles(flow)) {

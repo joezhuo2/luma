@@ -42,7 +42,7 @@ function useHover() {
   return {
     hover,
     show: (i: number) => setHover((h) => (i < 0 ? null : h?.on && h.i === i ? h : { i, on: true })),
-    hide: () => setHover((h) => (h ? { ...h, on: false } : h)),
+    hide: () => setHover((h) => (h?.on ? { ...h, on: false } : h)),
     rest: () => setHover((h) => (h && !h.on && !h.rest ? { ...h, rest: true } : h)),
   };
 }
