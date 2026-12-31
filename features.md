@@ -138,21 +138,22 @@ Stored in `tasks.snoozed_until` and `tasks.someday` ([migration 0007](supabase/m
 
 ### Sorting and filtering
 
-**Keyboard shortcuts (The Engine).** **V** switches between List and Board, **N** opens the new task form, **C** opens the task categories, and **S** opens Sort & Filter. They are single keys, ignored while typing or with a dialog open.
+**Keyboard shortcuts (The Engine).** **V** switches between List and Board, **N** opens the new task form, **C** opens the task categories, **S** opens Sort & Filter and **/** jumps to the search bar. They are single keys, ignored while typing or with a dialog open.
 
-**Sort & Filter.** A themed button directly right of **Categories** on The Engine's toolbar opens a glass popover (it fades and scales open and closed, like the themed selects). Click outside or press Escape to close it; Escape closes a select inside it first. The button shows the active sort ("· Name ↓") when it is not the default, and a badge with the number of active filters.
+**Search.** A search bar sits on The Engine's toolbar between the view tabs and the buttons. It matches task names, ignoring case, applies together with the filters, and is remembered. At narrow widths it shrinks, then wraps to its own line.
+
+**Sort & Filter.** An icon button directly right of the **Categories** icon opens a glass popover (it fades and scales open and closed, like the themed selects). Click outside or press Escape to close it; Escape closes a select inside it first. The icon carries a small arrow when the sort is not the default (the tooltip names it) and a badge with the number of active filters.
 
 **Sort.** Default (open before done, then priority: the old order), Due date, Start date, Priority, Estimate, Name or Created, ascending or descending. Tasks with no estimate or no created date always sort last.
 
 **Filters.** All of them apply together (AND):
 
-- **Name** contains, ignoring case.
 - **Category** and **Priority**, as multi-select chips.
 - **Estimate** in minutes with ≤, ≥ or =. Tasks with no estimate are left out while it is active.
 - **Due:** Any, Today, This week (Mon–Sun), Overdue, or a Custom from–to range. A repeating task counts if one of its occurrences falls in the range.
 - **Status:** Hide done, Has checklist, Has notes, Has subtasks.
 
-**Reset** clears the filters and keeps the sort. If the filters hide everything, the page says "No tasks match the filters" with a **Reset filters** link.
+**Reset** clears the filters and keeps the sort and the search text. If the filters hide everything, the page says "No tasks match the filters" with a **Reset filters** link.
 
 **Rules.**
 
@@ -308,8 +309,8 @@ A trade journal built from your Wealthsimple order emails.
 - Options left open past expiry close as expired at 0, partial fills are de-duplicated, a sale with no buy in your email history is flagged with **Add the missing buy**, and possible superficial losses and the estimated 1.5% FX fee are marked as estimates.
 - Each trade has a journal: a plan (thesis, target, stop), a review (reflection, followed my rules, grade A–F) and tags, also addable when you add a trade by hand; the Tags list shows which habits make or lose money.
 - A **Not taken** tab logs skipped signals and gut calls you did not trade, with their would-be P/L, kept out of your real numbers.
-- Below the summary, the page shows results in R or dollars (**Settings → The Ledger**), drawdowns, rule adherence, trades after a loss, slippage and MAE/MFE, breakdowns by setup, hour, weekday and event day, fees and FX, open exposure by ticker and sector, and a buy-and-hold benchmark, as tiles above the charts and same-height cards below them.
-- With an AI provider picked in **Settings → The Ledger** (off by default), each trade can get AI feedback saved to its journal, and **Analyze my journal** in the stats cards looks for patterns across your trades.
+- Below the summary, the page shows results in R or dollars (**Settings → The Ledger**), drawdowns, rule adherence, trades after a loss, slippage and MAE/MFE, breakdowns by setup, hour, weekday and event day, fees and FX, open exposure by ticker and sector, and a buy-and-hold benchmark, as tiles above the charts and the benchmark below them. One panel above the trades list holds the rest, with its own tabs (Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure). The chosen tab is remembered, and a tab with no data says so.
+- With an AI provider picked in **Settings → The Ledger** (off by default), each trade can get AI feedback saved to its journal, and **Analyze my journal** in the Analysis tab looks for patterns across your trades.
 - Trades can be added, edited, hidden or imported from a Wealthsimple CSV.
 - Unrealized P/L is not tracked (it needs live prices).
 - Data stays on your machine in `trades.json`.
@@ -593,7 +594,7 @@ Daily games (Wordle, Connections, Contexto, Krillion, or any https address) as p
 
 ## Terminal
 
-**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The terminal icon in Luna's sidebar, the taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
+**Luna Terminal** is a small native program (Windows only) with tabs, split panes and suggestions. The taskbar's terminal icon, Start, `Win+`` and **Open a terminal here** in Luna Files all open it. It does not replace the Windows default terminal.
 
 - **Shells.** PowerShell (7 if installed), Command Prompt, Git Bash and WSL. The arrow beside the tabs lists the ones on this PC, opens a new window, or a window as administrator. Settings picks the shell it starts with.
 - **Suggestions while typing.** Commands, subcommands, flags, folders and files, and lines from your own history. `Ctrl+Space` asks for them. History is read from the shell's own file on this PC and goes nowhere.

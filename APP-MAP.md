@@ -110,7 +110,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +--------------------------------------------------+
-| title | view tabs List/Board/Today/Upcoming/Someday | view menu |
+| title | view tabs | search | categories, sort/filter icons | Add |
 | Pomodoro | capacity bar | bulk bar                 |
 +--------------------------------------------------+
 | task groups (list) or kanban columns             |
@@ -127,7 +127,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Add/edit form | Task drawer | `src/modules/tasks/TasksPage.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/viewLoader.ts`, `TaskFormOverlay` in `src/pages/Index.tsx`) |
 | Snoozed list | Hidden-until tasks | `src/modules/tasks/TasksPage.tsx`, `src/modules/tasks/TaskSnooze.tsx` | `SnoozedSection` |
 | Today/Upcoming/Someday | Day views | `src/modules/tasks/TaskDayViews.tsx` | `TodayView`, `UpcomingView`, `SomedayView` |
-| View/sort/filter menu | Popover | `src/modules/tasks/TaskViewMenu.tsx` | `TaskViewMenu` |
+| Search bar, sort/filter icon and popover | Toolbar, between the view tabs and Add Task | `src/modules/tasks/TaskViewMenu.tsx` | `TaskSearch`, `TaskViewMenu` |
 | Bulk actions | Selection bar | `src/modules/tasks/TaskBulkBar.tsx` | `TaskBulkBar` |
 | Pomodoro | Timer | `src/modules/tasks/PomodoroTimer.tsx`, `PomodoroTask.tsx` | `PomodoroTimer` |
 | Capacity bar | Load vs. work day | `src/modules/tasks/CapacityBar.tsx` | `CapacityCard` |
@@ -214,7 +214,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | StatsStrip                                   |
 | Show results in + 8 stat tiles               |
 | Cumulative P/L | P/L by ticker | calendar    |
-| Fixed-height scrollable stat cards (2 cols)  |
+| Benchmark card                               |
+| PillTabs (journal insights) + panel          |
 | PillTabs (sections)                          |
 | Closed / Open / Not taken / Orders / Tags / FX / Dividends / ACB tables |
 +----------------------------------------------+
@@ -226,7 +227,8 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 | Page, tabs, stats | Layout, icon-only Sync and Import CSV (`src/components/ui/icon-button.tsx`), tabs from `src/components/ui/pill-tabs.tsx`; loading screen `LedgerSkeleton` in `src/components/ui/dashboard-skeletons.tsx` | `src/modules/trades/TradesPage.tsx` | `TradesPage`, `Ledger`, `StatsStrip`, `PillTabs` |
 | Tables | Closed, open, orders, tags, FX | `src/modules/trades/TradesPage.tsx` | `ClosedTable`, `OpenTable`, `OrdersTable`, `TagsTable`, `FxTable` |
 | Not taken tab | Paper trades skipped or passed on, "Not taken" badge, add/edit/delete | `src/modules/trades/MissedTrades.tsx` | `MissedTrades`, `MissedTradeDialog`, `NotTakenBadge` |
-| Stat tiles and cards | Between the StatsStrip and the section tabs: unit dropdown and 8 tiles above the charts, equal-height (h-60) scrollable cards below the calendar, filled when scrolled near (`src/components/ui/when-near.tsx`). R, expectancy, drawdown, rules split, missed trades, adherence, after-loss, breakdowns, fees/FX, open exposure by sector, benchmark | `src/modules/trades/LedgerStats.tsx` | `LedgerStats`, `Benchmark`, `SectorInput` |
+| Stat tiles and benchmark | Between the StatsStrip and the insights tabs: unit dropdown and 8 tiles above the charts, the benchmark card (h-60) below the calendar | `src/modules/trades/LedgerStats.tsx` | `LedgerStats`, `Benchmark` |
+| Journal insights panel | Above the section tabs: tabs Analysis, Results, Rules, Missed, After a loss, Adherence, Breakdown, Fees, Exposure over one panel like the trades list's; the chosen tab is remembered | `src/modules/trades/LedgerStats.tsx`, `src/modules/trades/shared.tsx` | `Insights`, `SectorInput`, `TabPanel` |
 | Dividends, ACB | Tax sections | `src/modules/trades/LedgerSections.tsx` | `DividendsTable`, `AcbSection` |
 | Charts | Performance charts | `src/modules/trades/TradesCharts.tsx` | exports in file |
 | Search | Ledger search | `src/modules/trades/LedgerSearch.tsx` | file |
@@ -372,7 +374,7 @@ Mark all as read and Refresh in the header are icon-only `IconButton`s with a th
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Sidebar icon, Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
+| Home tile, palette row | Open the Luna Terminal window; there is no page | `src/pages/Index.tsx` | `openTerminalWindow` (`src/lib/terminalNative.ts`, `src-tauri/src/terminal.rs`) |
 | Title bar and tabs | Tabs, new tab, other shells, settings, window buttons | `src-taskbar/src/term/view.rs` (tab strip shared with Luna Files: `src-taskbar/src/files/views/chrome.rs`) | file |
 | Panes | Shell output, colours, cursor, links, failed-command marks | `src-taskbar/src/term/paint.rs` | file |
 | Find bar, suggestions, stopped shell, questions | Drawn over the panes | `src-taskbar/src/term/view.rs` | file |

@@ -1,3 +1,7 @@
+import { m } from "framer-motion";
+import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
+import { WhenNear } from "@/components/ui/when-near";
+import { useAppActivity } from "@/lib/appActivity";
 import type { ReactNode } from "react";
 import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -68,4 +72,21 @@ export const Td = ({ children, right, hide, className = "" }: { children?: React
 
 export function Empty({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`p-8 text-center text-sm text-muted-foreground ${className}`}>{children}</div>;
+}
+
+export function TabPanel({ tab, shown, label, children }: { tab: string; shown: string; label: string; children: ReactNode }) {
+  const { still } = useAppActivity();
+  return (
+    <div role="tabpanel" aria-label={label} aria-busy={tab !== shown} className="glass-card h-[26rem] overflow-y-auto overscroll-auto overflow-x-hidden scrollbar-thin pb-8">
+      {tab !== shown ? (
+        <div className="p-4">
+          <SkeletonLines count={8} />
+        </div>
+      ) : (
+        <m.div key={shown} initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }}>
+          <WhenNear fallback={<SkeletonLines className="p-4" count={8} />}>{children}</WhenNear>
+        </m.div>
+      )}
+    </div>
+  );
 }

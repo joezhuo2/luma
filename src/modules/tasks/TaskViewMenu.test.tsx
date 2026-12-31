@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
 import { taskView } from "@/lib/taskView";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const taskCategories = [
   { id: "c1", name: "Work", color: "hsl(0 0% 50%)" },
@@ -51,7 +52,7 @@ describe("Sort & Filter", () => {
   });
 
   it("opens, closes on Escape, and applies a sort", async () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     expect(visibleNames()).toEqual(["Alpha", "Charlie", "Bravo"]);
 
     const trigger = screen.getByRole("button", { name: /Sort & Filter/ });
@@ -62,14 +63,14 @@ describe("Sort & Filter", () => {
     act(() => taskView.setSort({ key: "name", dir: "desc" }));
     // The list fades out, swaps, and fades back in.
     await waitFor(() => expect(visibleNames()).toEqual(["Charlie", "Bravo", "Alpha"]));
-    expect(trigger.textContent).toContain("Name");
+    expect(screen.getByLabelText("Sorted by Name, descending")).toBeTruthy();
 
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("filters by category chip, badges the count, and resets", async () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: /Sort & Filter/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Home", pressed: false }));
     await waitFor(() => expect(visibleNames()).toEqual(["Alpha"]));
@@ -79,9 +80,30 @@ describe("Sort & Filter", () => {
     await waitFor(() => expect(visibleNames()).toHaveLength(3));
   });
 
+  it("searches from the toolbar, focused by /, without counting as a menu filter", async () => {
+    render(<TasksPage />, { wrapper: TooltipProvider });
+    const search = screen.getByRole("searchbox", { name: "Search tasks" });
+    fireEvent.keyDown(document.body, { key: "/", code: "Slash" });
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: "alp" } });
+    await waitFor(() => expect(visibleNames()).toEqual(["Alpha"]));
+    expect(screen.queryByLabelText(/filters? active/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    await waitFor(() => expect(visibleNames()).toHaveLength(3));
+  });
+
+  it("searches snoozed tasks too", async () => {
+    tasks = [base({ id: "a", name: "Alpha", someday: true }), base({ id: "b", name: "Bravo", someday: true })];
+    taskView.setFilters({ name: "alp" });
+    render(<TasksPage />, { wrapper: TooltipProvider });
+    expect(screen.queryByText("No tasks match the filters.", { exact: false })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Show 1 snoozed/i }));
+    await waitFor(() => expect(visibleNames()).toEqual(["Alpha"]));
+  });
+
   it("shows an empty state when nothing matches", async () => {
     taskView.setFilters({ name: "zzz" });
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     expect(visibleNames()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     await waitFor(() => expect(visibleNames()).toHaveLength(3));

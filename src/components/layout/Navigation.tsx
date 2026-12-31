@@ -31,8 +31,6 @@ export const visibleTabIds = (): TabId[] => {
   return [...top, ...bottom];
 };
 
-export const pageIds = (): TabId[] => visibleTabIds().filter((id) => id !== "terminal");
-
 /** The phone bar has room for the views, not the tools. */
 const PHONE_TABS = new Set<TabId>(MODULE_IDS.filter((id) => moduleById[id].phone));
 

@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
 import { toast } from "sonner";
-import { SidebarNav, BottomNav, pageIds, type TabId } from "@/components/layout/Navigation";
+import { SidebarNav, BottomNav, visibleTabIds, type TabId } from "@/components/layout/Navigation";
 import { AnimatePresence } from "framer-motion";
 import NebulaBackdrop from "@/components/layout/NebulaBackdrop";
 import ObsidianBackdrop from "@/components/layout/ObsidianBackdrop";
@@ -236,8 +236,8 @@ const Index = () => {
   });
   useDndHotkey();
   usePrivacyHotkey();
-  useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(pageIds(), t, 1)));
-  useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(pageIds(), t, -1)));
+  useShortcut("general.nextPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, 1)));
+  useShortcut("general.previousPage", () => setActiveTab((t) => stepTab(visibleTabIds(), t, -1)));
 
   // Most recent backdrop tabs first. Updated during render, so the new tab's
   // backdrop mounts in the same commit as its page.
