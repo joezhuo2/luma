@@ -159,7 +159,7 @@ describe("ReaderView", () => {
     expect(mark.closest("[data-mark]")).toHaveStyle({ left: "10%", top: "20%", width: "30%", height: "5%" });
     expect(screen.getByRole("button", { name: "Pinned here" }).closest("[data-page]")).toHaveAttribute("data-page", "2");
     expect(container.querySelectorAll("[data-canvas] [data-mark]")).toHaveLength(0);
-    fireEvent.focus(mark);
+    act(() => mark.focus());
     expect((await screen.findAllByText("Check this limit")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Hide AI marks" }));
     await act(async () => {});

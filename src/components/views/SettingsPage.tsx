@@ -1013,16 +1013,15 @@ export default function SettingsPage() {
                       {entry.title}
                     </button>
                     {entry.children.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => expandNav(entry.id, !open)}
+                      <IconButton
+                        icon={ChevronDown}
+                        label={`${entry.title} sub sections`}
+                        variant="ghost"
+                        className={open ? undefined : "-rotate-90"}
                         aria-expanded={open}
                         aria-controls={childrenId}
-                        aria-label={`${entry.title} sub sections`}
-                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      >
-                        <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? "" : "-rotate-90"}`} />
-                      </button>
+                        onClick={() => expandNav(entry.id, !open)}
+                      />
                     )}
                   </div>
                   <AnimatePresence initial={false}>

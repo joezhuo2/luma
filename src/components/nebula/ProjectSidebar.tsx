@@ -53,15 +53,15 @@ export default function ProjectSidebar() {
           return (
             <div key={project.id} className="mb-1">
               <div className="group flex items-center gap-0.5 rounded-md px-1 hover:bg-white/5">
-                <button
-                  type="button"
-                  className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
+                <NebulaIconButton
+                  icon={ChevronRight}
+                  label={isCollapsed ? `Expand ${project.name}` : `Collapse ${project.name}`}
+                  variant="ghost"
+                  small
+                  className={isCollapsed ? undefined : "rotate-90"}
                   onClick={() => setCollapsed((c) => ({ ...c, [project.id]: !c[project.id] }))}
-                  aria-label={isCollapsed ? `Expand ${project.name}` : `Collapse ${project.name}`}
                   aria-expanded={!isCollapsed}
-                >
-                  <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isCollapsed ? "" : "rotate-90"}`} />
-                </button>
+                />
                 <NebulaTip label={`Open ${project.name}`} hint={project.path} side="right">
                   <button
                     type="button"

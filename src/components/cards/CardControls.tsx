@@ -1,6 +1,6 @@
 import { Check, Eye, LayoutGrid, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { GLASS_ICON_BUTTON, IconButton } from "@/components/ui/icon-button";
+import { IconButton } from "@/components/ui/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { arrange, cardLayouts, COLS, isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
 import type { CardDef } from "./card";
@@ -25,7 +25,7 @@ export function CardControls({ page, cards }: { page: string; cards: readonly Ca
           {hidden.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <IconButton icon={Plus} label="Show a hidden card" className={GLASS_ICON_BUTTON} />
+                <IconButton icon={Plus} label="Show a hidden card" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {hidden.map((c) => (
@@ -37,10 +37,10 @@ export function CardControls({ page, cards }: { page: string; cards: readonly Ca
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <IconButton icon={RotateCcw} label="Reset layout" onClick={reset} className={GLASS_ICON_BUTTON} />
+          <IconButton icon={RotateCcw} label="Reset layout" onClick={reset} />
         </>
       )}
-      <IconButton icon={editing ? Check : LayoutGrid} label={editing ? "Finish editing" : "Edit layout"} onClick={() => cardLayouts.setEditing(editing ? null : page)} className={GLASS_ICON_BUTTON} />
+      <IconButton icon={editing ? Check : LayoutGrid} label={editing ? "Finish editing" : "Edit layout"} onClick={() => cardLayouts.setEditing(editing ? null : page)} />
     </div>
   );
 }

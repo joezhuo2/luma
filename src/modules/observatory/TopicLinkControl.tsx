@@ -46,7 +46,7 @@ function Chips({ kind, id }: { kind: LinkKind; id: string }) {
             <Star className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
             <span className="truncate" data-private>{t.title} · {t.course}</span>
           </button>
-          <IconButton icon={X} label={`Unlink ${t.title}`} variant="ghost" small onClick={(e) => { e.stopPropagation(); void write(t, false); }} />
+          <IconButton icon={X} label="Unlink" aria-label={`Unlink ${t.title}`} variant="ghost" small onClick={(e) => { e.stopPropagation(); void write(t, false); }} />
         </span>
       ))}
     </div>

@@ -763,18 +763,6 @@
     background: hsl(var(--obsidian-amethyst) / 0.16);
   }
 
-  .obsidian-action {
-    color: hsl(var(--obsidian-mist));
-    background: linear-gradient(135deg, hsl(var(--obsidian-purple) / 0.3), hsl(var(--obsidian-magenta) / 0.18));
-    border-color: hsl(var(--obsidian-lilac) / 0.3);
-    transition: border-color 150ms, box-shadow 150ms;
-  }
-
-  .obsidian-action:hover:not(:disabled) {
-    border-color: hsl(var(--obsidian-lavender) / 0.55);
-    box-shadow: 0 0 18px hsl(var(--obsidian-amethyst) / 0.35);
-  }
-
   .sidebar-obsidian {
     background: linear-gradient(180deg, hsl(var(--obsidian-plum) / 0.7) 0%, hsl(var(--obsidian-sidebar-mid) / 0.8) 50%, hsl(var(--obsidian-sidebar-bottom) / 0.55) 100%);
     border-color: transparent;
@@ -2658,16 +2646,8 @@
   }
 
   .orbit-habit-grip {
-    display: inline-flex;
-    padding: 0.15rem;
-    border-radius: 0.35rem;
-    color: hsl(var(--muted-foreground) / 0.7);
     cursor: grab;
     touch-action: none;
-  }
-
-  .orbit-habit-grip:hover {
-    color: hsl(var(--orbit-ice));
   }
 
   .orbit-habit-name {
@@ -4187,17 +4167,6 @@ html.perf-still .horizon-dot-cascade {
   html[data-theme="default"] .obsidian-tag {
     color: hsl(var(--mono-200));
     background: hsl(var(--glass-bg) / 0.1);
-  }
-
-  html[data-theme="default"] .obsidian-action {
-    color: hsl(var(--mono-50));
-    background: hsl(var(--glass-bg) / 0.08);
-    border-color: hsl(var(--glass-bg) / 0.25);
-  }
-
-  html[data-theme="default"] .obsidian-action:hover:not(:disabled) {
-    border-color: hsl(var(--glass-bg) / 0.5);
-    box-shadow: 0 0 18px hsl(var(--glass-bg) / 0.12);
   }
 
   html[data-theme="default"] .home-space::before,

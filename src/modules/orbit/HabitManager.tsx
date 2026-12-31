@@ -218,23 +218,23 @@ function HabitRow({
   return (
     <li className={`orbit-habit-row ${dragging ? "orbit-habit-row-dragging" : ""}`} data-habit-id={habit.id}>
       <div className="flex items-center gap-2">
-        <GlassTip label="Drag to reorder" hint="Or use the arrow keys" tone="orbit">
-          <button
-            type="button"
-            className="orbit-habit-grip"
-            aria-label={`Move ${habit.name}`}
-            onPointerDown={onGrab}
-            onKeyDown={(e) => {
+        <IconButton
+          icon={GripVertical}
+          label={`Move ${habit.name}`}
+          hint="Drag to reorder, or use the arrow keys"
+          tone="orbit"
+          variant="ghost"
+          small
+          className="orbit-habit-grip"
+          onPointerDown={onGrab}
+          onKeyDown={(e) => {
               if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
                 onMove(e.key === "ArrowUp" ? -1 : 1);
               }
             }}
-          >
-            <GripVertical className="w-3.5 h-3.5" />
-          </button>
-        </GlassTip>
-        <GlassTip label="Colour" hint={picking ? "Close" : "Change"} tone="orbit">
+        />
+        <GlassTip label={`Colour of ${habit.name}`} hint={picking ? "Close" : "Change"} tone="orbit">
           <button
             type="button"
             className="orbit-habit-dot orbit-habit-dot-button"

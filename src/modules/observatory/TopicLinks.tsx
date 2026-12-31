@@ -23,7 +23,7 @@ function Chip({ icon: Icon, label, onRemove }: { icon: typeof ListTodo; label: s
     <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-xs">
       <Icon className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
       <span className="truncate" data-private>{label}</span>
-      <IconButton icon={X} label={`Unlink ${label}`} variant="ghost" small onClick={onRemove} />
+      <IconButton icon={X} label="Unlink" aria-label={`Unlink ${label}`} variant="ghost" small onClick={onRemove} />
     </span>
   );
 }

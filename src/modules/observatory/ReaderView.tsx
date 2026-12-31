@@ -110,15 +110,15 @@ function MarkView({ mark, onDelete, onMove }: { mark: Mark; onDelete: (id: strin
           className={`pointer-events-auto absolute cursor-move focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pin ? "" : "inset-0"} ${SHAPE_CLASS[mark.shape]}`}
         />
       </GlassTip>
-      <button
-        type="button"
-        aria-label={`Delete mark: ${mark.note}`}
+      <IconButton
+        icon={X}
+        label={`Delete mark: ${mark.note}`}
+        small
+        danger
+        className="pointer-events-auto absolute -right-3 -top-3 bg-background opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={() => onDelete(mark.id)}
-        className="pointer-events-auto absolute -right-2 -top-3 flex h-4 w-4 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow focus:opacity-100 group-hover:opacity-100"
-      >
-        <X className="h-3 w-3" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 }
@@ -612,27 +612,30 @@ export function ReaderView({ resource, code, topics, onBack, spot }: Props) {
             {chats.length + (aiAskResource ? 1 : 0) > 1 && (
               <div role="group" aria-label="Chats" className="sticky top-0 z-10 flex gap-1.5 overflow-x-auto bg-background p-1">
                 {aiAskResource && (
-                  <button
+                  <GlassTip label="Chat about the whole PDF">
+                    <button
                     type="button"
                     aria-label="Chat about the whole PDF"
                     aria-pressed={activeChat === 0}
                     onClick={() => setActiveChat(0)}
-                    className={`flex h-10 w-14 shrink-0 items-center justify-center rounded border transition-opacity ${activeChat === 0 ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
+                    className={`flex h-10 w-14 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-80 items-center justify-center rounded border transition-opacity ${activeChat === 0 ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
                   >
                     <FileText className="h-4 w-4" aria-hidden="true" />
                   </button>
+                  </GlassTip>
                 )}
                 {chats.map((c, i) => (
-                  <button
-                    key={c.id}
+                  <GlassTip key={c.id} label={`Chat ${i + 1}`}>
+                    <button
                     type="button"
                     aria-label={`Chat ${i + 1}`}
                     aria-pressed={c.id === activeChat}
                     onClick={() => setActiveChat(c.id)}
-                    className={`h-10 w-14 shrink-0 overflow-hidden rounded border bg-white transition-opacity ${c.id === activeChat ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
+                    className={`h-10 w-14 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-80 overflow-hidden rounded border bg-white transition-opacity ${c.id === activeChat ? "border-sky-500 ring-1 ring-sky-500" : "border-border/60 opacity-60 hover:opacity-100"}`}
                   >
                     <img src={c.url} alt="" className="h-full w-full object-cover object-left-top" />
                   </button>
+                  </GlassTip>
                 ))}
               </div>
             )}
