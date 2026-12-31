@@ -1,7 +1,8 @@
 import { useContext } from "react";
 import { CalendarDays, CandlestickChart, CheckCircle2, FileText, Link2, Mail, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { GlassTip } from "@/components/ui/glass-tooltip";
+import { IconButton } from "@/components/ui/icon-button";
+import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTasks, useTransactions } from "@/contexts/AppContext";
 import { linkKey, useItemLinks, useSetItemLink, type ItemLink, type LinkTarget } from "@/hooks/useItemLinks";
@@ -20,18 +21,15 @@ export function ItemNoteLink({ kind, itemId, title, meta, className = "" }: Link
 
   return (
     <Popover>
-      <GlassTip label={linked ? "Linked note" : "Link to a vault note"} hint={linked?.notePath}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={linked ? `Linked note: ${noteName(linked.notePath)}` : `Link ${title} to a vault note`}
-            onClick={(e) => e.stopPropagation()}
-            className={`p-1 shrink-0 ${linked ? "text-primary" : "text-muted-foreground hover:text-primary"} ${className}`}
-          >
-            <Link2 className="w-3.5 h-3.5" />
-          </button>
-        </PopoverTrigger>
-      </GlassTip>
+      <PopoverTrigger asChild>
+        <IconButton
+          icon={Link2}
+          label={linked ? `Linked note: ${noteName(linked.notePath)}` : `Link ${title} to a vault note`}
+          variant="ghost"
+          className={cn(linked && "text-primary", className)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-2 p-3" onClick={(e) => e.stopPropagation()}>
         <p className="text-xs font-medium text-muted-foreground">Linked note</p>
         <NotePicker value={linked?.notePath} onChange={(path) => void setLink(target, path)} />
