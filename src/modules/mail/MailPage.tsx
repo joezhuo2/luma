@@ -11,7 +11,11 @@ import { useMailDigest, useMailMessages, useMailStatus, useRefreshMailDigest } f
 import { useTradesSync } from "@/hooks/useTrades";
 import { AI_PROVIDER_LABELS } from "@/lib/ai";
 import { announce } from "@/lib/announce";
-import { useAppUi } from "@/lib/appUi";
+import { appUi, useAppUi } from "@/lib/appUi";
+import { PageHints } from "@/components/links/Hints";
+import { useOpenRequest } from "@/lib/openItem";
+import { spotItem } from "@/lib/spotItem";
+import { reveal } from "@/modules/jobs/pageCards";
 import { arrange, cardLayouts, isHidden } from "@/lib/cardLayout";
 import { useIsInstalled } from "@/lib/installedModules";
 import { jobFollowUpAlerts, relativeDate, type MailAccount, type MailStatus } from "@/lib/mail";
@@ -49,6 +53,15 @@ function Dashboard({ status }: { status: MailStatus }) {
     cardLayouts.show("mail", ALL_MAIL.id, arrange(layout, CARDS), ALL_MAIL.defaultSize);
     toast("All mail is back on the page to show your search");
   }, [wanted]);
+  useOpenRequest(
+    "subscription",
+    (item) => {
+      reveal("mail", CARDS, "subscriptions");
+      spotItem(item, () => appUi.setMailSearch(item.title));
+    },
+    !digest.isLoading,
+    "mail:",
+  );
   const readAt = useMailReadAt();
   const hasUnread = useMemo(() => [...(items ?? []), ...(messages.data?.items ?? [])].some((m) => isUnreadMail(m, readAt)), [items, messages.data, readAt]);
   const now = new Date();
@@ -102,6 +115,7 @@ function Dashboard({ status }: { status: MailStatus }) {
           ))}
         </ul>
       )}
+      <PageHints page="mail" />
       <CardGrid page="mail" cards={CARDS} />
     </>
   );

@@ -3,6 +3,8 @@ import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown, ExternalLink, ListPlus } from "lucide-react";
 import { toast } from "sonner";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
+import { mailItem } from "@/lib/itemSources";
+import { useOpened } from "@/lib/openItem";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { useAppActions, useTaskCategories } from "@/contexts/AppContext";
 import { mailTask, relativeDate, type MailItem } from "@/lib/mail";
@@ -13,6 +15,7 @@ import { openMailLink, PANEL_ACTION } from "./courier";
 interface ItemRowProps {
   detail?: boolean;
   item: MailItem;
+  itemKey?: string;
   now: Date;
   showAccount: boolean;
   title?: string;
@@ -21,8 +24,9 @@ interface ItemRowProps {
   children?: ReactNode;
 }
 
-export function ItemRow({ item, detail, now, showAccount, title, note, actions, children }: ItemRowProps) {
+export function ItemRow({ item, itemKey, detail, now, showAccount, title, note, actions, children }: ItemRowProps) {
   const [open, setOpen] = useState(false);
+  useOpened(open ? mailItem(item) : null);
   const readAt = useMailReadAt();
   const panelId = `mail-details-${item.id}`;
   const { addTask } = useAppActions();
@@ -38,7 +42,7 @@ export function ItemRow({ item, detail, now, showAccount, title, note, actions, 
     { label: "Received", value: new Date(item.receivedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) },
   ];
   return (
-    <li className="[content-visibility:auto] [contain-intrinsic-size:auto_3.25rem]">
+    <li data-item={itemKey} className="[content-visibility:auto] [contain-intrinsic-size:auto_3.25rem]">
       <button
         type="button"
         aria-expanded={open}

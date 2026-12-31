@@ -3,12 +3,14 @@ import { m } from "framer-motion";
 import { Check, EyeOff, Repeat, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { CardLine } from "@/components/cards/CardFrame";
+import { ItemActions } from "@/components/links/Related";
 import type { CardProps } from "@/components/cards/card";
 import { useAppActions, useTransactions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
 import { useChangeSubscription } from "@/hooks/useMail";
 import { categorise } from "@/lib/finance";
 import { useIsInstalled } from "@/lib/installedModules";
+import { itemKey } from "@/lib/items";
 import { formatDay, relativeDate, type MailAccount, type SubscriptionAction } from "@/lib/mail";
 import { parseAmount, type subscriptionCharge } from "@/lib/mailPurchases";
 import type { Subscription } from "@/lib/subscriptions";
@@ -65,6 +67,7 @@ function SubscriptionRow({ subscription: s, charge, now, showAccount, detail, ac
   return (
     <ItemRow
       item={s.item}
+      itemKey={itemKey({ kind: "subscription", id: `mail:${s.key}` })}
       now={now}
       showAccount={showAccount}
       detail={detail}
@@ -86,6 +89,7 @@ function SubscriptionRow({ subscription: s, charge, now, showAccount, detail, ac
           <button type="button" onClick={() => actions.drop(s, "hide")} className={PANEL_ACTION}>
             Not a subscription <EyeOff className="w-3 h-3" aria-hidden />
           </button>
+          <ItemActions item={{ kind: "subscription", id: `mail:${s.key}`, title: s.service }} />
         </>
       }
     >

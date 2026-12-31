@@ -70,7 +70,9 @@ vi.mock("@/hooks/useTrades", () => ({
 }));
 
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
+vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section>, ItemActions: () => null }));
 
+import { appUi } from "@/lib/appUi";
 import PINNED from "./cards";
 import { cumulativeData, dailyData, tickerData } from "./TradesCharts";
 import TradesPage from "./TradesPage";
@@ -100,6 +102,17 @@ afterEach(() => {
 });
 
 describe("TradesPage", () => {
+  it("opens the trade another section asked for", async () => {
+    const { id } = data.events[0];
+    render(<TradesPage />);
+    act(() => appUi.setOpenItem({ kind: "trade", id: "gone", title: "Old" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => appUi.setOpenItem({ kind: "trade", id, title: "Trade" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("region", { name: "Related" })).toHaveTextContent(id);
+    expect(appUi.getState().openItem).toBeNull();
+  });
+
   it("marks new fills as read from the button left of Sync", async () => {
     ledgerRead.markAll(Date.parse("2026-03-01T00:00:00Z"));
     render(<TradesPage />);

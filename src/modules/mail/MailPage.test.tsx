@@ -37,6 +37,8 @@ vi.mock("@/contexts/AppContext", () => ({ useAppActions: () => ({ addTask: vi.fn
 vi.mock("@/hooks/useFinance", () => ({ useFinance: () => ({ rules: [], skips: [] }) }));
 vi.mock("@/modules/financials/shared", () => ({ useKnownSources: () => h.known }));
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
+vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
+vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: vi.fn() }) }));
 
 const { appUi } = await import("@/lib/appUi");
 const { NoteNavigateContext } = await import("@/modules/tasks/TaskNoteLink");
@@ -90,6 +92,17 @@ beforeEach(() => {
 });
 
 describe("The Courier", () => {
+  it("brings back a hidden subscriptions card for a subscription asked for from elsewhere", () => {
+    cardLayouts.hide("mail", "subscriptions", arrange(cardLayouts.get("mail"), PINNED));
+    show();
+    expect(document.querySelector('[data-card="subscriptions"]')).toBeNull();
+    const id = "mail:acme music";
+    act(() => appUi.setOpenItem({ kind: "subscription", id, title: "Acme Music" }));
+    expect(document.querySelector('[data-card="subscriptions"]')).not.toBeNull();
+    expect(document.querySelector(`[data-item="subscription:${id}"]`)).not.toBeNull();
+    expect(appUi.getState().openItem).toBeNull();
+  });
+
   it("shows subscriptions instead of job applications, with all mail above the detail cards", () => {
     show();
     expect(screen.queryByText(/applications/i)).toBeNull();
