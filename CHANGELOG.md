@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.0] - 2026-12-31 - Arrange every page yourself, and sections that work together.
+
+### Added
+
+- **Cards you arrange on nine pages:** The Pulse, The Orbit, The Vault, The Ledger, The Courier, The Voyage, The Signal, The Atmosphere and The Observatory. Drag a card anywhere, also with gaps, resize it from any side, hide it, or right-click it to change its title, colour, number of rows and charts. Larger cards show more.
+- **Pin a card from another page to The Pulse**, and home cards for The Voyage and The Signal.
+- **Layout presets.** Save the layout of every page under a name, such as School or Weekend, and switch with a click, a key (`Shift+L` for the next one) or by day and time.
+- **Related.** Link any two items, such as a task and an email or a trade and a note. The link shows from both sides and opens the exact item.
+- **Send to.** Make a task, event, note, transaction, wishlist item or post idea out of what is open, filled in and linked to where it came from, or ask Claude about it.
+- **Today in order.** One card with the day of every section: events, tasks, bills, trades, posts, interviews, habits and focus.
+- **Hints.** A quiet line when another section knows something useful, such as a task due during an event. They use plain rules, no AI, and can be switched off by kind.
+- **Wishlist in The Vault.** Paste a product link to get the name, picture and price. Items are grouped by store, prices are checked about once a day, and an alert comes when one falls to your target or a new low. The desktop app can also read a store cart; it never changes one and never buys.
+- **All mail and Subscriptions in The Courier.** Search every cached email in one card, and see what renews next, what it costs and which trial is about to end.
+- **Outlook in The Courier**, for school, work and personal accounts. It needs a free Microsoft app ID; the steps are in the keys dialog.
+- **A notification when a mail or calendar login has expired**, with a button to reconnect.
+- **Chart styles.** Switch most charts between lines, areas, bars, dots, heat maps and more. Each chart remembers its own.
+- **Claude may use the browser** (Settings → AI: Never, Ask or Always). It is Never by default and covers every chat that runs on Claude Code. Ask shows Allow and Deny in the chat.
+- **Posts and Reels are separate tabs** for Instagram in The Signal.
+- **Appearance settings** for the accent colour, corners, glass, spacing, text size and animation speed, for the whole app or one section.
+- **Choose the header buttons** of The Engine, The Horizon and The Archive, and change shortcuts that were fixed before.
+- **Export and import all settings and layouts** as one file, with Undo. It never holds keys, sign-ins or mail.
+
+### Changed
+
+- **Luna opens from the tray or the hotkey at once.** The window and sidebar show first, then bars in the places of the cards, then the page, with your typed text and scroll position kept.
+- **Buttons that are not the main action are now icons** with a tooltip, in the same style across the app. Dialog buttons keep their text.
+- **Home cards share one gray glass.** Settings → The Pulse → Section backdrops brings the pictures and colours back.
+- **The Engine shows its search bar**, and Categories and Sort & Filter are icons.
+- **The Ledger's journal insights are one card with tabs.**
+- **Subscriptions replace the job cards in The Courier.** Job emails are still in All mail and The Voyage.
+- **Terminal is no longer in the sidebar.** The taskbar, Start and the hotkey still open it.
+- **LinkedIn drafts** get a short hook, one still image that works without the text, and links only in the first comment.
+
+### Fixed
+
+- Labels on The Vault's charts over time no longer run into each other.
+- The "AI journal analysis is off" note in The Ledger has proper spacing.
+- Adding an application by hand in The Voyage for a posting it had only found now opens it under its new status.
+
+### Security
+
+- **Luna is now code signed.** The installer, the app, the taskbar, Luna Files, Luna Terminal and the uninstaller carry a signature with a timestamp.
+- Updated `zbus` and `js-yaml`, and removed the unused `zip` library from the updater, all with known holes.
+
 ## [v0.23.16] - 2026-12-30 - The Signal makes and tracks Instagram reels.
 
 ### Added
