@@ -85,6 +85,17 @@ describe("arrange", () => {
     expect(placed).toEqual({ a: at(1, 0), new: at(0, 1) });
   });
 
+  it("puts a card marked first above a saved layout", () => {
+    const layout = { cards: { a: at(0, 0, 3), b: at(0, 1) }, hidden: [], settings: {} };
+    expect(arrange(layout, [{ id: "new", defaultSize: { w: 3, h: 1 }, first: true }, ...specs("a", "b")])).toEqual({ new: at(0, 0, 3), a: at(0, 1, 3), b: at(0, 2) });
+  });
+
+  it("closes rows only an absent card held, and gives them back with it", () => {
+    const layout = { cards: { a: at(0, 0, 3), gone: at(0, 1, 3), b: at(0, 2) }, hidden: [], settings: {} };
+    expect(arrange(layout, specs("a", "b"))).toEqual({ a: at(0, 0, 3), b: at(0, 1) });
+    expect(arrange(layout, specs("a", "gone", "b"))).toEqual(layout.cards);
+  });
+
   it("raises a card to its minimum size", () => {
     const placed = arrange({ cards: { a: at(2, 0) }, hidden: [], settings: {} }, [{ id: "a", defaultSize: { w: 2, h: 2 }, minSize: { w: 2, h: 2 } }]);
     expect(placed.a).toEqual(at(1, 0, 2, 2));
