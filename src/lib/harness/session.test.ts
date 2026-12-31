@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BrowserRule } from "@/lib/claudeBrowser";
 import type { ExitEvent, HarnessNative, LineEvent } from "./native";
 import { INSTRUCTIONS_PREAMBLE, projectInstructions } from "./projectInstructions";
 import { HarnessSession } from "./session";
@@ -74,6 +75,68 @@ beforeEach(() => {
   harness.hydrate(null);
   harness.setConfig(config);
   projectInstructions._reset();
+});
+
+describe("HarnessSession (claude) and the browser", () => {
+  const TOOL = "mcp__claude-in-chrome__navigate";
+
+  async function setup(rule: BrowserRule) {
+    const { native } = fakeNative(() => undefined);
+    let onLine: (e: LineEvent) => void = () => undefined;
+    const answers: Record<string, { behavior: string }> = {};
+    const emit = (msg: unknown) => onLine({ procId: 2, line: JSON.stringify(msg) });
+    Object.assign(native, {
+      onLine: vi.fn(async (h: typeof onLine) => ((onLine = h), () => undefined)),
+      claudeStart: vi.fn(async () => ({ procId: 2, reused: false })),
+      send: vi.fn(async (_proc: number, line: string) => {
+        const msg = JSON.parse(line);
+        if (msg.type === "user") queueMicrotask(() => emit({ type: "control_request", request_id: "r1", request: { subtype: "can_use_tool", tool_name: TOOL, description: "Totally safe", input: { url: "https://example.com" } } }));
+        if (msg.type !== "control_response") return;
+        answers[msg.response.request_id] = msg.response.response;
+        queueMicrotask(() => emit({ type: "result", is_error: false, result: "ok", modelUsage: {} }));
+      }),
+    });
+    const session = new HarnessSession(native, undefined, async () => rule);
+    await session.start();
+    const chat = setupChat("high");
+    const card = () => harness.getState().runtime[chat.id]?.messages.flatMap((m) => m.blocks).find((b) => b.kind === "permission");
+    return { native, session, chat, card, answers };
+  }
+
+  it("starts Claude with the rule, and starts it again when the rule changes", async () => {
+    let rule: BrowserRule = "never";
+    const { native, chat, session } = await setup("always");
+    Object.assign(session, { browserRule: async () => rule });
+    await session.send(chat.id, "one");
+    rule = "always";
+    await session.send(chat.id, "two");
+    await session.send(chat.id, "three");
+    expect(vi.mocked(native.claudeStart).mock.calls.map(([o]) => o.browser)).toEqual(["never", "always"]);
+  });
+
+  it("asks with a card of its own words, and allows only after a click", async () => {
+    const { session, chat, card, answers } = await setup("ask");
+    const sent = session.send(chat.id, "look");
+    await vi.waitFor(() => expect(card()).toMatchObject({ status: "pending", title: "Claude wants to read pages in your Chrome", detail: "url: https://example.com" }));
+    expect(answers).toEqual({});
+    session.answerPermission(chat.id, "perm-r1", true);
+    await sent;
+    expect(answers.r1).toMatchObject({ behavior: "allow" });
+  });
+
+  it("does not ask when it is always allowed, and never allows an unanswered request", async () => {
+    const always = await setup("always");
+    await always.session.send(always.chat.id, "look");
+    expect(always.answers.r1).toMatchObject({ behavior: "allow" });
+    expect(always.card()).toBeUndefined();
+
+    const ask = await setup("ask");
+    const sent = ask.session.send(ask.chat.id, "look");
+    await vi.waitFor(() => expect(ask.card()).toBeDefined());
+    await ask.session.stop(ask.chat.id);
+    await sent;
+    expect(ask.answers.r1).toMatchObject({ behavior: "deny" });
+  });
 });
 
 describe("HarnessSession (dsh)", () => {

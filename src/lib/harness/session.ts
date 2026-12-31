@@ -15,6 +15,8 @@
  * and STOP_FORCE_MS after that the chat is released even if no exit arrived.
  * Pressing Stop a second time skips straight to the kill.
  */
+import { fetchAiStatus } from "@/lib/ai";
+import { browserDesk, CHROME_TOOLS, decideBrowser, type BrowserInput, type BrowserRule } from "@/lib/claudeBrowser";
 import { AcpClient, AcpError, type PermissionOutcome } from "./acpClient";
 import {
   initializeRequest,
@@ -68,6 +70,7 @@ interface PendingCard {
   respond: (allow: boolean) => void;
   /** Answers the engine that the turn was stopped. */
   cancel: () => void;
+  drop?: () => void;
 }
 
 interface ClaudeProc {
@@ -76,6 +79,7 @@ interface ClaudeProc {
   model: string;
   effort: Effort;
   mode: Mode;
+  browser: BrowserRule;
   sessionId: string;
   usage: Record<string, ClaudeModelUsage>;
   turn: { messageId: string; resolve: (result: { isError: boolean; text: string }) => void; reject: (err: Error) => void } | null;
@@ -131,6 +135,7 @@ export class HarnessSession {
   constructor(
     private native: HarnessNative,
     private notify: (title: string, body?: string) => void = () => undefined,
+    private browserRule: () => Promise<BrowserRule> = () => fetchAiStatus().then((s) => s.claude.browser ?? "never", () => "never"),
   ) {
     this.router = new Router((provider) => native.probe(provider));
   }
@@ -184,6 +189,7 @@ export class HarnessSession {
       if (key.startsWith(`${chatId}:`) && (engine === null || card.engine === engine)) {
         this.cards.delete(key);
         if (answer) card.cancel();
+        else card.drop?.();
         cancelled++;
       }
     }
@@ -554,8 +560,9 @@ export class HarnessSession {
    * ---------------------------------------------------------------- */
 
   private async claudeFor(chat: ChatMeta, workspace: string, model: string): Promise<ClaudeProc> {
+    const browser = await this.browserRule();
     const existing = this.claudeByChat.get(chat.id);
-    if (existing && existing.model === model && existing.effort === chat.effort) {
+    if (existing && existing.model === model && existing.effort === chat.effort && existing.browser === browser) {
       if (existing.mode !== chat.mode) {
         existing.mode = chat.mode;
         await this.native.send(existing.procId, setPermissionModeRequest(`mode-${newId()}`, chat.mode));
@@ -566,8 +573,8 @@ export class HarnessSession {
 
     const resume = Boolean(chat.claudeSessionId);
     const sessionId = chat.claudeSessionId ?? globalThis.crypto.randomUUID();
-    const started = await this.native.claudeStart({ chatId: chat.id, cwd: workspace, model, effort: chat.effort, mode: chat.mode, sessionId, resume });
-    const proc: ClaudeProc = { procId: started.procId, chatId: chat.id, model, effort: chat.effort, mode: chat.mode, sessionId, usage: {}, turn: null };
+    const started = await this.native.claudeStart({ chatId: chat.id, cwd: workspace, model, effort: chat.effort, mode: chat.mode, sessionId, resume, browser });
+    const proc: ClaudeProc = { procId: started.procId, chatId: chat.id, model, effort: chat.effort, mode: chat.mode, browser, sessionId, usage: {}, turn: null };
     this.claudeByChat.set(chat.id, proc);
     this.claudeByProc.set(started.procId, proc);
     if (!resume) harness.updateChat(chat.id, { claudeSessionId: sessionId });
@@ -576,6 +583,7 @@ export class HarnessSession {
   }
 
   private async runClaudeTurn(chat: ChatMeta, workspace: string, prompt: string, model: string, turn: TurnControl, retried = false): Promise<void> {
+    browserDesk.clear(chat.id);
     const proc = await this.claudeFor(chat, workspace, model);
     this.checkpoint(turn);
     const messageId = newId();
@@ -597,6 +605,26 @@ export class HarnessSession {
       return this.runClaudeTurn(fresh, workspace, [prompt.includes(INSTRUCTIONS_PREAMBLE) ? null : withInstructions(projectInstructions.forProject(chat.projectId), "").trim(), handoff, prompt].filter(Boolean).join("\n\n"), model, turn, true);
     }
     throw new Error(result.text || "Claude Code reported an error");
+  }
+
+  private askBrowser(proc: ClaudeProc, messageId: string, blockId: string, { requestId, toolName, input }: { requestId: string; toolName: string; input: unknown }) {
+    const { chatId, turn } = proc;
+    if (proc.browser === "never") return void this.native.send(proc.procId, permissionResponse(requestId, false, input)).catch(() => undefined);
+    const ask = (title: string, detail: string) =>
+      new Promise<boolean>((resolve) => {
+        if (!turn || proc.turn !== turn || this.turns.get(chatId)?.requested) return resolve(false);
+        this.editMessage(chatId, messageId, (b) => [...b, { kind: "permission", id: blockId, title, detail: detail || undefined, status: "pending" }]);
+        const no = () => resolve(false);
+        this.cards.set(`${chatId}:${blockId}`, { engine: "claude", respond: resolve, cancel: no, drop: no });
+        harness.persistChat(chatId);
+      });
+    void decideBrowser(chatId, toolName.slice(CHROME_TOOLS.length), (input ?? {}) as BrowserInput, proc.browser === "always", ask)
+      .then(({ allow, message }) => {
+        const { problem } = browserDesk.get(chatId);
+        if (problem && !allow) this.editMessage(chatId, messageId, (b) => (b.some((x) => x.kind === "notice" && x.text === problem) ? b : [...b, { kind: "notice", tone: "warning", text: problem }]));
+        return this.native.send(proc.procId, permissionResponse(requestId, allow, input, message));
+      })
+      .catch(() => undefined);
   }
 
   private onClaudeLine(proc: ClaudeProc, line: string) {
@@ -638,6 +666,10 @@ export class HarnessSession {
           const blockId = `perm-${event.requestId}`;
           if (!target) {
             void this.native.send(proc.procId, permissionResponse(event.requestId, false, event.input, "No turn is running."));
+            break;
+          }
+          if (event.toolName.startsWith(CHROME_TOOLS)) {
+            this.askBrowser(proc, target, blockId, event);
             break;
           }
           this.editMessage(chatId, target, (b) => [
