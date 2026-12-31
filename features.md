@@ -18,6 +18,11 @@ One card per section, in a grid you arrange yourself: The Orbit (clock and habit
 - **Card settings** (in edit mode, or right-click a card) change its title, accent colour, how many items it lists and whether it shows charts.
 - **Pin to home.** Right-click a card on a page that offers it, such as Habits in The Orbit, to put it on the home screen. **Unpin from home** takes it off. Home loads a page's cards only when one of them is pinned.
 - Layouts and card settings are saved per page and device (`luna-cards-<page>` and `luna-home-pins` in `localStorage`). The layout from before v0.24.0 is taken over.
+- **Layout presets** keep the arrangement of every page (card places, card settings, hidden cards and the cards pinned to home) under a name, such as School, Trading or Weekend. Up to 20.
+  - Switch from the presets menu beside **Edit layout**, from the search bar, with a key per preset, or with **Next layout preset** (`Shift+L`); keys are set in Settings → In-app shortcuts → General.
+  - Settings → The Pulse renames, reorders, duplicates and deletes presets, adds the look (colours, corners, glass, spacing, text size, animation speed) to one, and gives one days and hours.
+  - A timed preset switches once when its time begins, never while you edit a layout, drag, type or have a dialog open, and waits until you are done. A preset you pick yourself stays until the next time begins. When two times overlap, the one that began last wins; the end of a time changes nothing. Missed times are caught up when Luna is in front again, unless they are over.
+  - A preset is never overwritten by itself. When the layout differs from the active preset, the menu says so and offers **Update** and **Go back**; switching away from an unsaved layout shows **Undo**.
 - Every card has the same dark gray glass. **Settings → The Pulse → Section backdrops** gives the cards their section's picture and colours back (a small Living Sky, the black holes, your Nebula palette); it is off by default.
 - Every card opens its page.
 - The whole page sits on a white-gold black hole in deep navy, with a navy-and-gold sidebar, a white-gold Crystal logo and a matching search bar (Alt+Shift+Space on desktop, Ctrl+K on the web); the cards keep their own looks.
