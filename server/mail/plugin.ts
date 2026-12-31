@@ -12,6 +12,7 @@ import { createDigest } from "./digest";
 import { googleAuthUrl, googleClient, googleExchange, listGmail, searchGmail } from "./google";
 import { createPkce, listOutlook, microsoftAuthUrl, microsoftExchange, microsoftProblem } from "./microsoft";
 import { createMailStore } from "./store";
+import { createSubscriptionStore, SUBSCRIPTION_ACTIONS, type SubscriptionAction } from "./subscriptionStore";
 import { scanQuery, scanTransactions } from "./transfers";
 import type { FetchedMessage, MailConfig, MailListItem, MailProvider, StoredAccount, MailStatus } from "./types";
 
@@ -74,8 +75,10 @@ export function createMailMiddleware(
   };
 
   const cache = createMailCache(rootDir);
+  const subscriptions = createSubscriptionStore(rootDir);
   const digest = createDigest({
     store,
+    subscriptions,
     ai,
     cache,
     fetchAccount: (account, { since, newest, known }) =>
@@ -193,6 +196,7 @@ export function createMailMiddleware(
           if (!account) throw new MailError("Unknown account", 404);
           // Not revoked: Google revokes the whole grant for this client, which would sign the calendar out too.
           await store.remove(id);
+          await subscriptions.forget(id);
           ai.set({});
           digest.clear();
           sendJson(res, 200, { ok: true });
@@ -219,6 +223,16 @@ export function createMailMiddleware(
         if (route === "/digest") {
           if (method !== "GET") throw new MailError("Use GET", 405);
           sendJson(res, 200, await digest.get(url.searchParams.get("refresh") === "1"));
+          return;
+        }
+
+        if (route === "/subscriptions") {
+          if (method !== "POST") throw new MailError("Use POST", 405);
+          const { key, action } = ((await readJsonBody(req)) ?? {}) as Record<string, unknown>;
+          if (typeof key !== "string" || !key || key.length > 200) throw new MailError("key must be the name of a subscription");
+          if (!SUBSCRIPTION_ACTIONS.includes(action as SubscriptionAction)) throw new MailError(`action must be one of ${SUBSCRIPTION_ACTIONS.join(", ")}`);
+          await subscriptions.act(key, action as SubscriptionAction);
+          sendJson(res, 200, { subscriptions: await subscriptions.list(await store.list()) });
           return;
         }
 

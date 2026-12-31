@@ -47,6 +47,8 @@ mail-cache.json
 mail-cache.json.tmp
 mail-ai.json
 mail-ai.json.tmp
+mail-subscriptions.json
+mail-subscriptions.json.tmp
 trades.json
 trades.json.tmp
 *.damaged-*

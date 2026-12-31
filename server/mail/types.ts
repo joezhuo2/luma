@@ -76,6 +76,7 @@ export interface MailItem extends MailExtras {
   receivedAt: string;
   url: string;
   details?: MailDetail[];
+  kept?: true;
 }
 
 export interface MailTransfer {
@@ -99,6 +100,7 @@ export interface MailDigest {
   generatedAt: string;
   items: MailItem[];
   transfers: MailTransfer[];
+  subscriptions: MailItem[];
   errors: MailAccountError[];
 }
 
