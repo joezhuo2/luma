@@ -99,6 +99,13 @@ describe("subscription store", () => {
     expect((await store.list([me])).map((i) => i.subscription)).toEqual([{ kind: "receipt", service: "Acme", period: "month" }]);
   });
 
+  it("remembers who sent it, so a later payment still knows the store", async () => {
+    await store.sync([me], [{ ...mail("1", "2026-12-01", yearly), from: "Apple" }], ids("1"), at("2026-12-02"));
+    await store.sync([me], [], ids(), at("2026-12-20"));
+    expect(await store.list([me])).toMatchObject([{ from: "Apple", subscription: yearly }]);
+    expect((await store.list([me]))[0].subscription).toEqual(yearly);
+  });
+
   it("removes only what came from a disconnected account", async () => {
     await store.sync([me, other], [mail("1", "2026-12-01", yearly), mail("2", "2026-12-01", { ...yearly, service: "School" }, "b")], ids("1", "2"), at("2026-12-02"));
     await store.forget("b");

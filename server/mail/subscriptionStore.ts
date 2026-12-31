@@ -17,6 +17,7 @@ interface Note extends MailSubscription {
   category: MailCategory;
   receivedAt: string;
   url: string;
+  seller?: string;
 }
 
 interface Entry {
@@ -39,9 +40,10 @@ const isEntry = (v: unknown): v is Entry => {
   return !!e && isText(e.accountId) && isText(e.key) && Array.isArray(e.notes);
 };
 
-function mendNote({ price, oldPrice, period, date, ...note }: Note): Note {
+function mendNote({ price, oldPrice, period, date, seller, ...note }: Note): Note {
   return {
     ...note,
+    ...(isText(seller) && { seller }),
     ...(isText(price) && { price }),
     ...(isText(oldPrice) && { oldPrice }),
     ...(isText(period) && Object.hasOwn(PERIOD_DAYS, period) && { period }),
@@ -74,11 +76,11 @@ function isStale(notes: Note[], now: number): boolean {
   return now - last > (GRACE_DAYS + (period ? PERIOD_DAYS[period] : NO_PERIOD_DAYS)) * DAY_MS;
 }
 
-function toNote({ id, category, receivedAt, url, subscription }: MailItem): Note {
-  return { ...(subscription as MailSubscription), id, category, receivedAt, url };
+function toNote({ id, category, receivedAt, url, from, subscription }: MailItem): Note {
+  return { ...(subscription as MailSubscription), id, category, receivedAt, url, seller: from };
 }
 
-function toItem(account: MailAccount, { id, category, receivedAt, url, ...subscription }: Note): MailItem {
+function toItem(account: MailAccount, { id, category, receivedAt, url, seller, ...subscription }: Note): MailItem {
   return {
     id,
     accountId: account.id,
@@ -87,7 +89,7 @@ function toItem(account: MailAccount, { id, category, receivedAt, url, ...subscr
     category,
     confident: true,
     classifiedBy: "rules",
-    from: subscription.service,
+    from: seller || subscription.service,
     fromAddress: "",
     subject: subscription.service,
     snippet: "",
