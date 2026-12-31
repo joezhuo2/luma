@@ -27,12 +27,11 @@ import { openExternal } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { useBankStatus } from "@/hooks/useBanks";
 import { BankLinks } from "./BankLinks";
-import { ChartFrame, LineAreaChart, type Series } from "./FinanceCharts";
+import { NetWorthChart } from "./VaultCharts";
 import { CARD_TITLE, FIELD, ICON_BUTTON, useAccountOptions, useKnownSources, useMailItems } from "./shared";
 
 const AMBER = "hsl(38 92% 50%)";
 const RED = "hsl(0 72% 51%)";
-const WORTH_SERIES: Series<"worth">[] = [{ key: "worth", name: "Net worth", color: "hsl(160 84% 39%)", fillOpacity: 0.3 }];
 
 function Meter({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
   const ratio = max > 0 ? Math.min(1, value / max) : 0;
@@ -213,26 +212,29 @@ export function AccountsCard() {
     if (ok) setForm(BLANK_ACCOUNT);
   };
 
+  const total = (
+    <p className="text-2xl font-semibold tabular-nums" data-private>
+      <AnimatedNumber value={netWorth(balances)} format={money} />
+    </p>
+  );
+
   return (
     <div className="glass-card-hover p-5 space-y-3">
-      <p className={CARD_TITLE}>Accounts</p>
-      <p className="text-2xl font-semibold tabular-nums" data-private>
-        <AnimatedNumber value={netWorth(balances)} format={money} />
-      </p>
-      {accounts.length > 0 && (
-        <ChartFrame height={120}>
-          {(width, animate) => (
-            <LineAreaChart
-              width={width}
-              height={120}
-              data={trend}
-              labelKey="label"
-              series={WORTH_SERIES}
-              animate={animate}
-              label={`Net worth over the last 12 months: ${money(trend[trend.length - 1].worth)} now`}
-            />
-          )}
-        </ChartFrame>
+      {accounts.length > 0 ? (
+        <NetWorthChart
+          trend={trend}
+          heading={
+            <div className="min-w-0 space-y-3">
+              <p className={CARD_TITLE}>Accounts</p>
+              {total}
+            </div>
+          }
+        />
+      ) : (
+        <>
+          <p className={CARD_TITLE}>Accounts</p>
+          {total}
+        </>
       )}
       <ul className="space-y-1.5">
         {accounts.map((a) => (

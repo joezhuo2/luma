@@ -114,7 +114,7 @@ export function cashFlow(transactions: Transaction[], start: string | null, toda
     const label = daily
       ? key.slice(5)
       : new Date(`${key}-01T12:00:00`).toLocaleDateString("en-US", years ? { month: "short", year: "2-digit" } : { month: "short" });
-    return { label, income: round2(income), expense: round2(expense), net: round2(income - expense) };
+    return { key, label, income: round2(income), expense: round2(expense), net: round2(income - expense) };
   });
 }
 
@@ -139,11 +139,10 @@ export function netTrend(transactions: Transaction[]) {
     byDay.set(t.date, (byDay.get(t.date) ?? 0) + (t.type === "income" ? t.amount : -t.amount));
   }
   const days = [...byDay.keys()].sort();
-  const years = days.length > 0 && days[0].slice(0, 4) !== days[days.length - 1].slice(0, 4);
   let running = 0;
   return days.map((date) => {
     running += byDay.get(date)!;
-    return { date: years ? date : date.slice(5), savings: round2(running) };
+    return { date, savings: round2(running) };
   });
 }
 
@@ -239,12 +238,12 @@ export function accountBalances(accounts: Account[], transactions: Transaction[]
 export const netWorth = (balances: Map<string, number>) => round2([...balances.values()].reduce((sum, v) => sum + v, 0));
 
 export function netWorthTrend(accounts: Account[], transactions: Transaction[], today: string, months = 12) {
-  const out: { label: string; worth: number }[] = [];
+  const out: { month: string; worth: number }[] = [];
   const d = new Date(`${today.slice(0, 7)}-01T12:00:00`);
   d.setMonth(d.getMonth() - (months - 1));
   for (let i = 0; i < months; i++) {
     const end = i === months - 1 ? today : toLocalDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12));
-    out.push({ label: d.toLocaleDateString("en-US", { month: "short" }), worth: netWorth(accountBalances(accounts, transactions, end)) });
+    out.push({ month: end.slice(0, 7), worth: netWorth(accountBalances(accounts, transactions, end)) });
     d.setMonth(d.getMonth() + 1);
   }
   return out;

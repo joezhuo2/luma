@@ -19,14 +19,14 @@ import { ModalDialog } from "@/components/ui/modal-dialog";
 import { NumberInput } from "@/components/ui/number-input";
 import { useChanged } from "@/hooks/useChanged";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
-import { PERIODS, UNCATEGORISED, amountLabel, cashFlow, categorise, money, netTrend, periodStart, since, spendingSlices, totals, type Period } from "@/lib/finance";
+import { PERIODS, UNCATEGORISED, amountLabel, categorise, money, periodStart, since, totals, type Period } from "@/lib/finance";
 import { attachmentPath } from "@/lib/attachments";
 import { convert, inView, txCurrency, useUsdCad, type Currency, type CurrencyView } from "@/lib/fx";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { isDesktop } from "@/lib/platform";
 import { writeVaultBinary } from "@/lib/vaultNative";
-import { ChartFrame, DonutChart, LineAreaChart, type Series } from "./FinanceCharts";
+import { CashFlowChart, CategoryChart, SavingsTrend } from "./VaultCharts";
 import { AccountsCard, BudgetsCard, GoalsCard, UpcomingCard } from "./VaultPanels";
 import { CsvImportDialog, ReceiptDialog, RecurringDialog, RulesDialog } from "./VaultDialogs";
 import { CARD_TITLE, FIELD, ICON_BUTTON, useAccountOptions, useCategoryOptions } from "./shared";
@@ -36,112 +36,10 @@ import { isImported, learnedRule } from "./mailImport";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
 
-const CASH_FLOW_SERIES: Series<"income" | "expense" | "net">[] = [
-  { key: "income", name: "Income", color: "hsl(160 84% 39%)", fillOpacity: 0.4 },
-  { key: "expense", name: "Expense", color: "hsl(0 72% 51%)", fillOpacity: 0.4 },
-  { key: "net", name: "Net", color: "hsl(239 84% 67%)", fillOpacity: 0.3, dashed: true },
-];
-
-const SAVINGS_SERIES: Series<"savings">[] = [{ key: "savings", name: "Savings", color: "hsl(160 84% 39%)" }];
-
 const GLASS_BUTTON = "glass-card-hover px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary hover:bg-none transition-colors flex items-center gap-1";
 const PAGE_SIZE = 100;
 const anyUsd = (txs: Transaction[]) => txs.some((t) => txCurrency(t) === "USD");
 const ALL = "__all";
-
-function CashFlowChart({ start, today, view }: { start: string | null; today: string; view: CurrencyView }) {
-  const rate = useUsdCad();
-  const select = useCallback((txs: Transaction[]) => cashFlow(since(inView(txs, view, rate), start), start, today), [start, today, view, rate]);
-  const data = useTransactions(select);
-
-  return (
-    <div className="glass-card-hover p-5">
-      <p className={`${CARD_TITLE} mb-4`}>Cash Flow</p>
-      <ChartFrame height={200}>
-        {(width, animate) => (
-          <LineAreaChart
-            width={width}
-            height={200}
-            data={data}
-            labelKey="label"
-            series={CASH_FLOW_SERIES}
-            animate={animate}
-            label={`Cash flow: ${data.map((row) => `${row.label} income ${money(row.income)}, expenses ${money(row.expense)}`).join("; ")}`}
-          />
-        )}
-      </ChartFrame>
-      <div className="flex flex-wrap gap-4 mt-3">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
-          <span className="w-3 h-0.5 rounded-full" style={{ background: "hsl(160 84% 39%)" }} /> Income
-        </span>
-        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
-          <span className="w-3 h-0.5 rounded-full" style={{ background: "hsl(0 72% 51%)" }} /> Expenses
-        </span>
-        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
-          <span className="w-3 h-0.5 rounded-full border-t border-dashed" style={{ borderColor: "hsl(239 84% 67%)" }} /> Net Difference
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function CategoryDonut({ start, view }: { start: string | null; view: CurrencyView }) {
-  const categories = useFinancialCategories();
-  const rate = useUsdCad();
-  const select = useCallback((txs: Transaction[]) => spendingSlices(since(inView(txs, view, rate), start), categories), [start, categories, view, rate]);
-  const data = useTransactions(select);
-
-  return (
-    <div className="glass-card-hover p-5">
-      <p className={`${CARD_TITLE} mb-4`}>Spending Breakdown</p>
-      <ChartFrame height={200}>
-        {(width, animate) => (
-          <DonutChart
-            width={width}
-            height={200}
-            data={data}
-            inner={55}
-            outer={80}
-            animate={animate}
-            label={`Spending by category: ${data.map((d) => `${d.name} ${money(d.value)}`).join(", ")}`}
-          />
-        )}
-      </ChartFrame>
-      <div className="flex flex-wrap gap-3 mt-3">
-        {data.map((d) => (
-          <span key={d.id} className="flex items-center gap-1.5 text-xs font-medium text-foreground/80">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: d.color }} /> {d.name}: <span data-private>{money(d.value)}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SavingsTrend({ start, view }: { start: string | null; view: CurrencyView }) {
-  const rate = useUsdCad();
-  const select = useCallback((txs: Transaction[]) => netTrend(since(inView(txs, view, rate), start)), [start, view, rate]);
-  const data = useTransactions(select);
-
-  return (
-    <div className="glass-card-hover glass-card-emerald p-5">
-      <p className="text-xs text-accent uppercase tracking-widest mb-4">Net Savings Trend</p>
-      <ChartFrame height={160}>
-        {(width, animate) => (
-          <LineAreaChart
-            width={width}
-            height={160}
-            data={data}
-            labelKey="date"
-            series={SAVINGS_SERIES}
-            animate={animate}
-            label={data.length ? `Net savings, ${data[0].date} to ${data[data.length - 1].date}: ${money(data[data.length - 1].savings)}` : "Net savings: no transactions yet"}
-          />
-        )}
-      </ChartFrame>
-    </div>
-  );
-}
 
 function SummaryTiles({ start, view }: { start: string | null; view: CurrencyView }) {
   const rate = useUsdCad();
@@ -531,7 +429,7 @@ export default function FinancialsPage() {
       <SummaryTiles start={start} view={view} />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <CashFlowChart start={start} today={today} view={view} />
-        <CategoryDonut start={start} view={view} />
+        <CategoryChart start={start} view={view} />
       </div>
       <SavingsTrend start={start} view={view} />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

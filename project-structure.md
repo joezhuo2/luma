@@ -44,6 +44,7 @@ src/
 │   │   ├── ImageBackdrop.tsx   # Blurred black hole behind Home, Settings, The Horizon, The Engine, The Orbit or The Portal
 │   │   ├── StarCanvas.tsx      # Twinkling star canvas (Atmosphere night sky)
 │   │   └── ObsidianBackdrop.tsx # Crystal backdrop and cursor light for The Archive
+│   ├── charts/                 # Chart kit: data.ts (shape, styles that fit), axis.ts (labels), plots.tsx, PlotBox.tsx (keyboard), Chart.tsx, StylePicker.tsx, chartStyles.ts (saved styles)
 │   ├── portal/
 │   │   ├── PortalNavbar.tsx    # App pills (drag, right-click menu), browser controls
 │   │   ├── PortalSkeleton.tsx  # Themed placeholder shown while an app's page loads
@@ -98,7 +99,8 @@ src/
 │   │   ├── mailImport.ts       # Mail purchases, e-Transfers and payouts into transactions, with AI categories
 │   │   ├── bankImport.ts       # Bank transactions and balances into The Vault, matched to what is already there
 │   │   ├── BankLinks.tsx       # Connect, sign in again and disconnect banks, on the Accounts card
-│   │   └── FinanceCharts.tsx   # Cash flow, spending donut and savings trend as plain SVG
+│   │   ├── FinanceCharts.tsx   # LineAreaChart for The Ledger, drawn by components/charts
+│   │   └── VaultCharts.tsx     # Cash flow, spending, savings and net worth charts with their saved styles
 │   ├── jobs/                   # The Voyage: chat, job folder tracker and settings, application notes, follow-up rules, CSV import, mail suggestions, prep and call notes
 │   ├── posts/                  # The Signal: post notes, drafts, chat, replies, queue and reminder, results and lessons
 │   │   └── reels/              # The Instagram side: reel notes, files, sync, stars, comments, prompts, runs and cards
@@ -190,7 +192,7 @@ src/
 │   ├── apiRequest.ts           # Authenticated fetch wrapper for server routes; starts the desktop sidecar on first use
 │   ├── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
 │   ├── viewLoader.ts           # Every view as a lazy chunk; preloads the most visited after startup
-│   ├── chartGeometry.ts        # Ticks, scales, monotone curves and donut arcs for the SVG charts
+│   ├── chartGeometry.ts        # Ticks, scales, monotone curves, bars and donut arcs for the SVG charts
 │   ├── motionFeatures.ts       # framer-motion's domMax features, loaded by App's LazyMotion
 │   ├── seedCategories.ts       # Default task/finance category seeds, only after a successful empty fetch
 │   └── utils.ts                # cn(), useDebouncedValue(), date helpers, formatters
