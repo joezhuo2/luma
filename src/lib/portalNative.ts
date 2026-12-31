@@ -201,25 +201,25 @@ export function onPortalIcon(cb: (event: PortalIconEvent) => void): () => void {
   return listenTo(PORTAL_ICON_EVENT, cb);
 }
 
-const NAMED_KEYS: Record<string, number> = {
-  Backspace: 8, Tab: 9, Enter: 13, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36,
-  ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46,
-  Semicolon: 186, Equal: 187, Comma: 188, Minus: 189, Period: 190, Slash: 191, Backquote: 192,
-  BracketLeft: 219, Backslash: 220, BracketRight: 221, Quote: 222,
+const SCAN_CODES: Record<string, number> = {
+  Digit1: 0x02, Digit2: 0x03, Digit3: 0x04, Digit4: 0x05, Digit5: 0x06, Digit6: 0x07, Digit7: 0x08, Digit8: 0x09, Digit9: 0x0a, Digit0: 0x0b,
+  Minus: 0x0c, Equal: 0x0d, Backspace: 0x0e, Tab: 0x0f,
+  KeyQ: 0x10, KeyW: 0x11, KeyE: 0x12, KeyR: 0x13, KeyT: 0x14, KeyY: 0x15, KeyU: 0x16, KeyI: 0x17, KeyO: 0x18, KeyP: 0x19, BracketLeft: 0x1a, BracketRight: 0x1b, Enter: 0x1c,
+  KeyA: 0x1e, KeyS: 0x1f, KeyD: 0x20, KeyF: 0x21, KeyG: 0x22, KeyH: 0x23, KeyJ: 0x24, KeyK: 0x25, KeyL: 0x26, Semicolon: 0x27, Quote: 0x28, Backquote: 0x29, Backslash: 0x2b,
+  KeyZ: 0x2c, KeyX: 0x2d, KeyC: 0x2e, KeyV: 0x2f, KeyB: 0x30, KeyN: 0x31, KeyM: 0x32, Comma: 0x33, Period: 0x34, Slash: 0x35, IntlBackslash: 0x56, Space: 0x39,
+  F1: 0x3b, F2: 0x3c, F3: 0x3d, F4: 0x3e, F5: 0x3f, F6: 0x40, F7: 0x41, F8: 0x42, F9: 0x43, F10: 0x44, F11: 0x57, F12: 0x58,
+  F13: 0x64, F14: 0x65, F15: 0x66, F16: 0x67, F17: 0x68, F18: 0x69, F19: 0x6a, F20: 0x6b, F21: 0x6c, F22: 0x6d, F23: 0x6e, F24: 0x76,
+  NumpadMultiply: 0x37, Numpad7: 0x47, Numpad8: 0x48, Numpad9: 0x49, NumpadSubtract: 0x4a, Numpad4: 0x4b, Numpad5: 0x4c, Numpad6: 0x4d, NumpadAdd: 0x4e,
+  Numpad1: 0x4f, Numpad2: 0x50, Numpad3: 0x51, Numpad0: 0x52, NumpadDecimal: 0x53, NumpadDivide: 0xe035,
+  Home: 0xe047, ArrowUp: 0xe048, PageUp: 0xe049, ArrowLeft: 0xe04b, ArrowRight: 0xe04d, End: 0xe04f, ArrowDown: 0xe050, PageDown: 0xe051, Insert: 0xe052, Delete: 0xe053,
 };
 
-export function virtualKey(code: string): number | undefined {
-  if (/^Key[A-Z]$/.test(code)) return code.charCodeAt(3);
-  if (/^Digit\d$/.test(code)) return code.charCodeAt(5);
-  if (/^F([1-9]|1\d|2[0-4])$/.test(code)) return 111 + Number(code.slice(1));
-  if (/^Numpad\d$/.test(code)) return 96 + Number(code.slice(6));
-  return NAMED_KEYS[code];
-}
+export const scanCode = (code: string): number | undefined => SCAN_CODES[code];
 
 export function setPortalShortcuts(bindings: Record<PortalShortcut, string>) {
   const keys = (Object.entries(bindings) as [PortalShortcut, string][]).flatMap(([action, binding]) => {
     const parts = binding.split("+");
-    const key = virtualKey(parts.pop() ?? "");
+    const key = scanCode(parts.pop() ?? "");
     if (key === undefined || parts.includes("Super")) return [];
     return [{ action, key, ctrl: parts.includes("Ctrl"), shift: parts.includes("Shift"), alt: parts.includes("Alt") }];
   });

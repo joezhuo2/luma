@@ -283,17 +283,17 @@ pub struct PortalKey {
 static SHORTCUTS: Mutex<Option<Vec<PortalKey>>> = Mutex::new(None);
 
 const DEFAULT_SHORTCUTS: [PortalKey; 4] = [
-  PortalKey { action: PortalAction::Next, key: 0x09, ctrl: true, shift: false, alt: false },
-  PortalKey { action: PortalAction::Previous, key: 0x09, ctrl: true, shift: true, alt: false },
-  PortalKey { action: PortalAction::Close, key: 0x57, ctrl: true, shift: false, alt: false },
-  PortalKey { action: PortalAction::Reload, key: 0x52, ctrl: true, shift: false, alt: false },
+  PortalKey { action: PortalAction::Next, key: 0x0F, ctrl: true, shift: false, alt: false },
+  PortalKey { action: PortalAction::Previous, key: 0x0F, ctrl: true, shift: true, alt: false },
+  PortalKey { action: PortalAction::Close, key: 0x11, ctrl: true, shift: false, alt: false },
+  PortalKey { action: PortalAction::Reload, key: 0x13, ctrl: true, shift: false, alt: false },
 ];
 
 fn safe_shortcut(k: &PortalKey) -> bool {
-  k.ctrl || k.alt || (0x70..=0x87).contains(&k.key)
+  k.ctrl || k.alt || matches!(k.key, 0x3B..=0x44 | 0x57 | 0x58 | 0x64..=0x6E | 0x76)
 }
 
-/// `key` is a Windows virtual-key code. Bare keys are refused, so an app page
+/// `key` is a scan code (`0xE000` added for extended keys). Bare keys are refused, so an app page
 /// never loses a typed letter.
 #[tauri::command]
 pub fn portal_set_shortcuts(keys: Vec<PortalKey>) {
@@ -943,23 +943,23 @@ mod tests {
 
   #[test]
   fn tab_shortcuts_need_ctrl_without_alt() {
-    assert_eq!(shortcut_for(0x09, true, false, false), Some("next"));
-    assert_eq!(shortcut_for(0x09, true, true, false), Some("previous"));
-    assert_eq!(shortcut_for(0x57, true, false, false), Some("close"));
-    assert_eq!(shortcut_for(0x52, true, false, false), Some("reload"));
-    assert_eq!(shortcut_for(0x52, false, false, false), None);
-    assert_eq!(shortcut_for(0x09, true, false, true), None);
-    assert_eq!(shortcut_for(0x41, true, false, false), None);
+    assert_eq!(shortcut_for(0x0F, true, false, false), Some("next"));
+    assert_eq!(shortcut_for(0x0F, true, true, false), Some("previous"));
+    assert_eq!(shortcut_for(0x11, true, false, false), Some("close"));
+    assert_eq!(shortcut_for(0x13, true, false, false), Some("reload"));
+    assert_eq!(shortcut_for(0x13, false, false, false), None);
+    assert_eq!(shortcut_for(0x0F, true, false, true), None);
+    assert_eq!(shortcut_for(0x1E, true, false, false), None);
   }
 
   #[test]
   fn chosen_shortcuts_replace_the_defaults_and_never_take_bare_keys() {
-    let next = PortalKey { action: PortalAction::Next, key: 0x4E, ctrl: false, shift: false, alt: true };
+    let next = PortalKey { action: PortalAction::Next, key: 0x31, ctrl: false, shift: false, alt: true };
     let bare = PortalKey { alt: false, ..next };
     assert!(safe_shortcut(&next));
     assert!(!safe_shortcut(&bare));
-    assert_eq!(shortcut_in(&[next], 0x4E, false, false, true), Some("next"));
-    assert_eq!(shortcut_in(&[next], 0x09, true, false, false), None);
+    assert_eq!(shortcut_in(&[next], 0x31, false, false, true), Some("next"));
+    assert_eq!(shortcut_in(&[next], 0x0F, true, false, false), None);
   }
 
   #[test]
