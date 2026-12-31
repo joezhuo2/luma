@@ -1,6 +1,7 @@
 import { useOneBoxWindow } from "@/hooks/useOneBox";
 import { useInstalledModules } from "@/lib/installedModules";
 import { useOrbitStore } from "@/lib/orbitStore";
+import HintRunner from "@/components/HintRunner";
 import LoginAlerts from "@/components/LoginAlerts";
 import NotificationScheduler from "@/components/NotificationScheduler";
 import MailAutoFetch from "@/modules/mail/MailAutoFetch";
@@ -29,6 +30,7 @@ export default function BackgroundJobs({ onOpen }: { onOpen: (tab: TabId) => voi
       )}
       {has("financials") && <VaultAutomation />}
       {has("financials") && <WishlistAutomation />}
+      <HintRunner />
       <NotificationScheduler />
       <LoginAlerts onOpen={onOpen} />
       {has("mail") && <MailAutoFetch />}

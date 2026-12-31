@@ -179,7 +179,7 @@ describe("the focus timer", () => {
 
 describe("every luna- key in the code", () => {
   const NOT_SETTINGS = new Set(`
-    atmosphere box-draft fun-active fun-results habit-auto-decided jobs-chat-draft jobs-chat-images jobs-chat-last jobs-chat-quote jobs-debrief
+    atmosphere box-draft fun-active fun-results habit-auto-decided hints-dismissed jobs-chat-draft jobs-chat-images jobs-chat-last jobs-chat-quote jobs-debrief
     jobs-deleted jobs-dismissed jobs-form jobs-skill-form jobs-state last-version ledger-ai-analysis ledger-read legacy mail-seen-at nebula-active-chat note-draft notified
     observatory-ask-chats observatory-chats observatory-marks offline-queue onboarding-dismissed orbit-auto-exported orbit-habit-notes orbit-notified orbit-reflection orbit-seen
     orbit-today-drafts portal-active presets-unsaved posts-answer posts-changed posts-chat-draft posts-chat-images posts-chat-last posts-chat-quote posts-editing posts-reel posts-reel-answer
