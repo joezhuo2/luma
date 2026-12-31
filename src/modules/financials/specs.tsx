@@ -99,6 +99,8 @@ export const wishlistCards = (Card: ComponentType<CardProps>): CardDef[] => [
     label: "Wishlist",
     defaultSize: { w: 3, h: 3 },
     minSize: { w: 1, h: 2 },
+    pinnable: true,
+    pinSize: { w: 1, h: 1 },
     settings: [
       { key: "pictures", type: "switch", label: "Pictures", default: true },
       { key: "history", type: "switch", label: "Lowest and highest price", default: true },

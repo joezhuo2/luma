@@ -28,6 +28,7 @@ vi.mock("./wishlist/WishlistView", () => ({ default: () => <p>The wishlist page<
 
 import PINNED from "./cards";
 import FinancialsPage from "./FinancialsPage";
+import { vaultCards, wishlistCards } from "./specs";
 import { vaultTab } from "./vaultTab";
 
 const MONEY = PINNED.filter((c) => c.id !== "wishlist");
@@ -61,6 +62,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   window.matchMedia = realMatch;
+});
+
+it("offers every home card from its page", () => {
+  const onPage = [...vaultCards({} as Parameters<typeof vaultCards>[0]), ...wishlistCards(() => null)];
+  expect(onPage.filter((c) => c.pinnable).map((c) => c.id)).toEqual(PINNED.map((c) => c.id));
 });
 
 it("places every card by default without overlap or gaps", () => {

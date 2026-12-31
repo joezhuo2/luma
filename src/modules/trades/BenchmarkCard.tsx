@@ -15,6 +15,7 @@ import { isDesktop } from "@/lib/platform";
 import { formatMoney } from "@/lib/trades";
 import { benchmarkCapital, benchmarkLine, benchmarkWindow, type StatRow } from "@/lib/tradeStats";
 import { taskbarApi } from "@/modules/taskbar/api";
+import { cn } from "@/lib/utils";
 import { LedgerFrame } from "./LedgerFrame";
 import { useLedger } from "./ledgerView";
 import { Note } from "./shared";
@@ -77,8 +78,8 @@ export default function BenchmarkCard({ settings, ...size }: CardProps) {
   return (
     <LedgerFrame icon={Scale} ledger={ledger} actions={!why && <StyleButton title={title} data={data} value={style} onChange={setStyle} />}>
       {() => (
-        <div className={beside ? "grid grid-cols-[1fr_2fr] gap-6" : "space-y-3"}>
-          <div className="min-w-0 space-y-2">
+        <div className={beside ? "grid grid-cols-[1fr_2fr] gap-6" : "flex flex-col gap-3"}>
+          <div className={cn("min-w-0 space-y-2", !beside && size.h === 1 && "order-last")}>
           <form
             className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
             onSubmit={(e) => {
@@ -106,7 +107,7 @@ export default function BenchmarkCard({ settings, ...size }: CardProps) {
             <p className="py-8 text-center text-sm text-muted-foreground">{why}</p>
           ) : (
             <div className="min-w-0">
-              <Chart data={data} style={style} height={chartHeight(size, data, style, beside ? 0 : FORM_PX)} title={title} format={(v) => formatMoney(v, currency, true)} />
+              <Chart data={data} style={style} height={chartHeight(size, data, style, size.h === 1 ? 0 : FORM_PX)} title={title} format={(v) => formatMoney(v, currency, true)} />
             </div>
           )}
           {!beside && !why && <Note>Prices are spread evenly over the period, so dates are approximate. The benchmark is in its own currency.</Note>}

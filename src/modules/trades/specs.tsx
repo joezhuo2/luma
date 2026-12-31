@@ -8,7 +8,7 @@ type Cards = Record<LedgerCard, ComponentType<CardProps>> & { insight: Component
 
 const INSIGHT_SIZE: Record<InsightTab, CardSize> = {
   analysis: { w: 1, h: 2 },
-  results: { w: 1, h: 1 },
+  results: { w: 1, h: 2 },
   rules: { w: 2, h: 1 },
   missed: { w: 2, h: 1 },
   after: { w: 2, h: 1 },
@@ -89,7 +89,7 @@ export function ledgerCards({ insight: Insight, ...cards }: Cards, home = false)
         defaultSize: INSIGHT_SIZE[id],
         startHidden: true,
         pinnable: true,
-        settings: both,
+        settings: id === "fees" ? [both[1]] : both,
         render: (props) => <Insight {...props} tab={id} />,
       }),
     ),

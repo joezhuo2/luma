@@ -56,7 +56,7 @@ function Name({ name, url }: { name: string; url: string | null }) {
 function Totals({ totals, unpriced }: { totals: Money[]; unpriced: number }) {
   return (
     <span className="shrink-0 text-right text-sm font-semibold tabular-nums">
-      {totals.map((t) => price(t.total, t.currency)).join(" + ")}
+      <span data-private>{totals.map((t) => price(t.total, t.currency)).join(" + ")}</span>
       {unpriced > 0 && <span className="ml-2 text-xs font-normal text-muted-foreground">{unpriced} without a price</span>}
     </span>
   );
@@ -77,10 +77,10 @@ function ItemRow({ item, fit, busy, parts, onDialog }: { item: WishItem; fit: Bu
         <div className="min-w-0 flex-1 basis-40 space-y-1">
           <Name name={item.name} url={item.url} />
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-            {stats ? <span className="font-semibold">{show(stats.current.price)}</span> : <span className="text-muted-foreground">{busy ? "Reading the page" : "No price yet"}</span>}
+            {stats ? <span data-private className="font-semibold">{show(stats.current.price)}</span> : <span className="text-muted-foreground">{busy ? "Reading the page" : "No price yet"}</span>}
             {!!stats?.discount && (
               <>
-                <s className="text-xs text-muted-foreground">{show(stats.current.listPrice as number)}</s>
+                <s data-private className="text-xs text-muted-foreground">{show(stats.current.listPrice as number)}</s>
                 <span className="text-xs font-semibold text-accent">{stats.discount}% off</span>
               </>
             )}
@@ -89,13 +89,13 @@ function ItemRow({ item, fit, busy, parts, onDialog }: { item: WishItem; fit: Bu
           </p>
           {stats && parts.history && (
             <p className="text-xs tabular-nums text-muted-foreground">
-              Since {day(stats.since)}: lowest {show(stats.lowest)} · highest {show(stats.highest)}
+              Since {day(stats.since)}: lowest <span data-private>{show(stats.lowest)}</span> · highest <span data-private>{show(stats.highest)}</span>
               {stats.bestDiscount > 0 && ` · biggest discount ${stats.bestDiscount}%`}
             </p>
           )}
           {(item.target !== null || fit) && (
             <p className="flex flex-wrap gap-x-3 text-xs">
-              {item.target !== null && <span className={atTarget(item) ? "text-accent" : "text-muted-foreground"}>{stats ? `Target ${show(item.target)}` : `Target ${item.target}`}</span>}
+              {item.target !== null && <span data-private className={atTarget(item) ? "text-accent" : "text-muted-foreground"}>{stats ? `Target ${show(item.target)}` : `Target ${item.target}`}</span>}
               {fit && (
                 <span className={fit.fits ? "text-accent" : "text-destructive"}>
                   {fit.fits ? "Fits" : "Over"} your {fit.name} budget, <span data-private>{fit.left >= 0 ? `${money(fit.left)} left` : `${money(-fit.left)} overspent`}</span>
@@ -147,7 +147,7 @@ function CartRow({ line, store }: { line: CartLine; store: string }) {
       <div className="min-w-0 flex-1 space-y-1">
         <Name name={line.name} url={line.url} />
         <p className="text-sm tabular-nums">
-          {line.price !== null && line.currency ? price(line.price, line.currency) : <span className="text-muted-foreground">No price</span>}
+          {line.price !== null && line.currency ? <span data-private>{price(line.price, line.currency)}</span> : <span className="text-muted-foreground">No price</span>}
           {line.quantity > 1 && <span className="text-xs text-muted-foreground"> × {line.quantity}</span>}
         </p>
       </div>

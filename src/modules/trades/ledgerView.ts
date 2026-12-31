@@ -1,8 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import type { CardValues } from "@/lib/cardLayout";
 import { useTrades } from "@/hooks/useTrades";
-import { mailWasConnected } from "@/lib/mail";
-import { usesSidecar } from "@/lib/platform";
 import { buildLedger, filterPositions, inUsd, tradeStats, usdPerCad, type LedgerResult, type Position, type TradeFilter } from "@/lib/tradeLedger";
 import { tradeMatcher } from "@/lib/tradeSearch";
 import { missedPosition, statRows } from "@/lib/tradeStats";
@@ -105,7 +103,7 @@ export const LedgerContext = createContext<LedgerPageView | null>(null);
 
 export function useLedger(settings: CardValues = {}) {
   const page = useContext(LedgerContext);
-  const trades = useTrades(!page && (!usesSidecar() || mailWasConnected()));
+  const trades = useTrades(!page);
   const today = toLocalDateStr();
   const data = page?.data ?? trades.data;
   const base = page?.filter ?? NO_FILTER;

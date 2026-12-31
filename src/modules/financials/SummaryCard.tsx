@@ -12,6 +12,7 @@ import { Figure, VaultFrame } from "./VaultFrame";
 import { useVault } from "./vaultView";
 
 const TILES_PX = 96;
+const TWO_ROWS_PX = 136;
 const TABLE_GAP_PX = 16;
 const percent = (n: number) => `${Math.round(n)}%`;
 const monthName = (key: string) => new Date(`${key}-01T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -69,7 +70,7 @@ export default function SummaryCard({ w, h, settings }: CardProps) {
     );
   }
 
-  const fit = fitRows(months.length, bodyPx(h) - TILES_PX - TABLE_GAP_PX - LINE_PX, { more: false });
+  const fit = fitRows(months.length, bodyPx(h) - (w > 2 ? TILES_PX : TWO_ROWS_PX) - TABLE_GAP_PX - LINE_PX, { more: false });
   return (
     <VaultFrame icon={Wallet}>
       <div className={cn("grid gap-6", w > 2 ? "grid-cols-4" : "grid-cols-2 gap-y-2")}>

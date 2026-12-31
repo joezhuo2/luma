@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Sparkles, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
@@ -201,31 +201,42 @@ function readAnalysis(): { text: string; at: string } | null {
   }
 }
 
-function storeAnalysis(value: { text: string; at: string }) {
+let analysis = readAnalysis();
+const analysisListeners = new Set<() => void>();
+const subscribeAnalysis = (listener: () => void) => {
+  if (!analysisListeners.size) analysis = readAnalysis();
+  analysisListeners.add(listener);
+  return () => {
+    analysisListeners.delete(listener);
+  };
+};
+
+export function shareAnalysis(value: { text: string; at: string }) {
+  analysis = value;
+  analysisListeners.forEach((l) => l());
   try {
     localStorage.setItem(ANALYSIS_KEY, JSON.stringify(value));
   } catch {
-    // Storage blocked: the analysis still shows for this session.
+    return;
   }
 }
 
 export function useJournalAnalysis() {
   const stream = useAiStream();
-  const [last, setLast] = useState(readAnalysis);
-  return { stream, last, setLast };
+  const last = useSyncExternalStore(subscribeAnalysis, () => analysis);
+  return { stream, last };
 }
 
 export function JournalAnalysis({ build, count, state }: { build: (ai: { provider: AskAiInput["provider"]; model: string }) => AskAiInput; count: number; state: ReturnType<typeof useJournalAnalysis> }) {
   const ai = useLedgerAi();
-  const { stream, last, setLast } = state;
+  const { stream, last } = state;
 
   const ask = async () => {
     if (!ai) return;
     const text = await stream.run(build(ai));
     if (!text) return;
     const next = { text: clipFeedback(text), at: new Date().toISOString() };
-    storeAnalysis(next);
-    setLast(next);
+    shareAnalysis(next);
     stream.clear();
   };
 

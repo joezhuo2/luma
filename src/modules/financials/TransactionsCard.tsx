@@ -98,7 +98,7 @@ export default function TransactionsCard({ settings }: CardProps) {
                 <div className="w-2 h-2 rounded-full shrink-0" style={{ background: (cat ?? UNCATEGORISED).color }} />
                 <div className="min-w-0 flex-1 basis-40">
                   <p data-private className="text-sm font-medium truncate">{tx.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p data-private className="truncate text-[11px] text-muted-foreground">
                     {isTransfer ? `Transfer · ${accountName(tx.accountId) ?? "?"} → ${accountName(tx.toAccountId) ?? "?"}` : (cat?.name ?? UNCATEGORISED.name)} · {tx.date}
                     {!isTransfer && account && ` · ${account}`}
                   </p>

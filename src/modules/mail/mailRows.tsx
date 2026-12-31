@@ -59,7 +59,7 @@ export function ItemRow({ item, detail, now, showAccount, title, note, actions, 
                 <span data-private>{item.from}</span> · {relativeDate(item.receivedAt, now)}
               </>
             )}
-            {showAccount && ` · ${item.account}`}
+            {showAccount && <span data-private> · {item.account}</span>}
             {!item.confident && <span className="ml-1.5 rounded border border-border px-1 text-[11px] uppercase tracking-wide">unsure</span>}
           </p>
           {detail && !open && item.snippet && (

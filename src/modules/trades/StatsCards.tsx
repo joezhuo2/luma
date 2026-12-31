@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Gauge, Sigma } from "lucide-react";
 import { CardSections } from "@/components/cards/CardFrame";
-import type { CardProps } from "@/components/cards/card";
+import { useCard, type CardProps } from "@/components/cards/card";
 import { Chart } from "@/components/charts/Chart";
 import { useChartStyle } from "@/components/charts/chartStyles";
 import type { ChartData } from "@/components/charts/data";
@@ -66,6 +66,18 @@ const FigureTile = ({ label, value, pair, tone, hint }: Figure) => (
     )}
   </div>
 );
+
+function FigureRows({ w, h, top, topPx, figures }: { w: number; h: number; top: ReactNode; topPx?: number; figures: Figure[] }) {
+  const { onOpen } = useCard();
+  const row = (f: Figure) => <FigureRow key={f.label} {...f} />;
+  if (onOpen) return <CardSections w={w} h={h} top={top} topPx={topPx} items={figures} row={row} />;
+  return (
+    <>
+      {top}
+      <ul className="mt-2">{figures.map(row)}</ul>
+    </>
+  );
+}
 
 function Top({ figure }: { figure: Figure }) {
   return (
@@ -134,7 +146,7 @@ export function StatsCard({ w, h, settings }: CardProps) {
         return (
           <section aria-label={`${stats.currency} statistics`}>
             {w === 1 ? (
-              <CardSections
+              <FigureRows
                 w={w}
                 h={h}
                 topPx={56}
@@ -146,8 +158,7 @@ export function StatsCard({ w, h, settings }: CardProps) {
                     </p>
                   </>
                 }
-                items={figures.slice(1)}
-                row={(f) => <FigureRow key={f.label} {...f} />}
+                figures={figures.slice(1)}
               />
             ) : (
               <div className="space-y-3">
@@ -207,7 +218,7 @@ export function FiguresCard({ w, h, settings }: CardProps) {
           { label: "Avg MAE", value: opt(s.ex.mae.avgDollars, (v) => formatMoney(v, currency)), hint: `${s.ex.mae.count} trades${s.ex.mae.avgR !== null ? ` · ${rLabel(s.ex.mae.avgR, false)}` : ""}` },
           { label: "Avg MFE", value: opt(s.ex.mfe.avgDollars, (v) => formatMoney(v, currency)), hint: `${s.ex.mfe.count} trades${s.ex.mfe.avgR !== null ? ` · ${rLabel(s.ex.mfe.avgR, false)}` : ""}` },
         ];
-        if (w === 1) return <CardSections w={w} h={h} top={<Top figure={{ ...figures[0], label: "per trade" }} />} items={figures.slice(1)} row={(f) => <FigureRow key={f.label} {...f} />} />;
+        if (w === 1) return <FigureRows w={w} h={h} top={<Top figure={{ ...figures[0], label: "per trade" }} />} figures={figures.slice(1)} />;
         return (
           <div className="space-y-2">
             <div className="grid grid-cols-4 gap-x-6 gap-y-2">

@@ -55,7 +55,7 @@ it("fills in a pasted link and groups it under its store with a total", async ()
   const store = await screen.findByRole("region", { name: "Shop" });
   expect(within(store).getByText("Desk lamp")).toBeInTheDocument();
   expect(within(store).getByText("20% off")).toBeInTheDocument();
-  expect(within(store).getByText(/Since .*: lowest \$40\.00/)).toBeInTheDocument();
+  expect(store).toHaveTextContent(/Since .*: lowest \$40\.00/);
   expect(JSON.parse(apiRequest.mock.calls[0][1].body)).toEqual({ url: "https://shop.example/lamp" });
   await paste("https://shop.example/lamp");
   expect(saved().items).toHaveLength(1);

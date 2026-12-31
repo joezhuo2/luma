@@ -33,7 +33,7 @@ function MailRow({ item, now, showAccount, snippet }: { item: MailListItem; now:
           </p>
           <p className="text-xs text-muted-foreground truncate">
             <span data-private>{item.from}</span> · {relativeDate(item.receivedAt, now)}
-            {showAccount && ` · ${item.account}`}
+            {showAccount && <span data-private> · {item.account}</span>}
           </p>
           {snippet && item.snippet && (
             <p data-private className="text-xs text-muted-foreground/70 truncate">

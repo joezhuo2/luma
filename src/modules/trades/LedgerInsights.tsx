@@ -242,7 +242,7 @@ function insight(shown: InsightTab, view: LedgerView, data: TradesData, state: R
         {groups.length ? <SummaryTable label={BREAKDOWN_OPTIONS.find((o) => o.value === kind)?.label ?? ""} fmt={fmt} rows={groups.map((g) => ({ name: g.key, s: g }))} /> : <Empty>No trades to break down.</Empty>}
         {kind === "event" && (
           <Note>
-            Event days {events.event.count ? fmt(events.event.total) : "-"} over {events.event.count} · normal days {events.normal.count ? fmt(events.normal.total) : "-"} over {events.normal.count}.
+            Event days <span data-private>{events.event.count ? fmt(events.event.total) : "-"}</span> over {events.event.count} · normal days <span data-private>{events.normal.count ? fmt(events.normal.total) : "-"}</span> over {events.normal.count}.
           </Note>
         )}
         <Note>Entry hour and day of week use your local time. Setup, style and event day come from each trade's journal.</Note>

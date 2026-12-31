@@ -232,13 +232,16 @@ describe("TradesPage", () => {
     expect(await card("insight-missed").findByText(/Valid signal skipped/)).toBeInTheDocument();
   });
 
-  it("shows the key figure and rows small, and every figure large", () => {
+  it("keeps every figure on the page in one column, and more beside each when large", () => {
     render(<TradesPage />);
     place("figures", 1, 1);
     expect(card("figures").getByText("per trade")).toBeInTheDocument();
-    expect(card("figures").queryByText("Avg MFE")).not.toBeInTheDocument();
-    place("figures", 3, 2);
     expect(card("figures").getByText("Avg MFE")).toBeInTheDocument();
+    expect(card("figures").queryByText(/Current streak/)).not.toBeInTheDocument();
+    place("stats", 1, 1);
+    expect(card("stats").getByText("Avg hold")).toBeInTheDocument();
+    place("figures", 3, 2);
+    expect(card("figures").getByText(/Current streak/)).toBeInTheDocument();
   });
 
   it("keeps the search and the open tab through a resize", async () => {
