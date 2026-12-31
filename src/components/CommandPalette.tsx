@@ -497,7 +497,7 @@ function SearchOverlay({ onClose, onNavigate }: Omit<CommandPaletteProps, "open"
       run: () => themeSettings.setTheme(themeSettings.getState().theme === "orbit" ? "default" : "orbit"),
     },
     ...presets.getState().presets.map((p) => ({
-      value: `switch layout preset ${p.name} ${p.id}`,
+      value: `switch layout preset ${p.name}`,
       label: `Switch to the “${p.name}” layout`,
       hint: presets.getState().active === p.id ? "Active" : "Layout preset",
       Icon: LayoutTemplate,
