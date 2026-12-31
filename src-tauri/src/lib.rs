@@ -152,6 +152,7 @@ pub fn run() {
       portal::portal_remove,
       portal::portal_rebuild,
       portal::portal_unload,
+      portal::portal_set_shortcuts,
       portal::portal_prune,
       portal::reader::posts_read,
       portal::reader::reels_read,

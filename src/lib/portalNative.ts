@@ -201,6 +201,31 @@ export function onPortalIcon(cb: (event: PortalIconEvent) => void): () => void {
   return listenTo(PORTAL_ICON_EVENT, cb);
 }
 
+const NAMED_KEYS: Record<string, number> = {
+  Backspace: 8, Tab: 9, Enter: 13, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36,
+  ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46,
+  Semicolon: 186, Equal: 187, Comma: 188, Minus: 189, Period: 190, Slash: 191, Backquote: 192,
+  BracketLeft: 219, Backslash: 220, BracketRight: 221, Quote: 222,
+};
+
+export function virtualKey(code: string): number | undefined {
+  if (/^Key[A-Z]$/.test(code)) return code.charCodeAt(3);
+  if (/^Digit\d$/.test(code)) return code.charCodeAt(5);
+  if (/^F([1-9]|1\d|2[0-4])$/.test(code)) return 111 + Number(code.slice(1));
+  if (/^Numpad\d$/.test(code)) return 96 + Number(code.slice(6));
+  return NAMED_KEYS[code];
+}
+
+export function setPortalShortcuts(bindings: Record<PortalShortcut, string>) {
+  const keys = (Object.entries(bindings) as [PortalShortcut, string][]).flatMap(([action, binding]) => {
+    const parts = binding.split("+");
+    const key = virtualKey(parts.pop() ?? "");
+    if (key === undefined || parts.includes("Super")) return [];
+    return [{ action, key, ctrl: parts.includes("Ctrl"), shift: parts.includes("Shift"), alt: parts.includes("Alt") }];
+  });
+  return invoke<void>("portal_set_shortcuts", { keys });
+}
+
 /** Subscribes to tab shortcuts pressed inside app pages (Windows). */
 export function onPortalShortcut(cb: (shortcut: PortalShortcut) => void): () => void {
   return listenTo(PORTAL_SHORTCUT_EVENT, cb);
