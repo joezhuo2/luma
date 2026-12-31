@@ -7,17 +7,31 @@ export const isDated = (keys: string[]) => keys.every(isDay) || keys.every(isMon
 
 const dateOf = (key: string) => new Date(`${isMonth(key) ? `${key}-01` : key}T12:00:00`);
 
+const dates = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat("en-US", options);
+  return (key: string) => {
+    const date = dateOf(key);
+    return Number.isNaN(date.getTime()) ? key : format.format(date);
+  };
+};
+const DAY = dates({ month: "short", day: "numeric" });
+const DAY_YEAR = dates({ month: "short", day: "numeric", year: "numeric" });
+const MONTH = dates({ month: "short" });
+const MONTH_YEAR = dates({ month: "short", year: "numeric" });
+const FULL_DAY = dates({ weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const FULL_MONTH = dates({ month: "long", year: "numeric" });
+
 export const daysBetween = (from: string, to: string) => Math.round((dateOf(to).getTime() - dateOf(from).getTime()) / 86_400_000);
 
 export function shortKey(key: string, year = false): string {
-  if (isDay(key)) return dateOf(key).toLocaleDateString("en-US", { month: "short", day: "numeric", year: year ? "numeric" : undefined });
-  if (isMonth(key)) return dateOf(key).toLocaleDateString("en-US", { month: "short", year: year ? "numeric" : undefined });
+  if (isDay(key)) return year ? DAY_YEAR(key) : DAY(key);
+  if (isMonth(key)) return year ? MONTH_YEAR(key) : MONTH(key);
   return key;
 }
 
 export function fullKey(key: string): string {
-  if (isDay(key)) return dateOf(key).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  if (isMonth(key)) return dateOf(key).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  if (isDay(key)) return FULL_DAY(key);
+  if (isMonth(key)) return FULL_MONTH(key);
   return key;
 }
 

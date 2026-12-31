@@ -74,6 +74,7 @@ describe("axis helpers", () => {
     expect(nearestPoint([], 40)).toBe(-1);
     expect(fullKey("2026-01-28")).toBe("Wed, Jan 28, 2026");
     expect(fullKey("2026-01")).toBe("January 2026");
+    expect(fullKey("2026-13-45")).toBe("2026-13-45");
   });
 
   it("shortens long names and large ticks", () => {
