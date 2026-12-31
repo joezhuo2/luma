@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import type { Task } from "@/contexts/AppContext";
+import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
+import { EMPTY_JOB } from "@/modules/jobs/model";
+import { DAY_SECTIONS, dayRows, isPast, msToNextChange, nextRow, NO_DAY, type DayInput } from "./dayTimeline";
+
+const DAY = "2026-12-31";
+const event = (id: string, startTime: string, endTime: string, over: Partial<CalendarEvent> = {}) =>
+  ({ id, calendarId: "c", summary: id, description: "", location: "", allDay: false, startDate: DAY, startTime, endDate: DAY, endTime, startISO: "", endISO: "", ...over }) as CalendarEvent;
+const task = (id: string, endTime: string, over: Partial<Task> = {}) => ({ id, name: id, startDate: DAY, startTime: "08:00", endDate: DAY, endTime, priority: "medium", categoryId: "c", completed: false, ...over }) as Task;
+const rows = (input: Partial<DayInput>, sections = DAY_SECTIONS as readonly (typeof DAY_SECTIONS)[number][]) => dayRows(DAY, { ...NO_DAY, ...input }, sections);
+
+describe("day timeline", () => {
+  const input: Partial<DayInput> = {
+    events: [event("Standup", "10:00", "10:30"), event("Holiday", "", "", { allDay: true })],
+    tasks: [task("Report", "17:00"), task("Early", "09:00", { completed: true }), task("Other day", "09:00", { endDate: "2027-01-02" })],
+    recurring: [{ id: "r1", name: "Rent", amount: 900, type: "expense", categoryId: null, accountId: null, interval: "monthly", startDate: DAY, nextDate: DAY }] as DayInput["recurring"],
+    jobs: [{ ...EMPTY_JOB, company: "Fern", status: "talking", call_at: `${DAY}T14:00`, path: "Jobs/fern.md" }] as DayInput["jobs"],
+  };
+
+  it("puts every section in one order, untimed first", () => {
+    expect(rows(input).map((r) => r.title)).toEqual(["Holiday", "Rent", "Early", "Standup", "Fern", "Report"]);
+    expect(rows(input, ["tasks"]).map((r) => r.title)).toEqual(["Early", "Report"]);
+  });
+
+  it("knows what is past and what is next", () => {
+    const list = rows(input);
+    const at = (title: string) => list.find((r) => r.title === title)!;
+    expect(isPast(at("Standup"), "10:29")).toBe(false);
+    expect(isPast(at("Standup"), "10:30")).toBe(true);
+    expect(isPast(at("Report"), "18:00")).toBe(false);
+    expect(isPast(at("Early"), "08:00")).toBe(true);
+    expect(nextRow(list, "10:15")?.title).toBe("Standup");
+    expect(nextRow(list, "10:30")?.title).toBe("Fern");
+    expect(nextRow([], "10:30")).toBeNull();
+  });
+
+  it("splits an event at midnight", () => {
+    const late = event("Party", "22:00", "01:00", { endDate: "2027-01-01" });
+    expect(rows({ events: [late] })[0]).toMatchObject({ time: "22:00", end: "24:00" });
+    expect(dayRows("2027-01-01", { ...NO_DAY, events: [late] }, DAY_SECTIONS)[0]).toMatchObject({ time: "00:00", end: "01:00" });
+    const untilMidnight = event("Film", "21:00", "00:00", { endDate: "2027-01-01" });
+    expect(dayRows("2027-01-01", { ...NO_DAY, events: [untilMidnight] }, DAY_SECTIONS)).toEqual([]);
+  });
+
+  it("wakes only when a row changes", () => {
+    const list = rows({ events: [event("Standup", "10:00", "10:30")] });
+    expect(msToNextChange(list, new Date(2026, 11, 31, 10, 0, 0))).toBe(30 * 60_000 + 50);
+    expect(msToNextChange(list, new Date(2026, 11, 31, 11, 0, 0))).toBeNull();
+  });
+
+  it("shows a follow-up today, but not a call of another day", () => {
+    const job = { ...EMPTY_JOB, company: "Moss", status: "applied" as const, path: "Jobs/moss.md" };
+    const needs = [{ job, kind: "follow" as const, at: DAY }, { job: { ...job, path: "Jobs/oak.md", company: "Oak" }, kind: "call" as const, at: "2027-01-03" }];
+    expect(rows({ needs })).toMatchObject([{ title: "Moss", detail: "Follow up" }]);
+  });
+
+  it("lists habits done and focus of the day only", () => {
+    const out = rows({
+      habits: [{ id: "h", name: "Read" }] as unknown as DayInput["habits"],
+      checks: [{ habitId: "h", day: DAY }, { habitId: "h", day: "2026-12-30" }],
+      focus: [{ id: "f", endedAt: new Date(2026, 11, 31, 9, 25).toISOString(), seconds: 1500, taskId: null, taskTitle: null }],
+    });
+    expect(out).toMatchObject([{ title: "Focus", time: "09:00", end: "09:25", done: true }, { title: "Read", done: true }]);
+  });
+});
