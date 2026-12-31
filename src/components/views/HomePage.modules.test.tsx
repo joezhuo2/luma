@@ -6,6 +6,7 @@ import { INSTALLED_MODULES_KEY, installedModules } from "@/lib/installedModules"
 import type { TabId } from "@/modules/registry";
 
 vi.mock("@/components/cards/CardControls", () => ({ CardControls: () => null }));
+vi.mock("@/components/cards/PresetMenu", () => ({ PresetMenu: () => null }));
 vi.mock("@/components/cards/CardGrid", () => ({
   CardGrid: ({ cards }: { cards: CardDef[] }) => (
     <div>{cards.map((card) => <div key={card.id} data-testid={card.id}>{card.label}</div>)}</div>

@@ -27,6 +27,7 @@ import { CardControls } from "@/components/cards/CardControls";
 import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
 import { CardFailed } from "@/components/cards/CardBoundary";
 import { CardGrid } from "@/components/cards/CardGrid";
+import { PresetMenu } from "@/components/cards/PresetMenu";
 import type { CardDef, CardField } from "@/components/cards/card";
 import { lazyCard } from "@/components/cards/lazyCard";
 import OnboardingCard from "@/components/OnboardingCard";
@@ -796,7 +797,15 @@ export default function HomePage({ onNavigate }: { onNavigate?: (tab: string) =>
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-semibold">The Pulse</h1>
-        <CardControls page="home" cards={cards} />
+        <div className="flex items-center gap-2">
+          <CardControls page="home" cards={cards} />
+          <PresetMenu
+            onManage={() => {
+              appUi.setSettingsSection("home");
+              onNavigate?.("settings");
+            }}
+          />
+        </div>
       </header>
       <OnboardingCard onNavigate={onNavigate} />
       <Suspense fallback={null}>

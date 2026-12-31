@@ -52,7 +52,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 ```
 +----------------------------------------------+
-| The Pulse                    [Edit layout]   |
+| The Pulse          [Edit layout] [Presets]   |
 | OnboardingCard, NowCard strip                |
 +-----------------+-----------+----------------+
 | Orbit (clock)   | Weather   | Vault          |
@@ -68,6 +68,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 |---|---|---|---|
 | Page + card list | Registers every card (clock, weather, vault, engine, horizon, mail, ledger, voyage, signal, observatory, archive, nebula, portal, arcade) and adds the pinned ones | `src/components/views/HomePage.tsx` | `HomePage`, `HOME_CARDS`, `useHomeCards` |
 | Edit layout, reset, show hidden | Icon buttons at the top right | `src/components/cards/CardControls.tsx` | `CardControls` |
+| Layout presets | Icon menu at the far right: switch, Update or Go back after a change, save, manage | `src/components/cards/PresetMenu.tsx`, `SavePresetDialog.tsx` | `PresetMenu`, `SavePresetDialog` |
 | Card grid | Free placement, drag, resize, drop preview, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
 | Card that failed | "This card could not be shown." with Try again, in place of that card only | `src/components/cards/CardBoundary.tsx` (late loading in `lazyCard.tsx`) | `CardBoundary`, `CardFailed` |
 | Card settings | Popover: title, accent, the card's own fields that do something at its size | `src/components/cards/CardSettings.tsx` | `CardSettings` |
@@ -431,6 +432,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | Page, search, left nav | Frame | `src/components/views/SettingsPage.tsx` | `SettingsPage`, `Section`, `Row`, `SECTION_ICONS` |
 | Section titles/search index | Names used by nav and search | `src/lib/settingsSections.ts` | file |
 | The Pulse | Section backdrops switch | `src/components/views/SettingsPage.tsx` (section `home`) | `HomeBackdropsSwitch` |
+| Layout presets | In The Pulse: name, order, duplicate, delete, look, days and hours, shortcut | `src/components/views/settings/PresetSettings.tsx` | `PresetSettings` |
 | Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
 | Appearance | Theme, Flux Lines, preview, look of the app or one section | `src/components/views/settings/AppearanceSettings.tsx` | `AppearanceSettings`, `LookSettings`, `Preview` |
 | Backgrounds | Image, blur, opacity | `src/components/views/SettingsPage.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
@@ -559,6 +561,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Page-specific stores | `src/lib/orbitStore.ts`, `src/lib/portalStore.ts`, `src/lib/atmosphereStore.ts`, `src/lib/harness/store.ts` |
 | Keybinds: matching and parsing | `src/lib/keymap.ts`, `src/lib/hotkey.ts`, `src/lib/keymapConflicts.ts` |
 | Keybinds: per-page default maps | `src/lib/keymaps/` (a file per page) |
+| Layout presets: store, times, keys | `src/lib/presets.ts`, `src/lib/presetSchedule.ts`, `src/hooks/useLayoutPresets.ts` |
 | Keybinds: hooks | `src/hooks/useGlobalHotkey.ts`, `src/hooks/useShortcut.ts`, `src/hooks/usePrivacyHotkey.ts` |
 | Global hotkey registration (OS level) | `src-tauri/src/hotkey.rs` |
 | Toasts | `src/components/ui/toaster.tsx`, `src/components/ui/sonner.tsx` |
