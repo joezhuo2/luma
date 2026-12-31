@@ -1,8 +1,8 @@
 import { useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Row, SearchContext } from "@/components/views/settings/rows";
-import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, hasModifier, moveBinding, setBinding, useKeymapOverrides, type KeymapAction, type KeymapCategory } from "@/lib/keymap";
-import { findConflict } from "@/lib/keymapConflicts";
+import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, bindingProblem, moveBinding, setBinding, useKeymapOverrides, type KeymapAction, type KeymapCategory } from "@/lib/keymap";
+import { findConflict, takenOutside, type GlobalKeys } from "@/lib/keymapConflicts";
 import { SEARCH_ACTION_ID } from "@/lib/keymaps/general";
 import { isDesktop } from "@/lib/platform";
 
@@ -10,15 +10,23 @@ interface Pending {
   id: string;
   binding: string;
   clash?: KeymapAction;
+  refused?: string;
 }
 
-export function KeymapSettings() {
+export function KeymapSettings({ globals, pause }: { globals?: GlobalKeys | null; pause?: (paused: boolean) => Promise<void> }) {
   const overrides = useKeymapOverrides();
   const [recording, setRecording] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const { query, active } = useContext(SearchContext);
   const only = !query && active.startsWith("keymap#") ? active.split("#")[1] : null;
   const keymap = isDesktop() ? KEYMAP.filter((a) => a.id !== SEARCH_ACTION_ID) : KEYMAP;
+
+  const isRecording = recording !== null;
+  useEffect(() => {
+    if (!isRecording || !pause) return;
+    void pause(true);
+    return () => void pause(false);
+  }, [isRecording, pause]);
 
   useEffect(() => {
     if (!recording) return;
@@ -30,14 +38,16 @@ export function KeymapSettings() {
       const binding = bindingFromEvent(e);
       if (!binding) return;
       const action = KEYMAP.find((a) => a.id === recording)!;
+      const outside = takenOutside(binding, globals);
+      const refused = bindingProblem(action, binding) ?? (outside && `${formatBinding(binding)} is already used by ${outside}.`);
       const clash = findConflict(isDesktop() ? KEYMAP.filter((a) => a.id !== SEARCH_ACTION_ID) : KEYMAP, action, binding, bindingFor);
       setRecording(null);
-      if (clash || (action.needsModifier && !hasModifier(binding))) return setPending({ id: recording, binding, clash });
+      if (clash || refused) return setPending({ id: recording, binding, clash, refused });
       setBinding(recording, binding);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [recording]);
+  }, [recording, globals]);
 
   const record = (id: string) => {
     setPending(null);
@@ -57,16 +67,17 @@ export function KeymapSettings() {
             const binding = bindingFor(action.id) ?? action.defaultKey;
             const asked = pending?.id === action.id ? pending : null;
             const clash = findConflict(keymap, action, binding, bindingFor);
+            const outside = takenOutside(binding, globals);
             const problem = asked
-              ? asked.clash
-                ? `${formatBinding(asked.binding)} is already used by “${asked.clash.title}” (${KEYMAP_CATEGORY_LABELS[asked.clash.category]}).`
-                : `${formatBinding(asked.binding)} would block typing here. Hold Ctrl or Alt with it.`
+              ? asked.refused ?? `${formatBinding(asked.binding)} is already used by “${asked.clash!.title}” (${KEYMAP_CATEGORY_LABELS[asked.clash!.category]}).`
               : clash
                 ? `Also used by “${clash.title}”.`
-                : "";
+                : outside
+                  ? `Also used by ${outside}.`
+                  : "";
             return (
               <Row key={action.id} title={action.title} description={problem}>
-                {asked?.clash && (!action.needsModifier || hasModifier(asked.binding)) && (
+                {asked?.clash && !asked.refused && (
                   <Button
                     size="sm"
                     onClick={() => {

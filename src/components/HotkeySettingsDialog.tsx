@@ -9,6 +9,7 @@ import {
   formatAccelerator,
   type HotkeyAction,
 } from "@/lib/hotkey";
+import { takenInside } from "@/lib/keymapConflicts";
 import type { HotkeyStatus } from "@/hooks/useGlobalHotkey";
 import { Keyboard, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -65,7 +66,12 @@ export default function HotkeySettingsDialog({
     e.stopPropagation();
     const result = acceleratorFromEvent(e.nativeEvent);
     setError(null);
-    if (result.kind === "ok") {
+    const taken = result.kind === "ok" && takenInside(result.accelerator);
+    if (result.kind === "ok" && taken) {
+      setDraft(null);
+      setHint(null);
+      setError(`${formatAccelerator(result.accelerator)} is already used by ${taken}.`);
+    } else if (result.kind === "ok") {
       setDraft(result.accelerator);
       setHint(null);
     } else if (result.kind === "invalid") {
@@ -74,6 +80,8 @@ export default function HotkeySettingsDialog({
   };
 
   const save = async (accelerator: string) => {
+    const taken = takenInside(accelerator);
+    if (taken) return setError(`${formatAccelerator(accelerator)} is already used by ${taken}.`);
     setSaving(true);
     setError(null);
     try {

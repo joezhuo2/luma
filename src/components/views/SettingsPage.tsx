@@ -1023,7 +1023,7 @@ export default function SettingsPage() {
         </Section>
 
         <Section id="keymap" icon={Keyboard} title="In-app shortcuts">
-          <KeymapSettings />
+          <KeymapSettings globals={hotkeys.statuses} pause={hotkeys.pause} />
         </Section>
 
         <Section id="modules" icon={Package} title="Packages">

@@ -47,6 +47,25 @@ describe("In-app shortcuts", () => {
     press("Save the note you are editing", { code: "KeyP", ctrlKey: true });
     expect(bindingFor("archive.saveNote")).toBe("Ctrl+KeyP");
   });
+
+  it.each(["Enter", "Space", "Tab"])("refuses a bare %s, which buttons need", (code) => {
+    show(<KeymapSettings />);
+    press("Next page", { code });
+    expect(bindingFor("general.nextPage")).toBe("KeyJ");
+    expect(screen.getByText(/needed to use buttons/)).toBeInTheDocument();
+  });
+
+  it("refuses keys of the global hotkeys and of editing, with the hotkeys off while recording", () => {
+    const pause = vi.fn(() => Promise.resolve());
+    show(<KeymapSettings globals={{ toggle: { accelerator: "Alt+Space" } }} pause={pause} />);
+    press("Next page", { code: "Space", altKey: true });
+    expect(screen.getByText(/already used by “Show \/ hide Luna”/)).toBeInTheDocument();
+    expect(pause.mock.calls).toEqual([[true], [false]]);
+    press("Next page", { code: "KeyC", ctrlKey: true });
+    expect(screen.getByText(/already used by “Copy”/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use it here" })).toBeNull();
+    expect(bindingFor("general.nextPage")).toBe("KeyJ");
+  });
 });
 
 describe("Appearance", () => {

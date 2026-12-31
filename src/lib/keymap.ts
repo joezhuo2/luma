@@ -62,8 +62,9 @@ type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | 
 
 export function bindingFromEvent(e: KeyLike): string | null {
   if (!e.code || MODIFIER_CODES.has(e.code)) return null;
+  const code = e.code === "NumpadEnter" ? "Enter" : e.code;
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
-  return [...mods, e.code].join("+");
+  return [...mods, code].join("+");
 }
 
 export function formatBinding(binding: string): string {
@@ -78,11 +79,30 @@ export function shortcutBlocked(e: Pick<KeyboardEvent, "target" | "defaultPreven
   return document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
 }
 
+export const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
+
+const BINDING = /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Super\+)?([A-Z][A-Za-z0-9]*)$/;
+const PAGE_KEY = /^(Shift\+)?(Enter|Space|Tab|Escape)$/;
+
+export function bindingProblem(action: KeymapAction, binding: string): string | null {
+  if (binding === "" || binding === action.defaultKey) return null;
+  const code = BINDING.exec(binding)?.[5];
+  if (!code || MODIFIER_CODES.has(code)) return "That key can't be used in a shortcut.";
+  if (PAGE_KEY.test(binding)) return `${formatBinding(binding)} is needed to use buttons and menus from the keyboard. Hold Ctrl or Alt with it.`;
+  if (action.needsModifier && !hasModifier(binding)) return `${formatBinding(binding)} would block typing here. Hold Ctrl or Alt with it.`;
+  return null;
+}
+
 function readOverrides(): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(KEYMAP_KEY) ?? "{}");
     if (!parsed || typeof parsed !== "object") return {};
-    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, string] => {
+        const action = KEYMAP.find((a) => a.id === entry[0]);
+        return !!action && typeof entry[1] === "string" && bindingProblem(action, entry[1]) === null;
+      }),
+    );
   } catch {
     return {};
   }
@@ -118,7 +138,7 @@ export function pressed(id: string, e: KeyLike): boolean {
   if (!binding) return false;
   const asCtrl = e.metaKey && !e.ctrlKey && binding.startsWith("Ctrl+") && !binding.includes("Super+");
   return binding === bindingFromEvent({
-    code: e.code === "NumpadEnter" ? "Enter" : e.code,
+    code: e.code,
     ctrlKey: e.ctrlKey || asCtrl,
     altKey: e.altKey,
     shiftKey: e.shiftKey,
@@ -127,8 +147,6 @@ export function pressed(id: string, e: KeyLike): boolean {
 }
 
 export const keyLabel = (id: string) => formatBinding(bindingFor(id) ?? "");
-
-export const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
 
 export function moveBinding(id: string, from: string, binding: string) {
   setBinding(from, "");
