@@ -28,6 +28,7 @@ describe("defaults", () => {
       "--space-scale": "1",
       "--text-scale": "1",
       "--text-scale-small": "1",
+      "--card-scale": "1",
       "--motion-scale": "1",
       "--blur-scale": "calc(var(--perf-blur, 1) * 1)",
       "--glass-solid": "0",
@@ -98,6 +99,14 @@ describe("readable at every setting", () => {
     expect(lookVars({ ...DEFAULT_LOOK, glass: 0 })["--glass-solid"]).toBe("0.92");
     expect(lookVars({ ...DEFAULT_LOOK, glass: 50 })["--glass-solid"]).toBe("0.46");
     expect(lookVars({ ...DEFAULT_LOOK, glass: 150 })["--glass-solid"]).toBe("0");
+  });
+
+  it("lets fixed-height cards grow with the text or the spacing, and never shrink", () => {
+    const scale = (patch: object) => lookVars({ ...DEFAULT_LOOK, ...patch })["--card-scale"];
+    expect(scale({ text: 125 })).toBe("1.25");
+    expect(scale({ text: 125, spacing: "roomy" })).toBe("1.25");
+    expect(scale({ spacing: "roomy" })).toBe("1.2");
+    expect(scale({ text: 90, spacing: "compact" })).toBe("1");
   });
 
   it("never shrinks small text", () => {

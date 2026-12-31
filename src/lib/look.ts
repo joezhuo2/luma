@@ -185,6 +185,8 @@ export function hslToken(rgb: Rgb): string {
 
 const DARK_TEXT = "222 47% 11%";
 
+export const cardScale = (l: Look) => Math.max(1, l.text / 100, SPACING_SCALE[l.spacing]);
+
 export function lookVars(l: Look): Record<string, string> {
   const vars: Record<string, string> = {
     "--radius": `${l.radius / 16}rem`,
@@ -192,6 +194,7 @@ export function lookVars(l: Look): Record<string, string> {
     "--space-scale": String(SPACING_SCALE[l.spacing]),
     "--text-scale": String(l.text / 100),
     "--text-scale-small": String(Math.max(1, l.text / 100)),
+    "--card-scale": String(cardScale(l)),
     "--motion-scale": String(MOTION_SCALE[l.motion]),
     "--blur-scale": `calc(var(--perf-blur, 1) * ${l.glass / 100})`,
     "--glass-solid": String(Math.max(0, Math.round((1 - l.glass / 100) * 92) / 100)),
