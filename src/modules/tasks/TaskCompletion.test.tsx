@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
 import { COMPLETION_HOLD_MS } from "@/hooks/useCompletionHold";
@@ -27,7 +28,7 @@ vi.mock("@/lib/appActivity", async (importOriginal) => ({
 // The capacity bar and the timer read the calendar and the Pomodoro store; not under test here.
 vi.mock("./CapacityBar", () => ({ CapacityCard: () => null }));
 vi.mock("./PomodoroTimer", () => ({ default: () => null }));
-vi.mock("@/components/views/CategoryManager", () => ({ CategoryManagerButton: () => null }));
+vi.mock("@/components/views/CategoryManager", () => ({ default: () => null }));
 
 const { default: TasksPage } = await import("./TasksPage");
 
@@ -56,7 +57,7 @@ describe("checking off a task card", () => {
   afterEach(() => vi.useRealTimers());
 
   it("shows the check at once and saves after the hold", () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     const check = screen.getByRole("button", { name: "Complete Write report" });
     fireEvent.click(check);
     expect(check.getAttribute("aria-pressed")).toBe("true");
@@ -66,7 +67,7 @@ describe("checking off a task card", () => {
   });
 
   it("a second click during the hold undoes it", () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: "Complete Write report" }));
     fireEvent.click(screen.getByRole("button", { name: "Reopen Write report" }));
     act(() => vi.advanceTimersByTime(COMPLETION_HOLD_MS * 2));
@@ -76,7 +77,7 @@ describe("checking off a task card", () => {
 
   it("saves at once in performance mode", () => {
     still = true;
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: "Complete Write report" }));
     expect(completeTask).toHaveBeenCalledTimes(1);
   });
@@ -89,7 +90,7 @@ describe("Board cards", () => {
   });
 
   it("start folded to the check and the name", () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: /Board/ }));
     expect(screen.getByText("Write report")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Complete Write report" })).toBeTruthy();
@@ -100,7 +101,7 @@ describe("Board cards", () => {
   });
 
   it("fold again, closing the details", () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: /Board/ }));
     fireEvent.click(screen.getByRole("button", { name: "Expand Write report" }));
     fireEvent.click(screen.getByRole("button", { name: "Show details of Write report" }));
@@ -111,7 +112,7 @@ describe("Board cards", () => {
   });
 
   it("expanded, show the notes line and a details toggle, with the actions along the foot", () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: /Board/ }));
     fireEvent.click(screen.getByRole("button", { name: "Expand Write report" }));
     expect(screen.getByText("Draft first")).toBeTruthy();

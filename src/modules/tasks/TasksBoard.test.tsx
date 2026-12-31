@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
 import { taskDrag } from "@/lib/subtasks";
@@ -27,7 +28,7 @@ vi.mock("@/lib/appActivity", async (importOriginal) => ({
 }));
 vi.mock("./CapacityBar", () => ({ CapacityCard: () => null }));
 vi.mock("./PomodoroTimer", () => ({ default: () => null }));
-vi.mock("@/components/views/CategoryManager", () => ({ CategoryManagerButton: () => null }));
+vi.mock("@/components/views/CategoryManager", () => ({ default: () => null }));
 
 const { default: TasksPage } = await import("./TasksPage");
 
@@ -46,7 +47,7 @@ const base = (over: Partial<Task>): Task => ({
 });
 
 const openBoard = () => {
-  const view = render(<TasksPage />);
+  const view = render(<TasksPage />, { wrapper: TooltipProvider });
   fireEvent.click(screen.getByRole("button", { name: /Board/ }));
   return view;
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
 import { taskView } from "@/lib/taskView";
@@ -19,7 +20,7 @@ vi.mock("@/contexts/AppContext", () => ({
 }));
 vi.mock("./CapacityBar", () => ({ CapacityCard: () => null }));
 vi.mock("./PomodoroTimer", () => ({ default: () => null }));
-vi.mock("@/components/views/CategoryManager", () => ({ CategoryManagerButton: () => null }));
+vi.mock("@/components/views/CategoryManager", () => ({ default: () => null }));
 
 const { default: TasksPage } = await import("./TasksPage");
 
@@ -51,7 +52,7 @@ describe("Sort & Filter", () => {
   });
 
   it("opens, closes on Escape, and applies a sort", async () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     expect(visibleNames()).toEqual(["Alpha", "Charlie", "Bravo"]);
 
     const trigger = screen.getByRole("button", { name: /Sort & Filter/ });
@@ -69,7 +70,7 @@ describe("Sort & Filter", () => {
   });
 
   it("filters by category chip, badges the count, and resets", async () => {
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     fireEvent.click(screen.getByRole("button", { name: /Sort & Filter/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Home", pressed: false }));
     await waitFor(() => expect(visibleNames()).toEqual(["Alpha"]));
@@ -81,7 +82,7 @@ describe("Sort & Filter", () => {
 
   it("shows an empty state when nothing matches", async () => {
     taskView.setFilters({ name: "zzz" });
-    render(<TasksPage />);
+    render(<TasksPage />, { wrapper: TooltipProvider });
     expect(visibleNames()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     await waitFor(() => expect(visibleNames()).toHaveLength(3));

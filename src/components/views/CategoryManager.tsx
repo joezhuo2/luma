@@ -10,7 +10,6 @@ import { ColorSwatchButton } from "@/components/ui/color-picker";
 import { useDebouncedValue } from "@/lib/utils";
 import { AnimatePresence } from "framer-motion";
 import { X, Plus, Trash2, Settings } from "lucide-react";
-import { useShortcut } from "@/hooks/useShortcut";
 
 type Mode = "task" | "financial";
 
@@ -243,7 +242,6 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
 
 export function CategoryManagerButton({ mode, label, iconOnly }: { mode: Mode; label?: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
-  useShortcut("engine.editCategories", () => setOpen(true), mode === "task");
   return (
     <>
       {iconOnly ? (

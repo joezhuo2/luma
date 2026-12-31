@@ -42,7 +42,7 @@ import { withStartTime } from "@/lib/autoEndTime";
 import TimeGrid from "./TimeGrid";
 import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
-import { GlassTip } from "@/components/ui/glass-tooltip";
+import { HeaderActions } from "@/components/layout/HeaderActions";
 import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { appUi, useAppUi } from "@/lib/appUi";
 import { forgetRecent, recordRecent } from "@/lib/recents";
@@ -1506,14 +1506,6 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
           />
         )}
 
-        <button
-          onClick={() => openCreate(toLocalDateStr())}
-          className="flex items-center gap-1 bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          New Event
-        </button>
-
         <div className="flex items-center gap-2 ml-auto">
           {eventsQuery.isFetching && (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
@@ -1533,35 +1525,23 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
               )}
             </span>
           ))}
-          <GlassTip label="Add another Google account" side="bottom" colors={HORIZON_TIP}>
-            <button
-              onClick={addAccount}
-              aria-label="Add another Google account"
-              className="glass-card-hover px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
-          <GlassTip label="Reconnect" hint="Check the connection and reload events from Google" side="bottom" colors={HORIZON_TIP}>
-            <button
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["gcal"] })}
-              disabled={eventsQuery.isFetching}
-              aria-label="Reconnect Google Calendar"
-              className="glass-card-hover px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-primary transition-colors"
-            >
-              <RotateCw className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
-          <GlassTip label="Disconnect Google Calendar" side="bottom" colors={HORIZON_TIP}>
-            <button
-              onClick={() => disconnectCalendar()}
-              disabled={disconnect.isPending}
-              aria-label="Disconnect Google Calendar"
-              className="glass-card-hover px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-destructive transition-colors"
-            >
-              <Unplug className="w-3.5 h-3.5" />
-            </button>
-          </GlassTip>
+          <HeaderActions
+            section="horizon"
+            tipColors={HORIZON_TIP}
+            actions={[
+              { id: "add-account", icon: UserPlus, label: "Add another Google account", onSelect: addAccount },
+              {
+                id: "reconnect",
+                icon: RotateCw,
+                label: "Reconnect Google Calendar",
+                hint: "Check the connection and reload events from Google",
+                disabled: eventsQuery.isFetching,
+                onSelect: () => void queryClient.invalidateQueries({ queryKey: ["gcal"] }),
+              },
+              { id: "disconnect", icon: Unplug, label: "Disconnect Google Calendar", danger: true, disabled: disconnect.isPending, onSelect: () => disconnectCalendar() },
+              { id: "new-event", icon: Plus, label: "New Event", primary: true, onSelect: () => openCreate(toLocalDateStr()) },
+            ]}
+          />
         </div>
       </div>
 
