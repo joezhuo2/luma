@@ -3966,17 +3966,21 @@ html.app-hidden *::after {
 }
 
 html.app-resting *:not(:focus, .rest-frame, .rest-keep, .rest-keep *),
-html.app-waking *:not(:focus, .rest-frame, .rest-keep, .rest-keep *, .rest-page, .rest-page *, [data-rest]) {
+html.app-waking .rest-frame *:not(:focus, .rest-keep, .rest-keep *, .rest-page, .rest-page *, [data-rest], [aria-modal="true"], [aria-modal="true"] *) {
   visibility: hidden !important;
 }
 
-html:is(.app-resting, .app-waking) :is(.rest-frame, .rest-keep, .rest-page, [data-rest]) {
+html:is(.app-resting, .app-waking) :is(.rest-frame, .rest-keep, .rest-page, [data-rest]),
+html.app-waking [aria-modal="true"] {
   visibility: visible;
+}
+
+html:is(.app-resting, .app-waking) *:not([data-private]) {
+  filter: none !important;
 }
 
 html:is(.app-resting, .app-waking) * {
   backdrop-filter: none !important;
-  filter: none !important;
   will-change: auto !important;
   transition: none !important;
 }
