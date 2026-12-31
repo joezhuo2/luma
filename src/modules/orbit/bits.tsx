@@ -43,7 +43,7 @@ export function MoreRows<T>({ items, cap, row, className = "orbit-names", label 
   );
 }
 
-export function NameList({ names, empty, cap }: { names: string[]; empty: string; cap: number }) {
+export function NameList({ names, empty, cap, onOpen }: { names: string[]; empty: string; cap: number; onOpen?: (index: number) => void }) {
   if (!names.length) return <p className="orbit-empty">{empty}</p>;
   return (
     <MoreRows
@@ -51,7 +51,15 @@ export function NameList({ names, empty, cap }: { names: string[]; empty: string
       cap={cap}
       row={(name, i) => (
         <GlassTip key={`${name}-${i}`} label={name} tone="orbit">
-          <li className="truncate">{name}</li>
+          <li className="truncate">
+            {onOpen ? (
+              <button type="button" onClick={() => onOpen(i)} className="block w-full truncate rounded-sm text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60 active:opacity-80">
+                {name}
+              </button>
+            ) : (
+              name
+            )}
+          </li>
         </GlassTip>
       )}
     />
