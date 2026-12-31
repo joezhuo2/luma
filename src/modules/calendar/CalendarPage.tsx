@@ -1506,7 +1506,24 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
           />
         )}
 
-        <div className="flex items-center gap-2 ml-auto">
+        <HeaderActions
+          section="horizon"
+          primaryFirst
+          tipColors={HORIZON_TIP}
+          actions={[
+            { id: "add-account", icon: UserPlus, label: "Add another Google account", onSelect: addAccount },
+            {
+              id: "reconnect",
+              icon: RotateCw,
+              label: "Reconnect Google Calendar",
+              hint: "Check the connection and reload events from Google",
+              disabled: eventsQuery.isFetching,
+              onSelect: () => void queryClient.invalidateQueries({ queryKey: ["gcal"] }),
+            },
+            { id: "disconnect", icon: Unplug, label: "Disconnect Google Calendar", danger: true, disabled: disconnect.isPending, onSelect: () => disconnectCalendar() },
+            { id: "new-event", icon: Plus, label: "New Event", primary: true, onSelect: () => openCreate(toLocalDateStr()) },
+          ]}
+        >
           {eventsQuery.isFetching && (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
           )}
@@ -1525,24 +1542,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
               )}
             </span>
           ))}
-          <HeaderActions
-            section="horizon"
-            tipColors={HORIZON_TIP}
-            actions={[
-              { id: "add-account", icon: UserPlus, label: "Add another Google account", onSelect: addAccount },
-              {
-                id: "reconnect",
-                icon: RotateCw,
-                label: "Reconnect Google Calendar",
-                hint: "Check the connection and reload events from Google",
-                disabled: eventsQuery.isFetching,
-                onSelect: () => void queryClient.invalidateQueries({ queryKey: ["gcal"] }),
-              },
-              { id: "disconnect", icon: Unplug, label: "Disconnect Google Calendar", danger: true, disabled: disconnect.isPending, onSelect: () => disconnectCalendar() },
-              { id: "new-event", icon: Plus, label: "New Event", primary: true, onSelect: () => openCreate(toLocalDateStr()) },
-            ]}
-          />
-        </div>
+        </HeaderActions>
       </div>
 
       {eventsQuery.isError && (

@@ -40,6 +40,18 @@ describe("HeaderActions", () => {
     expect(edit).toHaveBeenCalledWith(document.querySelector('[data-header-more="engine"]'));
   });
 
+  it("gives every main action the filled look, first when asked", () => {
+    render(
+      <TooltipProvider>
+        <HeaderActions section="horizon" primaryFirst actions={[{ id: "edit", icon: Settings, label: "Edit", onSelect: edit }, { id: "add", icon: Plus, label: "Add", primary: true, onSelect: add }]} />
+      </TooltipProvider>,
+    );
+    const [first, second] = screen.getAllByRole("button");
+    expect(first).toHaveTextContent("Add");
+    expect(first).toHaveClass("bg-primary", "text-primary-foreground", "px-3", "py-1.5");
+    expect(second).toHaveAccessibleName("Edit");
+  });
+
   it("keeps the choice per section and survives broken data", () => {
     headerActions.setShown("engine", "edit", false);
     show("horizon");

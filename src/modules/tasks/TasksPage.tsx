@@ -1131,9 +1131,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
         </GlideEffect>
         <CategoryManagerButton mode="task" />
         <TaskViewMenu />
-        <div className="ml-auto">
-          <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
-        </div>
+        <HeaderActions section="engine" actions={[{ id: "new-task", icon: Plus, label: "Add Task", primary: true, onSelect: () => setShowTaskForm(true) }]} />
       </div>
 
       {/* The Board always shows the Pomodoro on the right (minmax(0, 1fr) lets
