@@ -149,7 +149,7 @@ describe("claude run", () => {
     expect(permissions.allow.join()).not.toMatch(/Edit|Write/);
     expect(permissions.deny).toContain("Bash(gh api * -X*)");
     await runClaude({ ...input, mode: "chat", model: "opus" }, () => undefined, new AbortController().signal, "claude");
-    expect(cli.args).toEqual(expect.arrayContaining(["--chrome", "--model=opus", "--tools=Read,Glob,Grep,Skill,Bash"]));
+    expect(cli.args).toEqual(expect.arrayContaining(["--no-chrome", "--model=opus", "--tools=Read,Glob,Grep,Skill,Bash"]));
   });
 
   it("sends attached images, and only those of a chat", async () => {

@@ -4,6 +4,7 @@ import type { RequireUser } from "../auth/requireUser";
 import { readJsonBody, sendJson } from "../calendar/plugin";
 import { chat, chatStream, parseChatInput } from "./chat";
 import { MAIN, PLANS, type Plan } from "./accounts";
+import { answerBrowser } from "./browser";
 import { claudeLogin } from "./claudeCode";
 import { parseRunInput, runClaude } from "./claudeRun";
 import { AiError, type AiConfig } from "./config";
@@ -118,10 +119,16 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
           return;
         }
 
+        if (route === "/browser") {
+          if (method !== "POST") throw new AiError("Use POST", 405);
+          sendJson(res, 200, answerBrowser(await readJsonBody(req)));
+          return;
+        }
+
         if (route === "/run") {
           if (method !== "POST") throw new AiError("Use POST", 405);
           const input = parseRunInput(await readJsonBody(req, MAX_CHAT_BYTES));
-          await stream(res, (write, signal) => runClaude(input, write, signal));
+          await stream(res, (write, signal) => runClaude(input, write, signal, undefined, ai.get("claude").browser));
           return;
         }
 
@@ -133,7 +140,7 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
           if (route === "/skill/resume") return void sendJson(res, 200, importResume(body));
           if (route === "/skill/run") {
             const input = parseSkillRun(body);
-            await stream(res, (write, signal) => runSkill(input, write, signal));
+            await stream(res, (write, signal) => runSkill(input, write, signal, undefined, ai.get("claude").browser));
             return;
           }
         }

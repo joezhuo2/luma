@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import { browserArgs, browserPermissions, browserPrompt, CHROME, hostPrompts, type BrowserEvent, type BrowserRule } from "./browser";
 import { claudeEnv, findClaude, NOT_INSTALLED, SIGNED_OUT } from "./claudeCode";
 import { AiError } from "./errors";
 
@@ -21,7 +22,7 @@ export interface RunInput {
   reels: string;
 }
 
-export type RunEvent = { type: "step" | "text"; text: string } | { type: "file"; path: string } | { type: "done"; text: string };
+export type RunEvent = { type: "step" | "text"; text: string } | { type: "file"; path: string } | { type: "done"; text: string } | BrowserEvent;
 
 const TIMEOUT = 60 * 60 * 1000;
 const MAKE_TIMEOUT = 4 * TIMEOUT;
@@ -35,8 +36,7 @@ const MAX_PROJECTS = 20;
 const MAX_NOTES = 40;
 const ROUTINE_FILE = "_routine.md";
 const REEL_ROUTINE_FILE = "_reel-routine.md";
-export const CHROME = "mcp__claude-in-chrome__";
-export const LOOK = ["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"];
+const LOOK = ["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"];
 const ACT = ["computer", "browser_batch", "form_input", "javascript_tool", "file_upload", "upload_image", "gif_creator"];
 const TOO_OLD = "This run can't go on any more. Press Run today to start a new one.";
 
@@ -121,11 +121,12 @@ export function runSettings(folder: string, routine: string, projects: string[] 
   };
 }
 
-export const readSettings = (projects: string[]) => ({
+export const readSettings = (projects: string[], browser: BrowserRule = "never") => ({
   disableAllHooks: true,
   permissions: {
-    allow: ["Skill", ...GITHUB, ...projects.flatMap((p) => readRule(p) ?? []), ...LOOK.map((t) => CHROME + t)],
-    deny: [...GITHUB_WRITES, ...ACT.map((t) => CHROME + t)],
+    allow: ["Skill", ...GITHUB, ...projects.flatMap((p) => readRule(p) ?? [])],
+    ask: browserPermissions(browser).ask,
+    deny: [...GITHUB_WRITES, ...browserPermissions(browser).deny],
   },
 });
 
@@ -151,12 +152,13 @@ interface RunOptions {
   sources?: string;
   tools?: string;
   chrome?: boolean;
+  browser?: BrowserRule;
   more?: string[];
 }
 
-export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill,Bash", chrome = true, more = [] }: RunOptions = {}): string[] => [
+export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill,Bash", chrome = true, browser, more = [] }: RunOptions = {}): string[] => [
   "-p",
-  ...(chrome ? ["--chrome"] : []),
+  ...(browser ? browserArgs(browser) : [...(chrome ? ["--chrome"] : []), "--permission-mode=dontAsk"]),
   "--input-format=stream-json",
   "--output-format=stream-json",
   "--include-partial-messages",
@@ -164,7 +166,6 @@ export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume"
   "--strict-mcp-config",
   `--setting-sources=${sources}`,
   `--settings=${JSON.stringify(settings)}`,
-  "--permission-mode=dontAsk",
   `--tools=${tools}`,
   ...more,
   resume ? `--resume=${session}` : `--session-id=${session}`,
@@ -205,16 +206,18 @@ interface Line {
   result?: unknown;
 }
 
-export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude()): Promise<void> {
-  const more = [...(input.projects.length ? [`--append-system-prompt=${await projectRules(input.projects)}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
+export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), rule: BrowserRule = "never"): Promise<void> {
+  const system = [input.projects.length && (await projectRules(input.projects)), input.mode === "chat" && browserPrompt(rule)].filter(Boolean).join("\n\n");
+  const more = [...(system ? [`--append-system-prompt=${system}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const cli = { dir: input.dir, text: input.text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };
   if (input.mode === "make") {
     const args = runArgs(input, makeSettings(input.folder), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
     return runCli({ ...cli, args, timeout: MAKE_TIMEOUT, env: MAKE_ENV }, write, signal, bin);
   }
   if (input.mode === "draft" || input.mode === "chat") {
-    const args = runArgs({ session: input.session, resume: false }, readSettings(input.projects), { tools: "Read,Glob,Grep,Skill,Bash", chrome: input.mode === "chat", more: [...more, "--no-session-persistence"] });
-    return runCli({ ...cli, args }, write, signal, bin);
+    const browser = input.mode === "chat" ? rule : "never";
+    const args = runArgs({ session: input.session, resume: false }, readSettings(input.projects, browser), { tools: "Read,Glob,Grep,Skill,Bash", browser, more: [...more, "--no-session-persistence"] });
+    return runCli({ ...cli, args, browser }, write, signal, bin);
   }
   const routine = path.join(input.dir, input.folder, input.mode === "look" ? REEL_ROUTINE_FILE : ROUTINE_FILE);
   const settings = runSettings(input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "", input.projects, input.reels);
@@ -231,6 +234,7 @@ interface CliRun {
   tooOld: string;
   timeout?: number;
   env?: Record<string, string>;
+  browser?: BrowserRule;
 }
 
 function stopTree(child: ChildProcess) {
@@ -245,6 +249,7 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
   const late = setTimeout(stop, input.timeout ?? TIMEOUT);
   signal.addEventListener("abort", stop, { once: true });
   if (signal.aborted) stop();
+  const asks = input.browser && input.browser !== "never" ? hostPrompts(child.stdin, input.browser === "always", write) : null;
   const writing = new Map<string, string>();
   let answer: string | null = null;
   let failed = "";
@@ -258,6 +263,7 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
     } catch {
       return;
     }
+    if (asks?.line(d)) return;
     if (d.type === "stream_event" && d.event?.delta?.type === "text_delta" && d.event.delta.text) write({ type: "text", text: d.event.delta.text });
     const blocks = Array.isArray(d.message?.content) ? d.message.content : [];
     if (d.type === "assistant") {
@@ -276,6 +282,7 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
       }
     }
     if (d.type !== "result") return;
+    if (asks) child.stdin.end();
     if (d.is_error) failed = signedOut ? SIGNED_OUT : typeof d.result === "string" && d.result ? d.result.slice(0, 300) : "Claude Code gave no answer";
     else answer = typeof d.result === "string" ? d.result : "";
   };
@@ -293,10 +300,12 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
     child.stdin.on("error", () => undefined);
     child.on("error", () => resolve());
     child.on("close", () => {
+      asks?.close();
       if (buffer.trim()) line(buffer);
       resolve();
     });
-    child.stdin.end(`${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: input.text }, ...imageBlocks(input.vault, input.images)] } })}\n`);
+    child.stdin.write(`${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: input.text }, ...imageBlocks(input.vault, input.images)] } })}\n`);
+    if (!asks) child.stdin.end();
   });
 
   clearTimeout(late);
