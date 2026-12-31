@@ -22,7 +22,7 @@ import {
   type Account,
 } from "@/lib/finance";
 import { dueLabel } from "@/lib/mail";
-import { paymentSourceId, upcomingBills } from "@/lib/mailPurchases";
+import { upcomingBills } from "@/lib/mailPurchases";
 import { openExternal } from "@/lib/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { useBankStatus } from "@/hooks/useBanks";
@@ -138,16 +138,10 @@ export function UpcomingCard({ onManage }: { onManage: () => void }) {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() =>
-                    addTransaction({
-                      name: b.name,
-                      amount: b.amount!,
-                      type: "expense",
-                      categoryId: categorise(b.name, rules, transactions),
-                      date: today,
-                      sourceId: paymentSourceId(b.name, b.amount!, today, b.dueDate, b.mailId),
-                    })
-                  }
+                  onClick={() => {
+                    const payment = b.payment(today);
+                    if (payment) void addTransaction({ ...payment, type: "expense", categoryId: categorise(b.name, rules, transactions) });
+                  }}
                 >
                   Log
                 </Button>

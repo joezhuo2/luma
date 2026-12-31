@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MailItem, MailSubscription } from "./mail";
-import { mailPurchases, paymentSourceId, subscriptionCharge, upcomingBills } from "./mailPurchases";
+import { mailPurchases, subscriptionCharge, upcomingBills } from "./mailPurchases";
 import { subscriptions } from "./subscriptions";
 
 let n = 0;
@@ -23,6 +23,7 @@ const mail = (day: string, subscription: MailSubscription | undefined, over: Par
 });
 const TODAY = "2026-12-10";
 const none = new Set<string>();
+const oldId = (payee: string, cents: number, due: string, mailId: string) => `paid:${payee}:${cents}:${TODAY}:${due}:${mailId}`;
 
 describe("subscriptions", () => {
   it("lists each service once, what comes next first, and leaves out one-off and ended ones", () => {
@@ -84,7 +85,7 @@ describe("logging by hand", () => {
     const known = new Set([charge(notice)!.sourceId]);
     const separate = [
       mail("2026-12-05", undefined, { category: "order", from: "Other Shop", amount: "$9.99" }),
-      mail("2026-12-05", undefined, { category: "order", from: "Acme Music", amount: "$11.29" }),
+      mail("2026-12-05", undefined, { category: "order", from: "Acme Music", amount: "$12.49" }),
       receipt("2026-12-15"),
       receipt("2026-12-05", "$25.00"),
     ];
@@ -95,7 +96,7 @@ describe("logging by hand", () => {
   });
 
   it("gives a payment to the receipt with its exact amount, and to none that was imported before", () => {
-    const paid = new Set([paymentSourceId("Acme Music", 10.99, TODAY, TODAY, "x")]);
+    const paid = new Set([oldId("acmemusic", 1099, TODAY, "x")]);
     const other = receipt(TODAY, "$12.49");
     const own = receipt("2026-12-11", "$10.99");
     expect(mailPurchases([other, own], paid).map((p) => p.sourceId)).toEqual([`mail:${other.id}`]);
@@ -114,8 +115,8 @@ describe("logging by hand", () => {
     const bill = mail("2026-12-09", { kind: "receipt", service: "Acme Cloud", price: "$10.99" }, { category: "bill", from: "Apple", amount: "$10.99", dueDate: "2027-01-05" });
     const paidFor = (service?: string) => mail("2026-12-11", service ? { kind: "receipt", service, price: "$10.99" } : undefined, { category: "order", from: "Apple", amount: "$10.99" });
     const [open] = upcomingBills([bill], none);
-    for (const name of [open.name, "Apple"]) {
-      const known = new Set([paymentSourceId(name, open.amount!, TODAY, open.dueDate, open.mailId)]);
+    for (const id of [open.payment(TODAY)!.sourceId, oldId("acmecloud", 1099, "2027-01-05", bill.id), oldId("apple", 1099, "2027-01-05", bill.id)]) {
+      const known = new Set([id]);
       expect(charge(bill, [bill], known)?.logged).toBe(true);
       expect(mailPurchases([bill, paidFor()], known)).toHaveLength(0);
     }
@@ -139,7 +140,7 @@ describe("logging by hand", () => {
     const bill = mail("2026-12-09", undefined, { category: "bill", from: "Acme Power", amount: "$80.10", dueDate: "2026-12-20" });
     const paid = (day: string, amount = "$80.10", from = "Acme Power Billing") => mail(day, undefined, { category: "order", from, amount });
     const [open] = upcomingBills([bill], none);
-    const known = new Set([paymentSourceId(open.name, open.amount!, TODAY, open.dueDate, open.mailId)]);
+    const known = new Set([open.payment(TODAY)!.sourceId]);
     expect(upcomingBills([bill], known)).toHaveLength(0);
     expect(mailPurchases([bill, paid("2026-12-11")], known)).toHaveLength(0);
     expect(mailPurchases([bill, paid("2026-12-21")], known)).toHaveLength(0);
@@ -149,6 +150,11 @@ describe("logging by hand", () => {
 
     expect(upcomingBills([bill, paid("2026-12-19")], none)).toHaveLength(0);
     for (const other of [paid("2026-12-10"), paid("2026-12-19", "$20.00"), paid("2026-12-19", "$80.10", "Other Shop")]) expect(upcomingBills([bill, other], none)).toHaveLength(1);
+  });
+
+  it("reads a broken payment id without failing", () => {
+    const r = receipt(TODAY);
+    for (const id of ["paid:", "paid:v2:a:b", oldId("%E0%A4%A", 999, TODAY, "x"), `paid:v2:%:%:999:-:bill:${TODAY}:${TODAY}:x`]) expect(mailPurchases([r], new Set([id]))).toHaveLength(1);
   });
 
   it("offers a remembered subscription only near its renewal, and needs a price", () => {

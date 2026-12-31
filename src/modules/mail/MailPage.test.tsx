@@ -89,7 +89,7 @@ describe("The Courier", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: /Acme Music/, expanded: false }));
     fireEvent.click(screen.getByRole("button", { name: "Log in The Vault" }));
-    await waitFor(() => expect(h.add).toHaveBeenCalledWith(expect.objectContaining({ name: "Acme Music", amount: 9.99, type: "expense", sourceId: expect.stringMatching(/^paid:acmemusic:999:.+:2099-01-05:m1$/) })));
+    await waitFor(() => expect(h.add).toHaveBeenCalledWith(expect.objectContaining({ name: "Acme Music", amount: 9.99, type: "expense", sourceId: expect.stringMatching(/^paid:v2:acmemusic:[^:]+:999:-:renewal:.+:2099-01-05:m1$/) })));
     fireEvent.click(screen.getByRole("button", { name: "Not a subscription" }));
     expect(h.change).toHaveBeenCalledWith({ key: "acme music", action: "hide" }, expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));

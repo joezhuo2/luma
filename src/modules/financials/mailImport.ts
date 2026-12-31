@@ -80,7 +80,7 @@ async function importMail({ items, transfers, known, rules, history, categories,
   const logged = await loggedTransactions();
   const taken = new Set(logged.flatMap((t) => [t.sourceId, t.linkedId]));
   const handled = new Set([...known, ...taken].filter((id) => !!id) as string[]);
-  for (const e of [...mailPurchases(items, handled).map((p) => ({ ...p, type: "expense" as const, currency: undefined })), ...mailTransfers(transfers, known)]) {
+  for (const e of [...mailPurchases(items, handled).map((p) => ({ ...p, type: "expense" as const })), ...mailTransfers(transfers, known)]) {
     if (taken.has(e.sourceId)) continue;
     const twin = findTwin(logged, e, (t) => isBankId(t.sourceId) && !t.linkedId && (t.type === "transfer" || t.type === e.type));
     if (twin) {
