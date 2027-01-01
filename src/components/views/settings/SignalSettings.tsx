@@ -1,4 +1,5 @@
 import { Switch } from "@/components/ui/switch";
+import { SkillUpdates } from "@/components/views/settings/SkillUpdates";
 import { Row } from "@/components/views/settings/rows";
 import { ProjectFolders } from "@/modules/posts/ProjectFolders";
 import { InstagramName, ReelsFolder } from "@/modules/posts/reels/ReelSetup";
@@ -16,6 +17,9 @@ export function SignalSettings() {
       </Row>
       <Row title="Project folders" description="Run today may read the Markdown files in them, such as a changelog or results, and change nothing. For WSL, paste the \\wsl.localhost path.">
         <ProjectFolders />
+      </Row>
+      <Row title="Skills Claude follows" description="The writing and video skills from github.com/joezhuo2/skills. Update gets the newest ones and installs what is missing.">
+        <SkillUpdates />
       </Row>
       <Row title="Reels folder" description="Every video in it becomes a card on the Instagram side, with its cover. Finished reels are saved there.">
         <ReelsFolder />

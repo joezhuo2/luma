@@ -114,6 +114,25 @@ export function useAccountAction() {
   });
 }
 
+export interface AgentSkill {
+  name: string;
+  version: string | null;
+  own: boolean;
+}
+
+const SKILLS_KEY = ["ai", "skills"];
+
+export const useAgentSkills = () => useQuery({ queryKey: SKILLS_KEY, queryFn: async () => (await request<{ skills: AgentSkill[] }>("/api/ai/skills")).skills, retry: false, staleTime: 60_000 });
+
+export function useUpdateSkills() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (replace: string | null) => (await post<{ skills: AgentSkill[] }>("/api/ai/skills", { replace })).skills,
+    onSuccess: (skills) => queryClient.setQueryData(SKILLS_KEY, skills),
+    onError: () => queryClient.invalidateQueries({ queryKey: SKILLS_KEY }),
+  });
+}
+
 export function useSaveAiConfig() {
   const queryClient = useQueryClient();
   return useMutation({
