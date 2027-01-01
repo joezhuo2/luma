@@ -1,12 +1,12 @@
 import { note, splitNote } from "@/lib/notes/frontmatter";
 import type { AskAiInput } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
+import { plural } from "@/lib/values";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";
 import { LEARN_REPLY } from "../postsAi";
 import { reelTitle, watched, type Reel, isPost } from "./model";
-import { plural } from "@/modules/observatory/model";
 
 export const reelLessonsPath = (folder: string) => `${folder}/_reel-lessons.md`;
 export const MIN_REELS = 3;

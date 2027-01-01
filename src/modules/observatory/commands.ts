@@ -1,6 +1,7 @@
 import type { ObservatoryTarget } from "@/lib/app/appUi";
+import { plural } from "@/lib/values";
 import { computeGrades, neededFor, toGpa } from "./grades";
-import { isCourse, plural, inDays, type Course, type Topic } from "./model";
+import { isCourse, inDays, type Course, type Topic } from "./model";
 
 export type ObsIcon = "grades" | "course" | "review" | "exam" | "topic" | "pdf" | "inbox";
 export interface ObsResult { id: string; title: string; detail: string; icon: ObsIcon; target: ObservatoryTarget | "process-all" }

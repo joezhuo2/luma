@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { planImport, type CsvJob, type ImportPlan } from "./importCsv";
 import { JOB_LABEL, JOB_STATUSES, type Job } from "./model";
-import { plural } from "@/modules/observatory/model";
+import { plural } from "@/lib/values";
 
 export interface CsvFile {
   name: string;

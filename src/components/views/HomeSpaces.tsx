@@ -17,9 +17,9 @@ import { isDesktop } from "@/lib/native/platform";
 import { badgeLabel, type PortalApp } from "@/lib/portal/portalApps";
 import { portal, selectBadgeTotal } from "@/lib/portal/portalStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { HomeCard, homeSize, type HomeCardProps } from "./HomeCard";
 
-const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
 const weekday = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
 
 export function NebulaSpace({ onClick, ...card }: HomeCardProps) {

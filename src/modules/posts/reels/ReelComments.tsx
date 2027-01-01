@@ -6,12 +6,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { PostText } from "../CardDetails";
 import { reelOfComment } from "./answers";
 import { asksFor, type ReelComment } from "./comments";
 import { reelTitle, reelUrl, type Reel } from "./model";
 import type { ReelStudio } from "./useReelStudio";
-import { plural } from "@/modules/observatory/model";
 
 const MAX_AT_ONCE = 20;
 

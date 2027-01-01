@@ -7,6 +7,7 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { PRIORITY_OPTIONS } from "@/lib/tasks/homeTasks";
 import { canSnooze } from "@/lib/tasks/snooze";
 import { taskSelection, useSelectedTaskIds } from "@/lib/tasks/taskSelection";
+import { plural } from "@/lib/values";
 import { SnoozePopover } from "./TaskSnooze";
 
 export function TaskBulkBar({ today }: { today: string }) {
@@ -18,7 +19,7 @@ export function TaskBulkBar({ today }: { today: string }) {
   useEscapeKey(taskSelection.clear, picked.length > 0);
   if (!picked.length) return null;
 
-  const label = `${picked.length} task${picked.length === 1 ? "" : "s"}`;
+  const label = plural(picked.length, "task");
   const open = picked.filter((t) => !t.completed);
   const snoozable = picked.filter(canSnooze);
   const setAll = (updates: Partial<Task>, where: string) => {

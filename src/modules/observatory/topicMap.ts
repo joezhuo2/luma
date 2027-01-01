@@ -1,7 +1,8 @@
 import { createVaultNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
 import type { AiStreamEvent } from "@/lib/ai/ai";
 import { parseFrontmatter } from "@/lib/native/vaultNative";
-import { patchNote, plural } from "./model";
+import { plural } from "@/lib/values";
+import { patchNote } from "./model";
 import { readOrNull } from "./resources/process";
 
 export interface MapEntry { path: string; title: string; type: string; count?: number; overview: string; pages: Map<string, string> }

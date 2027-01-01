@@ -26,3 +26,5 @@ export function clampPercent(value: unknown, fallback: number): number {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(100, Math.max(0, Math.round(n)));
 }
+
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

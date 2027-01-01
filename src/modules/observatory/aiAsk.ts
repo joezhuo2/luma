@@ -1,9 +1,10 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { askAiWithUsage, parseJsonReply, streamAi, type AiContentPart, type AiEffort, type AiMessage, type AiProvider, type AiStreamEvent } from "@/lib/ai/ai";
 import { parseFrontmatter, readVaultBinary } from "@/lib/native/vaultNative";
+import { plural } from "@/lib/values";
 import { canvasImage, imagePart, type AiImage } from "./aiImages";
 import type { CaptureTurn } from "./aiStudy";
-import { plural, topicPath, type Topic } from "./model";
+import { topicPath, type Topic } from "./model";
 import { bodyHeight, docLines, isHeadingSize, parsePageRange, type Chapter } from "./resources/chapters";
 import { chaptersFor, needsImage } from "./resources/find";
 import { openPdf, readPdf, renderPage } from "./resources/pdf";

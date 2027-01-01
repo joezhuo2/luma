@@ -20,7 +20,7 @@ import { useObservatoryAi, useObservatorySettings } from "./settings";
 import { releaseFocus, requestFocus } from "./focus";
 import { gradeBug, gradeMc, gradeOutput, recordObservation, recordReview, type Grade } from "./srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "./useObservatory";
-import { errorText } from "@/lib/values";
+import { errorText, plural } from "@/lib/values";
 
 const GRADES: { grade: Grade; label: string }[] = [
   { grade: 1, label: "Again" },
@@ -395,7 +395,7 @@ export function ReviewView({ courses, onClose, initialFilter, compact, source }:
         <div className="glass-card p-8 text-center space-y-4">
           <p className="font-semibold">Session complete</p>
           <p className="text-sm text-muted-foreground">
-            {session.length} observation{session.length === 1 ? "" : "s"} finished.
+            {plural(session.length, "observation")} finished.
           </p>
           <div className="flex justify-center gap-2">
             <Button onClick={restart}>Check for more</Button>

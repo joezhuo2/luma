@@ -6,7 +6,7 @@ import type { Topic } from "./model";
 import type { Resource } from "./resources/ingest";
 import { acceptClear, processResource } from "./resources/process";
 import { useObservatorySettings } from "./settings";
-import { plural } from "./model";
+import { plural } from "@/lib/values";
 
 export interface ProcessJob { resource: Resource; code: string; topics: Topic[] }
 

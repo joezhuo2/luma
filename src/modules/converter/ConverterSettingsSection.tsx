@@ -17,7 +17,7 @@ import { CATEGORY_LABELS, KEYS_NOTE, KIND_LABELS, vkName } from "./format";
 import { IconChoice } from "./IconChoice";
 import { PresetEditor } from "./PresetEditor";
 import type { ConverterConfig, Preset, ToolStatus } from "./types";
-import { errorText } from "@/lib/values";
+import { errorText, plural } from "@/lib/values";
 
 const WHISPER_MODELS = ["tiny", "base", "small", "medium"];
 
@@ -199,7 +199,7 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
       setPresets(list);
       setText("");
       setPanel(null);
-      setStatus({ ok: true, text: `Imported ${added} preset${added === 1 ? "" : "s"}.` });
+      setStatus({ ok: true, text: `Imported ${plural(added, "preset")}.` });
     } catch (err) {
       setStatus({ ok: false, text: errorText(err) });
     }

@@ -1,7 +1,7 @@
 import { note, splitNote } from "@/lib/notes/frontmatter";
+import { plural } from "@/lib/values";
 import { section, setSection } from "@/modules/jobs/noteBody";
 import { firstLine, OPENING_LABEL, PLATFORM_LABEL, type Post } from "./model";
-import { plural } from "@/modules/observatory/model";
 
 export const LESSONS_FILE = "_lessons.md";
 export const MIN_RATED = 5;

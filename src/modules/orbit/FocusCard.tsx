@@ -7,6 +7,7 @@ import { formatMinutes, type FocusSlice } from "@/lib/orbit/orbitReview";
 import { ICE, itemsOf, MoreRows, Plot, rowsIn, Stat, STATS_PX } from "@/modules/orbit/bits";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
 import { chartColor } from "@/lib/settings/palette";
+import { plural } from "@/lib/values";
 
 const MEMBERS_SHOWN = 8;
 const PIE_PX = 112;
@@ -14,7 +15,7 @@ const PIE_PX = 112;
 const sliceColor = (slice: FocusSlice, i: number) =>
   slice.kind === "none" ? "hsl(var(--muted-foreground) / 0.35)" : slice.kind === "other" ? "hsl(var(--muted-foreground) / 0.6)" : chartColor(i);
 
-const detail = (s: FocusSlice) => `${s.share > 0 && s.share < 0.01 ? "<1" : Math.round(s.share * 100)}% of focus, ${s.sessions} session${s.sessions === 1 ? "" : "s"}`;
+const detail = (s: FocusSlice) => `${s.share > 0 && s.share < 0.01 ? "<1" : Math.round(s.share * 100)}% of focus, ${plural(s.sessions, "session")}`;
 
 function Members({ slice }: { slice: FocusSlice }) {
   if (!slice.members) return null;

@@ -1,5 +1,6 @@
 import { readVaultBinary, parseFrontmatter } from "@/lib/native/vaultNative";
-import { topicPath, plural, type Topic } from "../model";
+import { plural } from "@/lib/values";
+import { topicPath, type Topic } from "../model";
 import { AI_UNVERIFIED, parseQuestions, questionSource } from "../questions";
 import { aiFindQuestions, canvasPng, type AiFoundQuestion } from "./ai";
 import { questionsMarkdown, recordAi } from "./aiRecord";

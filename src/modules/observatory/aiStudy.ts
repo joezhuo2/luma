@@ -1,10 +1,10 @@
 import { askAi, streamAi, type AiContentPart, type AiStreamEvent } from "@/lib/ai/ai";
+import { plural } from "@/lib/values";
 import { canvasImage, imagePart, type AiImage } from "./aiImages";
 import type { Course, Topic } from "./model";
 import { parseQuestions, type Question } from "./questions";
 import { observatoryAi } from "./settings";
 import type { Grade } from "./srs";
-import { plural } from "./model";
 
 export interface Work { text: string; images: AiImage[]; docs: { name: string; text: string }[] }
 export interface WorkCheck { feedback: string; grade: Grade | null }

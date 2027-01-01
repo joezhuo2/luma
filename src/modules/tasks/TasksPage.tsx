@@ -32,6 +32,7 @@ import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, task
 import { TaskSearch, TaskViewMenu } from "./TaskViewMenu";
 import type { TabId } from "@/components/layout/Navigation";
 import { taskSelection } from "@/lib/tasks/taskSelection";
+import { plural } from "@/lib/values";
 import { TaskBulkBar } from "./TaskBulkBar";
 import { SomedayView, TodayView, UpcomingView } from "./TaskDayViews";
 import { KanbanBoard } from "./KanbanBoard";
@@ -160,7 +161,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
     const n = overdueTasks.length;
     rescheduleTasks(
       overdueTasks.map((task) => ({ id: task.id, updates: rescheduleToToday(task, today) })),
-      `Moved ${n} task${n === 1 ? "" : "s"} to today`,
+      `Moved ${plural(n, "task")} to today`,
     );
   };
 

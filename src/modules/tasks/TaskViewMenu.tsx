@@ -22,6 +22,7 @@ import {
   type StatusFlag,
 } from "@/lib/tasks/taskView";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/values";
 
 const PRIORITIES: { value: Priority; label: string; cls: string }[] = [
   { value: "urgent", label: "Urgent", cls: "priority-urgent" },
@@ -289,7 +290,7 @@ export function TaskViewMenu() {
   }, [open, close]);
 
   const count = activeFilterCount({ ...filters, name: "" });
-  const filterText = `${count} filter${count === 1 ? "" : "s"} active`;
+  const filterText = `${plural(count, "filter")} active`;
   const sortText = sort.key !== "default" || sort.dir !== "asc" ? `${SORT_LABELS[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}` : "";
 
   return (

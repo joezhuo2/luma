@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { changeNote } from "@/lib/notes/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
 import { importedNote } from "./importCsv";
 import { editJob, EMPTY_JOB, jobSlug, type Job } from "./model";
 import { createNote } from "./noteBody";
 import { changeTracker } from "./skill";
 import { cardKey, isEmptyPlan, jobStatusOf, planSync, readTracker, type Row, type RowPatch } from "./tracker";
-import { plural } from "@/modules/observatory/model";
 
 const noteOf = (row: Row, today: string) => {
   const status = jobStatusOf(row);

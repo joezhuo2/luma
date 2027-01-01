@@ -1,12 +1,12 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { useNoteActions } from "@/modules/jobs/useNoteActions";
-import { plural } from "@/modules/observatory/model";
 import { signalChat } from "./chatStore";
 import { reelSettings } from "./reels/settings";
 import { syncReels, type ReelSync } from "./reels/sync";
 import { syncPosts, type SyncResult } from "./syncPosts";
 import { POST_STEPS, syncProgress } from "./syncProgress";
+import { plural } from "@/lib/values";
 
 const SYNCING = ["posts", "sync"];
 

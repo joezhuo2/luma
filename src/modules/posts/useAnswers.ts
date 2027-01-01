@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { askAi } from "@/lib/ai/ai";
 import { useAssistantAi, type AssistantAi } from "@/lib/settings/assistantSettings";
 import { toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { createNote } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import type { NoteActions } from "@/modules/jobs/useNoteActions";
@@ -13,7 +14,6 @@ import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, reword
 import { CHECK_RULE, SKILL_RULE } from "./postsAi";
 import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
 import { askInVault, onClaudeCode } from "./viaClaude";
-import { plural } from "@/modules/observatory/model";
 
 const ANSWERING = ["posts", "answers"];
 export const MAX_AT_ONCE = 20;

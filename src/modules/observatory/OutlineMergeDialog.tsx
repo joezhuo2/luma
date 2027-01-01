@@ -4,14 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { mergeOutline, plural, type Course } from "./model";
+import { mergeOutline, type Course } from "./model";
 import type { ParsedOutline } from "./outline";
 import { useObservatorySettings } from "./settings";
 import { ActionButton } from "./ActionButton";
 import { applyOutlineMerge } from "./store";
 import { DONE_MS } from "./useActionPhase";
 import { useTopics } from "./useObservatory";
-import { errorText } from "@/lib/values";
+import { errorText, plural } from "@/lib/values";
 
 export function OutlineMergeDialog({ course, outline, onClose }: { course: Course; outline: ParsedOutline; onClose: () => void }) {
   const { folder } = useObservatorySettings();

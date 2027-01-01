@@ -22,6 +22,7 @@ import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { changeNote } from "@/lib/notes/noteFiles";
 import { readStored, useStored, writeStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { PageCards, reveal, useRevealChat, type PageSlots } from "@/modules/jobs/pageCards";
 import { createNote, formatWhen, localNow } from "@/modules/jobs/noteBody";
 import { VaultProblem } from "@/modules/jobs/shared";
@@ -62,7 +63,6 @@ import { countedTabs, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab 
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 import { useSync } from "./useSync";
-import { plural } from "@/modules/observatory/model";
 
 const SPOT_MS = 2500;
 const SENT = "from ";

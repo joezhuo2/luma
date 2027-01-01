@@ -2,7 +2,7 @@ import type { Progress } from "./model";
 import { focusEntries } from "./focusLog";
 import { logEntries, readCard } from "./srs";
 import { MASTERY_DAYS, dayKey, studyStats } from "./stats";
-import { plural } from "./model";
+import { plural } from "@/lib/values";
 
 export interface StudyCourseInput { code: string; name: string; progress: Progress }
 export interface StudyRange { days: string[]; today: string }

@@ -12,13 +12,14 @@ import { AI_EFFORTS, CLAUDE_MODELS, contextWindow, useAiStatus, type AiStreamEve
 import { appUi } from "@/lib/app/appUi";
 import { formatTokens } from "@/lib/harness/tokenLedger";
 import { undoToast } from "@/lib/app/undo";
+import { plural } from "@/lib/values";
 import { AiChat, type ChatRun } from "./AiChat";
 import { askAboutChat, askScope, parseCitations, type AskAi, type AskScope, type AskSource } from "./aiAsk";
 import { ChatRow } from "./ChatRow";
 import { chatTitle, deleteChat, listChats, loadChat, newChat, saveChat, type AskChat, type ChatHead } from "./askChats";
 import { AskDivider, useAskLayout } from "./AskDivider";
 import { errorText } from "./errorText";
-import { plural, type Course } from "./model";
+import { type Course } from "./model";
 import { enterPlace } from "./places";
 import { useCourseResources } from "./resources/ingest";
 import { useObservatoryAi, useObservatorySettings } from "./settings";

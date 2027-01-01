@@ -24,8 +24,7 @@ import { isUnclear, pdfPathOf, questionDraft } from "./resources/process";
 import type { Region } from "./resources/types";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
 import { saveQuestion } from "./store";
-import { errorText } from "@/lib/values";
-import { plural } from "./model";
+import { errorText, plural } from "@/lib/values";
 
 const UNSORTED = "__unsorted";
 

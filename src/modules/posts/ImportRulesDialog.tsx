@@ -14,10 +14,10 @@ import { useAssistantAi } from "@/lib/settings/assistantSettings";
 import { isDesktop } from "@/lib/native/platform";
 import { AssistantHint } from "@/modules/jobs/shared";
 import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
 import { claudeProjects, findRules, type FoundRules, type RuleFile } from "./importRules";
 import { isAboutPosts, newRules } from "./rules";
-import { plural } from "@/modules/observatory/model";
 
 const ASK_CLAUDE =
   "List everything we have learned about writing and publishing my X and LinkedIn posts: what worked, what failed, and every correction I gave you. One bullet per rule, one short sentence each, with the numbers behind it when there are any.";

@@ -6,6 +6,7 @@ import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
 import { completionStreak, repeatInterval } from "@/lib/tasks/repeatHistory";
 import { formatSnoozeDate } from "@/lib/tasks/snooze";
 import { cleanRepeat, toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 
 const SHOWN = 5;
 
@@ -34,7 +35,7 @@ export function TaskRepeatHistory({ task, today }: { task: Task; today: string }
       <p className="flex items-center gap-1">
         <Flame className={`w-3 h-3 ${streak > 1 ? "text-amber-400" : ""}`} />
         <span>
-          {streak} in a row · done {dates.length} time{dates.length === 1 ? "" : "s"}
+          {streak} in a row · done {plural(dates.length, "time")}
         </span>
       </p>
       <p>Last: {dates.slice(0, SHOWN).map((d) => formatSnoozeDate(d, today)).join(" · ")}</p>

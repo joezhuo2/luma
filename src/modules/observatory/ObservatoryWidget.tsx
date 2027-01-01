@@ -8,6 +8,7 @@ import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame"
 import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useAppActivity } from "@/lib/app/appActivity";
 import { isDesktop } from "@/lib/native/platform";
+import { plural } from "@/lib/values";
 import { DEEP_SKY_COURSE } from "./deepsky/deepsky";
 import { useDeepSkyQueue } from "./deepsky/hooks";
 import { ReviewView } from "./ReviewView";
@@ -15,7 +16,7 @@ import { useObservatorySettings } from "./settings";
 import { useCourses } from "./useObservatory";
 import { useDropFiling } from "./useDropFiling";
 import { useStudySummary } from "./useStudySummary";
-import { plural, inDays } from "./model";
+import { inDays } from "./model";
 
 
 const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");

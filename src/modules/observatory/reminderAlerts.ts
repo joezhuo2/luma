@@ -1,6 +1,6 @@
 import type { PlannedAlert } from "@/lib/app/notifications";
 import { toLocalDateStr } from "@/lib/utils";
-import { plural } from "./model";
+import { plural } from "@/lib/values";
 
 export function reviewReminderAlerts(due: number, time: string, now: Date): PlannedAlert[] {
   const today = toLocalDateStr(now);

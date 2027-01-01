@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { useEffect, useState } from "react";
+import { plural } from "@/lib/values";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -217,7 +218,7 @@ export function describeRepeat(rule: RepeatRule | undefined, startDate: string):
     case "monthly":
       return `Monthly on the ${ordinal(Number(startDate.slice(8, 10)))}`;
     case "after":
-      return `${clean.every} day${clean.every === 1 ? "" : "s"} after done`;
+      return `${plural(clean.every, "day")} after done`;
   }
 }
 

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/values";
 /** The Nebula's diff review: changed files from git, their diffs as lines, and a commit message for them. */
 
 /** Mirrors `ChangedFile` in src-tauri/src/harness/git.rs. */
@@ -63,7 +64,7 @@ const VERB: Record<ChangeKind, string> = { added: "Add", deleted: "Delete", rena
  */
 export function commitMessage(files: ChangedFile[], chatTitle: string): string {
   const title = chatTitle.trim().replace(/\s+/g, " ");
-  const subject = title && title !== "New chat" ? title : `Update ${files.length} file${files.length === 1 ? "" : "s"}`;
+  const subject = title && title !== "New chat" ? title : `Update ${plural(files.length, "file")}`;
   const clipped = subject.length > 72 ? `${subject.slice(0, 71)}…` : subject;
   const body = files.map((f) => {
     const kind = changeKind(f);

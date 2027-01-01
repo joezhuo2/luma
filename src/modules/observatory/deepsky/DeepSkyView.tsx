@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useVaultNotes } from "@/hooks/useVault";
 import { useAppActivity } from "@/lib/app/appActivity";
 import { isDesktop } from "@/lib/native/platform";
+import { plural } from "@/lib/values";
 import { useAiBodies, useAiNotes } from "../aiNotes";
 import { markAi, recordAi } from "../resources/aiRecord";
 import { draftsMarkdown } from "../draft";
@@ -41,7 +42,6 @@ import {
   type Suggestion,
 } from "./deepsky";
 import { useDeepSkyQueue, useDeepSkyTopics, useNotInterested } from "./hooks";
-import { plural } from "../model";
 
 const ALL = { limit: 10000 };
 const EXPAND = { duration: 0.2, ease: "easeOut" } as const;
@@ -100,7 +100,7 @@ function TopicRow({ topic, courses, mastery, canDraft, busy, onDraft, onMove }: 
           </span>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{cards} card{cards === 1 ? "" : "s"}</span>
+          <span className="text-xs text-muted-foreground">{plural(cards, "card")}</span>
           {canDraft && (
             <IconButton icon={Sparkles} label="Draft cards" variant="ghost" disabled={busy} onClick={onDraft} />
           )}
@@ -240,7 +240,7 @@ export function DeepSkyView({ courses }: { courses: Course[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-muted-foreground">
-          Casual learning outside your topics. {queue.due} card{queue.due === 1 ? "" : "s"} to review.
+          Casual learning outside your topics. {plural(queue.due, "card")} to review.
         </p>
         {canProjects && <IconButton icon={FolderSearch} label="Suggest from my projects" hint="Ideas drawn from your project notes" disabled={busy} action={() => suggest("projects")} />}
         {canRandom && <IconButton icon={Dices} label="Random ideas" hint="Topics worth exploring" disabled={busy} action={() => suggest("random")} />}

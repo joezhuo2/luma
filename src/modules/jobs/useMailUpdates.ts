@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { changeNote, type NoteChange } from "@/lib/notes/noteFiles";
+import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
 import { fieldsFromMail, fieldsFromRow, isRow, mailLog, moveFields, type MailSuggestion } from "./fromMail";
 import { editJob, jobNote, jobSlug, type Job } from "./model";
 import { addLog, createNote, localNow } from "./noteBody";
 import type { NoteActions } from "./useNoteActions";
-import { plural } from "@/modules/observatory/model";
 
 const taken = new Set<string>();
 

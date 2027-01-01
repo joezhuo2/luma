@@ -1,3 +1,4 @@
+import { plural } from "@/lib/values";
 /**
  * Notes and subtasks on Engine tasks (v0.9.3).
  *
@@ -139,7 +140,7 @@ export function subtaskProgress(task: TaskLike, children: TaskLike[] = []): { op
 export function describeProgress({ open, total }: { open: number; total: number }): string {
   if (total === 0) return "";
   if (open === 0) return total === 1 ? "Subtask done" : `All ${total} done`;
-  return `+${open} subtask${open === 1 ? "" : "s"}`;
+  return `+${plural(open, "subtask")}`;
 }
 
 export function cleanNotePath(raw: unknown): string | undefined {

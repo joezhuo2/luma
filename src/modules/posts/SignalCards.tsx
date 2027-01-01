@@ -12,6 +12,7 @@ import { formatDay } from "@/lib/mail/mail";
 import { openItem } from "@/lib/items/openItem";
 import { Rows, TabbedList } from "@/modules/jobs/pageCards";
 import { readStored, useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { useOpenNote } from "@/modules/jobs/ui";
 import { chartPx, weekData } from "@/modules/jobs/weekChart";
 import { errorText } from "@/modules/observatory/errorText";
@@ -26,7 +27,6 @@ import { useInspiration, useReelComments, useReelLessons, useReels } from "./ree
 import { LastRun, Priorities } from "./RoutineCards";
 import { countedTabs, REEL_TABS, SignalPage, SITE_KEY, TABS, type Info, type ReelTab, type Tab } from "./tabs";
 import { lessonsPath, useComments, useLessons, usePosts, useReplies } from "./usePosts";
-import { plural } from "@/modules/observatory/model";
 
 type Metric = "views" | "likes" | "comments";
 interface Item {

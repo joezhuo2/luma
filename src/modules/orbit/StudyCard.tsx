@@ -3,12 +3,13 @@ import { GraduationCap } from "lucide-react";
 import { bodyPx } from "@/components/cards/cardRows";
 import type { ChartData, ChartStyle } from "@/components/charts/data";
 import { formatMinutes } from "@/lib/orbit/orbitReview";
+import { plural } from "@/lib/values";
 import { ICE, itemsOf, MoreRows, Plot, rowsIn, Stat, STATS_PX } from "@/modules/orbit/bits";
 import { useOrbitStudy } from "@/modules/orbit/useOrbitStudy";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
 
 const HEAD_PX = 32;
-const count = (n: number) => `${n} review${n === 1 ? "" : "s"}`;
+const count = (n: number) => plural(n, "review");
 
 function Study({ w, h, settings, review }: ReviewCardProps) {
   const { stats, loading, hasCourses } = useOrbitStudy(review.period, true);

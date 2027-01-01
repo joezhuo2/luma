@@ -7,8 +7,7 @@ import { planSync } from "./syncPlan";
 import { mergeReplies, readReplies, repliesNote, repliesPath, replyFrom, type Reply, type SeenReply } from "./replies";
 import { syncProgress, type SyncPart } from "./syncProgress";
 import { isPostNote, loadPosts } from "./usePosts";
-import { errorText } from "@/lib/values";
-import { plural } from "@/modules/observatory/model";
+import { errorText, plural } from "@/lib/values";
 
 interface ReadPage {
   state: "done" | "signed-out" | "changed";

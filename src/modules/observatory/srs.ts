@@ -3,7 +3,7 @@ import type { Progress } from "./model";
 import type { Question } from "./questions";
 import { capDue } from "./queue";
 import { updateProgress } from "./store";
-import { plural } from "./model";
+import { plural } from "@/lib/values";
 
 export type Grade = 1 | 2 | 3 | 4;
 export type Scheduler = DefaultScheduler;

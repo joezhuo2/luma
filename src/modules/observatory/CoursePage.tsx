@@ -25,7 +25,7 @@ import { AskWorkspace } from "./AskWorkspace";
 import { CourseDialog } from "./CourseDialog";
 import { ExamEventLink } from "./ExamEventLink";
 import { GradesTab, type GradesHandle } from "./GradesTab";
-import { isCourse, plural } from "./model";
+import { isCourse } from "./model";
 import type { ParsedOutline } from "./outline";
 import { OutlineButton } from "./OutlineButton";
 import { OutlineMergeDialog } from "./OutlineMergeDialog";
@@ -37,7 +37,7 @@ import { TopicDrafts } from "./TopicDrafts";
 import { useObservatorySettings } from "./settings";
 import { deleteCourse, restoreCourse, saveCourse } from "./store";
 import { useTopics, type CourseEntry } from "./useObservatory";
-import { errorText } from "@/lib/values";
+import { errorText, plural } from "@/lib/values";
 
 const TABS: CourseTab[] = ["Overview", "Topics", "Resources", "Grades", "AI"];
 

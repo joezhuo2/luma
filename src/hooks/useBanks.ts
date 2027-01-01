@@ -7,7 +7,7 @@ import { useUsdCad } from "@/lib/finance/fx";
 import { disconnectBank, fetchBankStatus, finishBankLink, pullBanks, startBankLink } from "@/lib/finance/plaid";
 import { isDesktop, openExternal } from "@/lib/native/platform";
 import { importBank, releaseBank } from "@/modules/financials/bankImport";
-import { errorText } from "@/lib/values";
+import { errorText, plural } from "@/lib/values";
 
 const STATUS_KEY = ["plaid", "status"] as const;
 const LINK_POLL_MS = 3_000;
@@ -48,7 +48,7 @@ function useImportBanks() {
   }, [queryClient]);
 }
 
-const addedText = (n: number) => `${n} transaction${n === 1 ? "" : "s"} added from your bank`;
+const addedText = (n: number) => `${plural(n, "transaction")} added from your bank`;
 
 export function useBankSync() {
   const run = useImportBanks();

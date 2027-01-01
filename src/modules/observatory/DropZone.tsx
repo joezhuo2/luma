@@ -3,9 +3,9 @@ import { AnimatePresence, m } from "framer-motion";
 import { FileUp, Loader2 } from "lucide-react";
 import { useAppActivity } from "@/lib/app/appActivity";
 import { isDesktop } from "@/lib/native/platform";
+import { plural } from "@/lib/values";
 import type { ResourceType } from "./resources/types";
 import { useDropFiling } from "./useDropFiling";
-import { plural } from "./model";
 
 
 const hasFiles = (e: { dataTransfer: DataTransfer | null }) => !!e.dataTransfer?.types.includes("Files");

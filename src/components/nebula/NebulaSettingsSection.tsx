@@ -10,7 +10,7 @@ import { harnessNative } from "@/lib/harness/native";
 import { harness } from "@/lib/harness/store";
 import type { NebulaConfig } from "@/lib/harness/types";
 import NebulaThemeControls from "./NebulaThemeControls";
-import { errorText } from "@/lib/values";
+import { errorText, plural } from "@/lib/values";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -204,7 +204,7 @@ export default function NebulaSettingsSection() {
         </ul>
         {discovery && discovery.skillDirs.length > 0 && (
           <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            Skills shared from {discovery.skillDirs.length} folder{discovery.skillDirs.length === 1 ? "" : "s"}, including {discovery.skillDirs[0]}.
+            Skills shared from {plural(discovery.skillDirs.length, "folder")}, including {discovery.skillDirs[0]}.
           </p>
         )}
       </div>

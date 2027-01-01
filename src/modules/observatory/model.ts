@@ -1,4 +1,5 @@
 import { note, patchNote } from "@/lib/notes/frontmatter";
+import { plural } from "@/lib/values";
 import { parseFrontmatter } from "../../lib/native/vaultNative";
 import type { Assessment, Exam, OutlineTopic, ParsedOutline } from "./outline";
 
@@ -144,7 +145,6 @@ export const outlineFields = (t: Topic) =>
 export interface OutlineMerge { course: Course; added: Topic[]; updated: Topic[]; changes: string[] }
 
 const pct = (w: number) => `${+(w * 100).toFixed(2)}%`;
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const inDays = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`);
 
 function weightChanges(before: { name: string; weight: number }[], after: { name: string; weight: number }[], changes: string[]) {

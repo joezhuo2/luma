@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/data/localDb";
 import { isRetryable, offlineQueue, type QueuedWrite, type QueueTable, type WriteResult } from "@/lib/data/offlineQueue";
 import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
+import { plural } from "@/lib/values";
 import { toast } from "sonner";
 
 /**
@@ -58,7 +59,7 @@ export function useOfflineWrites(user: unknown, queryClient: QueryClient) {
     }
     if (result.sent.length && !result.remaining.length && !offlineQueue.size()) {
       const n = result.sent.length;
-      toast.success(`Synced ${n} offline change${n === 1 ? "" : "s"}`);
+      toast.success(`Synced ${plural(n, "offline change")}`);
     }
   }, [queryClient]);
 

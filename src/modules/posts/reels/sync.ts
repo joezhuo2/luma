@@ -11,8 +11,7 @@ import { editReel, INSTAGRAM, isPost, reelNote, reelSlug, reelsHome, type Reel }
 import { reelSettings } from "./settings";
 import { readStars, repoFor, repoNames, starsAround } from "./stars";
 import { loadReels } from "./useReels";
-import { errorText } from "@/lib/values";
-import { plural } from "@/modules/observatory/model";
+import { errorText, plural } from "@/lib/values";
 
 interface ReadReels {
   state: "done" | "signed-out" | "changed";

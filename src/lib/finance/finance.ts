@@ -1,4 +1,4 @@
-import { round2, pad2 } from "@/lib/values";
+import { pad2, plural, round2 } from "@/lib/values";
 import type { FinancialCategory, Transaction } from "@/contexts/AppContext";
 import { daysBetween } from "@/lib/calendar/timeGrid";
 import { addDays, toLocalDateStr } from "@/lib/utils";
@@ -284,7 +284,7 @@ export function cardAlerts(accounts: Account[], today: string) {
     .filter((c) => c.days <= 3)
     .map(({ account, dueDate, days }) => ({
       key: `card-due:${account.id}:${dueDate}:${days === 0 ? "today" : "soon"}`,
-      title: `${account.name} payment due ${days === 0 ? "today" : `in ${days} day${days === 1 ? "" : "s"}`}`,
+      title: `${account.name} payment due ${days === 0 ? "today" : `in ${plural(days, "day")}`}`,
       body: `Your card payment is due on ${dueDate}.`,
     }));
 }

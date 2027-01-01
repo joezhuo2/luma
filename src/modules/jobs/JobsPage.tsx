@@ -41,6 +41,7 @@ import { sendResume, useSkill } from "./skill";
 import { SkillSettings } from "./SkillSettings";
 import { StateDialog, type StateChange } from "./StateDialog";
 import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { cardKey, cardName, isSent, jobStatusOf, makeCards, readTracker, rowPatch, STATE_LABEL, tabOf, type Card, type RowPatch, type Tab } from "./tracker";
 import { useJobMail, useJobs } from "./useJobs";
 import { applyMail, useMailUpdates } from "./useMailUpdates";
@@ -48,7 +49,6 @@ import { useNoteActions } from "./useNoteActions";
 import { patchByKey, useTrackerSync } from "./useTrackerSync";
 import { VoyageChat } from "./VoyageChat";
 import type { VoyageTab } from "./voyageTabs";
-import { plural } from "@/modules/observatory/model";
 
 type Open = { kind: "new" } | { kind: "edit" | "detail"; path: string } | { kind: "import"; file: CsvFile } | { kind: "state"; card: Card } | { kind: "settings" } | null;
 

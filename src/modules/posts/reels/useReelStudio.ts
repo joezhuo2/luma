@@ -9,6 +9,7 @@ import { isDesktop } from "@/lib/native/platform";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { localNow } from "@/modules/jobs/noteBody";
 import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { openLink, useOpenNote } from "@/modules/jobs/ui";
 import type { NoteActions } from "@/modules/jobs/useNoteActions";
 import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
@@ -26,7 +27,6 @@ import { ideasPrompt, missingPrompt, releasePrompt, remixPrompt, reusePrompt, st
 import { lookSteps, makeSteps, todaySteps, type NextStep } from "./runs";
 import { canFilm, reelSettings, useReelSettings } from "./settings";
 import { useInspiration, useReelComments, useReelLearning, useReelLessons, useReels } from "./useReels";
-import { plural } from "@/modules/observatory/model";
 
 const RELEASE_DAYS = 7;
 

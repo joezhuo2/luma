@@ -11,6 +11,7 @@ import { useVaultNotes } from "@/hooks/useVault";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useDebouncedValue } from "@/lib/utils";
 import { buildLinkTargets } from "@/lib/notes/wikilinks";
+import { plural } from "@/lib/values";
 import { NoteList } from "./NoteList";
 import { NoteReader } from "./NoteReader";
 import { TagCloud } from "./TagCloud";
@@ -171,7 +172,7 @@ export default function ArchivePage() {
 
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1 border-t border-white/5 shrink-0">
             <TagIcon className="w-3 h-3" />
-            {isLoading ? "Loading…" : `${total} note${total === 1 ? "" : "s"}`}
+            {isLoading ? "Loading…" : plural(total, "note")}
           </div>
 
           {/* Bottom half: filtered notes. */}

@@ -1,4 +1,5 @@
 import { isTaskOverdue, type RepeatRule } from "../utils";
+import { plural } from "@/lib/values";
 
 interface NowEvent {
   summary: string;
@@ -33,7 +34,6 @@ const SOON_MINUTES = 60;
 const LEAVE_MINUTES = 30;
 const HABIT_REMINDER_HOUR = 18;
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const andMore = (first: string, count: number) => (count > 1 ? `${first} and ${count - 1} more` : first);
 
 export function pickNow({ now, today, events, tasks, reviewDue, habitsLeft }: NowInput): NowPick | null {
