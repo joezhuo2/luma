@@ -1,13 +1,18 @@
 use super::app::App;
+use super::act::Do;
 use super::views;
-use crate::act::Field;
+use crate::act::{Act, Field};
 use crate::canvas::{Canvas, Gpu, Surface};
 use crate::geom::{rect, Rect};
 use crate::pane::{self, Tip};
 use crate::theme::Theme;
 use crate::ui::*;
+use crate::{uia, window};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, POINT, RECT};
+use windows::Win32::Graphics::Gdi::ClientToScreen;
+use windows::Win32::System::Ole::RevokeDragDrop;
+use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const PLACE: &str = "w";
 
@@ -139,5 +144,95 @@ impl Sheet {
     s.to = (s.to - by).min(s.full - s.view).max(0.0);
     self.dirty = true;
     true
+  }
+
+  pub fn part(&self, at: (f32, f32), max: bool) -> u32 {
+    let p = (at.0 / self.scale, at.1 / self.scale);
+    let wide = self.area().0;
+    if !max && p.1 < 6.0 {
+      return if p.0 < 12.0 { HTTOPLEFT } else if p.0 > wide - 12.0 { HTTOPRIGHT } else { HTTOP };
+    }
+    let hits = || self.memory.hits.iter().rev().filter(|h| h.at.has(p));
+    if let Some(h) = hits().find(|h| h.key.starts_with("w/cap-")) {
+      return match h.key.as_str() {
+        "w/cap-min" => HTMINBUTTON,
+        "w/cap-max" => HTMAXBUTTON,
+        _ => HTCLOSE,
+      };
+    }
+    let free = hits().all(|h| !h.on || h.key == "w/over-ground");
+    if p.1 < views::TITLE_BAR && free { HTCAPTION } else { HTCLIENT }
+  }
+
+  pub fn fit(&mut self) {
+    let mut r = RECT::default();
+    let _ = unsafe { GetClientRect(self.w, &mut r) };
+    self.size = (r.right.max(0) as u32, r.bottom.max(0) as u32);
+    self.scale = window::scale(self.w);
+    self.dirty = true;
+  }
+
+  pub fn time_tip(&mut self, next: &mut Vec<Duration>) {
+    if let Some(t) = self.next_tip() {
+      if t <= Duration::from_millis(1) { self.dirty = true } else { next.push(t) }
+    }
+  }
+
+  pub fn close(self) {
+    unsafe {
+      let _ = RevokeDragDrop(self.w);
+      let _ = DestroyWindow(self.w);
+    }
+  }
+}
+
+pub fn tell(sheets: &[Sheet]) {
+  let places: Vec<_> = sheets.iter().map(|s| {
+    let mut at = POINT::default();
+    let _ = unsafe { ClientToScreen(s.w, &mut at) };
+    (s.w, RECT { left: at.x, top: at.y, right: at.x + s.size.0 as i32, bottom: at.y + s.size.1 as i32 }, s.scale, &s.memory)
+  }).collect();
+  uia::keep(places.into_iter());
+}
+
+pub fn step_focus(m: &mut Memory, over: bool, back: bool) -> Option<Act> {
+  let hidden = |h: &Hit| over && h.at.h <= 0.0 && matches!(h.act, Act::Files(Do::Names(_)) | Act::Edit(crate::act::Field::Files(_)));
+  let list: Vec<&Hit> = m.hits.iter().filter(|h| (h.on || hidden(h)) && h.role != Role::Still && !h.key.starts_with("w/r") && !(over && h.key.starts_with("w/cap-"))).collect();
+  if list.is_empty() {
+    return None;
+  }
+  let now = m.focus.as_ref().and_then(|k| list.iter().position(|h| h.key == *k));
+  let to = match (now, back) {
+    (Some(n), false) if n + 1 < list.len() => Some(n + 1),
+    (Some(n), true) if n > 0 => Some(n - 1),
+    (Some(_), false) if over => Some(0),
+    (Some(_), true) if over => Some(list.len() - 1),
+    (Some(_), _) => None,
+    (None, false) => Some(0),
+    (None, true) => Some(list.len() - 1),
+  };
+  let next = to.map(|t| (list[t].key.clone(), list[t].act.clone()));
+  let place = to.map(|t| list[t].at);
+  if let Some(at) = place.filter(|_| over) {
+    reveal(m, at, to == Some(0));
+  }
+  m.focus = next.as_ref().map(|n| n.0.clone());
+  m.show_focus = true;
+  next.map(|n| n.1)
+}
+
+fn reveal(m: &mut Memory, at: crate::geom::Rect, first: bool) {
+  let inside = |s: &Scroll| s.full > s.view + 1.0 && s.at.w > 0.0 && at.x >= s.at.x - 1.0 && at.r() <= s.at.r() + 1.0 && at.b() > s.at.y - 1.0;
+  let Some((k, s)) = m.scrolls.iter_mut().find(|(k, s)| k.starts_with("w/names-") && inside(s)) else { return };
+  if at.y >= s.at.b() && at.h > 0.0 {
+    return;
+  }
+  let now = m.anims.value(&format!("{k}~s")).unwrap_or(s.to);
+  if first {
+    s.to = 0.0;
+  } else if at.b() >= s.at.b() {
+    s.to = now + at.y + BUTTON + S8 - s.at.b();
+  } else if at.y <= s.at.y {
+    s.to = now - BUTTON * 3.0;
   }
 }
