@@ -122,7 +122,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Task rings | The Tasks card's own chart style | `src/modules/orbit/TaskOrbit.tsx` | `TaskOrbit` |
 | Today, habits, mood | Daily cards | `src/modules/orbit/TodayCard.tsx`, `HabitsCard.tsx` (grid in `HabitsToday.tsx`), `MoodCard.tsx` | same names |
 | Unsaved past entries | A row per earlier day with an unsaved Today entry, with Save and Discard, at the top of the Today card | `src/modules/orbit/PastDrafts.tsx` | `PastDrafts` |
-| Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
+| Habit editor / mood settings | Dialogs | `src/modules/orbit/HabitManager.tsx`, `HabitPickers.tsx`, `MoodSettings.tsx` | `HabitManager`, `MoodSettings` |
 | Day draft | The day's note to accept, redo or dismiss | `src/modules/orbit/DayDraftCard.tsx`, days in `draftDays.ts` | `DayDraftCard` |
 | Mood bar and tags, sleep times | In Today and the day draft | `src/modules/orbit/MoodPicker.tsx`, `MoodBar.tsx`, `SleptFields.tsx` | same names |
 | Year of moods | The first card of the yearly review: a dot per day around a moon, colours in `moodScale.ts` | `src/modules/orbit/MoodYear.tsx`, places in `yearRing.ts` | `MoodYear` |
@@ -144,11 +144,11 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, view tabs, filters, groups | Main layout | `src/modules/tasks/TasksPage.tsx` | `TasksPage`, `VIEWS`, `CollapsedGroup` |
-| Task row | One task line | `src/modules/tasks/TasksPage.tsx` | `TaskItem` |
-| Board | Kanban columns | `src/modules/tasks/TasksPage.tsx` | `KanbanBoard` |
-| Add/edit form | Task drawer | `src/modules/tasks/TasksPage.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/motion/viewLoader.ts`, `TaskFormOverlay` in `src/components/FormOverlays.tsx`) |
-| Snoozed list | Hidden-until tasks | `src/modules/tasks/TasksPage.tsx`, `src/modules/tasks/TaskSnooze.tsx` | `SnoozedSection` |
+| Page, view tabs, filters, groups | Main layout | `src/modules/tasks/TasksPage.tsx`, `TaskGroups.tsx` | `TasksPage`, `VIEWS`, `CollapsedGroup` |
+| Task row | One task line | `src/modules/tasks/TaskItem.tsx` | `TaskItem` |
+| Board | Kanban columns | `src/modules/tasks/KanbanBoard.tsx` | `KanbanBoard` |
+| Add/edit form | Task drawer | `src/modules/tasks/TaskForm.tsx` | `TaskForm` (mounted globally via `LazyTaskForm` in `src/lib/motion/viewLoader.ts`, `TaskFormOverlay` in `src/components/FormOverlays.tsx`) |
+| Snoozed list | Hidden-until tasks | `src/modules/tasks/TaskGroups.tsx`, `src/modules/tasks/TaskSnooze.tsx` | `SnoozedSection` |
 | Today/Upcoming/Someday | Day views | `src/modules/tasks/TaskDayViews.tsx` | `TodayView`, `UpcomingView`, `SomedayView` |
 | Search bar, sort/filter icon and popover | Toolbar, between the view tabs and Add Task | `src/modules/tasks/TaskViewMenu.tsx` | `TaskSearch`, `TaskViewMenu` |
 | Header actions | Add Task and the more menu | `src/modules/tasks/TasksPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
@@ -174,15 +174,15 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 |---|---|---|---|
 | Page, header, view switch | Layout | `src/modules/calendar/CalendarPage.tsx` | `CalendarPage` |
 | Header actions | Add account, Reconnect, Disconnect, New Event and the more menu | `src/modules/calendar/CalendarPage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
-| Month view | Day grid with dots | `src/modules/calendar/CalendarPage.tsx` | `MonthGrid`, `MonthDays` |
+| Month view | Day grid with dots | `src/modules/calendar/MonthGrid.tsx` | `MonthGrid`, `MonthDays` |
 | Week/Day view | Hour grid | `src/modules/calendar/TimeGrid.tsx` | `TimeGrid` |
-| Agenda view | List | `src/modules/calendar/CalendarPage.tsx` | `AgendaList`, `EventRow`, `TaskRow` |
-| Side panel | Selected day | `src/modules/calendar/CalendarPage.tsx` | `DayPanel` |
-| Event editor / delete confirm | Dialogs | `src/modules/calendar/CalendarPage.tsx` | `EventForm`, `DeleteEventDialog` |
+| Agenda view | List | `src/modules/calendar/AgendaList.tsx`, `EventRow.tsx` | `AgendaList`, `EventRow`, `TaskRow` |
+| Side panel | Selected day | `src/modules/calendar/DayPanel.tsx` | `DayPanel` |
+| Event editor / delete confirm | Dialogs | `src/modules/calendar/EventForm.tsx`, `DeleteEventDialog.tsx` | `EventForm`, `DeleteEventDialog` |
 | Today in order | The day card above the calendar, hidden until it is shown from Edit layout | `src/modules/calendar/CalendarPage.tsx`, `src/components/day/` | `CardGrid`, `DAY_CARD` |
 | Related | Linked items in the event editor | `src/components/links/Related.tsx` | `RelatedList` |
 | Signed out account | A row with **Reconnect** above the toolbar for each expired Google account | `src/modules/calendar/CalendarPage.tsx` | `CalendarPage` |
-| Google connect | Connect prompt (**Reconnect** after an expired sign-in); on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarPage.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
+| Google connect | Connect prompt (**Reconnect** after an expired sign-in); on desktop without keys, **Enter Google keys** opens the keys dialog | `src/modules/calendar/CalendarConnect.tsx`, `src/components/SetupKeysButton.tsx` | `ConnectPanel`, `SetupKeysButton` |
 
 ## 6. The Courier (mail)
 
@@ -242,8 +242,8 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Card data | Period and currency of the page, or the card's own on the home page; typed text kept while a card is hidden | `src/modules/financials/vaultView.ts`, `VaultFrame.tsx`, `vaultTab.ts` | `useVault`, `useKept`, `VaultFrame`, `vaultTab` |
 | Summary card | Income, Spent, Net, Savings rate with the period before; months when tall | `src/modules/financials/SummaryCard.tsx` | `SummaryCard` |
 | Wishlist tab | Notice when the saved list was damaged; link field with Add, Import a cart and Check all prices; the Wishlist card with Wanted, Carts and Bought tabs, one group per store with its total | `src/modules/financials/wishlist/WishlistView.tsx` | `WishlistView`, `WishlistCard` |
-| Wishlist item | Picture, price, discount, lowest and highest since the first day, target, budget fit; related, check, edit, bought and delete buttons | `src/modules/financials/wishlist/WishlistView.tsx` | `ItemRow` |
-| Imported cart | One card per store: total, read again, remove from Luna; each line can join the wishlist | `src/modules/financials/wishlist/WishlistView.tsx` | `CartCard`, `CartRow` |
+| Wishlist item | Picture, price, discount, lowest and highest since the first day, target, budget fit; related, check, edit, bought and delete buttons | `src/modules/financials/wishlist/WishlistRows.tsx` | `ItemRow` |
+| Imported cart | One card per store: total, read again, remove from Luna; each line can join the wishlist | `src/modules/financials/wishlist/WishlistRows.tsx` | `CartCard`, `CartRow` |
 | Wishlist dialogs | Edit item (also adds one sent from another item), mark as bought, import a cart | `src/modules/financials/wishlist/WishlistDialogs.tsx` | `EditItemDialog`, `BoughtDialog`, `CartDialog` |
 | Wishlist home card | Total, targets reached and the best discounts; opens the Wishlist tab | `src/modules/financials/wishlist/WishlistSummary.tsx` | `WishlistSummary` |
 | Wishlist auto-run | Invisible; checks one due price every 3 minutes, each item about once a day, and sends price alerts | `src/modules/financials/wishlist/WishlistAutomation.tsx` | `WishlistAutomation` |
@@ -366,12 +366,12 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 |---|---|---|---|
 | Page layout | Panes | `src/modules/archive/ArchivePage.tsx` | `ArchivePage` |
 | Header actions | Quick Add and the more menu | `src/modules/archive/ArchivePage.tsx`, `src/components/layout/HeaderActions.tsx` | `HeaderActions` |
-| Tags | Tag cloud/chips | `src/modules/archive/ArchivePage.tsx` | `TagCloud`, `TagChip` |
-| List | Note rows | `src/modules/archive/ArchivePage.tsx` | `NoteList`, `NoteRow`, `QuickNotes` |
-| Reader and links | Rendered note, backlinks | `src/modules/archive/ArchivePage.tsx` | `NoteReader`, `NoteConnectionsPanel` |
+| Tags | Tag cloud/chips | `src/modules/archive/TagCloud.tsx` | `TagCloud`, `TagChip` |
+| List | Note rows | `src/modules/archive/NoteList.tsx`, `ArchivePage.tsx` (`QuickNotes`) | `NoteList`, `NoteRow`, `QuickNotes` |
+| Reader and links | Rendered note, backlinks | `src/modules/archive/NoteReader.tsx`, `NoteConnections.tsx` | `NoteReader`, `NoteConnectionsPanel` |
 | Related | Linked items under Connections | `src/components/links/Related.tsx` | `RelatedList` |
 | Editor | Edit note | `src/modules/archive/NoteEditor.tsx` | `NoteEditor` |
-| No vault | Empty state | `src/modules/archive/ArchivePage.tsx` | `VaultUnavailable` |
+| No vault | Empty state | `src/modules/archive/VaultUnavailable.tsx` | `VaultUnavailable` |
 | Markdown render | Note body, mermaid diagrams, embedded PDFs and single PDF pages | `src/components/Markdown.tsx`, `Diagram.tsx`, `VaultPdf.tsx` | `Markdown`, `Diagram`, `VaultPdf` |
 
 ## 11. The Observatory (study)
@@ -433,7 +433,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page and empty state | Container for native webviews | `src/modules/portal/PortalPage.tsx` | `PortalPage`, `EmptyState` |
+| Page and empty state | Container for native webviews | `src/modules/portal/PortalPage.tsx`, `PortalScreen.tsx` (frame and failure, shared with The Arcade), `followHost.ts` (webview placement) | `PortalPage`, `EmptyState` |
 | App bar | App icons, badges | `src/components/portal/PortalNavbar.tsx` | `PortalNavbar`, `AppIcon`, `Badge` |
 | Add app dialog | New app form | `src/components/portal/AddPortalAppDialog.tsx` | `AddPortalAppDialog` |
 | Loading | Skeleton | `src/components/portal/PortalSkeleton.tsx` | file |

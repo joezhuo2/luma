@@ -1,13 +1,12 @@
 import { createContext, useContext, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { useVaultNotes } from "@/hooks/useVault";
+import { noteTitle } from "@/lib/items/items";
 import { appUi } from "@/lib/app/appUi";
 import { IconButton } from "@/components/ui/icon-button";
 import type { TabId } from "@/components/layout/Navigation";
 
 export const NoteNavigateContext = createContext<((tab: TabId) => void) | undefined>(undefined);
-
-const noteName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
 
 export function NoteLinkButton({ path }: { path: string }) {
   const navigate = useContext(NoteNavigateContext);
@@ -15,7 +14,7 @@ export function NoteLinkButton({ path }: { path: string }) {
   return (
     <IconButton
       icon={FileText}
-      label="Open note" aria-label={`Open note ${noteName(path)}`}
+      label="Open note" aria-label={`Open note ${noteTitle(path)}`}
       hint={path}
       variant="ghost"
       small

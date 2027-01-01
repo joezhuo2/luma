@@ -8,7 +8,7 @@ import { inProgressPeriod, latestReadyPeriod, type Review, type ReviewKind, type
 import { orbitStore } from "@/lib/orbit/orbitStore";
 import { cn } from "@/lib/utils";
 
-export interface OrbitView {
+interface OrbitView {
   result: OrbitReviewResult;
   period: ReviewPeriod;
   inProgress: boolean;

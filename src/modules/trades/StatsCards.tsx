@@ -111,7 +111,7 @@ function statFigures(stats: TradeStats): Figure[] {
   ];
 }
 
-export function monthlyData(closed: LedgerView["counted"], currency: TradeCurrency): ChartData {
+function monthlyData(closed: LedgerView["counted"], currency: TradeCurrency): ChartData {
   const months = new Map<string, number>();
   for (const [day, totals] of Object.entries(dailyPnl(closed))) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + totals[currency]);
   const keys = [...months.keys()].sort();

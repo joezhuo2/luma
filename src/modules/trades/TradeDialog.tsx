@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { Field } from "./Field";
+import { useId, useState } from "react";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,17 +33,6 @@ const STATUS_OPTIONS: { value: TradeStatus; label: string }[] = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const timeStr = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1.5 min-w-0">
-      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
-      {children}
-    </div>
-  );
-}
 
 const num = (s: string) => (s.trim() === "" ? undefined : Number(s));
 

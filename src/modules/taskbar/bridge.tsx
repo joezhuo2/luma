@@ -11,6 +11,7 @@ import { usesSidecar } from "@/lib/native/platform";
 import { pomodoro } from "@/lib/tasks/pomodoro";
 import { usePrivacyMode } from "@/lib/settings/privacySettings";
 import { toLocalDateStr } from "@/lib/utils";
+import { answerActions } from "./answerActions";
 import { TASKBAR_ACTION_EVENT, taskbarApi } from "./api";
 import { writeNote } from "./note";
 import { focusTasks, selectUpcoming } from "./snapshot";
@@ -119,17 +120,7 @@ export default function Bridge() {
   const latest = useRef(run);
   latest.current = run;
 
-  useEffect(() => {
-    const listening = import("@tauri-apps/api/event").then(({ listen }) =>
-      listen<{ id: number; action: TaskbarAction }>(TASKBAR_ACTION_EVENT, ({ payload: { id, action } }) => {
-        void latest.current(action).then(
-          (value) => taskbarApi.reply(id, value, null),
-          (err: unknown) => taskbarApi.reply(id, null, errorText(err)),
-        );
-      }),
-    );
-    return () => void listening.then((stop) => stop());
-  }, []);
+  useEffect(() => answerActions<TaskbarAction>(TASKBAR_ACTION_EVENT, (action) => latest.current(action)), []);
 
   return null;
 }

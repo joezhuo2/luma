@@ -7,6 +7,7 @@ import { taskColor, tasksForDate } from "@/lib/calendar/horizonDots";
 import { usePerfSettings } from "@/lib/settings/perfSettings";
 import { useAppActivity } from "@/lib/app/appActivity";
 import { useToday } from "@/hooks/useToday";
+import { formatTime } from "./eventText";
 import { MINUTES_PER_DAY, daysBetween, draggedStart, dropSlot, fromMinutes, layoutDay, resizedSpan, shiftedSpan, snapMinutes } from "@/lib/calendar/timeGrid";
 
 /** Height of one hour, in px. */
@@ -46,7 +47,7 @@ function hourLabel(hour: number): string {
 
 function timeRange(event: CalendarEvent): string {
   if (!event.startTime) return "";
-  return event.endTime ? `${shortTime(event.startTime)} – ${shortTime(event.endTime)}` : shortTime(event.startTime);
+  return event.endTime ? `${formatTime(event.startTime)} – ${formatTime(event.endTime)}` : formatTime(event.startTime);
 }
 
 const dayLabel = (date: string) =>
@@ -78,10 +79,6 @@ function EventDetail({ event }: { event: CalendarEvent }) {
       )}
     </>
   );
-}
-
-function shortTime(time: string): string {
-  return new Date(`2000-01-01T${time}:00`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 const readNowMinutes = () => {
@@ -466,7 +463,7 @@ export default function TimeGrid({
                 return (
                   <div
                     key={`t-${task.id}`}
-                    title={`Task: ${task.name} · ${shortTime(task.startTime)}`}
+                    title={`Task: ${task.name} · ${formatTime(task.startTime)}`}
                     className="absolute right-0.5 z-[5] w-[45%] h-5 px-1.5 rounded text-[11px] leading-5 truncate border-l-2 pointer-events-none"
                     style={{
                       top: (h * 60 + m) * PX_PER_MIN,
@@ -492,7 +489,7 @@ export default function TimeGrid({
                   }}
                 >
                   <span className="font-medium">
-                    {shortTime(fromMinutes(ghost.minutes))} – {shortTime(fromMinutes(ghost.minutes + ghost.durationMin))}
+                    {formatTime(fromMinutes(ghost.minutes))} – {formatTime(fromMinutes(ghost.minutes + ghost.durationMin))}
                   </span>
                 </div>
               )}
@@ -503,8 +500,8 @@ export default function TimeGrid({
                 const label = !dragging
                   ? timeRange(event)
                   : drag.edge
-                    ? `${shortTime(fromMinutes(drag.minutes))} – ${shortTime(fromMinutes(drag.minutes + drag.length))}`
-                    : `${shortTime(fromMinutes(drag.minutes))}${drag.date === date ? "" : ` · ${dayLabel(drag.date)}`}`;
+                    ? `${formatTime(fromMinutes(drag.minutes))} – ${formatTime(fromMinutes(drag.minutes + drag.length))}`
+                    : `${formatTime(fromMinutes(drag.minutes))}${drag.date === date ? "" : ` · ${dayLabel(drag.date)}`}`;
                 const resizable =
                   !!onMoveEvent && height >= 20 && !event.allDay && event.startDate === date && event.endDate === date;
                 return (

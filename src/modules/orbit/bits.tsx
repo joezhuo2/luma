@@ -14,6 +14,8 @@ export const STATS_PX = 64;
 
 export const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
+export const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+
 export const itemsOf = (settings: CardValues) => (typeof settings.items === "number" ? settings.items : 20);
 
 export const rowsIn = (total: number, room: number, max: number, rowPx?: number) => Math.max(1, fitRows(total, room, { max, rowPx }).shown);

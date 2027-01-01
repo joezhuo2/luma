@@ -101,7 +101,7 @@ function ReplyView({ reply, live, label }: { reply: Reply; live: boolean; label:
 
 const offText = (what: string) => `${what} is off. Pick an AI provider in Settings → The Ledger to turn it on.`;
 
-export function AiOffHint({ what }: { what: string }) {
+function AiOffHint({ what }: { what: string }) {
   return <p className="text-[11px] text-muted-foreground">{offText(what)}</p>;
 }
 

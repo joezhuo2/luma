@@ -7,13 +7,15 @@
  * used. Past days go back three, newest first, one at a time.
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { createStore, useStore } from "@/lib/data/store";
+import { writeStored } from "@/lib/data/stored";
 import { toMood, type Mood } from "@/lib/notes/dailyNote";
 import type { Slept } from "@/lib/orbit/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
-export const DAY_START_HOUR = 5;
-export const EVENING_HOUR = 20;
+const DAY_START_HOUR = 5;
+const EVENING_HOUR = 20;
 const MISSED_DAYS = 3;
 const KEY = "luna-orbit-day-drafts";
 
@@ -70,50 +72,47 @@ function load(): DraftState {
   }
 }
 
-let state = load();
-const listeners = new Set<() => void>();
+const store = createStore(load());
 
 function set(patch: Partial<DraftState>) {
-  state = { ...state, ...patch };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    // Storage blocked: the draft lives only as long as the app is open.
-  }
-  listeners.forEach((l) => l());
+  const next = { ...store.getState(), ...patch };
+  // Storage blocked: the draft lives only as long as the app is open.
+  writeStored(KEY, next);
+  store.setState(next);
 }
 
 export const dayDrafts = {
-  getState: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  getState: store.getState,
+  subscribe: store.subscribe,
   setOn: (on: boolean) => set({ on }),
   begin(day: string) {
-    if (!state.since) set({ since: day });
+    if (!store.getState().since) set({ since: day });
   },
-  save: (day: string, draft: DayDraft) => set({ drafts: { ...state.drafts, [day]: draft } }),
+  save: (day: string, draft: DayDraft) => set({ drafts: { ...store.getState().drafts, [day]: draft } }),
   edit(day: string, patch: Partial<DayDraft>) {
-    const draft = state.drafts[day];
-    if (draft) set({ drafts: { ...state.drafts, [day]: { ...draft, ...patch } } });
+    const { drafts } = store.getState();
+    const draft = drafts[day];
+    if (draft) set({ drafts: { ...drafts, [day]: { ...draft, ...patch } } });
   },
   /** The day was accepted, dismissed or already in the note; drafts too old to be offered go with it. */
   finish(day: string) {
     const oldest = addDays(day, -14);
+    const state = store.getState();
     const drafts = Object.fromEntries(Object.entries(state.drafts).filter(([d]) => d !== day && d >= oldest));
     set({ done: [...state.done.filter((d) => d !== day && d >= oldest), day], drafts });
   },
-  reopen: (day: string, draft: DayDraft) => set({ done: state.done.filter((d) => d !== day), drafts: { ...state.drafts, [day]: draft } }),
+  reopen(day: string, draft: DayDraft) {
+    const { done, drafts } = store.getState();
+    set({ done: done.filter((d) => d !== day), drafts: { ...drafts, [day]: draft } });
+  },
   announce: (day: string) => set({ announced: day }),
   /** Test hook: reload from storage. */
   _reset() {
-    state = load();
-    listeners.forEach((l) => l());
+    store.setState(load());
   },
 };
 
-export const useDayDrafts = () => useSyncExternalStore(dayDrafts.subscribe, dayDrafts.getState);
+export const useDayDrafts = () => useStore(store);
 
 /** The day still running at `now`: before 5 AM it is the one before. */
 export const runningDay = (now: Date) => (now.getHours() < DAY_START_HOUR ? addDays(toLocalDateStr(now), -1) : toLocalDateStr(now));

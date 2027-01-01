@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { AlertTriangle, ClipboardPaste, Flame, Gamepad2, Plus, RotateCw, Trash2 } from "lucide-react";
+import { ClipboardPaste, Flame, Gamepad2, Plus, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import AddPortalAppDialog from "@/components/portal/AddPortalAppDialog";
 import { AppIcon } from "@/components/portal/PortalNavbar";
@@ -13,14 +13,15 @@ import { GAME_PRESETS, averageScore, recentDays, scoreLabel, streak } from "@/li
 import { fun } from "@/lib/portal/funStore";
 import { isDesktop } from "@/lib/native/platform";
 import type { PortalApp } from "@/lib/portal/portalApps";
+import { followHost } from "@/modules/portal/followHost";
+import { PortalFailure, PortalScreen } from "@/modules/portal/PortalScreen";
 import { useActionPhase } from "@/modules/observatory/useActionPhase";
 import { GAME_PREFIX, hidePortal, navigatePortalApp, onPortalShare, removePortalApp, showPortalApp, unloadPortalApp } from "@/lib/native/portalNative";
 import { createPortalUnloader } from "@/lib/portal/portalLifecycle";
 import { perfSettings } from "@/lib/settings/perfSettings";
+import { useStore } from "@/lib/data/store";
 import { toLocalDateStr } from "@/lib/utils";
 import { errorText } from "@/lib/values";
-
-const MOUNT_TRACK_MS = 400;
 
 const webviewOf = (game: PortalApp): PortalApp => ({ ...game, id: GAME_PREFIX + game.id });
 
@@ -47,7 +48,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
 export default function FunPage() {
   const desktop = isDesktop();
   const { occluders } = usePortal();
-  const { games, activeId, results } = useSyncExternalStore(fun.subscribe, fun.getState);
+  const { games, activeId, results } = useStore(fun);
   const today = useToday();
   const active = games.find((g) => g.id === activeId) ?? null;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -79,36 +80,16 @@ export default function FunPage() {
       return;
     }
     let cancelled = false;
-    let lastKey = "";
-    const push = () => {
-      if (cancelled) return;
-      const r = host.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return;
-      const bounds = { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
-      const key = `${bounds.x},${bounds.y},${bounds.width},${bounds.height}`;
-      if (key === lastKey) return;
-      lastKey = key;
+    const following = followHost(host, (bounds) => {
       showPortalApp(webviewOf(active), bounds)
         .then(() => gameUnloader.markLoaded(webviewOf(active).id))
         .catch((err) => {
-        if (!cancelled) setError({ id: active.id, message: errorText(err) });
-      });
-    };
-    const until = performance.now() + MOUNT_TRACK_MS;
-    let frame = 0;
-    const follow = () => {
-      push();
-      if (performance.now() < until) frame = requestAnimationFrame(follow);
-    };
-    frame = requestAnimationFrame(follow);
-    const observer = new ResizeObserver(push);
-    observer.observe(host);
-    window.addEventListener("resize", push);
+          if (!cancelled) setError({ id: active.id, message: errorText(err) });
+        });
+    });
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("resize", push);
+      following.stop();
     };
   }, [desktop, active, occluders, attempt]);
 
@@ -194,21 +175,14 @@ export default function FunPage() {
     );
   } else if (error && error.id === active.id) {
     content = (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <AlertTriangle className="h-8 w-8 text-destructive" />
-        <h3 className="text-base font-semibold">Could not open {active.name}</h3>
-        <p className="max-w-md text-xs text-white/55 [overflow-wrap:anywhere]">{error.message}</p>
-        <button
-          type="button"
-          className="portal-pill"
-          onClick={() => {
-            setError(null);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          <RotateCw className="w-4 h-4" /> Try again
-        </button>
-      </div>
+      <PortalFailure
+        name={active.name}
+        message={error.message}
+        onRetry={() => {
+          setError(null);
+          setAttempt((n) => n + 1);
+        }}
+      />
     );
   } else {
     content = <PortalSkeleton app={active} />;
@@ -306,15 +280,9 @@ export default function FunPage() {
         </section>
       )}
 
-      <div className="portal-frame flex-1 min-h-0 mx-2 mb-2">
-        <div className="portal-host h-full w-full">
-          <div ref={hostRef} className="portal-screen h-full w-full overflow-hidden">
-            <div key={active?.id ?? "none"} className="portal-fade h-full">
-              {content}
-            </div>
-          </div>
-        </div>
-      </div>
+      <PortalScreen hostRef={hostRef} appId={active?.id}>
+        {content}
+      </PortalScreen>
 
       <AddPortalAppDialog
         open={adding}

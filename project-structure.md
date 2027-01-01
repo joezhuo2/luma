@@ -89,16 +89,25 @@ src/
 │   │   ├── MoodYear.tsx        # The year of moods, a dot per day around a moon (places in yearRing.ts)
 │   │   ├── MoodCard.tsx        # The Orbit's mood against habits-done and focus-time correlation card
 │   │   ├── HabitsToday.tsx     # The Today card's habit chips and week/month grid
+│   │   ├── HabitPickers.tsx    # Schedule, amount and reminder pickers of a habit
 │   │   └── HabitManager.tsx    # Add, rename, recolour, reorder and remove habits
 │   ├── tasks/                  # manifest.ts + the page and its components
-│   │   ├── TasksPage.tsx       # Task list, form (with estimates), filtering, Pomodoro
+│   │   ├── TasksPage.tsx       # The Engine's layout, view switch, filtering and lists
+│   │   ├── TaskItem.tsx        # One task card: expand, edit, nest by drag
+│   │   ├── KanbanBoard.tsx     # The Board view
+│   │   ├── TaskForm.tsx        # Add and edit form (with estimates and repeats)
+│   │   ├── TaskGroups.tsx      # Folded Completed and Snoozed groups
+│   │   ├── useTaskLists.ts     # Nesting by drag, top-level tasks and their children
 │   │   ├── TaskViewMenu.tsx    # The Engine's Sort & Filter button and popover
 │   │   ├── TaskCompletion.tsx  # Check and strikethrough animations for ticking a task card
 │   │   ├── CapacityBar.tsx     # Fits today? card for The Engine and the slim strip on Home's Engine card
 │   │   ├── PomodoroTimer.tsx   # Focus timer component
 │   │   └── PomodoroTask.tsx    # "Focusing on" task picker and drop target under Start/Reset
 │   ├── calendar/               # manifest.ts + the page and its components
-│   │   ├── CalendarPage.tsx    # Google Calendar: month, week, day + agenda, event CRUD
+│   │   ├── CalendarPage.tsx    # Google Calendar: view switch, paging, moving events, opening the form
+│   │   ├── MonthGrid.tsx, AgendaList.tsx, EventRow.tsx # The month and agenda views and their rows
+│   │   ├── DayPanel.tsx, EventForm.tsx, DeleteEventDialog.tsx, CalendarConnect.tsx # Dialogs and the connect prompt
+│   │   ├── eventText.ts        # Event times and dates as text, and an event as form input
 │   │   └── TimeGrid.tsx        # Hour-by-hour columns for the week and day views
 │   ├── financials/             # manifest.ts + the page and its components
 │   │   ├── FinancialsPage.tsx  # Money and Wishlist tabs, period and currency, header buttons, card grid
@@ -120,7 +129,9 @@ src/
 │   │   ├── WeatherCards.tsx    # The Atmosphere's cards
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
 │   ├── archive/                # manifest.ts + the page and its components
-│   │   ├── ArchivePage.tsx     # Vault browser: search, tags, markdown reader, virtualised note list
+│   │   ├── ArchivePage.tsx     # Vault browser: search and panes
+│   │   ├── TagCloud.tsx, NoteList.tsx, VaultUnavailable.tsx # Tag filter, virtualised note list, no-vault state
+│   │   ├── NoteReader.tsx      # Markdown reader; NoteConnections.tsx shows links and related notes
 │   │   └── NoteEditor.tsx      # CodeMirror note editor with mtime-checked saves (lazy-loaded)
 │   ├── nebula/                 # manifest.ts + the page and its components
 │   │   └── NebulaPage.tsx      # The Nebula: projects, chats, agent runs and diff review (desktop only)

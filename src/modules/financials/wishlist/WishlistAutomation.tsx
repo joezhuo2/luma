@@ -5,7 +5,7 @@ import { usePerfSettings } from "@/lib/settings/perfSettings";
 import { nextDue, wishlistAlerts } from "./model";
 import { useWishlist, wishlist } from "./store";
 
-export const TICK_MS = 3 * 60_000;
+const TICK_MS = 3 * 60_000;
 
 export default function WishlistAutomation() {
   const { items } = useWishlist();
