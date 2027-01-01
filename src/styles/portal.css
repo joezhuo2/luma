@@ -35,7 +35,6 @@
     --portal-surface: hsl(var(--portal-smoke) / 0.55);
     --portal-a: hsl(var(--portal-peach));
     --portal-b: hsl(var(--portal-rose));
-    --portal-cream: hsl(var(--portal-ivory));
     --portal-hover-text: hsl(var(--portal-ivory-warm));
   }
 
@@ -290,11 +289,6 @@
     to {
       transform: rotate(360deg);
     }
-  }
-
-  @keyframes portal-shimmer {
-    0%, 100% { opacity: 0.55; }
-    50%      { opacity: 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {

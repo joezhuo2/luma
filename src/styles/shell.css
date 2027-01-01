@@ -86,13 +86,6 @@
     opacity: 0;
   }
 
-  .glass-card-emerald:hover {
-    border-color: hsl(var(--glow-emerald) / 0.3);
-    box-shadow: 0 8px 32px hsl(var(--background) / 0.4),
-                0 0 20px hsl(var(--glow-emerald) / 0.1),
-                inset 0 1px 0 hsl(var(--glass-border) / 0.1);
-  }
-
   .mesh-gradient-bg {
     background: linear-gradient(135deg, 
       hsl(var(--background)) 0%, 
@@ -101,11 +94,6 @@
       hsl(var(--mesh-deep)) 75%,
       hsl(var(--background)) 100%
     );
-  }
-
-  .glow-dot {
-    @apply w-2 h-2 rounded-full;
-    box-shadow: 0 0 8px currentColor, 0 0 16px currentColor;
   }
 
   .priority-urgent {
@@ -137,16 +125,6 @@
 /* ---------- Terminal aesthetic ----------
    The Terminal box on Home: a black, constantly glitching frame. */
 @layer components {
-  :root {
-    --terminal-black: 0 0% 0%;
-    --terminal-screen: 0 0% 2%;
-    --terminal-fg: 0 0% 98%;
-    --terminal-text: 0 0% 89.8%;
-    --terminal-soft: 0 0% 83.1%;
-    --terminal-muted: 0 0% 63.9%;
-    --terminal-dim: 0 0% 45.1%;
-  }
-
   .terminal-font {
     font-family: var(--font-mono), "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
   }

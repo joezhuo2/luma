@@ -112,7 +112,6 @@
     --portal-surface: hsl(var(--glass-bg) / 0.05);
     --portal-a: hsl(var(--mono-200));
     --portal-b: hsl(var(--mono-400));
-    --portal-cream: hsl(var(--mono-50));
     --portal-hover-text: hsl(var(--glass-bg));
   }
 

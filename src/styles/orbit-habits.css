@@ -244,11 +244,6 @@
     border-color: hsl(var(--orbit-cyan) / 0.6);
   }
 
-  .orbit-habit-archive:hover:not(:disabled) {
-    color: hsl(var(--orbit-rust));
-    background: hsl(var(--orbit-rust) / 0.14);
-  }
-
   /* The review card. */
   .orbit-stat-sm {
     font-size: 1.25rem;
