@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { NativeTips } from "@/components/ui/native-tips";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -59,7 +58,6 @@ const App = () => (
       <TooltipProvider>
         <Motion>
           <NativeTips />
-          <Toaster />
           <Sonner />
           <UpdateNotice />
           <ChangelogNotice />

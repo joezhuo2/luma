@@ -614,7 +614,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Layout presets: store, times, keys | `src/lib/cards/presets.ts`, `src/lib/cards/presetCompare.ts`, `src/lib/cards/presetSchedule.ts`, `src/hooks/useLayoutPresets.ts` |
 | Keybinds: hooks | `src/hooks/useGlobalHotkey.ts`, `src/hooks/useShortcut.ts`, `src/hooks/usePrivacyHotkey.ts` |
 | Global hotkey registration (OS level) | `src-tauri/src/hotkey.rs` |
-| Toasts | `src/components/ui/toaster.tsx`, `src/components/ui/sonner.tsx` |
+| Toasts | `src/components/ui/sonner.tsx` |
 | Notifications scheduler | `src/components/NotificationScheduler.tsx` |
 
 ## Not UI (visible behaviour that lives outside `src/`)

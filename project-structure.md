@@ -171,8 +171,7 @@ src/
 │   ├── useItems.ts             # Finds items of every section in data already loaded
 │   ├── useDraft.ts             # Fields a form was sent, and the link once it is saved
 │   ├── useTodayCapacity.ts     # Today's estimates against the work window and calendar, on a minute clock
-│   ├── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
-│   └── use-toast.ts            # Toast notifications (Sonner)
+│   └── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
 ├── lib/
 │   ├── ai/                    # AI calls, Claude's browser, voice and capture
 │   ├── app/                   # App-wide state, notifications and undo
