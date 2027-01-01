@@ -81,6 +81,11 @@ function folderRule(dir: string): string | null {
   return `${full}/**`;
 }
 
+export function editRule(dir: string, file: string, all = ""): string {
+  const at = `${dir.replace(/[\\/]+$/, "")}/${file}`.replace(/\\/g, "/").replace(/^([a-z]):/i, (_, drive: string) => `/${drive.toLowerCase()}`);
+  return `Edit(${at.startsWith("//") ? "" : "/"}${at.replace(/[[\](){}*?!]/g, "\\$&")}${all})`;
+}
+
 export function readRule(dir: string): string | null {
   const rule = folderRule(dir);
   return rule && `Read(${rule}/*.md)`;
@@ -109,15 +114,17 @@ const quoted = (at: string) => ["", '"', "'"].map((quote) => `Bash(gh api ${quot
 export const GITHUB = [...["users/", "repos/", "user/repos"].flatMap(quoted), "Bash(gh api user)"];
 export const GITHUB_WRITES = ["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input", "--hostname"].map((flag) => `Bash(gh api * ${flag}*)`);
 
-export function runSettings(folder: string, routine: string, projects: string[] = [], reels = "") {
+const ownNotes = (dir: string, folder: string) => [editRule(dir, `${folder}/${ROUTINE_FILE}`), editRule(dir, `${folder}/${REEL_ROUTINE_FILE}`), editRule(dir, `${folder}/_chats`, "/**")];
+
+export function runSettings(dir: string, folder: string, routine: string, projects: string[] = [], reels = "") {
   const named = [...new Set([...routine.matchAll(/`([^`\n]+\.md)`/g)].map((m) => m[1]!))].filter((p) => !/[\\:*?()]|YYYY/.test(p) && !p.split("/").some((part) => !part || part.startsWith(".")));
   const home = named.filter((p) => p.startsWith("~/"));
   const vault = named.filter((p) => p.includes("/") && !p.startsWith("~"));
   return {
     disableAllHooks: true,
     permissions: {
-      allow: ["Skill", ...GITHUB, `Edit(${folder}/**)`, ...vault.map((p) => `Edit(${p})`), ...home.map((p) => `Read(${p})`), ...projects.flatMap((p) => readRule(p) ?? []), ...(reels ? [`Read(${folderRule(reels)})`] : []), ...LOOK.map((t) => CHROME + t)],
-      deny: [...GITHUB_WRITES, `Edit(${folder}/${ROUTINE_FILE})`, `Edit(${folder}/${REEL_ROUTINE_FILE})`, `Edit(${folder}/_chats/**)`, ...ACT.map((t) => CHROME + t)],
+      allow: ["Skill", ...GITHUB, editRule(dir, folder, "/**"), ...vault.map((p) => editRule(dir, p)), ...home.map((p) => `Read(${p})`), ...projects.flatMap((p) => readRule(p) ?? []), ...(reels ? [`Read(${folderRule(reels)})`] : []), ...LOOK.map((t) => CHROME + t)],
+      deny: [...GITHUB_WRITES, ...ownNotes(dir, folder), ...ACT.map((t) => CHROME + t)],
     },
   };
 }
@@ -133,19 +140,16 @@ const readSettings = (projects: string[], browser: BrowserRule = "never") => ({
 
 const PUBLISHING = ["git push*", "gh *", "npm publish*", "npx vercel*", "vercel *"];
 
-export const keepSettings = (root: string): string => {
-  const file = path.join(root, ".env.local").replace(/\\/g, "/").replace(/^([a-z]):/i, (_, drive: string) => `/${drive.toLowerCase()}`);
-  return `Edit(/${file.replace(/[[\](){}*?!]/g, "\\$&")})`;
-};
+export const keepSettings = (root: string): string => editRule(root, ".env.local");
 
-export const makeSettings = (folder: string, root: string) => ({
+export const makeSettings = (dir: string, folder: string, root: string) => ({
   disableAllHooks: true,
   permissions: {
     allow: ["Skill", "Read", "Glob", "Grep", "Edit", "Write", "Bash", "PowerShell"],
     deny: [
       keepSettings(root),
       ...["Bash", "PowerShell"].flatMap((shell) => PUBLISHING.map((command) => `${shell}(${command})`)),
-      ...[ROUTINE_FILE, REEL_ROUTINE_FILE, "_chats/**"].map((file) => `Edit(${folder}/${file})`),
+      ...ownNotes(dir, folder),
       ...["Read", "Edit"].flatMap((tool) => ["~/.ssh/**", "~/.claude/.credentials.json"].map((file) => `${tool}(${file})`)),
       "WebFetch",
       "WebSearch",
@@ -219,7 +223,7 @@ export async function runClaude(input: RunInput, write: (e: RunEvent) => void, s
   const more = [...(system ? [`--append-system-prompt=${system}`] : []), ...(input.model ? [`--model=${input.model}`] : [])];
   const cli = { dir: input.dir, text: input.text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };
   if (input.mode === "make") {
-    const args = runArgs(input, makeSettings(input.folder, root), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
+    const args = runArgs(input, makeSettings(input.dir, input.folder, root), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
     return runCli({ ...cli, args, timeout: MAKE_TIMEOUT, env: MAKE_ENV }, write, signal, bin);
   }
   if (input.mode === "draft" || input.mode === "chat") {
@@ -228,7 +232,7 @@ export async function runClaude(input: RunInput, write: (e: RunEvent) => void, s
     return runCli({ ...cli, args, browser }, write, signal, bin);
   }
   const routine = path.join(input.dir, input.folder, input.mode === "look" ? REEL_ROUTINE_FILE : ROUTINE_FILE);
-  const settings = runSettings(input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "", input.projects, input.reels);
+  const settings = runSettings(input.dir, input.folder, existsSync(routine) ? readFileSync(routine, "utf-8") : "", input.projects, input.reels);
   await runCli({ ...cli, args: runArgs(input, settings, { more }) }, write, signal, bin);
 }
 

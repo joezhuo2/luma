@@ -24,7 +24,7 @@ vi.mock("node:child_process", () => {
   return { ...mock, default: mock };
 });
 
-import { keepSettings, makeSettings, parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
+import { editRule, keepSettings, makeSettings, parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
 
 const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
 const session = "11111111-2222-4333-8444-555555555555";
@@ -66,13 +66,15 @@ describe("claude run", () => {
     expect(make.allow.some((a) => a.includes("claude-in-chrome"))).toBe(false);
     expect(make.deny).toContain(keepSettings(process.cwd()));
     if (process.platform === "win32") expect(keepSettings("C:\\Users\\Ann [x]")).toBe("Edit(//c/Users/Ann \\[x\\]/.env.local)");
-    expect(makeSettings("Posts", dir).permissions.deny).toEqual(expect.arrayContaining([keepSettings(dir), "Bash(git push*)", "PowerShell(gh *)", "WebFetch", "Edit(Posts/_reel-routine.md)"]));
+    expect(makeSettings(dir, "Posts", dir).permissions.deny).toEqual(expect.arrayContaining([keepSettings(dir), "Bash(git push*)", "PowerShell(gh *)", "WebFetch", editRule(dir, "Posts/_reel-routine.md")]));
   });
 
   it("lets Claude look at pages and write only the notes the routine names", () => {
-    const { permissions } = runSettings("career/posts", "`career/x-scoreboard.md` `~/me/social.md` `../secret.md` `C:/x.md` `career/posts/YYYY-MM-DD-a.md` `.obsidian/a.md` `a/*.md`");
-    expect(permissions.allow.filter((r) => /^(Edit|Read)/.test(r))).toEqual(["Edit(career/posts/**)", "Edit(career/x-scoreboard.md)", "Read(~/me/social.md)"]);
-    expect(permissions.deny).toContain("Edit(career/posts/_routine.md)");
+    const { permissions } = runSettings("C:\\Notes\\", "career/posts", "`career/x-scoreboard.md` `~/me/social.md` `../secret.md` `C:/x.md` `career/posts/YYYY-MM-DD-a.md` `.obsidian/a.md` `a/*.md`");
+    expect(permissions.allow.filter((r) => /^(Edit|Read)/.test(r))).toEqual(["Edit(//c/Notes/career/posts/**)", "Edit(//c/Notes/career/x-scoreboard.md)", "Read(~/me/social.md)"]);
+    expect(permissions.deny).toContain("Edit(//c/Notes/career/posts/_routine.md)");
+    expect(editRule("\\\\wsl.localhost\\Ubuntu\\notes", "me", "/**")).toBe("Edit(//wsl.localhost/Ubuntu/notes/me/**)");
+    expect(editRule("/home/me", "a.md")).toBe("Edit(//home/me/a.md)");
     for (const tool of ["computer", "browser_batch", "form_input", "javascript_tool"]) {
       expect(permissions.deny).toContain(`mcp__claude-in-chrome__${tool}`);
       expect(permissions.allow).not.toContain(`mcp__claude-in-chrome__${tool}`);
