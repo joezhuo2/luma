@@ -492,7 +492,7 @@ pub fn startup(u: &mut Ui, a: &App, r: Rect) -> f32 {
       if u.visible(at.y, at.h) {
         let id = e.id();
         let k = format!("s{id}");
-        u.switch(&k, at.pad2(S12, 0.0), e.on, &e.name, Act::Startup(id, !e.on));
+        u.switch(&k, at, e.on, &e.name, Act::Startup(id, !e.on));
         u.text(&e.name, at.pad2(S12, 0.0).before(40.0 + S12), BODY, u.t.text);
       }
     }

@@ -65,7 +65,7 @@ fn form(u: &mut Ui, m: &Bulk, r: Rect) {
   field(u, line(&mut y, S4), Field::Swap, "Replace with");
   for (k, on, name, a) in [("names-exact", rule.exact, "Match big and small letters", Ask::Exact), ("names-ext", rule.ext, "Change the extension too", Ask::Ext)] {
     let at = line(&mut y, 0.0);
-    u.text(name, at.before(48.0), BODY, u.t.text);
+    u.text(name, at.pad2(S12, 0.0).before(52.0), BODY, u.t.text);
     u.switch(k, at, on, name, act(Do::Names(a)));
   }
   y += S12;
