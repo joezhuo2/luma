@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Study watches the reels.** On Instagram, Claude now sees frames of each reel it studies, most closely the first seconds, and reads what is said in it. Before, it only had the text of the page. The words are written down on your computer, and the first time downloads the speech model, about 80 MB.
+- **Choose how many posts or reels Study looks for** under **Settings → The Signal → Posts per study**, from 1 to 20.
+
 ## [v0.24.5] - 2027-01-01 - Study saves what it learned.
 
 ### Fixed
