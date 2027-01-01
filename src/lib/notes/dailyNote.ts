@@ -47,7 +47,7 @@ export interface TodayEntry {
   slept?: Slept | null;
 }
 
-export const DAILY_TAG = "daily";
+const DAILY_TAG = "daily";
 const FALLBACK_FOLDER = "Daily";
 const OPEN = "<!-- luna:today -->";
 const CLOSE = "<!-- /luna:today -->";

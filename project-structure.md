@@ -134,7 +134,11 @@ src/
 │   ├── converter/              # Converter settings block and preset editor
 │   └── terminal/               # manifest.ts only: no page or sidebar entry
 ├── contexts/
-│   └── AppContext.tsx          # Tasks, transactions, categories: loaded into the React Query cache, read with useTasks/useTransactions(select), written via useAppActions
+│   ├── AppContext.tsx          # Loads tasks, transactions and categories; every write, with optimistic updates and Undo (useAppActions)
+│   ├── appData.ts              # Their types, starter categories, React Query keys and read hooks: useTasks/useTransactions(select)
+│   ├── appRows.ts              # Stored rows to app objects and back, paging, seeding categories
+│   ├── offlineWrites.ts        # Sends a write or queues it while the local API is away
+│   └── useFocusSync.ts         # Saves focus runs, keeps the timer's linked task in step with the list
 ├── hooks/
 │   ├── useVault.ts             # React Query bindings: /api/obsidian/* on web, Rust on desktop
 │   ├── useGoogleCalendar.ts    # React Query bindings for /api/calendar/*
@@ -195,6 +199,7 @@ src/
 │   │   └── motionFeatures.ts       # framer-motion's domMax features, loaded by App's LazyMotion
 │   ├── native/                # Bridges to the desktop app (Tauri commands) and what only it has
 │   │   ├── vaultNative.ts          # Desktop vault client for src-tauri/src/vault.rs
+│   │   ├── tauri.ts                # invoke() and listenTo(), shared by the *Native.ts bridges
 │   │   ├── terminalNative.ts       # Opens Luna Terminal; bridge for the Nebula's shell (terminal_* commands)
 │   │   ├── portalNative.ts         # Desktop Portal bridge (portal_* commands)
 │   │   ├── installerNative.ts      # Desktop installer bridge (installer_* and update_* commands, version helpers)
@@ -203,10 +208,10 @@ src/
 │   │   ├── platform.ts             # isDesktop(), apiUrl(), usesSidecar(), openExternal()
 │   │   └── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
 │   ├── notes/                 # The Obsidian vault: notes, links and search by meaning
-│   │   ├── vaultCore.ts            # Shared vault logic: parsing, search index, tags, quick-add formatting
+│   │   ├── vaultCore.ts            # Shared vault logic in one import: vaultNote.ts (parsing, dates, tags), vaultSearch.ts (search index), vaultEdit.ts (tag edits, quick-add)
 │   │   └── wikilinks.ts            # Archive reader: wikilink targets mapped once per listing, note connections (links to / linked from)
 │   ├── orbit/                 # Habits, mood, sleep, day draft and review
-│   │   ├── orbitReview.ts          # Review periods (Mon–Sun, months, ready at 6 PM), stats, trends, estimates vs actual, agenda, markdown export
+│   │   ├── orbitReview.ts          # Reviews in one import: reviewPeriods.ts (Mon–Sun, months, ready at 6 PM), reviewStats.ts (stats, trends, estimates vs actual, agenda), reviewFormat.ts, reviewNote.ts (reflection, markdown export)
 │   │   ├── habits.ts               # Habit active days, streaks, the Today grid and per-period summaries
 │   │   ├── habitReminders.ts       # Per-habit reminder time and daily count (localStorage)
 │   │   └── orbitStore.ts           # The Orbit's per-device state: auto-export, seen reviews, Weekly/Monthly/Yearly choice
@@ -240,13 +245,14 @@ src/
 │   │   ├── weatherNudge.ts         # One-line weather nudge for the Home weather box, from the hourly forecast
 │   │   ├── airQuality.ts           # AQHI and UV risk bands and advice, nearest AQHI station, forecast peak, UV outlook
 │   │   ├── daylight.ts             # Daylight left / time to sunrise, and day length change (sunrise equation)
+│   │   ├── seededRandom.ts         # The same random layout on every visit, for both scenes
 │   │   ├── obsidianScene.ts        # Archive backdrop: crystal shapes, edge layout, cursor light maths
 │   │   ├── atmosphereScene.ts      # Living Sky maths: sky phase, weather codes → effects, aurora/star strength, moon, pine ridge
 │   │   ├── atmosphereStore.ts      # Atmosphere settings: city, weather effects, aurora, background image and its blur
 │   │   ├── atmosphereImage.ts      # Background image: checks, scaling, baked blur, IndexedDB storage
 │   │   ├── imageBackdrop.ts        # Home, Settings, Horizon, Engine, Orbit, Portal and Archive backgrounds: bakes and decodes the page and Home box blurs once per image and blur
 │   │   └── backdropSlot.ts         # Whether the surrounding backdrop is on screen; useBackdropStill pauses its loops when not
-│   ├── values.ts               # errorText(), isObject()
+│   ├── values.ts               # errorText(), isObject(), toRecord(), parseJson(), round2(), pad2(), clamp(), clampPercent()
 │   └── utils.ts                # cn(), useDebouncedValue(), date helpers, formatters
 ├── pages/
 │   ├── Index.tsx               # Main layout, view registry, global overlays

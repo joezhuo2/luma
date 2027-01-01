@@ -51,7 +51,7 @@ interface ConnectableNote extends LinkableNote {
   links?: string[];
 }
 
-export interface NoteConnections<T> {
+interface NoteConnections<T> {
   /** Notes this note links to, in the order they first appear. */
   outgoing: T[];
   /** Notes that link to this note, in list order. */
