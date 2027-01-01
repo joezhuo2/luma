@@ -183,12 +183,11 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   }, [order]);
 
   const begin = (id: string, e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!wide || e.button !== 0 || !e.isPrimary || drag.current || !grid.current) return;
+    if (!editing || !wide || e.button !== 0 || !e.isPrimary || drag.current || !grid.current) return;
     const target = e.target as Element;
     if (!e.currentTarget.contains(target)) return;
     const edge = (target.closest("[data-resize]")?.getAttribute("data-resize") ?? null) as Edge | null;
-    const control = edge ? null : target.closest(CONTROL);
-    if (control && !control.hasAttribute("data-card-link")) return;
+    if (!edge && target.closest(CONTROL)) return;
 
     const box = grid.current.getBoundingClientRect();
     const min = byId.get(id)?.minSize;

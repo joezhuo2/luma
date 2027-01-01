@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Cards move only in Edit layout**, so a drag on a page no longer shifts them by accident.
 - **Resizing a card shows the size it will get**, in whole steps of the grid.
 - **Dragging a card to the edge scrolls slowly**, and leaves at most one empty row under the last card.
 
