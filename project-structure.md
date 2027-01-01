@@ -258,15 +258,18 @@ src-taskbar/                    # Three native programs from one crate, Windows 
 ├── src/
 │   ├── lib.rs                  # What both start with; for the bar also --quit, --restore and the guard that brings the Windows taskbar back
 │   ├── bin/                    # luna-bar.rs, luna-files.rs and luna-terminal.rs, one line each
-│   ├── run.rs                  # Taskbar: windows, events and timers
-│   ├── app.rs                  # Taskbar: all state and what each action does
+│   ├── run.rs                  # Taskbar: its windows, events and timers
+│   ├── run/                    # pointer (mouse, sliding), typing (keys, focus), dropping (dropped files), screens (monitors, the Windows taskbar, folders in front)
+│   ├── app.rs                  # Taskbar: all state, `act` and the messages it gets
+│   ├── app/                    # What each action does: slots (app icons, Alt+Tab), panels, system (network, processes, startup), clips (clipboard, stash), shots (screenshots, recording, dictation), moments (pill messages, notifications), stocks, agents (Claude Code, Nova, AI limits), luna (the link to Luna), terminal
+│   ├── window.rs               # Window code all three share: mouse and key messages, placing, `Post`, reading the Windows look
 │   ├── uninstall.rs            # Taskbar: the uninstall flow: list, question, run, leftovers, Undo (Windows side in sys/)
 │   ├── views/                  # Taskbar: what each panel draws
 │   ├── sys/                    # Windows itself: apps, tray, sound, network, clipboard, stats, notifications, screenshots and screen recording (film.rs, in its own process)
 │   ├── marks.rs                # What can be drawn on a screenshot
 │   ├── lens.rs                 # The liquid glass
-│   ├── looks.rs                # Test pictures of every look
-│   ├── ui.rs, canvas.rs, theme.rs, anim.rs, edit.rs, uia.rs  # Drawing, controls, text fields and screen reader names, shared by all three
+│   ├── looks.rs, looks/states.rs  # Test pictures of every look; the made-up data they show
+│   ├── ui.rs, canvas.rs (canvas/gpu.rs: device, fonts, surfaces), theme.rs, anim.rs, edit.rs, uia.rs  # Drawing, controls, text fields and screen reader names, shared by all three
 │   ├── files/                  # Luna Files, see below
 │   └── term/                   # Luna Terminal, see below
 └── res/                        # Manifest and icon
@@ -303,7 +306,7 @@ src-tauri/
 
 | Module | What it holds |
 |---|---|
-| `mod.rs`, `host.rs` | Start and command line; the one process, its windows, mouse and keys |
+| `mod.rs`, `host.rs`, `host/` | Start and command line; the one process and its events; `sheets` (windows), `pointer` (mouse), `typing` (keys) |
 | `app.rs`, `tree.rs` | State, menus, settings (`terminal.json`) and what each action does; how a tab is split |
 | `view.rs`, `paint.rs` | Title bar, tabs, find, suggestions; the shell's text |
 | `pty.rs`, `screen.rs`, `keys.rs` | The pseudoconsole; the grid, selection and scrolling; keys as programs expect them |
@@ -315,12 +318,12 @@ src-tauri/
 
 | Module | What it holds |
 |---|---|
-| `host.rs`, `sheet.rs` | The process, its windows, mouse and keys; one window's drawing |
-| `app.rs`, `model.rs` | All state and what each action does; windows, tabs, panes, selection |
+| `host.rs`, `host/`, `sheet.rs` | The process and its events; `sheets` (windows), `pointer` (mouse), `typing` (keys); one window's drawing, shared with Luna Terminal |
+| `app.rs`, `app/`, `model.rs` | All state; `commands` (what each action does), `places` (folders, tabs, pins), `jobs` (copy, paste, progress), `typing` (rename, address, text fields); windows, tabs, panes, selection |
 | `views/` | What is drawn: `chrome` (tabs, address), `side`, `list`, `bottom` (status, messages, progress), `over` (menu, questions, Jump) |
 | `work.rs` | Every slow job on its own thread, answered with a `Msg` |
 | `list.rs`, `flow.rs`, `look.rs`, `icons.rs` | Reading and sorting a folder; where each row is; view per folder; icons and previews |
-| `ops.rs`, `engine.rs` | Copy, move, delete, rename, undo and the questions they ask, over `IFileOperation` |
+| `ops.rs`, `ops/history.rs`, `engine.rs` | Copy, move, delete, rename, undo and the questions they ask, over `IFileOperation` |
 | `drag.rs`, `hand.rs`, `admin.rs`, `watch.rs`, `drives.rs`, `paths.rs` | Drag and drop, hand-over to Windows, administrator listing, folder changes, drives, path rules |
 | `search.rs`, `sieve.rs` | Search by name (Start's list, or a walk when there is none); the filter of a folder |
 | `names.rs`, `views/names.rs` | Rename many: rules, preview, safe order, undo; its window |
