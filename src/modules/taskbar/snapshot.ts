@@ -14,10 +14,10 @@ export function focusTasks(tasks: Pick<Task, "id" | "name" | "completed">[], lim
     .map((t) => ({ id: t.id, title: t.name }));
 }
 
-export const UPCOMING_LIMIT = 6;
+const UPCOMING_LIMIT = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type NotePathResult = { ok: true; path: string } | { ok: false; error: string };
+type NotePathResult = { ok: true; path: string } | { ok: false; error: string };
 
 export function parseNoteFile(raw: string): NotePathResult {
   const name = raw.trim();
