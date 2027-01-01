@@ -4,7 +4,8 @@ import path from "node:path";
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as MailError } from "../calendar/errors";
-import { readJsonBody, sendCallbackPage, sendJson } from "../calendar/plugin";
+import { sendCallbackPage } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import { AI_PROVIDERS, cleanApiKey, cleanModel, createAiConfig, saveEnv, type AiChoice, type AiConfig } from "../ai/config";
 import { createMailAi } from "./ai";
 import { createMailCache } from "./cache";
@@ -28,16 +29,6 @@ const MISSING_ENV: Record<MailProvider, string> = {
   google: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set in .env.local",
   microsoft: "MICROSOFT_CLIENT_ID is not set in .env.local",
 };
-
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof MailError) {
-    sendJson(res, err.status, { error: err.message });
-    return;
-  }
-  const message = errorText(err);
-  console.error("[mail] request failed:", message);
-  sendJson(res, 500, { error: message });
-}
 
 export interface MailMiddlewareOptions {
   returnUrl?: string | null;
@@ -162,8 +153,7 @@ export function createMailMiddleware(
       }
 
       try {
-        if (!requireUser) throw new MailError("Auth is not configured on the server", 503);
-        if (!(await requireUser(req))) throw new MailError("Unauthorized", 401);
+        await checkUser(req, requireUser);
 
         if (route === "/status") {
           if (method !== "GET") throw new MailError("Use GET", 405);
@@ -272,21 +262,12 @@ export function createMailMiddleware(
 
         throw new MailError(`Unknown route: ${url.pathname}`, 404);
       } catch (err) {
-        sendError(res, err);
+        sendError(res, err, "mail");
       }
     })();
   };
 }
 
 export function mailApi(config: MailConfig, requireUser?: RequireUser, ai?: AiConfig): Plugin {
-  const middleware = createMailMiddleware(config, requireUser, { ai });
-  return {
-    name: "luna:mail-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("mail", createMailMiddleware(config, requireUser, { ai }));
 }

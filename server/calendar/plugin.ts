@@ -1,6 +1,7 @@
 import type { Connect, Plugin } from "vite";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ServerResponse } from "node:http";
 import type { RequireUser } from "../auth/requireUser";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import { CalendarError, isRevoked } from "./errors";
 import {
   type CalendarAuth,
@@ -22,55 +23,6 @@ import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/calendar";
 const EVENTS_ROUTE = "/events/";
-const MAX_BODY_BYTES = 64 * 1024;
-
-export function sendJson(res: ServerResponse, status: number, payload: unknown) {
-  const body = JSON.stringify(payload);
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(body);
-}
-
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof CalendarError) {
-    sendJson(res, err.status, { error: err.message });
-    return;
-  }
-  const message = errorText(err);
-  console.error("[calendar] request failed:", message);
-  sendJson(res, 500, { error: message });
-}
-
-/** Read a JSON request body, aborting rather than buffering unbounded input. */
-export function readJsonBody(req: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-
-    req.on("data", (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > maxBytes) {
-        reject(new CalendarError("Request body too large", 413));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-
-    req.on("end", () => {
-      const raw = Buffer.concat(chunks).toString("utf-8").trim();
-      if (!raw) return resolve({});
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new CalendarError("Body must be valid JSON"));
-      }
-    });
-
-    req.on("error", reject);
-  });
-}
 
 function escapeHtml(value: string): string {
   return value
@@ -238,12 +190,7 @@ export function createCalendarMiddleware(
         // Authorization header. It carries its own protection — a random state
         // nonce, verified here, expiring after 10 minutes.
         if (route !== "/auth/callback") {
-          if (!requireUser) {
-            throw new CalendarError("Auth is not configured on the server", 503);
-          }
-          if (!(await requireUser(req))) {
-            throw new CalendarError("Unauthorized", 401);
-          }
+          await checkUser(req, requireUser);
         }
 
         if (route === "/status") {
@@ -359,7 +306,7 @@ export function createCalendarMiddleware(
         throw new CalendarError(`Unknown route: ${url.pathname}`, 404);
       } catch (err) {
         if (isRevoked(err)) auth.recheck();
-        sendError(res, err);
+        sendError(res, err, "calendar");
       }
     })();
   };
@@ -374,15 +321,5 @@ export function calendarApi(
   config: CalendarConfig,
   requireUser?: RequireUser,
 ): Plugin {
-  const middleware = createCalendarMiddleware(config, requireUser);
-
-  return {
-    name: "luna:calendar-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("calendar", createCalendarMiddleware(config, requireUser));
 }

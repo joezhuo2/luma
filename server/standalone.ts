@@ -5,6 +5,7 @@ import { createAiConfig, type AiEnv } from "./ai/config";
 import { createAiMiddleware } from "./ai/plugin";
 import { createCalendarMiddleware } from "./calendar/plugin";
 import { createDataMiddleware } from "./data/plugin";
+import { sendJson } from "./http";
 import { createMailMiddleware } from "./mail/plugin";
 import { createObsidianMiddleware } from "./obsidian/plugin";
 import { createPlaidMiddleware } from "./plaid/plugin";
@@ -52,13 +53,6 @@ export interface ApiHandlerOptions {
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
-
-function sendJson(res: ServerResponse, status: number, payload: unknown) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(payload));
-}
 
 /**
  * The vault and calendar middleware from the Vite plugins, mounted on a bare

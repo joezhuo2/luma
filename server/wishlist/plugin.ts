@@ -1,7 +1,7 @@
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as WishlistError } from "../calendar/errors";
-import { readJsonBody, sendJson } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendJson } from "../http";
 import { fetchPage, type FetchOptions } from "./fetchPage";
 import { isRobotPage, readProduct } from "./readers";
 import { errorText } from "../../src/lib/values";
@@ -13,8 +13,7 @@ export function createWishlistMiddleware(requireUser?: RequireUser, options?: Fe
   return async (req, res, next) => {
     if ((req.url ?? "").split("?")[0] !== ROUTE) return next();
     try {
-      if (!requireUser) throw new WishlistError("Auth is not configured on the server", 503);
-      if (!(await requireUser(req))) throw new WishlistError("Unauthorized", 401);
+      await checkUser(req, requireUser);
       if (req.method !== "POST") throw new WishlistError("Use POST", 405);
       const body = (await readJsonBody(req)) as { url?: unknown } | null;
       const link = body?.url;
@@ -32,14 +31,5 @@ export function createWishlistMiddleware(requireUser?: RequireUser, options?: Fe
 }
 
 export function wishlistApi(requireUser?: RequireUser): Plugin {
-  const middleware = createWishlistMiddleware(requireUser);
-  return {
-    name: "luna:wishlist-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("wishlist", createWishlistMiddleware(requireUser));
 }

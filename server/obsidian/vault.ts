@@ -193,6 +193,21 @@ export async function readRawNote(
   }
 }
 
+async function replaceNote(vaultRoot: string, abs: string, rel: string, content: string): Promise<number> {
+  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
+  await fs.writeFile(tmp, content, { encoding: "utf-8" });
+  try {
+    await fs.rename(tmp, abs);
+  } catch {
+    // Windows refuses the swap while another app holds the note open.
+    await fs.rm(tmp, { force: true });
+    await fs.writeFile(abs, content, { encoding: "utf-8" });
+  }
+
+  noteCache.delete(cacheKey(path.resolve(vaultRoot), rel));
+  return (await fs.stat(abs)).mtimeMs;
+}
+
 /**
  * Replace an existing note's whole file, refusing with 409 when its mtime is
  * no longer `expectedMtime`: someone (usually Obsidian) saved it since the
@@ -229,19 +244,7 @@ export async function saveNote(
 
   requireText(await fs.readFile(abs), rel);
 
-  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
-  await fs.writeFile(tmp, content, { encoding: "utf-8" });
-  try {
-    await fs.rename(tmp, abs);
-  } catch {
-    // Windows refuses the swap while another app holds the note open.
-    await fs.rm(tmp, { force: true });
-    await fs.writeFile(abs, content, { encoding: "utf-8" });
-  }
-
-  noteCache.delete(cacheKey(path.resolve(vaultRoot), rel));
-  const written = await fs.stat(abs);
-  return { path: rel, mtime: written.mtimeMs };
+  return { path: rel, mtime: await replaceNote(vaultRoot, abs, rel, content) };
 }
 
 /**
@@ -273,18 +276,7 @@ export async function createNote(
   }
 
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
-  await fs.writeFile(tmp, content, { encoding: "utf-8" });
-  try {
-    await fs.rename(tmp, abs);
-  } catch {
-    await fs.rm(tmp, { force: true });
-    await fs.writeFile(abs, content, { encoding: "utf-8" });
-  }
-
-  noteCache.delete(cacheKey(path.resolve(vaultRoot), rel));
-  const written = await fs.stat(abs);
-  return { path: rel, mtime: written.mtimeMs, created: !exists };
+  return { path: rel, mtime: await replaceNote(vaultRoot, abs, rel, content), created: !exists };
 }
 
 /* ------------------------------------------------------------------ *
