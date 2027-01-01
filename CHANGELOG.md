@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Study watches the reels.** On Instagram, Claude now sees frames of each reel it studies, most closely the first seconds, and reads what is said in it. Before, it only had the text of the page. The words are written down on your computer, and the first time downloads the speech model, about 80 MB.
 - **Choose how many posts or reels Study looks for** under **Settings → The Signal → Posts per study**, from 1 to 20.
 
+### Fixed
+
+- **The Voyage gets its job feeds and its duplicate check again.** Claude put a command that is not allowed on the same line, and then the whole line was refused. It now knows what works, and tries the allowed parts on their own before it leaves something out.
+- **Claude no longer gives up on a page of another site,** such as Ashby after Greenhouse. Chrome refuses a change of site inside one batch of steps, so Claude now opens each site on its own.
+
 ## [v0.24.5] - 2027-01-01 - Study saves what it learned.
 
 ### Fixed

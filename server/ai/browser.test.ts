@@ -98,6 +98,7 @@ describe.each([
     expect((permissions()?.allow ?? []).join()).not.toContain("claude-in-chrome");
     expect(seen.filter((e) => e.type === "browser")).toMatchObject([{ tool: "computer", input: { action: "left_click" }, always: rule === "always" }]);
     expect(Object.fromEntries(cli.replies.map((r) => [r.response.request_id, r.response.response.behavior]))).toEqual({ r1: "allow", r2: "deny" });
+    expect(JSON.stringify(cli.replies)).toContain("Run the allowed parts on their own");
   });
 
   it("passes a no on to Claude", async () => {
