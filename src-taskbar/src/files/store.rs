@@ -10,10 +10,11 @@ pub const STATE: &str = "files-state.json";
 const LOOKS: usize = 500;
 const RECENT: usize = 30;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
   pub enabled: bool,
   pub tone: Tone,
+  pub style: crate::theme::Style,
   pub calm: bool,
   pub hidden: bool,
   pub extensions: bool,
@@ -21,7 +22,7 @@ pub struct Settings {
 
 impl Default for Settings {
   fn default() -> Settings {
-    Settings { enabled: false, tone: Tone::System, calm: false, hidden: false, extensions: true }
+    Settings { enabled: false, tone: Tone::System, style: Default::default(), calm: false, hidden: false, extensions: true }
   }
 }
 
@@ -36,7 +37,7 @@ impl Settings {
 
   pub fn again(dir: &Path) -> Option<Settings> {
     let (v, d) = (Value::Object(read_map(&dir.join(SETTINGS)).ok()?), Settings::default());
-    Some(Settings { enabled: read(&v, "enabled", d.enabled), tone: read(&v, "tone", d.tone), calm: read(&v, "calm", d.calm), hidden: read(&v, "hidden", d.hidden), extensions: read(&v, "extensions", d.extensions) })
+    Some(Settings { enabled: read(&v, "enabled", d.enabled), tone: read(&v, "tone", d.tone), style: read(&v, "style", d.style), calm: read(&v, "calm", d.calm), hidden: read(&v, "hidden", d.hidden), extensions: read(&v, "extensions", d.extensions) })
   }
 }
 

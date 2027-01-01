@@ -97,6 +97,8 @@ fn main() {
     "files_open",
     "taskbar_info",
     "taskbar_set",
+    "program_styles",
+    "program_style_set",
     "taskbar_share",
     "taskbar_times",
     "taskbar_reply",

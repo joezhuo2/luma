@@ -95,6 +95,15 @@ pub struct Sheet {
   pub h: u32,
 }
 
+const MONO: &str = "Cascadia Mono";
+static FONTS: std::sync::Mutex<(String, String)> = std::sync::Mutex::new((String::new(), String::new()));
+
+pub fn use_fonts(text: &str, mono: &str) {
+  if let Ok(mut f) = FONTS.lock() {
+    *f = (text.into(), mono.into());
+  }
+}
+
 pub struct Gpu {
   lens: std::cell::OnceCell<Lens>,
   d3d: ID3D11Device,
@@ -104,6 +113,7 @@ pub struct Gpu {
   write: IDWriteFactory,
   family: String,
   icon_family: String,
+  mono_family: String,
   round: ID2D1StrokeStyle,
   layouts: RefCell<HashMap<LayoutKey, Shaped>>,
   images: RefCell<HashMap<u64, (Weak<Image>, ID2D1Bitmap1)>>,
@@ -212,16 +222,46 @@ impl Gpu {
         write,
         family: String::new(),
         icon_family: String::new(),
+        mono_family: String::new(),
         round,
         layouts: Default::default(),
         images: Default::default(),
         shadows: Default::default(),
         frame: Default::default(),
       };
-      gpu.family = gpu.first_font(&["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"]);
+      gpu.dress();
       gpu.icon_family = gpu.first_font(&["Segoe Fluent Icons", "Segoe MDL2 Assets"]);
       Ok(gpu)
     }
+  }
+
+  pub fn dress(&mut self) {
+    let (text, mono) = FONTS.lock().map(|f| f.clone()).unwrap_or_default();
+    let fixed = if !mono.is_empty() && self.same_widths(&mono) { mono.as_str() } else { MONO };
+    let family = self.first_font(&[text.as_str(), "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"]);
+    let mono_family = self.first_font(&[fixed, MONO]);
+    if family != self.family || mono_family != self.mono_family {
+      (self.family, self.mono_family) = (family, mono_family);
+      self.layouts.borrow_mut().clear();
+    }
+  }
+
+  fn same_widths(&self, name: &str) -> bool {
+    let fixed = || -> Result<bool> {
+      unsafe {
+        let mut fonts = None;
+        self.write.GetSystemFontCollection(&mut fonts, false)?;
+        let fonts: IDWriteFontCollection = fonts.ok_or_else(windows::core::Error::empty)?;
+        let (mut index, mut exists) = (0u32, windows::core::BOOL(0));
+        fonts.FindFamilyName(&HSTRING::from(name), &mut index, &mut exists)?;
+        if !exists.as_bool() {
+          return Ok(false);
+        }
+        let font = fonts.GetFontFamily(index)?.GetFirstMatchingFont(DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL)?;
+        Ok(font.cast::<IDWriteFont1>()?.IsMonospacedFont().as_bool())
+      }
+    };
+    fixed().unwrap_or(false)
   }
 
   pub fn lens(&self) -> Result<&Lens> {
@@ -233,6 +273,9 @@ impl Gpu {
 
   fn first_font(&self, names: &[&str]) -> String {
     let installed = |name: &str| unsafe {
+      if name.is_empty() {
+        return false;
+      }
       let mut fonts = None;
       if self.write.GetSystemFontCollection(&mut fonts, false).is_err() {
         return false;
@@ -416,7 +459,7 @@ impl Gpu {
       return Some(found.layout.clone());
     }
     let layout = unsafe {
-      let family = HSTRING::from(if f.icon { &self.icon_family } else if f.mono { "Cascadia Mono" } else { self.family.as_str() });
+      let family = HSTRING::from(if f.icon { self.icon_family.as_str() } else if f.mono { self.mono_family.as_str() } else { self.family.as_str() });
       let format = self.write.CreateTextFormat(&family, None, DWRITE_FONT_WEIGHT(f.weight as i32), DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, f.size, windows::core::w!("en-us")).ok()?;
       let utf16: Vec<u16> = text.encode_utf16().collect();
       let l = self.write.CreateTextLayout(&utf16, &format, w.max(0.0), h.max(0.0)).ok()?;

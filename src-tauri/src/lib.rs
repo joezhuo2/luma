@@ -209,6 +209,8 @@ pub fn run() {
       files::files_open,
       taskbar::taskbar_info,
       taskbar::taskbar_set,
+      taskbar::program_styles,
+      taskbar::program_style_set,
       taskbar::taskbar_share,
       taskbar::taskbar_times,
       taskbar::taskbar_reply,

@@ -105,6 +105,8 @@
     "allow-files-open",
     "allow-taskbar-info",
     "allow-taskbar-set",
+    "allow-program-styles",
+    "allow-program-style-set",
     "allow-taskbar-share",
     "allow-taskbar-times",
     "allow-taskbar-reply",

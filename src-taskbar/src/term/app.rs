@@ -25,13 +25,14 @@ pub struct Settings {
   pub highlight: bool,
   pub copy_on_select: bool,
   pub tone: Tone,
+  pub style: crate::theme::Style,
   pub place: Option<[i32; 4]>,
   pub max: bool,
 }
 
 impl Default for Settings {
   fn default() -> Self {
-    Settings { shell: Shell::PowerShell, size: 14.0, suggest: true, highlight: true, copy_on_select: false, tone: Tone::System, place: None, max: false }
+    Settings { shell: Shell::PowerShell, size: 14.0, suggest: true, highlight: true, copy_on_select: false, tone: Tone::System, style: Default::default(), place: None, max: false }
   }
 }
 
@@ -232,6 +233,10 @@ impl App {
     let dir = config::dir();
     let set = Settings::load(&dir);
     App { wins: vec![], panes: vec![], set, shells: shells::found(admin), admin, wants: vec![], cells: (100, 30), post, ask, dir, next: 0 }
+  }
+
+  pub fn restyle(&mut self) {
+    self.set.style = Settings::load(&self.dir).style;
   }
 
   pub fn save(&self) {

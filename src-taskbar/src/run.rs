@@ -7,7 +7,7 @@ use crate::keys::{self, Taken};
 use crate::link::Link;
 use crate::pane::{no_region, Pane, TALL};
 use crate::sys::{self, audio, clip, drops, find, light, load, media, net, notes, pictures, tray, wallpaper, watch, windows as win};
-use crate::theme::{hex, Theme};
+use crate::theme::{hex, Style, Theme};
 use crate::ui::*;
 use crate::views::{self, BAR};
 use crate::{dock, geom::rect, guard, uia};
@@ -197,7 +197,7 @@ pub fn accent() -> crate::theme::Color {
   hex(v.map(|c| (c & 0xff) << 16 | c & 0xff00 | c >> 16 & 0xff).unwrap_or(0x0078d4))
 }
 
-pub fn look(tone: Tone, which: &str) -> (Theme, bool) {
+pub fn look(tone: Tone, which: &str, style: &Style) -> (Theme, bool) {
   let light: Option<u32> = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize").ok().and_then(|k| k.get_value(which).ok());
   let dark = match tone {
     Tone::System => light != Some(1),
@@ -212,7 +212,7 @@ pub fn look(tone: Tone, which: &str) -> (Theme, bool) {
   }
   let contrast = h.dwFlags.contains(HCF_HIGHCONTRASTON);
   let dark = if contrast { let c = unsafe { windows::Win32::Graphics::Gdi::GetSysColor(windows::Win32::Graphics::Gdi::COLOR_WINDOW) }; c & 0xff < 128 } else { dark };
-  (Theme::new(dark, contrast, accent()), !moves.as_bool())
+  (Theme::new(dark, contrast, accent()).styled(style), !moves.as_bool())
 }
 
 pub struct Host {
@@ -364,7 +364,8 @@ impl Host {
       a.cfg.takeover = Default::default();
       a.cfg.enabled = true;
     }
-    let (theme, reduced) = look(a.cfg.tone, BAR_TONE);
+    crate::canvas::use_fonts(&a.cfg.style.font, "");
+    let (theme, reduced) = look(a.cfg.tone, BAR_TONE, &a.cfg.style);
     let p = post.clone();
     load::watch_privacy(move |m, c| p.send(Msg::Private(m, c)));
     let p = post.clone();
@@ -1203,7 +1204,7 @@ impl Host {
         });
       }
       Ev::Look => {
-        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE, &self.a.cfg.style);
         self.repaper = true;
         self.screens_at = Some(Instant::now() + Duration::from_millis(400));
         self.all_dirty();
@@ -1316,7 +1317,9 @@ impl Host {
           self.quit = true;
           return;
         }
-        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
+        crate::canvas::use_fonts(&self.a.cfg.style.font, "");
+        self.gpu.dress();
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE, &self.a.cfg.style);
         self.take_over();
         self.arrange();
       }

@@ -326,7 +326,14 @@ impl Host {
     let (tx, rx) = channel();
     let _ = std::fs::create_dir_all(crate::config::dir());
     let a = App::new(Post { tx, wake: main.0 as isize }, admin);
-    let (theme, reduced) = look(a.set.tone, APPS_TONE);
+    crate::canvas::use_fonts("", &a.set.style.font);
+    let id = main.0 as isize;
+    crate::sys::watch::folder(&crate::config::dir(), move |names| {
+      if names.is_empty() || names.iter().any(|n| n.eq_ignore_ascii_case(super::app::FILE)) {
+        let _ = unsafe { PostMessageW(Some(hwnd(id)), WM_THEMECHANGED, WPARAM(0), LPARAM(0)) };
+      }
+    });
+    let (theme, reduced) = look(a.set.tone, APPS_TONE, &a.set.style);
     let now = Instant::now();
     Ok(Host { a, rx, gpu: None, early: Some(early), luna: None, sheets: vec![], theme, reduced, blink: now, typed: now, pressed: None, grab: None, click: None, wheel: 0.0, spot: None, eat: false, rested: false, quit: false, main: main.0 as isize })
   }
@@ -482,7 +489,13 @@ impl Host {
   }
 
   fn settle(&mut self) {
-    (self.theme, self.reduced) = look(self.a.set.tone, APPS_TONE);
+    self.a.restyle();
+    crate::canvas::use_fonts("", &self.a.set.style.font);
+    if let Some(g) = &mut self.gpu {
+      g.dress();
+    }
+    self.a.wins.iter_mut().for_each(|w| w.cell = None);
+    (self.theme, self.reduced) = look(self.a.set.tone, APPS_TONE, &self.a.set.style);
     let dark = self.theme.dark;
     self.sheets.iter_mut().for_each(|s| {
       s.dirty = true;
@@ -1361,7 +1374,7 @@ mod tests {
     a.new_tab(0, None, Some("C:\\".into()), None);
     let mut s = Sheet::new(HWND::default(), 1.25);
     s.size = (1000, 700);
-    let (theme, _) = look(crate::config::Tone::Dark, APPS_TONE);
+    let (theme, _) = look(crate::config::Tone::Dark, APPS_TONE, &Default::default());
     let mut draw = |a: &mut App| {
       s.begin(true);
       gpu.picture(1000, 700, 1.25, |c| paint(&mut s, c, a, 0, theme)).unwrap();
