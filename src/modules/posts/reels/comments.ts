@@ -5,7 +5,7 @@ import { wordsIn } from "./model";
 export const reelCommentsPath = (folder: string) => `${folder}/_reel-comments.md`;
 
 const STATES = ["open", "answered", "skipped"] as const;
-export type CommentState = (typeof STATES)[number];
+type CommentState = (typeof STATES)[number];
 
 export interface SaidOnReel {
   id: string;

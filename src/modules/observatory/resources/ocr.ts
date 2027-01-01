@@ -3,12 +3,12 @@ import workerUrl from "tesseract.js/dist/worker.min.js?url";
 import coreUrl from "tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url";
 import langUrl from "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url";
 
-export interface OcrWord { text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }
+interface OcrWord { text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }
 export interface OcrResult { text: string; confidence: number; words: OcrWord[] }
 
 const abs = (url: string) => new URL(url, window.location.href).href;
 
-export function ocrOptions(): Partial<Tesseract.WorkerOptions> {
+function ocrOptions(): Partial<Tesseract.WorkerOptions> {
   return {
     workerPath: abs(workerUrl),
     corePath: abs(coreUrl),
@@ -57,7 +57,7 @@ async function recognize(image: HTMLCanvasElement | HTMLImageElement | Blob): Pr
   };
 }
 
-export async function terminateOcr(): Promise<void> {
+async function terminateOcr(): Promise<void> {
   const pending = workerPromise;
   workerPromise = null;
   if (pending) await pending.then((w) => w.terminate(), () => undefined);

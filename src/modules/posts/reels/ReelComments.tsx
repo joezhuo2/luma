@@ -11,6 +11,7 @@ import { reelOfComment } from "./answers";
 import { asksFor, type ReelComment } from "./comments";
 import { reelTitle, reelUrl, type Reel } from "./model";
 import type { ReelStudio } from "./useReelStudio";
+import { plural } from "@/modules/observatory/model";
 
 const MAX_AT_ONCE = 20;
 
@@ -86,7 +87,7 @@ export function DraftAnswers({ studio }: { studio: ReelStudio }) {
       <IconButton
         icon={draftAnswers.busy ? Loader2 : Sparkles}
         spinning={draftAnswers.busy}
-        label={draftAnswers.busy ? "Drafting answers..." : `Draft ${open.length} ${open.length === 1 ? "answer" : "answers"}`}
+        label={draftAnswers.busy ? "Drafting answers..." : `Draft ${plural(open.length, "answer")}`}
         hint={draftAnswers.can ? undefined : "Pick an AI in Settings, The assistant"}
         variant="default"
         aria-disabled={off}

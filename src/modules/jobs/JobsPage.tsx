@@ -48,6 +48,7 @@ import { useNoteActions } from "./useNoteActions";
 import { patchByKey, useTrackerSync } from "./useTrackerSync";
 import { VoyageChat } from "./VoyageChat";
 import type { VoyageTab } from "./voyageTabs";
+import { plural } from "@/modules/observatory/model";
 
 type Open = { kind: "new" } | { kind: "edit" | "detail"; path: string } | { kind: "import"; file: CsvFile } | { kind: "state"; card: Card } | { kind: "settings" } | null;
 
@@ -290,7 +291,7 @@ export default function JobsPage() {
       }
       return true;
     });
-    if (ok) toast.success(`${done} ${done === 1 ? "application" : "applications"} imported`);
+    if (ok) toast.success(`${plural(done, "application")} imported`);
     return !!ok;
   };
 

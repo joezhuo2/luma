@@ -4,7 +4,7 @@ import type { Extracted, PdfBookmark, PdfDoc, PdfPage, TextItem } from "./types"
 export interface Line { page: number; text: string; x: number; y: number; w: number; h: number }
 export interface Chapter { number: string; title: string; startPage: number; endPage: number }
 export interface Section { number: string; title: string; startPage: number }
-export type ChapterSource = "bookmarks" | "chapter-headings" | "section-headings" | "none";
+type ChapterSource = "bookmarks" | "chapter-headings" | "section-headings" | "none";
 export type ChapterResult = Extracted<Chapter[]> & { source: ChapterSource };
 
 export function pageLines(p: PdfPage): Line[] {
@@ -50,7 +50,7 @@ const SECTION = /^(\d{1,2}(?:\.\d{1,2}){0,2})\.?\s+([A-Z(][^=<>+^]{1,79})$/;
 const CHAPTER = /^chapter\s+(\d+)\s*[:.\-–—]?\s*(.*)$/i;
 const LEADER = /(\.\s*){3,}\d+$/;
 
-export function sectionHeading(l: Line, body: number): { number: string; title: string } | null {
+function sectionHeading(l: Line, body: number): { number: string; title: string } | null {
   if (!isHeadingSize(l, body)) return null;
   const m = SECTION.exec(l.text);
   if (!m || LEADER.test(l.text) || (m[2]!.match(/[A-Za-z]/g)?.length ?? 0) < 3 || /\.$/.test(m[2]!)) return null;

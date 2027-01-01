@@ -10,7 +10,7 @@ const LATE_MS = 24 * 60 * 60 * 1000;
 const QUIET_RETRY_MS = 15 * 60 * 1000;
 const MAX_TIMEOUT = 2 ** 31 - 1;
 
-export const duePosts = (posts: Queued[], now: Date): Queued[] => {
+const duePosts = (posts: Queued[], now: Date): Queued[] => {
   const oldest = localNow(new Date(now.getTime() - LATE_MS));
   const nowText = localNow(now);
   return posts.filter((p) => p.status === "queued" && p.scheduled && p.scheduled <= nowText && p.scheduled >= oldest);

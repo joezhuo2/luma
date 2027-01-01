@@ -1,6 +1,6 @@
 export type QuestionType = "mc" | "worked" | "output" | "bug" | "card";
 
-export interface Solution { text: string; unverified?: boolean }
+interface Solution { text: string; unverified?: boolean }
 export interface QuestionDraft { id: string; type: QuestionType; prompt: string; answer: string; unverified?: boolean; solution?: Solution }
 
 export const AI_UNVERIFIED = "ai-unverified";
@@ -131,7 +131,7 @@ export function formatQuestion({ id, type, prompt, answer, unverified, solution 
   ].join("\n");
 }
 
-export const draftOf = ({ id, type, prompt, answer, unverified, solution }: Question): QuestionDraft =>
+const draftOf = ({ id, type, prompt, answer, unverified, solution }: Question): QuestionDraft =>
   ({ id, type, prompt, answer, ...(unverified && { unverified }), ...(solution && { solution }) });
 
 export function withSolution(body: string, id: string, text: string): string {

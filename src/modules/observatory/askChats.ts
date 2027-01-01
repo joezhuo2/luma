@@ -8,6 +8,7 @@ import { patchNote, slugify } from "./model";
 import { splitQuote } from "./quote";
 import { readOrNull } from "./resources/process";
 import { readObservatorySettings } from "./settings";
+import { isObject } from "@/lib/values";
 
 export interface AskChat {
   id: string;
@@ -48,20 +49,19 @@ export function chatTitle(turns: AskTurn[]): string {
   return text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE - 1)}…` : text;
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
 function aiOf(v: unknown): AskAi | null {
-  if (!isObj(v) || v.provider === "none" || !(String(v.provider) in AI_PROVIDER_LABELS)) return null;
+  if (!isObject(v) || v.provider === "none" || !(String(v.provider) in AI_PROVIDER_LABELS)) return null;
   const effort = AI_EFFORTS.find((e) => e === v.effort);
   return { provider: v.provider as AiProvider, model: typeof v.model === "string" ? v.model : "", ...(effort && { effort }) };
 }
 
 export function cleanChat(v: unknown): AskChat | null {
-  if (!isObj(v) || typeof v.id !== "string" || typeof v.scope !== "string" || !Array.isArray(v.turns)) return null;
+  if (!isObject(v) || typeof v.id !== "string" || typeof v.scope !== "string" || !Array.isArray(v.turns)) return null;
   const turns = v.turns.flatMap(turnOf);
   if (!turns.length) return null;
-  const usage = isObj(v.usage) ? v.usage : {};
+  const usage = isObject(v.usage) ? v.usage : {};
   return {
     id: v.id,
     scope: v.scope,
@@ -110,7 +110,7 @@ export function parseChat(raw: string): AskChat | null {
   }
 }
 
-export const chatDir = (folder: string, scope: string) => (scope === ALL_TOPICS || scope === SIGNAL_CHATS || scope === VOYAGE_CHATS ? `${folder}/_chats` : `${folder}/${scope}/chats`);
+const chatDir = (folder: string, scope: string) => (scope === ALL_TOPICS || scope === SIGNAL_CHATS || scope === VOYAGE_CHATS ? `${folder}/_chats` : `${folder}/${scope}/chats`);
 
 function readApp(): AskChat[] {
   try {

@@ -14,7 +14,7 @@ import { useCourses } from "./useObservatory";
 type Choice = { id: number; analysis: Analysis; filed?: Filed };
 
 let nextId = 0;
-export const PROCESSING_TOAST = "observatory-processing";
+const PROCESSING_TOAST = "observatory-processing";
 
 export function useDropFiling({ courseHint, typeHint }: { courseHint?: string; typeHint?: ResourceType } = {}) {
   const queryClient = useQueryClient();

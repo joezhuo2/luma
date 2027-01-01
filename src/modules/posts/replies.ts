@@ -1,13 +1,13 @@
 import { note, splitNote } from "@/lib/notes/frontmatter";
 import { localNow, timeOf } from "@/modules/jobs/noteBody";
-import { commentUrl, type SeenComment } from "./comments";
+import { commentUrl, oneLine, type SeenComment } from "./comments";
 import { idIn, PLATFORM_LABEL, PLATFORMS, type Platform, type Post } from "./model";
 import { seenAt, seenUrl } from "./syncPlan";
 
-export const REPLIES_FILE = "_replies.md";
+const REPLIES_FILE = "_replies.md";
 export const repliesPath = (folder: string) => `${folder}/${REPLIES_FILE}`;
 
-export const REPLY_DAYS = 30;
+const REPLY_DAYS = 30;
 
 const STATES = ["open", "answered", "skipped"] as const;
 export type ReplyState = (typeof STATES)[number];
@@ -29,7 +29,6 @@ export interface Reply {
 
 const INTRO = "What people wrote under your X and LinkedIn posts, newest first. Luna adds to this list when it syncs. End a heading with \"answered\" or \"skipped\" to take it off the Replies tab.";
 
-const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export const replyId = (r: Pick<Reply, "url">) => r.url.match(/\d{15,}/g)?.pop() ?? "";
 

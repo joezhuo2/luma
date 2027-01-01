@@ -1,5 +1,5 @@
 import { readVaultBinary, parseFrontmatter } from "@/lib/native/vaultNative";
-import { topicPath, type Topic } from "../model";
+import { topicPath, plural, type Topic } from "../model";
 import { AI_UNVERIFIED, parseQuestions, questionSource } from "../questions";
 import { aiFindQuestions, canvasPng, type AiFoundQuestion } from "./ai";
 import { questionsMarkdown, recordAi } from "./aiRecord";
@@ -15,10 +15,10 @@ export interface FindJob { resource: Pick<Resource, "sidecar" | "pdf" | "name" |
 export interface FindProgress { page: number; pages: number }
 export interface FindResult { found: number; added: number; log?: string }
 
-export const PAGES_PER_CALL = 5;
+const PAGES_PER_CALL = 5;
 const IMAGE_SCALE = 1.5;
 
-export const normalizeQuestion = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const normalizeQuestion = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 export const needsImage = (p: PdfPage) => textConfidence(p.text).needsOcr || isMathGarbled(p.text);
 
 async function poolTexts(paths: string[]): Promise<string[]> {
@@ -103,7 +103,7 @@ export async function findQuestions(
     kind: "questions",
     title: `Questions in ${resource.name}`,
     source: resource.pdf,
-    markdown: `Found ${found.length} question${found.length === 1 ? "" : "s"}; ${fresh.size} new went to the review pool.\n\n${questionsMarkdown(
+    markdown: `Found ${plural(found.length, "question")}; ${fresh.size} new went to the review pool.\n\n${questionsMarkdown(
       found.map((q) => ({ number: q.number, page: q.page, text: q.question, answer: q.answer, type: q.type, topic: q.topic, note: fresh.has(q) ? undefined : "already in the pool or a subtopic note, skipped" })),
     )}`,
   });

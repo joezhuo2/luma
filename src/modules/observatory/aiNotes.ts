@@ -10,7 +10,7 @@ export interface AiFilter { kind?: string | string[]; source?: string; status?: 
 const ALL = { limit: 10000 };
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
-export const aiBody = (raw: string) => parseFrontmatter(raw).content.replace(/^\s*# .*(\r?\n)+/, "").trim();
+const aiBody = (raw: string) => parseFrontmatter(raw).content.replace(/^\s*# .*(\r?\n)+/, "").trim();
 export const readAiBody = async (path: string) => aiBody((await fetchRawNote(path)).content);
 export const aiBodyKey = (path: string) => ["vault", "observatory-ai", path];
 

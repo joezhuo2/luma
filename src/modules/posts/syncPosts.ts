@@ -8,6 +8,7 @@ import { mergeReplies, readReplies, repliesNote, repliesPath, replyFrom, type Re
 import { syncProgress, type SyncPart } from "./syncProgress";
 import { isPostNote, loadPosts } from "./usePosts";
 import { errorText } from "@/lib/values";
+import { plural } from "@/modules/observatory/model";
 
 interface ReadPage {
   state: "done" | "signed-out" | "changed";
@@ -115,7 +116,7 @@ async function sync(folder: string): Promise<SyncResult> {
         failed++;
       }
     }
-    if (failed) result.problems.push(`${name}: ${failed} ${failed === 1 ? "post" : "posts"} could not be saved to your vault.`);
+    if (failed) result.problems.push(`${name}: ${plural(failed, "post")} could not be saved to your vault.`);
   }
   if (seen.length) {
     const path = commentsPath(folder);

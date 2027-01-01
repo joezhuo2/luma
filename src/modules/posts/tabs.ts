@@ -40,8 +40,10 @@ export const REEL_TABS: TabInfo<ReelTab>[] = [
 
 const INFO: string[] = ["last-run", "priorities", "results", "lessons"];
 
-export const shownTabs = <T extends string>(tabs: TabInfo<T>[], { info, dropped }: Record<string, unknown>, open: T) =>
-  tabs.filter((t) => t.id === open || ((info !== false || !INFO.includes(t.id)) && (dropped !== false || t.id !== "dropped")));
+export const countedTabs = <T extends string>(tabs: TabInfo<T>[], { info, dropped }: Record<string, unknown>, open: T, count: (tab: T) => number) =>
+  tabs
+    .filter((t) => t.id === open || ((info !== false || !INFO.includes(t.id)) && (dropped !== false || t.id !== "dropped")))
+    .map(({ id, label }) => ({ id, label, count: count(id) }));
 
 export const SITES: { id: Site; label: string }[] = [...PLATFORMS.map((p) => ({ id: p, label: PLATFORM_LABEL[p] })), { id: INSTAGRAM, label: "Instagram" }];
 export const SITE_KEY = "luna-posts-platform";

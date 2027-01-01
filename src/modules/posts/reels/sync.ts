@@ -12,6 +12,7 @@ import { reelSettings } from "./settings";
 import { readStars, repoFor, repoNames, starsAround } from "./stars";
 import { loadReels } from "./useReels";
 import { errorText } from "@/lib/values";
+import { plural } from "@/modules/observatory/model";
 
 interface ReadReels {
   state: "done" | "signed-out" | "changed";
@@ -130,7 +131,7 @@ async function sync(folder: string): Promise<ReelSync> {
       failed++;
     }
   }
-  if (failed) result.problems.push(`Instagram: ${failed} ${failed === 1 ? "reel" : "reels"} could not be saved to your vault.`);
+  if (failed) result.problems.push(`Instagram: ${plural(failed, "reel")} could not be saved to your vault.`);
   const said = page.posts.flatMap((p) => (p.said?.length ? [{ reel: p.code, said: p.said }] : []));
   if (said.length) {
     try {

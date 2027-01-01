@@ -3,6 +3,7 @@ import type { AskSource, AskTurn } from "./aiAsk";
 import type { AiImage } from "./aiImages";
 import { cleanCapture, uid, type Capture } from "./marks";
 import { readObservatorySettings } from "./settings";
+import { isObject } from "@/lib/values";
 
 export interface SavedChat { id: string; resource: string; image?: AiImage; capture?: Capture; turns: AskTurn[]; created: number; used: number }
 
@@ -12,22 +13,21 @@ const MAX_CHARS = 2_500_000;
 export const pdfChatId = (pdf: string) => `pdf:${pdf}`;
 export const newChatId = () => `region:${uid()}`;
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown) => typeof v === "string";
 
 const sourceOf = (s: unknown): AskSource[] =>
-  isObj(s) && str(s.key) && str(s.label) && str(s.code) ? [{ key: s.key as string, label: s.label as string, code: s.code as string, ...(typeof s.pdf === "string" && { pdf: s.pdf }), ...(typeof s.page === "number" && { page: s.page }), ...(typeof s.topic === "string" && { topic: s.topic }) }] : [];
+  isObject(s) && str(s.key) && str(s.label) && str(s.code) ? [{ key: s.key as string, label: s.label as string, code: s.code as string, ...(typeof s.pdf === "string" && { pdf: s.pdf }), ...(typeof s.page === "number" && { page: s.page }), ...(typeof s.topic === "string" && { topic: s.topic }) }] : [];
 
 export const turnOf = (t: unknown): AskTurn[] =>
-  isObj(t) && (t.role === "user" || t.role === "assistant") && str(t.text)
+  isObject(t) && (t.role === "user" || t.role === "assistant") && str(t.text)
     ? [{ role: t.role, text: t.text as string, ...(str(t.thinking) && { thinking: t.thinking as string }), ...(t.truncated === true && { truncated: true }), ...(Array.isArray(t.sources) && { sources: t.sources.flatMap(sourceOf) }), ...(cleanImages(t.images).length && { images: cleanImages(t.images) }) }]
     : [];
 
 const imageOf = (v: unknown): AiImage | undefined =>
-  isObj(v) && str(v.name) && str(v.data) && (v.mediaType === "image/png" || v.mediaType === "image/jpeg") ? { name: v.name as string, mediaType: v.mediaType, data: v.data as string } : undefined;
+  isObject(v) && str(v.name) && str(v.data) && (v.mediaType === "image/png" || v.mediaType === "image/jpeg") ? { name: v.name as string, mediaType: v.mediaType, data: v.data as string } : undefined;
 
 function chatOf(v: unknown): SavedChat[] {
-  if (!isObj(v) || !str(v.id) || !str(v.resource) || !Array.isArray(v.turns)) return [];
+  if (!isObject(v) || !str(v.id) || !str(v.resource) || !Array.isArray(v.turns)) return [];
   const turns = v.turns.flatMap(turnOf);
   if (!turns.length) return [];
   const image = imageOf(v.image);

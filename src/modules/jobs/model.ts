@@ -10,8 +10,8 @@ export const JOB_LABEL: Record<JobStatus, string> = { idea: "Idea", applied: "Ap
 export type Waiting = "" | "me" | "them";
 export const WAITING_LABEL: Record<Waiting, string> = { "": "Nobody", me: "I owe a reply", them: "They owe a reply" };
 
-export const FOLLOW_UP_DAYS = 7;
-export const CALL_DAYS_AHEAD = 7;
+const FOLLOW_UP_DAYS = 7;
+const CALL_DAYS_AHEAD = 7;
 
 export interface JobFields {
   company: string;

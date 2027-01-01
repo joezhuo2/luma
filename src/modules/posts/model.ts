@@ -372,7 +372,7 @@ export function heavyEdit(before: string, after: string): boolean {
   return (2 * shared) / (a.length + b.length) < 0.6;
 }
 
-export const RESULT_DAYS = 2;
+const RESULT_DAYS = 2;
 
 export const needsResults = (posts: Post[], now: Date): Post[] => {
   const cutoff = localNow(new Date(now.getTime() - RESULT_DAYS * 86_400_000));

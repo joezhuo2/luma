@@ -27,7 +27,7 @@ export function roleFromSubject(subject: string, company: string): string {
   return role.length > 100 || companyKey(role) === companyKey(company) ? "" : role;
 }
 
-export const mailDay = (item: MailItem) => toLocalDateStr(new Date(item.receivedAt));
+const mailDay = (item: MailItem) => toLocalDateStr(new Date(item.receivedAt));
 
 function canMove(job: Job, status: JobStatus, day: string): boolean {
   const last = job.last_contact || job.applied;

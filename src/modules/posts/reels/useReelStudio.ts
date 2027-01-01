@@ -26,6 +26,7 @@ import { ideasPrompt, missingPrompt, releasePrompt, remixPrompt, reusePrompt, st
 import { lookSteps, makeSteps, todaySteps, type NextStep } from "./runs";
 import { canFilm, reelSettings, useReelSettings } from "./settings";
 import { useInspiration, useReelComments, useReelLearning, useReelLessons, useReels } from "./useReels";
+import { plural } from "@/modules/observatory/model";
 
 const RELEASE_DAYS = 7;
 
@@ -101,7 +102,7 @@ export function useReelStudio({ folder, ready, active, notes, sync }: { folder: 
         const answers = parseReelAnswers(await askAi(reelAnswersInput(ai!, open, reels)), open);
         if (!answers.size) throw new Error("The AI found nothing to answer");
 const saved = await changeNote(reelCommentsPath(folder), (raw) => editReelComments(raw, answers));
-        undoable([saved], `${answers.size} ${answers.size === 1 ? "answer" : "answers"} drafted`);
+        undoable([saved], `${plural(answers.size, "answer")} drafted`);
       }),
   });
 

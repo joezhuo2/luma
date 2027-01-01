@@ -17,7 +17,7 @@ const strs = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []
 const rec = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
 const tag = (name: string, text: string) => `<${name}>\n${text.replace(new RegExp(`</?${name}>`, "gi"), "")}\n</${name}>`;
 
-export const draftingAi = () => (readObservatorySettings().aiDraft ? observatoryAi() : null);
+const draftingAi = () => (readObservatorySettings().aiDraft ? observatoryAi() : null);
 
 async function ask(system: string, user: string, maxTokens: number): Promise<Record<string, unknown>> {
   const ai = draftingAi();

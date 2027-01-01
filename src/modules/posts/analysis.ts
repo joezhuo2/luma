@@ -34,7 +34,7 @@ interface Item extends Counts {
 
 const countsText = (c: Counts) => `${c.views} views, ${c.likes} likes, ${c.comments} comments`;
 
-export function readAnalysed(raw: string | null): Map<string, Counts> {
+function readAnalysed(raw: string | null): Map<string, Counts> {
   return new Map([...(raw ?? "").matchAll(/^- `?(\S+) · (\d+) views, (\d+) likes, (\d+) comments/gm)].map(([, id, views, likes, comments]) => [id, { views: Number(views), likes: Number(likes), comments: Number(comments) }]));
 }
 

@@ -110,7 +110,7 @@ const SENT: readonly State[] = ["submitted", "interviewing", "offer", "rejected"
 export const isSent = (state: State) => SENT.includes(state);
 const RANK: Record<State, number> = { skipped: 0, found: 1, prepared: 2, submitted: 3, ghosted: 4, rejected: 5, interviewing: 6, offer: 7 };
 const JOB_RANK: Record<JobStatus, number> = { idea: 0, applied: 1, talking: 2, offer: 3, closed: 4 };
-export const JOB_STATE: Record<JobStatus, State> = { idea: "found", applied: "submitted", talking: "interviewing", offer: "offer", closed: "rejected" };
+const JOB_STATE: Record<JobStatus, State> = { idea: "found", applied: "submitted", talking: "interviewing", offer: "offer", closed: "rejected" };
 
 export function jobStatusOf({ state }: Pick<Row, "state">): JobStatus {
   if (state === "submitted") return "applied";
@@ -133,7 +133,7 @@ function byCompany<T extends { company: string }>(items: T[]): Map<string, T[]> 
 }
 
 /** Pairs each job note with its tracker row: same company and role, same link, or the only one of its company that fits. */
-export function pairUp(rows: Row[], jobs: Job[]): Map<string, Row> {
+function pairUp(rows: Row[], jobs: Job[]): Map<string, Row> {
   const pairs = new Map<string, Row>();
   const taken = new Set<number>();
   const best = new Map<string, Row>();
