@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { Field } from "./Field";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Check, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
@@ -32,22 +33,11 @@ import { TradeFeedback } from "./LedgerAi";
 import { DataTable, Empty, FeedbackButton, Td, Th } from "./shared";
 import { pnlClass, qtyLabel, rLabel, shortDate } from "./format";
 
-export function NotTakenBadge() {
+function NotTakenBadge() {
   return (
     <span className="inline-flex items-center gap-1 rounded border border-sky-400/40 px-1 text-[11px] uppercase tracking-wide text-sky-400 whitespace-nowrap">
       <EyeOff className="w-3 h-3" aria-hidden /> Not taken
     </span>
-  );
-}
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1.5 min-w-0">
-      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
-      {children}
-    </div>
   );
 }
 

@@ -8,7 +8,7 @@ import { CityPicker } from "@/modules/weather/CityPicker";
 import { weatherCards } from "@/modules/weather/specs";
 import { CurrentCard, ForecastCard, HourlyCard, RainCard, SunMoonCard, WindCard } from "@/modules/weather/WeatherCards";
 
-export const CARDS = weatherCards({
+const CARDS = weatherCards({
   now: CurrentCard,
   hourly: HourlyCard,
   precipitation: RainCard,

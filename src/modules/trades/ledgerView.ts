@@ -92,7 +92,7 @@ export interface LedgerActions {
   addMissing: (p: Position) => void;
 }
 
-export interface LedgerPageView {
+interface LedgerPageView {
   data: TradesData;
   filter: LedgerFilter;
   view: LedgerView;
