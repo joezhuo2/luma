@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.4] - 2027-01-01 - Claude studies what does very well, and remembers it.
+
+### Added
+
+- **Study what does very well.** A new button in The Signal has Claude look for viral posts on X or LinkedIn, or reels on Instagram, from the last 30 days. Each one is saved with why it worked, what it means for what you post, and what to try next.
+- **A Studied tab** on all three platforms keeps them in one list. Nothing is studied twice, lessons from a passing trend fade after 60 days, and drafts, the chat and Run today use the rest. Run today adds to it too. You can paste links of your own.
+- **Update the skills Claude follows** in **Settings → The Signal**: the LinkedIn writing and video skills, from GitHub.
+
+### Changed
+
+- **Inspiration on Instagram is now part of Studied.** Your links and what Claude wrote about them move over by themselves.
+
 ## [v0.24.3] - 2027-01-01 - Rows have room around them, and switches move at once.
 
 ### Fixed
