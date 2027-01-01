@@ -21,7 +21,7 @@ const ENV_NAMES = {
 type EnvName = { [P in AiProvider]: (typeof ENV_NAMES)[P][keyof (typeof ENV_NAMES)[P]] }[AiProvider];
 export type AiEnv = Partial<Record<EnvName, string>>;
 
-export const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }> = {
+const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }> = {
   claude: { baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-5-6" },
   codex: { baseUrl: "", model: "" },
   gemini: { baseUrl: "", model: "" },
@@ -31,7 +31,7 @@ export const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }>
 
 export const LABELS: Record<AiProvider, string> = { claude: "Claude", codex: "Codex", gemini: "Gemini", nim: "NVIDIA NIM", omniroute: "OmniRoute" };
 
-export interface ProviderConfig {
+interface ProviderConfig {
   apiKey?: string;
   baseUrl: string;
   model: string;
@@ -66,7 +66,7 @@ export function cleanModel(v: unknown): string | undefined {
   return model;
 }
 
-export function cleanBaseUrl(v: unknown): string | undefined {
+function cleanBaseUrl(v: unknown): string | undefined {
   const url = text(v, "baseUrl");
   if (!url) return url;
   let parsed: URL | null = null;

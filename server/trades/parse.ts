@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Dividend, FxConversion, OptionContract, TradeCurrency, TradeEvent, TradeStatus } from "./types";
 
-export interface TradeEmail {
+interface TradeEmail {
   messageId: string;
   subject: string;
   text?: string;
@@ -9,7 +9,7 @@ export interface TradeEmail {
   url?: string;
 }
 
-export type ParsedEmail = { kind: "trade"; event: TradeEvent } | { kind: "fx"; fx: FxConversion } | { kind: "dividend"; dividend: Dividend } | null;
+type ParsedEmail = { kind: "trade"; event: TradeEvent } | { kind: "fx"; fx: FxConversion } | { kind: "dividend"; dividend: Dividend } | null;
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const ZONE_HOURS: Record<string, number> = { EDT: -4, EST: -5 };

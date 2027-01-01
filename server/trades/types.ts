@@ -1,6 +1,6 @@
 export type TradeCurrency = "USD" | "CAD";
 export type TradeStatus = "filled" | "partial" | "cancelled" | "expired" | "rejected";
-export type TradeSource = "email" | "manual" | "csv";
+type TradeSource = "email" | "manual" | "csv";
 
 export interface OptionContract {
   strike: number;

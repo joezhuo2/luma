@@ -30,7 +30,7 @@ interface GraphMessage {
   webLink?: string | null;
 }
 
-export const microsoftRedirect = (config: MailConfig) => (config.redirectUri ?? "").replace("//127.0.0.1", "//localhost");
+const microsoftRedirect = (config: MailConfig) => (config.redirectUri ?? "").replace("//127.0.0.1", "//localhost");
 
 export function microsoftProblem(error: string, description = ""): string {
   if (NEEDS_ADMIN.test(description)) return `${ADMIN_MESSAGE} (${NEEDS_ADMIN.exec(description)?.[0]})`;

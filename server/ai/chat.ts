@@ -7,7 +7,7 @@ import { errorText } from "../../src/lib/values";
 
 export type ChatPart = { type: "text"; text: string } | { type: "image"; mediaType: "image/png" | "image/jpeg"; data: string };
 
-export interface ChatMessage {
+interface ChatMessage {
   role: "user" | "assistant";
   content: string | ChatPart[];
 }
@@ -23,8 +23,8 @@ export interface ChatInput {
   browser?: boolean;
 }
 
-export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
-export type Effort = (typeof EFFORTS)[number];
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+type Effort = (typeof EFFORTS)[number];
 export interface Usage { input: number; output: number }
 
 const MAX_TOKENS = 32000;

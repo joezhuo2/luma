@@ -9,7 +9,7 @@ import { AiError } from "./errors";
 const MODES = ["run", "draft", "chat", "look", "make"] as const;
 type Mode = (typeof MODES)[number];
 
-export interface RunInput {
+interface RunInput {
   dir: string;
   folder: string;
   text: string;
@@ -122,7 +122,7 @@ export function runSettings(folder: string, routine: string, projects: string[] 
   };
 }
 
-export const readSettings = (projects: string[], browser: BrowserRule = "never") => ({
+const readSettings = (projects: string[], browser: BrowserRule = "never") => ({
   disableAllHooks: true,
   permissions: {
     allow: ["Skill", ...GITHUB, ...projects.flatMap((p) => readRule(p) ?? [])],

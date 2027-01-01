@@ -14,31 +14,6 @@ import {
   type VaultNoteDetail,
 } from "../../src/lib/notes/vaultCore";
 
-// Parsing, search, and quick-add formatting live in src/lib/notes/vaultCore.ts so
-// the desktop app's native vault shares them. Re-exported for existing callers.
-export {
-  VaultError,
-  assertQuickAddTags,
-  assertQuickAddText,
-  collectTags,
-  deriveTitle,
-  hasTrailingDayHeading,
-  mergeTags,
-  normalizeDate,
-  normalizeTags,
-  searchNotes,
-  stripMarkdown,
-  toSummary,
-  upsertFrontmatterTags,
-} from "../../src/lib/notes/vaultCore";
-export type {
-  QuickAddResult,
-  SearchHit,
-  TagUpsert,
-  VaultNote,
-  VaultNoteDetail,
-} from "../../src/lib/notes/vaultCore";
-
 /** Directories inside a vault that are never notes. */
 const IGNORED = [
   "**/.obsidian/**",
@@ -69,7 +44,7 @@ export function resolveVaultPath(vaultRoot: string, relPath: string): string {
 }
 
 /** Vault-relative, forward-slashed form of an absolute path. */
-export function toRelative(vaultRoot: string, absPath: string): string {
+function toRelative(vaultRoot: string, absPath: string): string {
   return path.relative(path.resolve(vaultRoot), absPath).replace(/\\/g, "/");
 }
 
@@ -288,7 +263,7 @@ function requireText(bytes: Buffer, rel: string): string {
   return bytes.toString("utf-8");
 }
 
-export interface AppendOptions {
+interface AppendOptions {
   /** Merged into the note's frontmatter tag list. */
   tags?: unknown;
   now?: Date;

@@ -30,7 +30,7 @@ const MISSING_ENV: Record<MailProvider, string> = {
   microsoft: "MICROSOFT_CLIENT_ID is not set in .env.local",
 };
 
-export interface MailMiddlewareOptions {
+interface MailMiddlewareOptions {
   returnUrl?: string | null;
   ai?: AiConfig;
   searchAccount?: (account: StoredAccount, query: string) => Promise<FetchedMessage[]>;

@@ -4,7 +4,6 @@ import type { RequireUser } from "../auth/requireUser";
 import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import {
   MAX_NOTE_BYTES,
-  VaultError,
   appendToNote,
   listNotes,
   readNote,
@@ -12,7 +11,7 @@ import {
   saveNote,
   createNote,
 } from "./vault";
-import { DEFAULT_NOTE_PATH, queryNotes } from "../../src/lib/notes/vaultCore";
+import { DEFAULT_NOTE_PATH, VaultError, queryNotes } from "../../src/lib/notes/vaultCore";
 
 const ROUTE_PREFIX = "/api/obsidian";
 

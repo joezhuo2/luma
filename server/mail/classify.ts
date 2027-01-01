@@ -1,6 +1,6 @@
 import type { JobStatus, MailCategory, MailExtras, MailSubscription, OrderStatus, SubscriptionKind, SubscriptionPeriod } from "./types";
 
-export interface ClassifyInput {
+interface ClassifyInput {
   from: string;
   fromAddress: string;
   subject: string;
@@ -8,7 +8,7 @@ export interface ClassifyInput {
   text?: string;
 }
 
-export interface Classification extends MailExtras {
+interface Classification extends MailExtras {
   category: MailCategory | null;
   confident: boolean;
 }
@@ -366,7 +366,7 @@ function isPriceNews({ subject, from, fromAddress }: ClassifyInput): boolean {
   return !!brand && !NOT_BRAND.test(brand) && !`${from} ${fromAddress}`.toLowerCase().includes(brand.toLowerCase());
 }
 
-export function findSubscription(input: ClassifyInput, reference: Date): MailSubscription | undefined {
+function findSubscription(input: ClassifyInput, reference: Date): MailSubscription | undefined {
   const head = `${input.subject}\n${input.snippet}`.replace(NOT_PLAN, " ");
   const body = (input.text ?? "").replace(NOT_PLAN, " ");
   let kind = SUBSCRIPTION_KINDS.find(([k, re]) => {

@@ -150,7 +150,7 @@ async function handleAuthCallback(
   );
 }
 
-export interface CalendarMiddlewareOptions {
+interface CalendarMiddlewareOptions {
   /**
    * Where the OAuth callback page bounces to once connected. `null` shows a
    * "close this tab" page instead — used by the desktop sidecar, where the

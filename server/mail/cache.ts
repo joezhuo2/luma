@@ -4,7 +4,7 @@ import { loadJson, setAside, writeAtomic } from "../files";
 import type { FetchedMessage, MailCacheSettings } from "./types";
 
 const FILE = "mail-cache.json";
-export const DEFAULT_CACHE_SETTINGS: MailCacheSettings = { fetchDays: 30, retainDays: 90 };
+const DEFAULT_CACHE_SETTINGS: MailCacheSettings = { fetchDays: 30, retainDays: 90 };
 const RELEASE_MS = 5_000;
 const MAX_FETCH_DAYS = 90;
 const MAX_RETAIN_DAYS = 365;
@@ -17,7 +17,7 @@ interface CacheState {
 const clampDays = (value: unknown, fallback: number, min: number, max: number) =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
 
-export function normalizeCacheSettings(raw: Partial<Record<keyof MailCacheSettings, unknown>>, base = DEFAULT_CACHE_SETTINGS): MailCacheSettings {
+function normalizeCacheSettings(raw: Partial<Record<keyof MailCacheSettings, unknown>>, base = DEFAULT_CACHE_SETTINGS): MailCacheSettings {
   const fetchDays = clampDays(raw.fetchDays, base.fetchDays, 1, MAX_FETCH_DAYS);
   return { fetchDays, retainDays: clampDays(raw.retainDays, Math.max(base.retainDays, fetchDays), fetchDays, MAX_RETAIN_DAYS) };
 }

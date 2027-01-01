@@ -14,7 +14,7 @@ const TIMEOUT_MS = 60_000;
 const LOGIN_CODES = new Set(["ITEM_LOGIN_REQUIRED", "PENDING_EXPIRATION", "PENDING_DISCONNECT", "ACCESS_NOT_GRANTED"]);
 const GONE_CODES = new Set(["ITEM_NOT_FOUND", "INVALID_ACCESS_TOKEN"]);
 
-export interface PlaidConfig {
+interface PlaidConfig {
   clientId?: string;
   secret?: string;
   env?: string;

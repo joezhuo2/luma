@@ -9,13 +9,13 @@ import { createDataStore } from "./store";
 const ROUTE_PREFIX = "/api/data";
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-export interface DataConfig {
+interface DataConfig {
   rootDir?: string;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
 }
 
-export interface DataMiddlewareOptions {
+interface DataMiddlewareOptions {
   importData?: typeof importFromSupabase;
 }
 

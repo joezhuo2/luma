@@ -189,7 +189,7 @@ function validateMissed(raw: unknown): Omit<MissedTrade, "id" | "updatedAt"> {
   return missed;
 }
 
-export interface TradesMiddlewareOptions {
+interface TradesMiddlewareOptions {
   fetchAccount?: (account: StoredAccount, known: ReadonlySet<string>) => Promise<FetchedMessage[]>;
 }
 
