@@ -75,13 +75,13 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Card right-click menu | Settings, pin, hide, edit layout | `src/components/cards/CardMenu.tsx` (pins in `src/lib/cards/cardPins.ts`) | `CardMenu`, `PinMenu` |
 | Card look | Header, body, list rows with "+N more", small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` (row maths in `cardRows.ts`) | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
 | Section backdrops | The section's picture behind a home card, when switched on in Settings | `src/components/views/HomeCard.tsx` | `HomeCard` |
-| Clock | Time, date, habits, week | `src/components/views/HomePage.tsx` | `Clock` |
-| Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/HomePage.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
-| Vault sticker | Money summary | `src/components/views/HomePage.tsx` | `VaultSticker` |
+| Clock | Time, date, habits, week | `src/components/views/home/Clock.tsx` | `Clock` |
+| Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/home/WeatherWidget.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
+| Vault sticker | Money summary | `src/components/views/home/VaultSticker.tsx` | `VaultSticker` |
 | Today in order | One day across sections: the next thing in one cell, the whole day when larger; also on The Horizon, hidden at first | `src/components/day/card.tsx`, `DayCard.tsx`, `useDay.ts` (rows in `src/lib/calendar/dayTimeline.ts`) | `DAY_CARD`, `DayCard` |
-| Engine widget | Upcoming tasks | `src/components/views/HomePage.tsx` | `EngineWidget` |
-| Horizon widget | Today's events | `src/components/views/HomePage.tsx` | `TodayHorizon` |
-| Archive widget | Recent notes | `src/components/views/HomePage.tsx` | `ArchiveWidget` |
+| Engine widget | Upcoming tasks | `src/components/views/home/EngineWidget.tsx` | `EngineWidget` |
+| Horizon widget | Today's events | `src/components/views/home/TodayHorizon.tsx` | `TodayHorizon` |
+| Archive widget | Recent notes | `src/components/views/home/ArchiveWidget.tsx` | `ArchiveWidget` |
 | Courier widget | Mail summary | `src/modules/mail/MailWidget.tsx` | `MailWidget` |
 | Ledger widget | Trades summary | `src/modules/trades/TradesWidget.tsx` | `TradesWidget` |
 | Observatory widget | Study summary | `src/modules/observatory/ObservatoryWidget.tsx` | `ObservatoryWidget` |
@@ -297,7 +297,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Journal editor | Plan, review, collapsible More (setup, style, event day, planned entry, MAE/MFE, sector) | `src/modules/trades/PositionDialog.tsx` | `JournalFields` |
 | AI feedback and analysis | AI feedback section (ask, stream, save or remove) in the journal editor and the not-taken dialog; AI journal analysis card first in the stat cards grid; quiet off hint when the provider is None | `src/modules/trades/LedgerAi.tsx`, prompts in `src/lib/trades/ledgerAi.ts` | `TradeFeedback`, `JournalAnalysis`, `AiOffHint` |
 | Registered room | TFSA/RRSP room | `src/modules/trades/ContributionRoom.tsx` | file |
-| Settings | Show results in Dollars/R, account size, Ledger AI provider and model | `src/components/views/SettingsPage.tsx` (section `ledger`), `src/modules/trades/AccountSizeInput.tsx` | `AccountSizeInput` |
+| Settings | Show results in Dollars/R, account size, Ledger AI provider and model | `src/components/views/settings/LedgerSettings.tsx`, `src/modules/trades/AccountSizeInput.tsx` | `AccountSizeInput` |
 | Mark all as read, unread dots | Icon button left of Sync; dot beside new fills in Closed, Open and Orders | `src/modules/trades/TradesPage.tsx`, `shared.tsx`, state in `src/lib/trades/ledgerRead.ts` | `Ledger`, `UnreadDot` |
 | Rules today | Card above the stats: option trades, losses, largest risk, alerts | `src/modules/trades/RulesCard.tsx`, logic in `src/lib/trades/tradeRules.ts` | `RulesCard` |
 
@@ -316,7 +316,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Job search settings | The job folder's preferences and companies | `src/modules/jobs/SkillSettings.tsx` (`preferences.ts`) | file |
 | Application | Contact, log, prep, after-call box | `src/modules/jobs/JobDetail.tsx`, `Prep.tsx`, `Debrief.tsx` | file |
 | Dialogs | Add or edit, CSV import | `src/modules/jobs/JobDialog.tsx`, `ImportDialog.tsx` | file |
-| Settings | Job folder, Claude model | `src/components/views/SettingsPage.tsx` (section `voyage`) | `skill.ts` |
+| Settings | Job folder, Claude model | `src/components/views/settings/VoyageSettings.tsx` | `skill.ts` |
 
 ## 8b. The Signal (posts)
 
@@ -339,7 +339,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Instagram: reel card | Cover and video (or, with no file, the synced cover or a placeholder that opens Instagram), buttons to show both in Luna Files, openings, caption, pinned comment, link message, location, collaborators, AI label, alt text, stars, numbers, Remix, Reuse, Write what is missing, Make this reel, Send | `src/modules/posts/reels/ReelCard.tsx`, `ReelMedia.tsx`, `ReelEditor.tsx` | file |
 | Instagram: comments and inspiration | Who commented, who wants the link, drafted answers; links with what makes them work | `src/modules/posts/reels/ReelComments.tsx`, `ReelInspiration.tsx` | `ReelCommentCard`, `DraftAnswers` |
 | Instagram: results | Every reel with its numbers, medians by project, length and style | `src/modules/posts/reels/ReelResults.tsx` | file |
-| Settings | Drafts at a time, project folders Run today may read, reels folder, Instagram name, Let Claude film and render | `src/components/views/SettingsPage.tsx` (section `signal`), `src/modules/posts/ProjectFolders.tsx`, `src/modules/posts/reels/ReelSetup.tsx` | `ProjectFolders`, `ReelsFolder`, `InstagramName` |
+| Settings | Drafts at a time, project folders Run today may read, reels folder, Instagram name, Let Claude film and render | `src/components/views/settings/SignalSettings.tsx`, `src/modules/posts/ProjectFolders.tsx`, `src/modules/posts/reels/ReelSetup.tsx` | `ProjectFolders`, `ReelsFolder`, `InstagramName` |
 
 ## 9. The Atmosphere (weather)
 
@@ -469,20 +469,20 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 
 | Region | What you see | File | Component/function |
 |---|---|---|---|
-| Page, search, left nav | Frame | `src/components/views/SettingsPage.tsx` | `SettingsPage`, `Section`, `Row`, `SECTION_ICONS` |
+| Page, search, left nav | Frame | `src/components/views/SettingsPage.tsx`, `src/components/views/settings/rows.tsx` (`Section`, `Row`). Each section's rows are in `src/components/views/settings/<Name>Settings.tsx` | `SettingsPage`, `Section`, `Row`, `SECTION_ICONS` |
 | Section titles/search index | Names used by nav and search | `src/lib/settings/settingsSections.ts` | file |
 | The Pulse | Section backdrops switch | `src/components/views/SettingsPage.tsx` (section `home`) | `HomeBackdropsSwitch` |
 | Layout presets | In The Pulse: name, order, duplicate, delete, look, days and hours, shortcut | `src/components/views/settings/PresetSettings.tsx` | `PresetSettings` |
-| Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
+| Navigation / Packages | Tab order, install/uninstall | `src/components/views/settings/NavigationSettings.tsx`, `ModuleSettings.tsx` | `NavigationSettings`, `ModuleSettings` |
 | Appearance | Theme, Flux Lines, preview, colour theme, chart and status colours, fonts, look of the app or one section | `src/components/views/settings/AppearanceSettings.tsx`, `lookControls.tsx` | `AppearanceSettings`, `LookSettings`, `Preview` |
 | Look of the native programs | Accent, status colours and font of the taskbar, Luna Files or Luna Terminal | `src/components/views/settings/ProgramLook.tsx` | `ProgramLook` |
-| Backgrounds | Image, blur, opacity | `src/components/views/SettingsPage.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
+| Backgrounds | Image, blur, opacity | `src/components/views/settings/BackgroundsSettings.tsx`, `inputs.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
 | In-app shortcuts | Keymap editor, asks when a key is taken | `src/components/views/settings/KeymapSettings.tsx` | `KeymapSettings` |
 | Data | Export, import with a list of changes, undo | `src/components/views/settings/DataSettings.tsx` | `DataSettings` |
-| AI / API keys | Provider settings, Claude may use the browser | `src/components/views/SettingsPage.tsx` | `AiSettings`, `CourierAiSettings`, `SetupKeysRow` |
+| AI / API keys | Provider settings, Claude may use the browser | `src/components/views/settings/AiSettings.tsx`, `CourierSettings.tsx`, `StartupSettings.tsx` | `AiSettings`, `CourierSettings`, `SetupKeysRow` |
 | AI plans and accounts | Claude, Codex and Gemini plans, the accounts of each | `src/components/AiPlans.tsx` | `AiPlans`, `PlanRow` |
 | AI per feature | An AI and model for each assistant feature | `src/components/AssistantFeatures.tsx` | `AssistantFeatures` |
-| Notifications | Reminders, DND | `src/components/views/SettingsPage.tsx` | `EventLeadInput`, `TestNotificationButton` |
+| Notifications | Reminders, DND | `src/components/views/settings/NotificationSettings.tsx` | `NotificationSettings`, `TestNotificationButton` |
 | Install & update | Updater, Reinstall, installers | `src/components/views/InstallerSection.tsx` | file |
 | Category editor | Finance categories; row and new-category colour open the themed picker popover | `src/components/views/CategoryManager.tsx`, `src/components/ui/color-picker.tsx` | `FinancialRow`, `ColorSwatchButton` |
 | Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, screenshot and recording keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
@@ -576,11 +576,11 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Surface | What you see | File | Component/function |
 |---|---|---|---|
 | Command palette | Ctrl+K search overlay inside main window | `src/components/CommandPalette.tsx` | `CommandPalette`, `SearchOverlay` |
-| Palette entries | Items/commands | `src/components/PaletteCommands.tsx`, `src/components/GitHubCommands.tsx`, `src/lib/search/paletteCommand.ts`, `src/lib/search/paletteSearch.ts` | files |
+| Palette entries | Items/commands | `src/components/palette/` (one file per group: `SettingsCommands`, `TaskCommands`, `SearchResults`, `NebulaCommands`, `AppCommands`, `TradeCommands`, `GitHubCommands`, `BoxCommands`, `RunCommand`, `RecentItems`, `QuickActions`, `FreeSlotCommand`; shared rows in `parts.tsx`), `src/lib/search/paletteCommand.ts`, `src/lib/search/paletteSearch.ts` | files |
 | Log or ask | Text field, Log/Ask switch, microphone, what was saved, answer with sources, browser request | `src/components/OneBox.tsx` | `OneBox` |
 | Browser request | Allow and Deny for Claude in Chrome, Allow this time and Not now when the setting is Never, or what to do when Chrome is missing; shown in The Signal, The Voyage, Observatory chats and the log or ask box (The Nebula uses its own permission card) | `src/components/BrowserAsk.tsx`; rules in `src/lib/ai/claudeBrowser.ts` and `server/ai/browser.ts`, tools and tab sites in `src/lib/ai/chromeTools.ts` | `BrowserAskCard`, `BrowserAsk` |
 | Log or ask, where it shows | Hotkey window (lite) and in-app dialog | `src/components/CommandBox.tsx`, `src/components/OneBoxDialog.tsx`; the work is in `src/hooks/useOneBox.ts` | file |
-| Send to group | What the open item can become | `src/components/CommandPalette.tsx` (`sendGroup`), targets in `src/lib/items/sendTo.ts` | `targetsFor`, `sendTo` |
+| Send to group | What the open item can become | `src/components/palette/BoxCommands.tsx` (`SendToCommands`), targets in `src/lib/items/sendTo.ts` | `targetsFor`, `sendTo` |
 | Quick add | Add note/task dialog | `src/components/QuickAddDialog.tsx` | `QuickAddDialog` |
 | Quick commands | Typed shortcuts | `src/hooks/useQuickCommands.ts`, `src/lib/search/quickCommand.ts` | files |
 | Not found | 404 | `src/pages/NotFound.tsx` | `NotFound` |
@@ -592,7 +592,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Routing (single route + 404; tabs are state, not routes) | `src/App.tsx`, `src/pages/Index.tsx` |
 | Tab registry and lazy views | `src/modules/registry.ts`, `src/modules/types.ts`, `src/lib/motion/viewLoader.ts` |
 | Page enter fade | `src/lib/motion/viewFade.ts` |
-| Global CSS, Tailwind layers, per-page roots (`home-root`, `orbit-root`, ...) | `src/index.css`, `src/lite.css` |
+| Global CSS, Tailwind layers, per-page roots (`home-root`, `orbit-root`, ...) | `src/index.css` (import order only), `src/styles/` (one file per subject), `src/lite.css` |
 | Theme tokens and themes | `src/theme.css`, `tailwind.config.ts`, `src/lib/settings/themeSettings.ts` |
 | Colour themes, chart and status colours, font lists | `src/lib/settings/palette.ts` (defaults in `theme.css`, colour names in `tailwind.config.ts`) |
 | Look (accent, colours, fonts, corners, glass, spacing, text, animation), whole app and per section | `src/lib/settings/look.ts`, `src/lib/settings/lookMotion.ts` (framer-motion), `postcss-look.js` (adds the scale variables to the CSS); `data-app-look` marks what keeps the app's look, such as the sidebar; fixed heights use `calc(<size> * var(--card-scale, 1))` |
