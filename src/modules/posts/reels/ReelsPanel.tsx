@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Clapperboard, X } from "lucide-react";
 import { CardFrame } from "@/components/cards/CardFrame";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,6 @@ import { MIN_REELS, reelLessonsPath } from "./lessons";
 import { isPost, tabOf, type Reel } from "./model";
 import { ReelCard } from "./ReelCard";
 import { DraftAnswers, ReelCommentCard } from "./ReelComments";
-import { ReelInspiration } from "./ReelInspiration";
 import { ReelResults } from "./ReelResults";
 import { REEL_TABS, countedTabs, type ReelTab } from "../tabs";
 import type { ReelStudio } from "./useReelStudio";
@@ -69,17 +68,17 @@ function Released({ studio }: { studio: ReelStudio }) {
 
 const inTab = (reels: Reel[], tab: ReelTab) => reels.filter((r) => tabOf(r) === tab).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
 
-export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card }: { settings: CardValues; studio: ReelStudio; folder: string; tab: ReelTab; onTab: (tab: ReelTab) => void; spot: string | null }) {
+export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card, studied }: { settings: CardValues; studied: { count: number; panel: ReactNode }; studio: ReelStudio; folder: string; tab: ReelTab; onTab: (tab: ReelTab) => void; spot: string | null }) {
   const [editing, setEditing] = useStored<string | null>("luna-posts-reel-editing", null);
   const openNote = useOpenNote();
-  const { reels, files, settings, comments, inspiration, lessons, learning, actions, running, sent } = studio;
+  const { reels, files, settings, comments, lessons, learning, actions, running, sent } = studio;
   const rows = useMemo(() => inTab(reels, tab), [reels, tab]);
   const front = useRef<string | null>(null);
   useEffect(() => {
     if (spot) front.current = spot;
   }, [spot]);
   const waiting = comments.value.filter((c) => c.state === "open");
-  const count = (t: ReelTab) => (t === "comments" ? waiting.length : t === "inspiration" ? inspiration.value.length : inTab(reels, t).length);
+  const count = (t: ReelTab) => (t === "comments" ? waiting.length : t === "studied" ? studied.count : inTab(reels, t).length);
   const first = spot ?? front.current;
 
   const cards =
@@ -99,7 +98,7 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card }:
       <Lessons rules={[]} learned={lessons.value.learned} updated={lessons.value.updated} rated={studio.rated} need={MIN_REELS} unit="reel" busy={learning.busy} error={learning.error ?? (lessons.error ? errorText(lessons.error) : null)} onOpen={() => openNote(reelLessonsPath(folder))} />
     ) : null;
 
-  const problem = tab === "comments" && comments.error ? { what: "The comments on your reels", error: comments.error } : tab === "inspiration" && inspiration.error ? { what: "Your inspiration note", error: inspiration.error } : studio.error ? { what: "Your reels", error: studio.error } : null;
+  const problem = tab === "comments" && comments.error ? { what: "The comments on your reels", error: comments.error } : studio.error ? { what: "Your reels", error: studio.error } : null;
   const shown = REEL_TABS.find((t) => t.id === tab)!;
 
   return (
@@ -124,16 +123,16 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card }:
               )}
               {tab === "idea" && <Released studio={studio} />}
               {tab === "comments" && <DraftAnswers studio={studio} />}
-              {problem ? (
+              {tab === "studied" ? (
+                studied.panel
+              ) : problem ? (
                 <p role="alert" className="text-sm text-destructive">
                   {problem.what} could not be read. {errorText(problem.error)}
                 </p>
               ) : info ? (
                 <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60">{info}</div>
-              ) : studio.loading || (tab === "comments" && comments.loading) || (tab === "inspiration" && inspiration.loading) ? (
+              ) : studio.loading || (tab === "comments" && comments.loading) ? (
                 <SkeletonLines count={6} />
-              ) : tab === "inspiration" ? (
-                <ReelInspiration studio={studio} />
               ) : cards.length ? (
                 <LazyList className="min-h-0 flex-1 space-y-3 pr-2" rows={cards} />
               ) : (

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
-import { Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
+import { GraduationCap, Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardFrame } from "@/components/cards/CardFrame";
@@ -51,6 +51,12 @@ import { INSTAGRAM, tabOf, type Site } from "./reels/model";
 import { ReelSetup } from "./reels/ReelSetup";
 import { Allow, ReelsPanel } from "./reels/ReelsPanel";
 import { syncReels } from "./reels/sync";
+import { lookSteps, type NextStep } from "./reels/runs";
+import { showChrome } from "./chrome";
+import { dropStudied, readyStudied, studiedPath } from "./studied";
+import { StudiedPanel, type StudiedActions } from "./StudiedPanel";
+import { studyPrompt } from "./studyPrompt";
+import { useStudied } from "./useStudied";
 import { useReelStudio } from "./reels/useReelStudio";
 import { LastRun, Priorities } from "./RoutineCards";
 import { addRules } from "./rules";
@@ -59,7 +65,7 @@ import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
 import { syncPosts } from "./syncPosts";
 import { useDraftCount } from "./settings";
-import { countedTabs, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
+import { countedTabs, REEL_TABS, reelTabOf, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 import { useSync } from "./useSync";
@@ -89,7 +95,9 @@ export default function PostsPage() {
   const [site, setSite] = useStored<Site>(SITE_KEY, "x");
   const onReels = site === INSTAGRAM;
   const platform: Platform = site === INSTAGRAM ? "x" : site;
-  const [reelTab, setReelTab] = useStored<ReelTab>("luna-posts-reel-tab", "idea");
+  const [savedReelTab, setReelTab] = useStored<string>("luna-posts-reel-tab", "idea");
+  const reelTab = reelTabOf(savedReelTab);
+  const studied = useStudied(folder, site, ready);
   const gridCards = onReels ? REEL_CARDS : SIGNAL_CARDS;
   useRevealChat(signalChat, "posts", SIGNAL_CARDS);
   const amount = useDraftCount();
@@ -132,6 +140,31 @@ export default function PostsPage() {
       });
   };
 
+  const study = async (picked: string[] = []) => {
+    const list = await run("Could not save the studied list", () => readyStudied(folder, picked.map((url) => ({ url })), site));
+    if (!list) return false;
+    if (running || !isDesktop()) return true;
+    const known = list.filter((s) => s.site === site && (s.works || s.lasts === "dropped"));
+    const text = (now: Date) => studyPrompt({ site, folder, known, urls: picked, now });
+    const name = onReels ? (picked.length === 1 ? "reel" : "reels") : `${PLATFORM_LABEL[platform]} ${picked.length === 1 ? "post" : "posts"}`;
+    const said = picked.length ? `Study ${picked.length === 1 ? "this" : "these"} ${name}: ${picked.join(" ")}` : `Study ${name} that do very well`;
+    const job = { folder, onRan: refresh, onSaved };
+    const steps: NextStep[] = [
+      async (say) => {
+        say("Opening Chrome…");
+        await showChrome();
+        return { text: text(new Date()) };
+      },
+    ];
+    void (onReels ? signalChat.reels(job, said, lookSteps(folder, (f) => text(f.now))) : signalChat.posts(job, said, steps)).then((done) => {
+      if (!done) return;
+      toast.success("The Signal is done", { description: picked.length ? "What it learned is under Studied." : said });
+      if (onReels) setReelTab("studied");
+      else setTab("studied");
+    });
+    return true;
+  };
+
   const saveRules = async (rules: string[]) => {
     const saved = await run("Could not save the rules", () => changeNote(lessonsPath(folder), (raw) => addRules(raw, rules)));
     if (saved) undoable([saved], `${plural(rules.length, "rule")} added`, "Every new draft follows them.");
@@ -171,6 +204,7 @@ export default function PostsPage() {
   const count = (s: Tab) => {
     if (s === "comments") return myComments.length + loose.length;
     if (s === "replies") return waiting.length;
+    if (s === "studied") return studied.list.length;
     return here.filter((p) => p.status === s).length + (s === "dropped" ? droppedAnswers.length : 0);
   };
   const due = (site: Platform) => posts.filter((p) => p.platform === site && p.status === "queued" && p.scheduled <= localNow(now)).length;
@@ -353,6 +387,14 @@ export default function PostsPage() {
     .sort((a, b) => Number(b.path === front) - Number(a.path === front))
     .map((c) => c.card);
 
+  const studiedActions: StudiedActions = {
+    study,
+    forget: (s) => void change(studiedPath(folder), (raw) => dropStudied(raw, s.key), "Removed from Studied"),
+    ask: (s) => signalChat.attach([s.title || s.from, s.url, s.about, s.works && `Why it worked: ${s.works}`, s.use && `For me: ${s.use}`, s.next && `Try next: ${s.next}`].filter(Boolean).join("\n")),
+    open: () => openNote(studiedPath(folder)),
+  };
+  const studiedPanel = <StudiedPanel site={site} studied={studied} busy={!!running} empty={(onReels ? REEL_TABS : TABS).find((t) => t.id === "studied")?.empty} actions={studiedActions} />;
+
   const info =
     tab === "last-run" ? (
       <LastRun folder={folder} onOpen={openNote} />
@@ -375,7 +417,7 @@ export default function PostsPage() {
     chat: ({ settings: _, ...size }) => <SignalChat {...size} cards={cardNotes} folder={folder} guides={guides} platform={site} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />,
     posts: ({ settings }) =>
       onReels ? (
-        <ReelsPanel settings={settings} studio={studio} folder={folder} tab={reelTab} onTab={setReelTab} spot={spot} />
+        <ReelsPanel settings={settings} studio={studio} folder={folder} tab={reelTab} onTab={setReelTab} spot={spot} studied={{ count: studied.list.length, panel: studiedPanel }} />
       ) : (
         <section aria-label="Posts" className="h-full">
           <CardFrame icon={RadioTower}>
@@ -397,7 +439,9 @@ export default function PostsPage() {
                     />
                   </div>
                 )}
-                {info ? (
+                {tab === "studied" ? (
+                  studiedPanel
+                ) : info ? (
                   <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-auto rounded-lg pr-2 scrollbar-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60">{info}</div>
                 ) : (tab === "comments" && commentsLoading) || (tab === "replies" && repliesLoading) ? (
                   <SkeletonLines count={4} />
@@ -456,6 +500,16 @@ export default function PostsPage() {
                 aria-disabled={!!running || (!onReels && !ai)}
                 className={running || (!onReels && !ai) ? "opacity-50" : ""}
                 onClick={() => (onReels ? !running && studio.draft() : draftBunch())}
+              />
+            )}
+            {isDesktop() && (
+              <IconButton
+                icon={GraduationCap}
+                label={onReels ? "Study reels that do very well" : `Study ${PLATFORM_LABEL[platform]} posts that do very well`}
+                hint={running ? "Wait for the chat first" : "Finds viral ones from the last 30 days, and saves why they worked and what you can try. Never the same one twice."}
+                aria-disabled={!!running}
+                className={running ? "opacity-50" : ""}
+                onClick={() => !running && void study()}
               />
             )}
             {isDesktop() && <SyncButton busy={syncing} onSync={() => sync.mutate("all")} />}

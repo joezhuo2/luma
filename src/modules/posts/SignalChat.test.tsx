@@ -29,7 +29,7 @@ vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
 const applyActions = vi.hoisted(() => vi.fn());
 vi.mock("./chatAi", async (original) => ({
   ...(await original<typeof import("./chatAi")>()),
-  readStudio: async () => ({ folder: "Posts", paths: [], posts: [], answers: [], comments: [], replies: [], rules: [], lessons: "", priorities: "", facts: "", guides: [] }),
+  readStudio: async () => ({ folder: "Posts", paths: [], posts: [], answers: [], comments: [], replies: [], rules: [], lessons: "", priorities: "", facts: "", guides: [], studied: [] }),
   applyActions,
   recentWork: async () => "Merged a PR",
   draftRefs: async (_: string, paths: Iterable<string>) => [...paths].map((key) => ({ key, code: "post", label: "X draft: Hi" })),

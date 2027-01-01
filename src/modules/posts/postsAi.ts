@@ -4,6 +4,7 @@ import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, POST_LIMIT, toOpening, type Opening, type Platform, type Post } from "./model";
 import { LESSONS_FILE, type Lessons, type Rated } from "./lessons";
+import { MAX_STUDIED_TEXT } from "./studied";
 
 export function activityText(a: GithubActivity): string {
   const links = (title: string, items: GithubLink[]) => (items.length ? [`${title}:`, ...items.slice(0, 25).map((l) => `- ${l.repo}: ${l.title}`)] : []);
@@ -28,6 +29,7 @@ export interface DraftSources {
   facts: string;
   lessons: string;
   rules: string[];
+  studied: string;
   numbers: string;
   best: Rated[];
   worst: Rated[];
@@ -37,6 +39,7 @@ export interface DraftSources {
 export const VOICE = "First person, casual, plain words, short sentences. No hype, no em dashes, at most one hashtag and usually none.";
 
 const NO_BLANKS = "- Every draft is finished and ready to post. Never leave a blank, a bracket or a note for the user to fill in. When the facts do not carry an idea, take a narrower angle that they do carry, or write fewer drafts.";
+const STUDIED_RULE = "<studied> holds what made other people's best posts work: borrow a hook shape, a format or an idea from it where one fits, never words, and never a number as if it were the user's.";
 const DRAFT_SHAPE = `"idea": string, "opening": ${OPENINGS.map((o) => `"${o}"`).join(" | ")}, "text": string, "media": string, "first_comment": string`;
 export const LINKEDIN_RULE =
   "A LinkedIn post needs a subject that someone who never uses the project would have an opinion on; if it has none, change the angle first. The hook is one line of up to 6 words, never over 10. Only a post about a big finished project may open with \"I built\", never one about a feature or an update. Every LinkedIn post gets one still image that makes its point without the text: media says what it shows and the exact words on it, and is never none. No video unless the motion is the story, no dark stat cards, no benchmark tables, nothing made up, and a chart only when one gap is obvious at a glance. Links never go in text, only in first_comment. Look at the last few posts and drafts first and do not reuse their template: vary how the second line ends, whether and where there is a list, and how the post closes. Close with a question only when the goal of the post is comments.";
@@ -55,7 +58,7 @@ const draftSystem = (platform: Platform, count: number) =>
     `- ${VOICE}`,
     "- The first line has to work alone: the point or a question, never background.",
     platform === "x" ? `- Aim for under ${POST_LIMIT.x} characters.` : `- Aim for 400 to 1300 characters, with blank lines between short paragraphs. Never over ${POST_LIMIT.linkedin}.\n- ${LINKEDIN_RULE}`,
-    `Write ${count} ${count === 1 ? "draft" : "drafts about different things or with different openings"}. Keep to <rules>, which the user picked, wherever they do not clash with the rules above. Follow <lessons>, <numbers> and the user's own <note>s about what works: lean on what did well, avoid what failed or was dropped.`,
+    `Write ${count} ${count === 1 ? "draft" : "drafts about different things or with different openings"}. Keep to <rules>, which the user picked, wherever they do not clash with the rules above. Follow <lessons>, <numbers> and the user's own <note>s about what works: lean on what did well, avoid what failed or was dropped. ${STUDIED_RULE}`,
     `Reply with JSON only: an array of {${DRAFT_SHAPE}}. ${shapeRule(platform)}`,
   ].join("\n");
 
@@ -65,6 +68,7 @@ const draftParts = (s: DraftSources) =>
     wrap("facts", s.facts, 12_000),
     s.rules.length && wrap("rules", ruleList(s.rules), MAX_RULES),
     s.lessons && wrap("lessons", s.lessons, 5000),
+    s.studied && wrap("studied", s.studied, MAX_STUDIED_TEXT),
     wrap("numbers", s.numbers, 4000),
     s.best.length && wrap("posts", `Best:\n${s.best.map(postLine).join("\n\n")}`, 4000),
     s.worst.length && wrap("posts", `Worst:\n${s.worst.map(postLine).join("\n\n")}`, 4000),
@@ -100,7 +104,8 @@ ${NO_BLANKS}
 - Be specific: at least one concrete detail from the notes that only this user could tell.
 - Keep private things out, even when a note has them: other people's names and messages, health, money, trades, grades, addresses, keys, and what a company told the user in an application or interview.
 - Under ${s.platform === "x" ? `${POST_LIMIT.x} characters, unless the user's rules ask for a longer post` : `${POST_LIMIT.linkedin} characters, with blank lines between short paragraphs`}. No em dashes.${s.platform === "linkedin" ? `\n- ${LINKEDIN_RULE}` : ""}
-- When these clash, the order is: the rules above, <rules>, the user's other notes on posts, the skills, <lessons>, <numbers>.${s.count > 1 ? "\n- Make the drafts about different things, or with different openings." : ""}`,
+- When these clash, the order is: the rules above, <rules>, the user's other notes on posts, the skills, <lessons>, <numbers>, <studied>.
+- ${STUDIED_RULE}${s.count > 1 ? "\n- Make the drafts about different things, or with different openings." : ""}`,
     `Before you answer, check each draft against every rule, the skills and the lessons, and rewrite what breaks one.`,
     `Reply with JSON only: {"drafts": [{${DRAFT_SHAPE}, "why": string, ${CHECKED_SHAPE}}], "missing": string}. ${shapeRule(s.platform)} why is one or two short sentences on why this should work, naming the lesson or rule behind it${s.platform === "linkedin" ? ", then the two other hooks you considered" : ""}. missing is empty, or, when you wrote fewer drafts than asked, one sentence that tells the user which facts to add to the idea.`,
     draftParts(s),

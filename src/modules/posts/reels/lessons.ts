@@ -6,6 +6,7 @@ import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";
 import { LEARN_REPLY } from "../postsAi";
+import { MAX_STUDIED_TEXT } from "../studied";
 import { reelTitle, watched, type Reel, isPost } from "./model";
 
 export const reelLessonsPath = (folder: string) => `${folder}/_reel-lessons.md`;
@@ -97,17 +98,17 @@ const SYSTEM = [
   "You keep the lessons of the user's Instagram reels: short vertical videos that should get their projects seen, starred and used.",
   DATA_RULE,
   "The samples are small and one reel can go up by luck: treat patterns as hints, and say so with counts. Views say whether the hook and the cover work, watch time whether the first seconds do, comments and saves whether the offer does, and new stars whether the right people saw it. New stars are not proof, since other things bring stars too. A reel posted less than two days ago is still growing.",
-  "Learn from what failed and what was dropped too. Cover everything that was tried: hook, picture, length, voice, music, cover, caption, request, time of posting, wherever <reels>, <note> or <lessons> says something about it. Keep earlier lessons that still hold and remove the ones the numbers now contradict.",
+  "Learn from what failed and what was dropped too. Cover everything that was tried: hook, picture, length, voice, music, cover, caption, request, time of posting, wherever <reels>, <note> or <lessons> says something about it. <studied> holds what made other people's best reels work: use it for what to try next, never as proof of what works for the user. Keep earlier lessons that still hold and remove the ones the numbers now contradict.",
   LEARN_REPLY,
 ].join("\n");
 
-export function reelLearnInput(ai: AssistantAi, s: { reels: Reel[]; lessons: string; inspiration: string; notes: { path: string; text: string }[] }): AskAiInput {
+export function reelLearnInput(ai: AssistantAi, s: { reels: Reel[]; lessons: string; studied: string; notes: { path: string; text: string }[] }): AskAiInput {
   const dropped = droppedReels(s.reels);
   const parts = [
     wrap("reels", newest(ratedReels(s.reels)).slice(0, 40).map(reelLine).join("\n\n"), 24_000),
     dropped && wrap("dropped", dropped, 4000),
     s.lessons && wrap("lessons", s.lessons, 4000),
-    s.inspiration && wrap("inspiration", s.inspiration, 5000),
+    s.studied && wrap("studied", s.studied, MAX_STUDIED_TEXT),
     ...s.notes.map((n) => wrap("note", `${n.path}\n${n.text}`, 8000)),
   ].filter(Boolean);
   return { ...ai, system: SYSTEM, messages: [{ role: "user", content: `Update the lessons.\n\n${parts.join("\n\n")}` }], maxTokens: 3000 };

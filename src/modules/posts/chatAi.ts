@@ -19,6 +19,7 @@ import { readReel } from "./reels/useReels";
 import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
 import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
+import { loadStudied, MAX_STUDIED_TEXT, studiedText, type Studied } from "./studied";
 import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
 import { errorText } from "@/lib/values";
 
@@ -39,6 +40,7 @@ export interface Studio {
   priorities: string;
   facts: string;
   guides: { path: string; text: string }[];
+  studied: Studied[];
 }
 
 let recent: { at: number; day: string; facts: string } | null = null;
@@ -55,7 +57,7 @@ export async function recentWork(): Promise<string> {
 export async function readStudio(folder: string, guides: string[]): Promise<Studio> {
   const read = async (path: string) => (await readNoteOrNull(path))?.content ?? null;
   const notes = await fetchVaultNotes();
-  const [all, comments, replies, learned, priorities, facts, guideTexts] = await Promise.all([
+  const [all, comments, replies, learned, priorities, facts, guideTexts, studied] = await Promise.all([
     loadPosts(notes.filter((n) => isPostNote(n) || isAnswerNote(n))),
     read(commentsPath(folder)),
     read(repliesPath(folder)),
@@ -63,6 +65,7 @@ export async function readStudio(folder: string, guides: string[]): Promise<Stud
     read(`${folder}/${PRIORITIES_FILE}`),
     recentWork(),
     readGuides(guides),
+    loadStudied(folder).catch(() => []),
   ]);
   return {
     folder,
@@ -76,6 +79,7 @@ export async function readStudio(folder: string, guides: string[]): Promise<Stud
     priorities: priorities ?? "",
     facts,
     guides: guideTexts,
+    studied,
   };
 }
 
@@ -120,6 +124,11 @@ function studioText(s: Studio): string {
     .join("\n\n");
 }
 
+const studiedPart = (s: Studio, platform: Platform) => {
+  const text = studiedText(s.studied, platform, toLocalDateStr());
+  return text && wrap("studied", text, MAX_STUDIED_TEXT);
+};
+
 const CODE_RULES = [
   "What you can do before you answer:",
   "- Read the notes of the user's vault, which is your folder, and the project folders you were given. When you have Chrome, read pages there: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. Never post, send, like, follow or submit anything there: the user does that. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
@@ -136,7 +145,7 @@ const chatSystem = (platform: Platform, now: Date, code = false) =>
     `It is ${now.toLocaleDateString("en-US", { weekday: "long" })} ${localNow(now)}. The user is looking at ${PLATFORM_LABEL[platform]}, so write for ${PLATFORM_LABEL[platform]} unless they say otherwise.`,
     "How to answer:",
     "- Short and direct, in plain words. Use the real numbers and name the post you mean. Say so when the numbers are too few to tell.",
-    "- <posts> are published, <drafts> are not, <replies> are people waiting for an answer, <comments> are what the user wrote under other people's posts, <facts> is their work of the last 7 days.",
+    "- <posts> are published, <drafts> are not, <replies> are people waiting for an answer, <comments> are what the user wrote under other people's posts, <facts> is their work of the last 7 days, <studied> is what other people's best posts can teach them: borrow structure from it, never words or numbers.",
     ...(code ? CODE_RULES : []),
     "Rules for everything you write for them:",
     code
@@ -357,7 +366,7 @@ export const chatPictures = (turns: AskTurn[]) => lastTurns(turns).flatMap((t) =
 
 export function chatInput(ai: AssistantAi, s: Studio, turns: AskTurn[], platform: Platform, now: Date, pictures: Record<string, AiImage> = {}): AskAiInput {
   const messages: AiMessage[] = lastTurns(turns).map((t, i) => {
-    const text = i ? turnText(t) : `${studioText(s)}\n\nThe user says:\n${turnText(t)}`;
+    const text = i ? turnText(t) : `${[studioText(s), studiedPart(s, platform)].filter(Boolean).join("\n\n")}\n\nThe user says:\n${turnText(t)}`;
     const shown = (t.images ?? []).flatMap((path): AiContentPart[] => (pictures[path] ? [imagePart(pictures[path])] : []));
     return { role: t.role, content: shown.length ? [{ type: "text", text }, ...shown] : text };
   });
@@ -372,7 +381,7 @@ export function chatRunPrompt(s: Studio, turns: AskTurn[], platform: Platform, n
     return `${turnText(t)}${at.length ? `\n[Attached: ${at.join(", ")}]` : ""}`;
   };
   const before = kept.slice(0, -1).map((t) => `${t.role === "user" ? "The user" : "You"}:\n${line(t)}`);
-  return [chatSystem(platform, now, true), studioText(s), before.length ? `The chat so far:\n\n${before.join("\n\n")}` : "", `The user says now:\n${line(kept[kept.length - 1]!)}`].filter(Boolean).join("\n\n");
+  return [chatSystem(platform, now, true), studioText(s), studiedPart(s, platform), before.length ? `The chat so far:\n\n${before.join("\n\n")}` : "", `The user says now:\n${line(kept[kept.length - 1]!)}`].filter(Boolean).join("\n\n");
 }
 
 export function answersInput(ai: AssistantAi, s: Studio, replies: Reply[], platform: Platform): AskAiInput {

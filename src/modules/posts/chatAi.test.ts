@@ -27,7 +27,7 @@ const id = "7400000000000000001";
 
 const studio = (): Studio => {
   const all = [...files].flatMap(([path, raw]) => postFrom(path, raw) ?? []);
-  return { folder: "Posts", paths: [], posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), comments: [], replies: readReplies(reply), rules: [], lessons: "", priorities: "", facts: "luna, 2 commits", guides: [] };
+  return { folder: "Posts", paths: [], posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), comments: [], replies: readReplies(reply), rules: [], lessons: "", priorities: "", facts: "luna, 2 commits", guides: [], studied: [] };
 };
 const apply = (list: unknown[]) => applyActions(parseActions(JSON.stringify(list), "x"), studio(), "", now);
 const data = (path: string) => splitNote(files.get(path)!).data;

@@ -12,6 +12,7 @@ import { numbers, numbersText, readLessons, rejectedText } from "./lessons";
 import { EMPTY_POST, postNote, postSlug, type Platform, type Post } from "./model";
 import { activityText, draftInput, draftRunPrompt, parseDrafts, sentText, unknownNumbers, type DraftSources } from "./postsAi";
 import { readRules } from "./rules";
+import { studiedFor } from "./studied";
 import { lessonsPath, readGuides } from "./usePosts";
 import { askInVault, onClaudeCode } from "./viaClaude";
 
@@ -47,6 +48,7 @@ export async function draftPosts({ count, ai, platform, idea, posts, paths, fold
     facts,
     rules: readRules(learned),
     lessons: [readLessons(learned).learned, rejected].filter(Boolean).join("\n\n"),
+    studied: await studiedFor(folder, platform),
     numbers: numbersText(stats),
     best: stats.best,
     worst: stats.worst,
