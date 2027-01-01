@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.2] - 2027-01-01 - The code is reorganised, and five small bugs are fixed.
+
 ### Changed
 
 - **The code is reorganised** into smaller files grouped by subject, with duplicates merged and unused code removed. Apart from the fixes below, nothing looks or works differently.
