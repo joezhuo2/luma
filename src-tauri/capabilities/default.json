@@ -58,6 +58,7 @@
     "allow-portal-set-shortcuts",
     "allow-posts-read",
     "allow-reels-read",
+    "allow-reel-watch",
     "allow-cart-read",
     "allow-reels-scan",
     "allow-reels-file",
