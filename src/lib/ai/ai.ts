@@ -175,10 +175,12 @@ export const streamAi = ({ browser, ...input }: AskAiInput, onEvent: (e: AiStrea
 export interface ClaudeRunInput {
   dir: string;
   folder: string;
+  folders?: string[];
   text: string;
   session: string;
   resume: boolean;
   projects: string[];
+  effort?: string;
   mode?: "run" | "draft" | "chat" | "look" | "make";
   model?: string;
   images?: string[];
