@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.3] - 2027-01-01 - Rows have room around them, and switches move at once.
+
+### Fixed
+
+- **Highlighted rows have room at the sides.** Habits in the taskbar's Orbit card, startup apps, and the switches in Luna Files no longer touch the edge of their highlight; neither do app sizes in the uninstaller or checklist items in The Engine.
+- **Switches move as soon as you click them.** Habits, the focus timer, Wi-Fi, Bluetooth and the power mode in the taskbar, and the AI plan switches in Settings, no longer wait for the change to be saved. If it cannot be saved, the switch goes back and Luna says why.
+- **Two quick clicks on a habit** in the taskbar are saved in order.
+
 ## [v0.24.2] - 2027-01-01 - The code is reorganised, and five small bugs are fixed.
 
 ### Changed
