@@ -1,3 +1,4 @@
+import { siteNote, type SignalFolders } from "./folders";
 import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
@@ -5,8 +6,8 @@ import { idIn, siteOf } from "./model";
 import { codeIn, idIn as reelIdIn, INSTAGRAM, reelAt, reelUrl, type Site } from "./reels/model";
 import { seenAt } from "./syncPlan";
 
-export const studiedPath = (folder: string) => `${folder}/_studied.md`;
-const inspirationPath = (folder: string) => `${folder}/_reel-inspiration.md`;
+export const studiedPath = (folders: SignalFolders, site: Site) => siteNote(folders, site, "studied");
+const inspirationPath = (folders: SignalFolders) => studiedPath(folders, INSTAGRAM).replace(/_studied\.md$/, "_reel-inspiration.md");
 
 export const MAX_AGE_DAYS = 30;
 const TREND_DAYS = 60;
@@ -167,11 +168,11 @@ export const oldLinks = (raw: string): NewLink[] =>
       return m ? [{ url: m[1], works: (m[2] ?? "").trim() }] : [];
     });
 
-export async function readyStudied(folder: string, links: NewLink[] = [], site?: Site): Promise<Studied[]> {
-  const from = inspirationPath(folder);
-  const before = (await readNoteOrNull(from))?.content;
+export async function readyStudied(folders: SignalFolders, site: Site, links: NewLink[] = []): Promise<Studied[]> {
+  const path = studiedPath(folders, site);
+  const from = inspirationPath(folders);
+  const before = path === studiedPath(folders, INSTAGRAM) ? (await readNoteOrNull(from))?.content : null;
   const old = before ? oldLinks(before) : [];
-  const path = studiedPath(folder);
   const now = (await readNoteOrNull(path))?.content ?? null;
   const added = [...old, ...links];
   const after = now === null || added.length ? (await changeNote(path, (raw) => addStudied(addStudied(raw, old, INSTAGRAM), links, site))).after : now;
@@ -179,11 +180,11 @@ export async function readyStudied(folder: string, links: NewLink[] = [], site?:
   return readStudied(after);
 }
 
-export const loadStudied = async (folder: string): Promise<Studied[]> => {
+export const loadStudied = async (folders: SignalFolders, site: Site): Promise<Studied[]> => {
   const read = async (path: string) => (await readNoteOrNull(path))?.content ?? null;
-  const old = await read(inspirationPath(folder));
-  if (old && oldLinks(old).length) return readyStudied(folder);
-  return readStudied(await read(studiedPath(folder)));
+  const old = site === INSTAGRAM ? await read(inspirationPath(folders)) : null;
+  if (old && oldLinks(old).length) return readyStudied(folders, site);
+  return readStudied(await read(studiedPath(folders, site)));
 };
 
-export const studiedFor = async (folder: string, site: Site): Promise<string> => studiedText(await loadStudied(folder).catch(() => []), site, toLocalDateStr());
+export const studiedFor = async (folders: SignalFolders, site: Site): Promise<string> => studiedText(await loadStudied(folders, site).catch(() => []), site, toLocalDateStr());

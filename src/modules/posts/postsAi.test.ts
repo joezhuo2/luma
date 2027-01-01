@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NO_ACTIVITY } from "@/lib/orbit/activity";
-import { activityText, draftInput, draftRunPrompt, LINKEDIN_RULE, parseDrafts, parseLessons, stillUnknown, unknownNumbers } from "./postsAi";
+import { activityText, draftInput, draftRunPrompt, parseDrafts, parseLessons, stillUnknown, unknownNumbers } from "./postsAi";
+import { OLD, OWN } from "./testFolders";
 
 describe("AI drafts", () => {
   it("keeps the usable drafts and fixes openings and dashes", () => {
@@ -24,13 +25,12 @@ describe("AI drafts", () => {
 
   it("sends Claude Code to the skills, the lessons and the notes", () => {
     const sources = { count: 1, idea: "Halo", facts: "", lessons: "", rules: ["No lists"], studied: "- A hook that worked", numbers: "", best: [], worst: [], notes: [] };
-    const prompt = draftRunPrompt({ ...sources, platform: "linkedin" }, "career/posts", ["career/x-scoreboard.md"]);
-    for (const part of ["skill for writing LinkedIn posts", "career/posts/_lessons.md", "career/x-scoreboard.md", "- No lists", "<idea>\nHalo", "<studied>\n- A hook that worked"]) expect(prompt).toContain(part);
-    expect(prompt).toContain(LINKEDIN_RULE);
+    const prompt = draftRunPrompt({ ...sources, platform: "linkedin" }, OLD, ["career/x-scoreboard.md"]);
+    for (const part of ["skill for writing LinkedIn posts", "Posts/_lessons.md", "career/x-scoreboard.md", "- No lists", "<idea>\nHalo", "<studied>\n- A hook that worked"]) expect(prompt).toContain(part);
+    expect(draftRunPrompt({ ...sources, platform: "linkedin" }, OWN, [])).toContain("career/linkedin/_guide.md first");
     expect(prompt).not.toContain("or none, then a comma");
-    expect(draftRunPrompt({ ...sources, platform: "x" }, "career/posts", [])).not.toContain("LinkedIn");
-    expect(draftRunPrompt({ ...sources, platform: "x" }, "career/posts", [])).toContain("or none, then a comma");
-    expect(draftInput({ provider: "claude" }, { ...sources, platform: "linkedin" }).system).toContain(LINKEDIN_RULE);
+    expect(draftRunPrompt({ ...sources, platform: "x" }, OLD, [])).not.toContain("LinkedIn");
+    expect(draftRunPrompt({ ...sources, platform: "x" }, OLD, [])).toContain("or none, then a comma");
   });
 
   it("takes at most the number asked for, and none that LinkedIn would cut", () => {

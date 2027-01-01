@@ -6,6 +6,7 @@ import { readReplies } from "./replies";
 import { SyncButton } from "./SyncButton";
 import { syncPosts } from "./syncPosts";
 import { syncProgress } from "./syncProgress";
+import { OLD } from "./testFolders";
 
 const fake = vi.hoisted(() => ({ files: new Map<string, string>(), pages: {} as Record<string, unknown> }));
 vi.mock("@tauri-apps/api/core", () => ({
@@ -42,14 +43,14 @@ beforeEach(() => {
 
 describe("syncing both sites", () => {
   it("saves posts and comments, and a second sync adds nothing", async () => {
-    expect(await syncPosts("Posts")).toMatchObject({ added: 2, comments: 2, problems: [], signedOut: [] });
+    expect(await syncPosts(OLD)).toMatchObject({ added: 2, comments: 2, problems: [], signedOut: [] });
     expect(comments().map((c) => c.text).sort()).toEqual(["li comment", "x comment"]);
     expect(syncProgress.get()).toEqual({ posts: 2, comments: 2, replies: 0, part: 1 });
-    expect((await syncPosts("Posts")).comments).toBe(0);
+    expect((await syncPosts(OLD)).comments).toBe(0);
   });
 
   it("reads the pages once when two syncs start together", async () => {
-    const [a, b] = await Promise.all([syncPosts("Posts"), syncPosts("Posts")]);
+    const [a, b] = await Promise.all([syncPosts(OLD), syncPosts(OLD)]);
     expect(a).toBe(b);
   });
 
@@ -58,18 +59,18 @@ describe("syncing both sites", () => {
     const [mine, asked, old, answer] = [day(3), day(2), day(60), day(1)];
     const reply = (id: string, from: string) => ({ id, text: `hi from ${from}`, views: null, likes: null, comments: null, from, to: "@me", parent: `status:${mine}` });
     fake.pages["x replies"] = { state: "done", posts: [reply(asked, "@ann"), reply(old, "@bob")] };
-    expect((await syncPosts("Posts")).replies).toBe(1);
+    expect((await syncPosts(OLD)).replies).toBe(1);
     const saved = () => readReplies(fake.files.get("Posts/_replies.md") ?? null);
     expect(saved()).toMatchObject([{ from: "@ann", state: "open", text: "hi from @ann", url: `https://x.com/i/status/${asked}`, on: `https://x.com/i/status/${mine}` }]);
     fake.pages["x comments"] = { state: "done", posts: [{ id: answer, text: "thanks", views: 1, likes: 0, comments: 0, to: "@ann", parent: `status:${asked}` }] };
-    expect((await syncPosts("Posts")).replies).toBe(0);
+    expect((await syncPosts(OLD)).replies).toBe(0);
     expect(saved()).toMatchObject([{ from: "@ann", state: "answered" }]);
   });
 
   it("keeps what worked when one page fails, and says which", async () => {
     fake.pages["linkedin comments"] = new Error("too slow");
     fake.pages["x posts"] = { state: "signed-out", posts: [] };
-    expect(await syncPosts("Posts")).toMatchObject({ added: 1, comments: 0, signedOut: ["x"], problems: ["LinkedIn comments: too slow"] });
+    expect(await syncPosts(OLD)).toMatchObject({ added: 1, comments: 0, signedOut: ["x"], problems: ["LinkedIn comments: too slow"] });
   });
 });
 

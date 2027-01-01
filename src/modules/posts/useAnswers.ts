@@ -1,7 +1,10 @@
+import type { SignalFolders } from "./folders";
+import { guideRule } from "./guide";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { askAi } from "@/lib/ai/ai";
-import { useAssistantAi, type AssistantAi } from "@/lib/settings/assistantSettings";
+import { type AssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { toLocalDateStr } from "@/lib/utils";
 import { plural } from "@/lib/values";
 import { createNote } from "@/modules/jobs/noteBody";
@@ -11,7 +14,7 @@ import type { AnswerActions } from "./AnswerCard";
 import { answerFields, answersInput, answerTo, applyActions, parseAnswers, readStudio } from "./chatAi";
 import { signalChat } from "./chatStore";
 import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, reword, wordings, type Platform, type Post } from "./model";
-import { CHECK_RULE, SKILL_RULE } from "./postsAi";
+import { CHECK_RULE } from "./postsAi";
 import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
 import { askInVault, onClaudeCode } from "./viaClaude";
 
@@ -29,19 +32,19 @@ interface Request {
   waiting: Reply[];
 }
 
-export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { folder: string; paths: string[]; guides: string[]; notes: NoteActions; onSent: (path: string) => void; onOpen: (path: string) => void }) {
-  const ai = useAssistantAi("signal");
+export function useAnswers({ folders, paths, guides, notes, onSent, onOpen }: { folders: SignalFolders; paths: string[]; guides: Record<Platform, string[]>; notes: NoteActions; onSent: (path: string) => void; onOpen: (path: string) => void }) {
+  const ai = useTaskAi("signal-drafts");
   const { run, change, undoable } = notes;
   const busy = useIsMutating({ mutationKey: ANSWERING }) > 0;
   const draft = useMutation({
     mutationKey: ANSWERING,
     mutationFn: ({ ai, platform, waiting }: Request) =>
       run("Could not draft the responses", async () => {
-        const studio = await readStudio(folder, guides);
+        const studio = await readStudio(folders, platform, guides[platform]);
         const now = waiting.filter((r) => !answerTo(r, studio.answers));
         const input = answersInput(ai, studio, now, platform);
         const reply = (await onClaudeCode(ai))
-          ? await askInVault({ mode: "draft", folder, text: `${input.system}\n${SKILL_RULE}\n${CHECK_RULE}\n\n${input.messages[0]!.content as string}` })
+          ? await askInVault({ mode: "draft", folders, text: `${input.system}\n${guideRule(folders, [platform])}\n${CHECK_RULE}\n\n${input.messages[0]!.content as string}` })
           : await askAi(input);
         const actions = parseAnswers(reply, now);
         if (!actions.length) throw new Error("The AI had no response to suggest. Write one yourself, or ask in the chat.");
@@ -54,12 +57,12 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
     },
   });
 
-  const mark = (url: string, state: ReplyState, done?: string) => change(repliesPath(folder), (raw) => setReplyState(raw, url, state), done);
+  const mark = (platform: Platform, url: string, state: ReplyState, done?: string) => change(repliesPath(folders, platform), (raw) => setReplyState(raw, url, state), done);
 
   const actions: AnswerActions = {
     write: async (reply, text) => {
       const fields = answerFields(reply, [], "");
-      return !!(await run("Could not save the response", () => createNote(folder, postSlug({ idea: `response ${reply.from}` }, text, toLocalDateStr()), postNote(fields, text), paths)));
+      return !!(await run("Could not save the response", () => createNote(folders[reply.platform], postSlug({ idea: `response ${reply.from}` }, text, toLocalDateStr()), postNote(fields, text), paths)));
     },
     edit: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, { options: reword(answer, text) }, text), "Response saved")),
     pick: async (answer, text) => !!(await change(answer.path, (raw) => editPost(raw, { options: wordings(answer) }, text), "Wording changed")),
@@ -85,7 +88,7 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
       ),
     drop: (answer) => void change(answer.path, (raw) => editPost(raw, { status: "dropped" }), "Comment dropped"),
     restore: (answer) => void change(answer.path, (raw) => editPost(raw, { status: "draft" }), "Back in your drafts"),
-    skip: (reply) => void mark(reply.url, "skipped", `${reply.from} is off your list`),
+    skip: (reply) => void mark(reply.platform, reply.url, "skipped", `${reply.from} is off your list`),
     open: (post) => onOpen(post.path),
     ask: ({ answer, reply }) => (answer ? askAboutPost(answer) : reply && askAboutReply(reply)),
   };

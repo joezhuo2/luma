@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchVaultNotes, useVaultNotes } from "@/hooks/useVault";
 import { askAi } from "@/lib/ai/ai";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
 import type { VaultNote } from "@/lib/obsidian/vaultCore";
@@ -11,6 +11,7 @@ import { errorText } from "@/modules/observatory/errorText";
 import { readLessons, type Lessons } from "../lessons";
 import { REEL_TYPE, repairNote } from "../model";
 import { parseLessons } from "../postsAi";
+import { guideNotes, isInside, signalFolders, useFolderChoice, type SignalFolders } from "../folders";
 import { studiedFor } from "../studied";
 import { readGuides, useLearner } from "../usePosts";
 import { readReelComments, reelCommentsPath, type ReelComment } from "./comments";
@@ -31,9 +32,9 @@ export async function readReel(path: string): Promise<Reel | null> {
   return reel && { ...reel, video: insideFolder(reel.video, reelSettings.get().dir) };
 }
 
-export async function loadReels(notes: Listed[]): Promise<Reel[]> {
+export async function loadReels(notes: Listed[], folders: SignalFolders): Promise<Reel[]> {
   const reels = await Promise.all(
-    notes.filter(isReelNote).map(async ({ path, mtime }) => {
+    notes.filter((n) => isReelNote(n) && isInside(folders, n.path)).map(async ({ path, mtime }) => {
       const known = cache.get(path);
       if (known?.mtime === mtime) return known.reel;
       const reel = await readReel(path);
@@ -44,7 +45,7 @@ export async function loadReels(notes: Listed[]): Promise<Reel[]> {
   return reels.filter((r): r is Reel => !!r);
 }
 
-export const allReels = async () => loadReels(await fetchVaultNotes());
+export const allReels = async (folders: SignalFolders) => loadReels(await fetchVaultNotes(), folders);
 
 const NO_REELS: Reel[] = [];
 const NO_COMMENTS: ReelComment[] = [];
@@ -52,15 +53,19 @@ const NO_COMMENTS: ReelComment[] = [];
 export function useReels() {
   const listing = useVaultNotes(EVERY_NOTE);
   const notes = listing.data?.notes;
-  const { listed, guides, signature } = useMemo(() => {
-    const reels = (notes ?? []).filter(isReelNote);
+  const choice = useFolderChoice();
+  const { listed, folders, guides, signature } = useMemo(() => {
+    const paths = (notes ?? []).map((n) => n.path);
+    const folders = signalFolders(paths, choice);
+    const reels = (notes ?? []).filter((n) => isReelNote(n) && isInside(folders, n.path));
     return {
       listed: reels,
-      guides: (notes ?? []).map((n) => n.path).filter((p) => /(^|\/)(?!_)[^/]*(?:video-machine|reel)[^/]*\.md$/i.test(p) && !reels.some((r) => r.path === p)).slice(0, 4),
+      folders,
+      guides: guideNotes(paths, folders, INSTAGRAM),
       signature: reels.map((n) => `${n.path}:${n.mtime}`).sort().join("|"),
     };
-  }, [notes]);
-  const query = useQuery({ queryKey: ["vault", "reels", signature], queryFn: () => loadReels(listed), enabled: !!notes, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000 });
+  }, [notes, choice]);
+  const query = useQuery({ queryKey: ["vault", "reels", signature], queryFn: () => loadReels(listed, folders), enabled: !!notes, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000 });
   return { reels: query.data ?? NO_REELS, guides, loading: listing.isLoading || (!!notes && query.isLoading), error: query.data ? null : query.error };
 }
 
@@ -76,22 +81,22 @@ function useNote<T>(name: string, path: string, read: (raw: string | null) => T,
   return { value: value.value, read: query.isSuccess, loading: enabled && query.isLoading, error: value.broken ?? (query.data === undefined ? query.error : null) };
 }
 
-export const useReelComments = (folder: string, enabled: boolean) => useNote("reel-comments", reelCommentsPath(folder), readReelComments, NO_COMMENTS, enabled);
+export const useReelComments = (folders: SignalFolders, enabled: boolean) => useNote("reel-comments", reelCommentsPath(folders), readReelComments, NO_COMMENTS, enabled);
 
 const NO_LESSONS = { learned: "", updated: "" };
-export const useReelLessons = (folder: string, enabled: boolean) => useNote("reel-lessons", reelLessonsPath(folder), readLessons, NO_LESSONS, enabled);
+export const useReelLessons = (folders: SignalFolders, enabled: boolean) => useNote("reel-lessons", reelLessonsPath(folders), readLessons, NO_LESSONS, enabled);
 
-export function useReelLearning({ reels, folder, guides, ready, onLearned }: { reels: Reel[]; folder: string; guides: string[]; ready: boolean; onLearned: () => void }) {
-  const ai = useAssistantAi("signal");
+export function useReelLearning({ reels, folders, guides, ready, onLearned }: { reels: Reel[]; folders: SignalFolders; guides: string[]; ready: boolean; onLearned: () => void }) {
+  const ai = useTaskAi("signal-learn");
   return useLearner("reels", ready, async () => {
     let error: string | null = null;
     try {
-      const path = reelLessonsPath(folder);
+      const path = reelLessonsPath(folders);
       let learned: Lessons | null = null;
       if (ai && ratedReels(reels).length >= MIN_REELS) {
         try {
           const read = async (at: string) => (await readNoteOrNull(at))?.content ?? null;
-          const [before, studied, notes] = await Promise.all([read(path), studiedFor(folder, INSTAGRAM), readGuides(guides)]);
+          const [before, studied, notes] = await Promise.all([read(path), studiedFor(folders, INSTAGRAM), readGuides(guides)]);
           learned = parseLessons(await askAi(reelLearnInput(ai, { reels, lessons: readLessons(before).learned, studied, notes })));
         } catch (err) {
           error = errorText(err);

@@ -1,8 +1,8 @@
+import type { SignalFolders } from "./folders";
 import { toast } from "sonner";
 import { fetchGithubActivity, NO_ACTIVITY } from "@/lib/orbit/activity";
 import { askAi } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
-import { readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote } from "@/modules/jobs/noteBody";
 import type { AskSource } from "@/modules/observatory/aiAsk";
@@ -11,9 +11,8 @@ import { draftRef } from "./chatAi";
 import { numbers, numbersText, readLessons, rejectedText } from "./lessons";
 import { EMPTY_POST, postNote, postSlug, type Platform, type Post } from "./model";
 import { activityText, draftInput, draftRunPrompt, parseDrafts, sentText, unknownNumbers, type DraftSources } from "./postsAi";
-import { readRules } from "./rules";
 import { studiedFor } from "./studied";
-import { lessonsPath, readGuides } from "./usePosts";
+import { loadLessons, readGuides } from "./usePosts";
 import { askInVault, onClaudeCode } from "./viaClaude";
 
 export interface DraftRequest {
@@ -23,12 +22,12 @@ export interface DraftRequest {
   idea: string;
   posts: Post[];
   paths: string[];
-  folder: string;
-  guides: string[];
+  folders: SignalFolders;
+  guides: Record<Platform, string[]>;
   signal?: AbortSignal;
 }
 
-export async function draftPosts({ count, ai, platform, idea, posts, paths, folder, guides, signal }: DraftRequest): Promise<AskSource[]> {
+export async function draftPosts({ count, ai, platform, idea, posts, paths, folders, guides, signal }: DraftRequest): Promise<AskSource[]> {
   const today = toLocalDateStr();
   const viaCode = await onClaudeCode(ai);
   const activity = await fetchGithubActivity(addDays(today, -6), today).catch((err) => {
@@ -39,29 +38,29 @@ export async function draftPosts({ count, ai, platform, idea, posts, paths, fold
   const facts = activityText(activity);
   if (!facts && !idea && !viaCode) throw new Error("There is no GitHub activity from the last 7 days to draft from. Type an idea instead.");
   const stats = numbers(posts);
-  const learned = (await readNoteOrNull(lessonsPath(folder)))?.content ?? null;
+  const learned = await loadLessons(folders, platform);
   const rejected = rejectedText(posts);
   const sources: DraftSources = {
     count,
     platform,
     idea,
     facts,
-    rules: readRules(learned),
-    lessons: [readLessons(learned).learned, rejected].filter(Boolean).join("\n\n"),
-    studied: await studiedFor(folder, platform),
+    rules: learned.rules,
+    lessons: [readLessons(learned.lessons).learned, rejected].filter(Boolean).join("\n\n"),
+    studied: await studiedFor(folders, platform),
     numbers: numbersText(stats),
     best: stats.best,
     worst: stats.worst,
-    notes: viaCode ? [] : await readGuides(guides),
+    notes: viaCode ? [] : await readGuides(guides[platform]),
   };
-  const reply = viaCode ? await askInVault({ mode: "draft", folder, text: draftRunPrompt(sources, folder, guides), signal }) : await askAi(draftInput(ai, sources));
+  const reply = viaCode ? await askInVault({ mode: "draft", folders, text: draftRunPrompt(sources, folders, guides[platform]), signal }) : await askAi(draftInput(ai, sources));
   signal?.throwIfAborted();
   const drafts = parseDrafts(reply, platform, count);
   const used = [...paths];
   const refs: AskSource[] = [];
   for (const d of drafts) {
     const fields = { ...EMPTY_POST, platform, idea: d.idea, opening: d.opening, media: d.media, first_comment: d.first_comment, why: d.why, drafted_by: "assistant", check: unknownNumbers(sentText(d), `${facts}\n${idea}\n${d.checked}`) };
-    const path = await createNote(folder, postSlug(fields, d.text, today), postNote(fields, d.text), used);
+    const path = await createNote(folders[platform], postSlug(fields, d.text, today), postNote(fields, d.text), used);
     used.push(path);
     refs.push(draftRef(path, fields, d.text));
   }

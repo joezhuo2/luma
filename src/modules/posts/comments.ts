@@ -1,10 +1,10 @@
+import { siteNote, type SignalFolders } from "./folders";
 import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { localNow, timeOf } from "@/modules/jobs/noteBody";
 import { PLATFORM_LABEL, PLATFORMS, type Platform } from "./model";
 import { seenAt, type SeenPost } from "./syncPlan";
 
-const COMMENTS_FILE = "_comments.md";
-export const commentsPath = (folder: string) => `${folder}/${COMMENTS_FILE}`;
+export const commentsPath = (folders: SignalFolders, platform: Platform) => siteNote(folders, platform, "comments");
 
 export interface SeenComment extends SeenPost {
   to?: string | null;
@@ -22,7 +22,7 @@ export interface Comment {
   replies: number | null;
 }
 
-const INTRO = "Comments you posted on X and LinkedIn, newest first. Luna adds to this list when it syncs.";
+const INTRO = "Comments you posted, newest first. Luna adds to this list when it syncs.";
 const COUNTS = ["views", "likes", "replies"] as const;
 export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 

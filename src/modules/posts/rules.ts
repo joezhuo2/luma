@@ -1,5 +1,7 @@
 import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { section, setSection } from "@/modules/jobs/noteBody";
+import { hasOwnFolder, siteNote, type SignalFolders } from "./folders";
+import type { Platform } from "./model";
 
 const RULES = "Rules";
 const MAX_RULE = 300;
@@ -35,18 +37,22 @@ export function newRules(rules: string[], known: string[]): string[] {
   });
 }
 
-export function readRules(raw: string | null): string[] {
+export const rulesPath = (folders: SignalFolders, platform: Platform) => siteNote(folders, platform, hasOwnFolder(folders, platform) ? "rules" : "lessons");
+
+export function readRules(raw: string | null, own = false): string[] {
   if (raw === null) return [];
   try {
-    return bulletLines(section(splitNote(raw).body, RULES));
+    const { body } = splitNote(raw);
+    return bulletLines(section(body, RULES) || (own ? body : ""));
   } catch {
     return [];
   }
 }
 
-export function addRules(raw: string | null, rules: string[]): string {
+export function addRules(raw: string | null, rules: string[], own = false): string {
   const { data, body } = raw === null ? { data: {}, body: "" } : splitNote(raw);
-  const fresh = newRules(rules, readRules(raw));
+  const fresh = newRules(rules, readRules(raw, own));
   if (!fresh.length && raw !== null) return raw;
-  return note({ ...data, type: "post-lessons" }, setSection(body, RULES, [section(body, RULES), ...fresh.map((r) => `- ${r}`)].filter(Boolean).join("\n")));
+  if (own && body.trim() && !section(body, RULES)) return note(data, `${body.trimEnd()}\n${/^\s*(?:[-*+•]|\d+[.)])\s/.test(body.trimEnd().split("\n").at(-1)!) ? "" : "\n"}${fresh.map((r) => `- ${r}`).join("\n")}\n`);
+  return note({ ...data, type: own ? (data.type ?? "post-rules") : "post-lessons" }, setSection(body, RULES, [section(body, RULES), ...fresh.map((r) => `- ${r}`)].filter(Boolean).join("\n")));
 }

@@ -1,13 +1,13 @@
+import { isInside, postFolders, siteNote, type SignalFolders } from "./folders";
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
-import { commentsPath, readComments, type Comment } from "./comments";
+import { readComments, type Comment } from "./comments";
 import { lessonsNote } from "./lessons";
 import { idIn, noteId, PLATFORM_LABEL, type Platform, type Post } from "./model";
 import { replyId } from "./replies";
-import { isPostNote, lessonsPath, loadPosts } from "./usePosts";
+import { isPostNote, loadPosts } from "./usePosts";
 
-export const ANALYSIS_FILE = "_analysis.md";
 export const MAX_TO_ANALYSE = 150;
 const GREW = 1.5;
 const MORE_VIEWS = 50;
@@ -73,11 +73,17 @@ function commentsIn(raw: string | null): Comment[] {
   }
 }
 
-export async function readyAnalysis(folder: string): Promise<string[]> {
-  const path = `${folder}/${ANALYSIS_FILE}`;
-  const posts = await loadPosts((await fetchVaultNotes()).filter(isPostNote));
-  await changeNote(lessonsPath(folder), (raw) => lessonsNote(raw, posts, null, toLocalDateStr())).catch(() => null);
-  await changeNote(path, (raw) => raw ?? ANALYSIS_NOTE);
-  const [comments, analysed] = await Promise.all([commentsPath(folder), path].map(async (p) => (await readNoteOrNull(p))?.content ?? null));
-  return toAnalyse(posts, commentsIn(comments), analysed);
+export async function readyAnalysis(folders: SignalFolders): Promise<string[]> {
+  const all = await loadPosts((await fetchVaultNotes()).filter((n) => isPostNote(n) && isInside(folders, n.path)));
+  const items = await Promise.all(
+    postFolders(folders).map(async ({ sites }) => {
+      const at = (name: "analysis" | "comments" | "lessons") => siteNote(folders, sites[0]!, name);
+      const posts = all.filter((p) => sites.includes(p.platform));
+      await changeNote(at("lessons"), (raw) => lessonsNote(raw, posts, null, toLocalDateStr())).catch(() => null);
+      await changeNote(at("analysis"), (raw) => raw ?? ANALYSIS_NOTE);
+      const [comments, analysed] = await Promise.all([at("comments"), at("analysis")].map(async (p) => (await readNoteOrNull(p))?.content ?? null));
+      return toAnalyse(posts, commentsIn(comments), analysed);
+    }),
+  );
+  return items.flat();
 }

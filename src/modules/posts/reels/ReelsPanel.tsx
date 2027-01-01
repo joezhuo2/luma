@@ -1,3 +1,4 @@
+import type { SignalFolders } from "../folders";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Clapperboard, X } from "lucide-react";
 import { CardFrame } from "@/components/cards/CardFrame";
@@ -68,10 +69,10 @@ function Released({ studio }: { studio: ReelStudio }) {
 
 const inTab = (reels: Reel[], tab: ReelTab) => reels.filter((r) => tabOf(r) === tab).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
 
-export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card, studied }: { settings: CardValues; studied: { count: number; panel: ReactNode }; studio: ReelStudio; folder: string; tab: ReelTab; onTab: (tab: ReelTab) => void; spot: string | null }) {
+export function ReelsPanel({ studio, folders, tab, onTab, spot, settings: card, studied }: { settings: CardValues; studied: { count: number; panel: ReactNode }; studio: ReelStudio; folders: SignalFolders; tab: ReelTab; onTab: (tab: ReelTab) => void; spot: string | null }) {
   const [editing, setEditing] = useStored<string | null>("luna-posts-reel-editing", null);
   const openNote = useOpenNote();
-  const { reels, files, settings, comments, lessons, learning, actions, running, sent } = studio;
+  const { reels, files, settings, comments, lessons, learning, actions, running } = studio;
   const rows = useMemo(() => inTab(reels, tab), [reels, tab]);
   const front = useRef<string | null>(null);
   useEffect(() => {
@@ -87,15 +88,15 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card, s
       : rows
           .slice()
           .sort((a, b) => Number(b.path === first) - Number(a.path === first))
-          .map((reel) => <ReelCard key={reel.path} reel={reel} dir={settings.dir} found={files.data} actions={actions} busy={!!running} sent={sent.includes(reel.path)} spot={spot === reel.path} editing={editing === reel.path} onEdit={setEditing} />);
+          .map((reel) => <ReelCard key={reel.path} reel={reel} dir={settings.dir} found={files.data} actions={actions} busy={!!running} sent={!!reel.sent_at} spot={spot === reel.path} editing={editing === reel.path} onEdit={setEditing} />);
 
   const info =
     tab === "last-run" ? (
-      <LastRun folder={folder} file="_reel-log.md" onOpen={openNote} />
+      <LastRun folders={folders} file="_reel-log.md" onOpen={openNote} />
     ) : tab === "results" ? (
       <ReelResults reels={reels.filter((r) => !isPost(r))} />
     ) : tab === "lessons" ? (
-      <Lessons rules={[]} learned={lessons.value.learned} updated={lessons.value.updated} rated={studio.rated} need={MIN_REELS} unit="reel" busy={learning.busy} error={learning.error ?? (lessons.error ? errorText(lessons.error) : null)} onOpen={() => openNote(reelLessonsPath(folder))} />
+      <Lessons rules={[]} learned={lessons.value.learned} updated={lessons.value.updated} rated={studio.rated} need={MIN_REELS} unit="reel" busy={learning.busy} error={learning.error ?? (lessons.error ? errorText(lessons.error) : null)} onOpen={() => openNote(reelLessonsPath(folders))} />
     ) : null;
 
   const problem = tab === "comments" && comments.error ? { what: "The comments on your reels", error: comments.error } : studio.error ? { what: "Your reels", error: studio.error } : null;

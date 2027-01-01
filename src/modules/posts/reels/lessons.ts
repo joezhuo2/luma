@@ -1,3 +1,4 @@
+import { siteNote, type SignalFolders } from "../folders";
 import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import type { AskAiInput } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
@@ -7,9 +8,9 @@ import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";
 import { LEARN_REPLY } from "../postsAi";
 import { MAX_STUDIED_TEXT } from "../studied";
-import { reelTitle, watched, type Reel, isPost } from "./model";
+import { INSTAGRAM, reelTitle, watched, type Reel, isPost } from "./model";
 
-export const reelLessonsPath = (folder: string) => `${folder}/_reel-lessons.md`;
+export const reelLessonsPath = (folders: SignalFolders) => siteNote(folders, INSTAGRAM, "lessons");
 export const MIN_REELS = 3;
 
 export type RatedReel = Reel & { views: number };

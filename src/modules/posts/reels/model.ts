@@ -33,6 +33,7 @@ export interface ReelFields {
   best_time: string;
   url: string;
   posted_at: string;
+  sent_at: string;
   views: number | null;
   likes: number | null;
   comments: number | null;
@@ -78,6 +79,7 @@ export const EMPTY_REEL: ReelFields = {
   best_time: "",
   url: "",
   posted_at: "",
+  sent_at: "",
   views: null,
   likes: null,
   comments: null,
@@ -95,7 +97,6 @@ export const EMPTY_REEL: ReelFields = {
 export const REEL_COUNTS = ["views", "likes", "comments", "shares", "saves", "watch"] as const;
 export type ReelCount = (typeof REEL_COUNTS)[number];
 
-export const reelsHome = (folder: string) => `${folder}/reels`;
 
 export const decimal = (value: unknown): number | null => {
   const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value.trim().replace(/s$/i, "").replace(",", ".")) : NaN;
@@ -154,6 +155,7 @@ export function reelFrom(path: string, raw: string): Reel | null {
     best_time: said(data.best_time),
     url: plain(data.url),
     posted_at,
+    sent_at: timeOf(data.sent_at),
     views: parseCount(data.views),
     likes: parseCount(data.likes),
     comments: parseCount(data.comments),
@@ -177,7 +179,7 @@ export const reelNote = (fields: ReelFields, caption: string) => note({ type: RE
 export function editReel(raw: string | null, fields: Partial<ReelFields>, caption?: string): string {
   if (raw === null) throw new Error("This reel is no longer in your vault");
   const { data, body } = readNote(raw);
-  return note({ ...data, ...clean(fields) }, caption === undefined ? body : caption.trim() ? `${caption.trim()}\n` : "");
+  return note({ ...data, ...clean(fields), ...(fields.status === "posted" && { sent_at: undefined }) }, caption === undefined ? body : caption.trim() ? `${caption.trim()}\n` : "");
 }
 
 export const tabOf = (r: Pick<Reel, "status" | "url">) => (r.status === "posted" && isPost(r) ? "posts" : r.status);

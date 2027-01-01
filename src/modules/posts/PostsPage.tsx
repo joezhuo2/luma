@@ -17,7 +17,7 @@ import { useLinkActions } from "@/hooks/useItemLinks";
 import { appUi, useAppUi } from "@/lib/app/appUi";
 import { itemKey, type ItemRef } from "@/lib/items/items";
 import { useOpenRequest } from "@/lib/items/openItem";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { changeNote } from "@/lib/obsidian/noteFiles";
@@ -60,7 +60,8 @@ import { studyPrompt } from "./studyPrompt";
 import { useStudied } from "./useStudied";
 import { useReelStudio } from "./reels/useReelStudio";
 import { LastRun, Priorities } from "./RoutineCards";
-import { addRules } from "./rules";
+import { hasOwnFolder } from "./folders";
+import { addRules, rulesPath } from "./rules";
 import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
@@ -68,6 +69,7 @@ import { syncPosts } from "./syncPosts";
 import { studyCount, useDraftCount } from "./settings";
 import { countedTabs, REEL_TABS, reelTabOf, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
+import { useSentMove } from "./useSentMove";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
 import { useSync } from "./useSync";
 
@@ -82,23 +84,23 @@ const byTab = (posts: Post[], tab: Tab) =>
   posts.filter((p) => p.status === tab).sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date) || a.path.localeCompare(b.path)));
 
 export default function PostsPage() {
-  const { posts, answers, paths, folder, guides, loading, error } = usePosts();
+  const { posts, answers, paths, folders, guides, loading, error } = usePosts();
   const ready = !loading && !error;
-  const ai = useAssistantAi("signal");
+  const ai = useTaskAi("signal-drafts");
   const now = useNow();
   const openNote = useOpenNote();
   const notes = useNoteActions(announce);
   const { run, change, refresh, undoable } = notes;
-  const lessons = useLessons(folder, ready);
-  const { comments, loading: commentsLoading, error: commentsError } = useComments(folder, ready);
-  const { replies, loading: repliesLoading, error: repliesError } = useReplies(folder, ready);
-  const learning = useLearning({ posts, folder, guides, ready, onLearned: () => void refresh() });
   const [site, setSite] = useStored<Site>(SITE_KEY, "x");
   const onReels = site === INSTAGRAM;
   const platform: Platform = site === INSTAGRAM ? "x" : site;
+  const lessons = useLessons(folders, platform, ready);
+  const { comments, loading: commentsLoading, error: commentsError } = useComments(folders, ready);
+  const { replies, loading: repliesLoading, error: repliesError } = useReplies(folders, ready);
+  const learning = useLearning({ posts, folders, guides, ready, onLearned: () => void refresh() });
   const [savedReelTab, setReelTab] = useStored<string>("luna-posts-reel-tab", "idea");
   const reelTab = reelTabOf(savedReelTab);
-  const studied = useStudied(folder, site, ready);
+  const studied = useStudied(folders, site, ready);
   const gridCards = onReels ? REEL_CARDS : SIGNAL_CARDS;
   useRevealChat(signalChat, "posts", SIGNAL_CARDS);
   const amount = useDraftCount();
@@ -108,10 +110,9 @@ export default function PostsPage() {
   const [front, setFront] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
-  const [sent, setSent] = useStored<string[]>("luna-posts-sent", []);
   const [importing, setImporting] = useState(false);
   const { sync, syncing } = useSync({
-    folder,
+    folders,
     notes,
     onPosts: () => learning.touch(),
     onReels: (changed) => {
@@ -124,9 +125,9 @@ export default function PostsPage() {
   const navigate = useContext(NoteNavigateContext);
   const client = useQueryClient();
   const running = useSignalRunning();
-  const onSaved = () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folder) });
+  const onSaved = () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folders.shared) });
   const runToday = () => {
-    if (!running) void signalChat.run({ folder, sync: async () => (syncing ? syncPosts(folder) : ((await sync.mutateAsync("posts"))?.posts ?? null)), onRan: refresh, onSaved });
+    if (!running) void signalChat.run({ folders, sync: async () => (syncing ? syncPosts(folders) : ((await sync.mutateAsync("posts"))?.posts ?? null)), onRan: refresh, onSaved });
   };
   const draftBunch = () => {
     if (running || !ai) return;
@@ -134,7 +135,7 @@ export default function PostsPage() {
     const name = `${amount} ${PLATFORM_LABEL[platform]} ${amount === 1 ? "post" : "posts"}`;
     signalChat.setDraft("");
     void signalChat
-      .draft({ folder, onRan: refresh, onSaved }, idea ? `Draft ${name} about: ${idea}` : `Draft ${name}`, `Drafting ${name}…`, (signal) => draftPosts({ count: amount, ai, platform, idea, posts, paths, folder, guides, signal }))
+      .draft({ folders, onRan: refresh, onSaved }, idea ? `Draft ${name} about: ${idea}` : `Draft ${name}`, `Drafting ${name}…`, (signal) => draftPosts({ count: amount, ai, platform, idea, posts, paths, folders, guides, signal }))
       .then((done) => {
         if (done) setTab("draft");
         else if (!signalChat.get().draft) signalChat.setDraft(idea);
@@ -142,15 +143,15 @@ export default function PostsPage() {
   };
 
   const study = async (picked: string[] = []) => {
-    const list = await run("Could not save the studied list", () => readyStudied(folder, picked.map((url) => ({ url })), site));
+    const list = await run("Could not save the studied list", () => readyStudied(folders, site, picked.map((url) => ({ url }))));
     if (!list) return false;
     if (running || !isDesktop()) return true;
     const known = list.filter((s) => s.site === site && (s.works || s.lasts === "dropped"));
     const count = studyCount.get();
-    const text = (now: Date) => studyPrompt({ site, folder, known, urls: picked, now, count });
+    const text = (now: Date) => studyPrompt({ site, folders, known, urls: picked, now, count });
     const name = onReels ? (picked.length === 1 ? "reel" : "reels") : `${PLATFORM_LABEL[platform]} ${picked.length === 1 ? "post" : "posts"}`;
     const said = picked.length ? `Study ${picked.length === 1 ? "this" : "these"} ${name}: ${picked.join(" ")}` : `Study ${name} that do very well`;
-    const job = { folder, onRan: refresh, onSaved };
+    const job = { folders, onRan: refresh, onSaved };
     const steps: NextStep[] = [
       async (say) => {
         say("Opening Chrome…");
@@ -158,11 +159,11 @@ export default function PostsPage() {
         return { text: text(new Date()) };
       },
     ];
-    const film = onReels ? watchSteps(folder, lookSteps(folder, (f) => text(f.now))[0]!, list, picked, count) : null;
-    void (film ? signalChat.reels(job, said, film.steps).finally(film.clean) : signalChat.posts(job, said, steps)).then(async (done) => {
+    const film = onReels ? watchSteps(folders, lookSteps(folders, (f) => text(f.now))[0]!, list, picked, count) : null;
+    void (film ? signalChat.reels(job, said, film.steps, "signal-study").finally(film.clean) : signalChat.posts(job, said, steps, "signal-study")).then(async (done) => {
       if (!done) return;
       const before = new Map(list.map((s) => [s.key, s.works]));
-      const now = await loadStudied(folder).catch(() => null);
+      const now = await loadStudied(folders, site).catch(() => null);
       if (now && !now.some((s) => s.works && s.works !== before.get(s.key))) {
         toast.warning("Nothing new was saved under Studied", { description: "Claude's answer in the chat says why." });
         return;
@@ -175,7 +176,7 @@ export default function PostsPage() {
   };
 
   const saveRules = async (rules: string[]) => {
-    const saved = await run("Could not save the rules", () => changeNote(lessonsPath(folder), (raw) => addRules(raw, rules)));
+    const saved = await run("Could not save the rules", () => changeNote(rulesPath(folders, platform), (raw) => addRules(raw, rules, hasOwnFolder(folders, platform))));
     if (saved) undoable([saved], `${plural(rules.length, "rule")} added`, "Every new draft follows them.");
     return !!saved;
   };
@@ -183,11 +184,11 @@ export default function PostsPage() {
   useShortcut("signal.new", () => setEditing("new"), ready && !onReels);
 
   const studio = useReelStudio({
-    folder,
+    folders,
     ready,
     active: onReels,
     notes,
-    sync: async () => (syncing ? syncReels(folder) : ((await sync.mutateAsync("reels"))?.reels ?? null)),
+    sync: async () => (syncing ? syncReels(folders) : ((await sync.mutateAsync("reels"))?.reels ?? null)),
   });
   const ofReels = (tab: ReelTab) => studio.reels.filter((r) => tabOf(r) === tab).length;
   const reelsLine = studio.reels.length ? `${ofReels("idea")} ideas, ${ofReels("draft")} ready, ${ofReels("posted") + ofReels("posts")} posted` : "No reels yet";
@@ -219,7 +220,9 @@ export default function PostsPage() {
   const due = (site: Platform) => posts.filter((p) => p.platform === site && p.status === "queued" && p.scheduled <= localNow(now)).length;
   const dueNow = due(platform);
 
-  const answer = useAnswers({ folder, paths, guides, notes, onSent: (path) => setSent((s) => [...s.filter((p) => p !== path), path]), onOpen: openNote });
+  const markSent = (path: string) => change(path, (raw) => editPost(raw, { sent_at: localNow() }));
+  useSentMove("luna-posts-sent", ready, [...posts, ...answers], markSent);
+  const answer = useAnswers({ folders, paths, guides, notes, onSent: (path) => void markSent(path), onOpen: openNote });
 
   const placeOf = (path: string): Tab | null => {
     const found = [...posts, ...answers].find((p) => p.path === path);
@@ -305,7 +308,7 @@ export default function PostsPage() {
 
   const saveNew = async (form: PostForm, status: PostStatus) => {
     const fields = { ...EMPTY_POST, platform: form.platform, opening: form.opening, scheduled: form.scheduled, status };
-    const path = await run("Could not save the post", () => createNote(folder, postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
+    const path = await run("Could not save the post", () => createNote(folders[fields.platform], postSlug(fields, form.text, toLocalDateStr()), postNote(fields, form.text), paths));
     if (path) {
       const source = editing && readStored<ItemRef | null>(sourceKey(editing), null);
       if (source) void addLink({ kind: "post", id: path, title: firstLine(form.text) }, source);
@@ -332,7 +335,7 @@ export default function PostsPage() {
         () => (filled ? toast(`Opening ${where}`) : toast.error("Could not copy the post", { description: "Copy it from the note instead." })),
       );
       openLink(url);
-      setSent((s) => [...s.filter((p) => p !== post.path), post.path]);
+      void markSent(post.path);
     },
     posted: (post) => posted(post),
     drop: async (post) => {
@@ -358,12 +361,10 @@ export default function PostsPage() {
     ask: askAboutPost,
   };
 
-  const answered = (path: string) => setSent((s) => s.filter((p) => p !== path));
   const posted = async (post: Post) => {
     const saved = await change(post.path, (raw) => editPost(raw, { status: "posted", posted_at: localNow() }), "Marked as posted");
     if (saved) {
-      answered(post.path);
-      if (post.kind === "comment" && replies.some((r) => r.url === post.target)) await answer.mark(post.target, "answered");
+      if (post.kind === "comment" && replies.some((r) => r.url === post.target)) await answer.mark(post.platform, post.target, "answered");
     }
     return !!saved;
   };
@@ -373,16 +374,12 @@ export default function PostsPage() {
     actions: answer.actions,
     editing,
     onEdit: setEditing,
-    sent,
     onPosted: posted,
-    onNotYet: (a: Post) => {
-      answered(a.path);
-      return true;
-    },
+    onNotYet: async (a: Post) => !!(await change(a.path, (raw) => editPost(raw, { sent_at: "" }))),
   };
   const answerCard = (a: Post) => <AnswerCard key={a.path} answer={a} spot={spot === a.path} {...edits} />;
   const cards = [
-    ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editingPart(post, editing)} onEdit={setEditing} sent={sent.includes(post.path)} now={now} spot={spot === post.path} /> })),
+    ...rows.map((post) => ({ path: post.path, card: <PostCard key={post.path} post={post} actions={actions} editing={editingPart(post, editing)} onEdit={setEditing} sent={!!post.sent_at} now={now} spot={spot === post.path} /> })),
     ...(tab === "dropped" ? droppedAnswers : tab === "comments" ? [...answers.filter((a) => a.path === front && a.status === "posted" && a.platform === platform), ...loose] : []).map((a) => ({ path: a.path, card: answerCard(a) })),
     ...(tab === "comments" ? myComments : []).map((c) => ({
       path: "",
@@ -398,21 +395,21 @@ export default function PostsPage() {
 
   const studiedActions: StudiedActions = {
     study,
-    forget: (s) => void change(studiedPath(folder), (raw) => dropStudied(raw, s.key), "Removed from Studied"),
+    forget: (s) => void change(studiedPath(folders, site), (raw) => dropStudied(raw, s.key), "Removed from Studied"),
     ask: (s) => signalChat.attach([s.title || s.from, s.url, s.about, s.works && `Why it worked: ${s.works}`, s.use && `For me: ${s.use}`, s.next && `Try next: ${s.next}`].filter(Boolean).join("\n")),
-    open: () => openNote(studiedPath(folder)),
+    open: () => openNote(studiedPath(folders, site)),
   };
   const studiedPanel = <StudiedPanel site={site} studied={studied} busy={!!running} empty={(onReels ? REEL_TABS : TABS).find((t) => t.id === "studied")?.empty} actions={studiedActions} />;
 
   const info =
     tab === "last-run" ? (
-      <LastRun folder={folder} onOpen={openNote} />
+      <LastRun folders={folders} onOpen={openNote} />
     ) : tab === "priorities" ? (
-      <Priorities folder={folder} onOpen={openNote} />
+      <Priorities folders={folders} onOpen={openNote} />
     ) : tab === "results" ? (
       <Results posts={here} />
     ) : tab === "lessons" ? (
-      <Lessons rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folder))} />
+      <Lessons rules={lessons.rules} learned={lessons.learned} updated={lessons.updated} rated={rated.length} busy={learning.busy} error={learning.error} onOpen={() => openNote(lessonsPath(folders, platform))} />
     ) : null;
 
   const openReplies = (on: Site) => {
@@ -423,10 +420,10 @@ export default function PostsPage() {
   };
   const signalPage = { site, learning: onReels ? studio.learning : learning, openReplies };
   const slots: PageSlots = {
-    chat: ({ settings: _, ...size }) => <SignalChat {...size} cards={cardNotes} folder={folder} guides={guides} platform={site} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />,
+    chat: ({ settings: _, ...size }) => <SignalChat {...size} cards={cardNotes} folders={folders} guides={guides} platform={site} rules={lessons.rules} onApplied={applied} onRan={refresh} onOpen={show} onRule={(rule) => saveRules([rule])} />,
     posts: ({ settings }) =>
       onReels ? (
-        <ReelsPanel settings={settings} studio={studio} folder={folder} tab={reelTab} onTab={setReelTab} spot={spot} studied={{ count: studied.list.length, panel: studiedPanel }} />
+        <ReelsPanel settings={settings} studio={studio} folders={folders} tab={reelTab} onTab={setReelTab} spot={spot} studied={{ count: studied.list.length, panel: studiedPanel }} />
       ) : (
         <section aria-label="Posts" className="h-full">
           <CardFrame icon={RadioTower}>
@@ -465,7 +462,7 @@ export default function PostsPage() {
                     <RadioTower className="mx-auto h-8 w-8 text-primary" aria-hidden />
                     <p className="text-sm font-semibold">Write your first post</p>
                     <p className="mx-auto max-w-md text-xs text-muted-foreground">
-                      Each post is one note in <span className="break-all">{folder}</span>. Pick one of the drafts, change it, send it, then add its views so the next drafts get better.
+                      Each post is one note in <span className="break-all">{folders[platform]}</span>. Pick one of the drafts, change it, send it, then add its views so the next drafts get better.
                     </p>
                   </div>
                 ) : (
@@ -558,7 +555,7 @@ export default function PostsPage() {
         </>
       )}
       <AnimatePresence>
-        {importing && ready && lessons.read && <ImportRulesDialog paths={paths} folder={folder} known={lessons.rules} onAdd={saveRules} onClose={() => setImporting(false)} />}
+        {importing && ready && lessons.read && <ImportRulesDialog paths={paths} folders={folders} known={lessons.rules} onAdd={saveRules} onClose={() => setImporting(false)} />}
       </AnimatePresence>
     </div>
   );

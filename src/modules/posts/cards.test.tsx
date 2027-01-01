@@ -11,8 +11,8 @@ import { EMPTY_POST, type Post } from "./model";
 import { EMPTY_REEL } from "./reels/model";
 
 const state = vi.hoisted(() => ({ posts: [] as object[], reels: [] as object[], notes: {} as Record<string, string>, page: [] as string[], broken: "" }));
-vi.mock("./usePosts", async (original) => ({ ...(await original<object>()), usePosts: () => ({ posts: state.posts, answers: [], paths: [], folder: "Posts", guides: [], loading: false, error: null }) }));
-vi.mock("./reels/useReels", async (original) => ({ ...(await original<object>()), useReels: () => ({ reels: state.reels, guides: [], loading: false, error: null }) }));
+vi.mock("./usePosts", async (original) => ({ ...(await original<object>()), usePosts: () => ({ posts: state.posts, answers: [], paths: [], folders: OLD, guides: { x: [], linkedin: [] }, loading: false, error: null }) }));
+vi.mock("./reels/useReels", async (original) => ({ ...(await original<object>()), useReels: () => ({ reels: state.reels, guides: { x: [], linkedin: [] }, loading: false, error: null }) }));
 vi.mock("@/lib/obsidian/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => {
     if (state.broken && path.endsWith(state.broken)) throw new Error("Disk error");
     return state.notes[path] ? { content: state.notes[path], mtime: 1 } : null;
@@ -23,6 +23,7 @@ vi.mock("./SignalChat", () => (state.page.push("SignalChat"), { SignalChat: () =
 vi.mock("./PostCard", () => (state.page.push("PostCard"), { PostCard: () => null }));
 
 import { SIGNAL_CARDS } from "./cards";
+import { OLD } from "./testFolders";
 import "./SignalCards";
 
 const EMPTY: CardLayout = { cards: {}, hidden: [], settings: {} };

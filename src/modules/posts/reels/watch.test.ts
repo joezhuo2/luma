@@ -14,9 +14,10 @@ vi.mock("@/lib/obsidian/noteFiles", async (original) => ({ ...(await original<ob
 import { signalChat } from "../chatStore";
 import { readStudied } from "../studied";
 import { samplesOf, watchSteps } from "./watch";
+import { OLD } from "../testFolders";
 
 const NOTE = "Posts/_studied.md";
-const job = { folder: "Posts", onSaved: () => undefined, onRan: async () => undefined };
+const job = { folders: OLD, onSaved: () => undefined, onRan: async () => undefined };
 const reel = (code: string, works = "x") => `## https://www.instagram.com/reel/${code}/\n- works: ${works}\n`;
 const runs = () => fake.run.mock.calls.map(([input]) => input as ClaudeRunInput);
 const find = async () => ({ text: "find", mode: "look" as const, session: "s1", resume: false });
@@ -28,7 +29,7 @@ const study = async (count: number, added: string[], picked: string[] = []) => {
     if (input.text === "find") fake.files.set(NOTE, `${added.map((c) => reel(c)).join("\n")}\n${fake.files.get(NOTE) ?? ""}`);
     onEvent({ type: "done", text: "ok" });
   });
-  const { steps, clean } = watchSteps("Posts", find, before, picked, count);
+  const { steps, clean } = watchSteps(OLD, find, before, picked, count);
   await signalChat.reels(job, "Study", steps).finally(clean);
 };
 

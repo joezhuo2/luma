@@ -25,7 +25,7 @@ export interface AskChat {
   used: number;
   session?: string;
   site?: "instagram";
-  mode?: "look" | "make";
+  mode?: "look" | "make" | "chat";
   path?: string;
 }
 export interface ChatHead { id: string; title: string; pinned: boolean; used: number; text: string; path?: string }
@@ -77,7 +77,7 @@ export function cleanChat(v: unknown): AskChat | null {
     used: num(v.used),
     ...(typeof v.session === "string" && { session: v.session }),
     ...(v.site === "instagram" && { site: v.site }),
-    ...((v.mode === "look" || v.mode === "make") && { mode: v.mode }),
+    ...((v.mode === "look" || v.mode === "make" || v.mode === "chat") && { mode: v.mode }),
   };
 }
 

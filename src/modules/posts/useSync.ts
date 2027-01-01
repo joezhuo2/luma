@@ -1,3 +1,4 @@
+import type { SignalFolders } from "./folders";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { useNoteActions } from "@/modules/jobs/useNoteActions";
@@ -11,14 +12,14 @@ import { plural } from "@/lib/values";
 const SYNCING = ["posts", "sync"];
 
 interface SyncOptions {
-  folder: string;
+  folders: SignalFolders;
   notes: Pick<ReturnType<typeof useNoteActions>, "run" | "undoable">;
   onPosts: () => void;
   onReels: (changed: boolean) => void;
 }
 
 /** Brings in posts, comments, replies and reels. `onPosts` and `onReels` hear about new ones, so the lessons can be renewed. */
-export function useSync({ folder, notes: { run, undoable }, onPosts, onReels }: SyncOptions) {
+export function useSync({ folders, notes: { run, undoable }, onPosts, onReels }: SyncOptions) {
   const syncing = useIsMutating({ mutationKey: SYNCING }) > 0;
   const sync = useMutation({
     mutationKey: SYNCING,
@@ -27,7 +28,7 @@ export function useSync({ folder, notes: { run, undoable }, onPosts, onReels }: 
         const { name, dir } = reelSettings.get();
         const [doPosts, doReels] = [what !== "reels", what !== "posts" && (what === "reels" || !!name || !!dir)];
         syncProgress.start((doPosts ? POST_STEPS : 0) + (doReels && name ? 1 : 0));
-        const [posts, reels] = await Promise.all([doPosts ? syncPosts(folder) : null, doReels ? syncReels(folder) : null]);
+        const [posts, reels] = await Promise.all([doPosts ? syncPosts(folders) : null, doReels ? syncReels(folders) : null]);
         return { posts, reels };
       }),
     onSuccess: (done) => {

@@ -1,8 +1,9 @@
+import { siteNote, type SignalFolders } from "../folders";
 import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { localNow, plain, timeOf } from "@/modules/jobs/noteBody";
-import { wordsIn } from "./model";
+import { INSTAGRAM, wordsIn } from "./model";
 
-export const reelCommentsPath = (folder: string) => `${folder}/_reel-comments.md`;
+export const reelCommentsPath = (folders: SignalFolders) => siteNote(folders, INSTAGRAM, "comments");
 
 const STATES = ["open", "answered", "skipped"] as const;
 type CommentState = (typeof STATES)[number];

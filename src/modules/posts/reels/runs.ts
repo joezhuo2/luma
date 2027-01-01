@@ -1,9 +1,10 @@
+import type { SignalFolders } from "../folders";
 import { toast } from "sonner";
 import type { AskChat } from "@/modules/observatory/askChats";
 import { recentWork } from "../chatAi";
 import { showChrome } from "../chrome";
 import { studiedFor } from "../studied";
-import { INSTAGRAM, reelsHome, idIn, type Reel } from "./model";
+import { INSTAGRAM, idIn, type Reel } from "./model";
 import { followUpPrompt, makePrompt, readyReelRoutine, todayPrompt, type ReelFacts } from "./prompts";
 import { canFilm, reelSettings } from "./settings";
 import { allReels, readReel } from "./useReels";
@@ -12,9 +13,10 @@ export type ReelMode = "look" | "make";
 
 export interface RunStep {
   text: string;
-  mode?: ReelMode;
+  mode?: ReelMode | "chat";
   session?: string;
   resume?: boolean;
+  once?: boolean;
   images?: string[];
 }
 
@@ -22,40 +24,40 @@ export type NextStep = (say: (text: string) => void, files: ReadonlySet<string>,
 
 const newSession = (mode: ReelMode, text: string): RunStep => ({ text, mode, session: crypto.randomUUID(), resume: false });
 
-async function readFacts(folder: string): Promise<ReelFacts> {
-  const made = await readyReelRoutine(folder);
+async function readFacts(folders: SignalFolders): Promise<ReelFacts> {
+  const made = await readyReelRoutine(folders);
   if (made) toast("The steps are in a note you can change", { description: made });
-  const [reels, work, studied] = await Promise.all([allReels(), recentWork(), studiedFor(folder, INSTAGRAM)]);
-  return { folder, reels, work, now: new Date(), studied };
+  const [reels, work, studied] = await Promise.all([allReels(folders), recentWork(), studiedFor(folders, INSTAGRAM)]);
+  return { folders, reels, work, now: new Date(), studied };
 }
 
-export const lookSteps = (folder: string, prompt: (facts: ReelFacts) => string, chrome = true): NextStep[] => [
+export const lookSteps = (folders: SignalFolders, prompt: (facts: ReelFacts) => string, chrome = true): NextStep[] => [
   async (say) => {
     say("Reading your reels…");
-    const [facts] = await Promise.all([readFacts(folder), chrome ? showChrome() : undefined]);
+    const [facts] = await Promise.all([readFacts(folders), chrome ? showChrome() : undefined]);
     return newSession("look", prompt(facts));
   },
 ];
 
-const make = async (folder: string, reels: Reel[]) => newSession("make", makePrompt(await readFacts(folder), reels, reelSettings.get().dir));
+const make = async (folders: SignalFolders, reels: Reel[]) => newSession("make", makePrompt(await readFacts(folders), reels, reelSettings.get().dir));
 
-export const makeSteps = (folder: string, reel: Reel): NextStep[] => [() => make(folder, [reel])];
+export const makeSteps = (folders: SignalFolders, reel: Reel): NextStep[] => [() => make(folders, [reel])];
 
-export function todaySteps(folder: string, sync: () => Promise<{ problems: string[] } | null>, film: boolean): NextStep[] {
+export function todaySteps(folders: SignalFolders, sync: () => Promise<{ problems: string[] } | null>, film: boolean): NextStep[] {
   let known = new Set<string>();
   const choose: NextStep = async (say) => {
     say("Syncing your reels…");
     const [synced] = await Promise.all([sync().catch(() => null), showChrome()]);
     say("Reading your reels…");
-    const facts = await readFacts(folder);
+    const facts = await readFacts(folders);
     known = new Set(facts.reels.map((r) => r.path));
     return newSession("look", todayPrompt(facts, (r) => idIn(r.url), film, synced ? synced.problems : ["The sync failed, so the numbers may be old."]));
   };
   const finish: NextStep = async (say, files) => {
     say("Getting ready to film…");
-    const made = await Promise.all([...files].filter((p) => p.startsWith(`${reelsHome(folder)}/`) && !known.has(p)).map(readReel));
+    const made = await Promise.all([...files].filter((p) => p.startsWith(`${folders.instagram}/`) && !known.has(p)).map(readReel));
     const idea = made.find((r) => r?.status === "idea");
-    return idea ? make(folder, [idea]) : null;
+    return idea ? make(folders, [idea]) : null;
   };
   return film ? [choose, finish] : [choose];
 }
@@ -71,17 +73,17 @@ export function modeFor(said: string, before: ReelMode | undefined, film: boolea
   return before === "make" && !LOOKS.test(said) ? "make" : "look";
 }
 
-export function followSteps(folder: string, before: AskChat, said: string): NextStep[] {
+export function followSteps(folders: SignalFolders, before: AskChat, said: string): NextStep[] {
   return [
     async (say) => {
       const film = canFilm();
-      const mode = modeFor(said, before.mode, film);
+      const mode = modeFor(said, before.mode === "chat" ? undefined : before.mode, film);
       const fresh = before.mode !== mode || !before.turns.length;
       if (mode === "look" && (PAGES.test(said) || LOOKS.test(said))) {
         say("Opening Chrome…");
         await showChrome();
       }
-      const text = followUpPrompt(await readFacts(folder), said, {
+      const text = followUpPrompt(await readFacts(folders), said, {
         mode,
         fresh,
         film,

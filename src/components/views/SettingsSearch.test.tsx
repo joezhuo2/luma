@@ -8,6 +8,7 @@ vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), i
 vi.mock("@/hooks/useGlobalHotkey", () => ({ useGlobalHotkeys: () => ({ statuses: null }) }));
 vi.mock("@/hooks/useVault", () => ({
   useVaultStatus: () => ({ data: null }),
+  useVaultNotes: () => ({ data: undefined, isLoading: false, error: null }),
   usePickVault: () => ({ mutate: () => {}, isPending: false }),
 }));
 vi.mock("@/hooks/useMail", () => ({

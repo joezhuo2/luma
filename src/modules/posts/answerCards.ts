@@ -1,3 +1,4 @@
+import type { SignalFolders } from "./folders";
 import { firstCommentOf, firstLine, PLATFORM_LABEL, POST_LIMIT, type Post } from "./model";
 
 const POST_NOTE = `\`\`\`
@@ -53,7 +54,7 @@ export const CHAT_RULE = `Your message in the chat holds only what belongs to no
 - Never repeat what a card shows: no text of a post, comment, response or other wording, no first comment, no answer to hold back, no image advice, no time to post, no reason or warning about one card. Luna lists links to the cards under your message by itself.
 - When a card needs one more remark, put it in that card's why or warning.`;
 
-export const cardFormat = (folder: string) => `Every post draft, comment and answer is a note of its own in ${folder}, named YYYY-MM-DD-short-name.md, and Luna shows it as a card with everything the user needs to post it.
+export const cardFormat = (folders: SignalFolders) => `Every post draft, comment and answer is a note of its own in ${folders.x !== folders.linkedin ? `the folder of its site, ${folders.x} for X and ${folders.linkedin} for LinkedIn` : folders.x}, named YYYY-MM-DD-short-name.md, and Luna shows it as a card with everything the user needs to post it.
 
 A post draft:
 
@@ -71,9 +72,9 @@ ${COMMENT_NOTE}
 
 Keep the |- after a field and indent its text by two spaces (four in the options list). Quotes, colons and line breaks are then safe.`;
 
-export const cardRules = (folder: string) => `These rules come from Luna. They win wherever the routine note, or anything earlier in this chat, says something else, for example to give a first reply, options, an image or a time in the chat, or to leave a field out.
+export const cardRules = (folders: SignalFolders) => `These rules come from Luna. They win wherever the routine note, or anything earlier in this chat, says something else, for example to give a first reply, options, an image or a time in the chat, or to leave a field out.
 
-${cardFormat(folder)}
+${cardFormat(folders)}
 
 ${CHAT_RULE}`;
 
