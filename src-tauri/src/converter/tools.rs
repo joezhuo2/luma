@@ -17,8 +17,6 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 3] = [Self::Ghostscript, Self::Whisper, Self::Rembg];
-
     pub fn name(self) -> &'static str {
         match self {
             Self::Ghostscript => "Ghostscript",
