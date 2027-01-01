@@ -1,5 +1,5 @@
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { parseFrontmatter, readVaultBinary } from "@/lib/vaultNative";
+import { parseFrontmatter, readVaultBinary } from "@/lib/native/vaultNative";
 import { AI_UNVERIFIED, isUnverifiedMark } from "../questions";
 import { patchNote } from "../model";
 import { saveQuestion } from "../store";
@@ -104,7 +104,7 @@ function gateOcr(doc: PdfDoc, qs: ExtractedQuestion[]): ExtractedQuestion[] {
   });
 }
 
-export function withFallbackTopic(qs: ExtractedQuestion[], topicOf: (q: ExtractedQuestion) => string | null, fallback: string | null) {
+function withFallbackTopic(qs: ExtractedQuestion[], topicOf: (q: ExtractedQuestion) => string | null, fallback: string | null) {
   const linked = new Map(qs.map((q) => [q, topicOf(q)]));
   const counts = new Map<string, number>();
   for (const t of linked.values()) if (t) counts.set(t, (counts.get(t) ?? 0) + 1);

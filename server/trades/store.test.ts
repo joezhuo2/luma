@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTradesStore, toTradesData } from "./store";
-import type { TradeEvent } from "./types";
+import type { TradeEvent } from "../../src/lib/trades/tradeTypes";
 
 let dir: string;
 

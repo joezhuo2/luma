@@ -51,7 +51,7 @@ pub struct Talk<'a> {
   pub show: bool,
 }
 
-pub fn processes_of(p: &Program, list: &[Program], roots: &Roots) -> Vec<(u32, u64)> {
+fn processes_of(p: &Program, list: &[Program], roots: &Roots) -> Vec<(u32, u64)> {
   let rest: Vec<Program> = list.iter().filter(|o| o.id != p.id && !o.part).cloned().collect();
   let base = p.folder.as_deref().filter(|f| solid(f, &p.called(), roots) && !claimed(f, &rest, &[])).map(|f| low(Path::new(f)));
   let package = p.paths.first().filter(|_| p.store()).cloned();

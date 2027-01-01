@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appUi } from "@/lib/appUi";
-import { sendTo } from "@/lib/sendTo";
+import { appUi } from "@/lib/app/appUi";
+import { sendTo } from "@/lib/items/sendTo";
 
 const add = vi.hoisted(() => vi.fn());
 const mutate = vi.hoisted(() => vi.fn());

@@ -1,8 +1,7 @@
-import type { ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as DataError } from "../calendar/errors";
-import { readJsonBody, sendJson } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import { type Credentials, importFromSupabase } from "./import";
 import { DuplicateError, parseQuery } from "./query";
 import { createDataStore } from "./store";
@@ -10,24 +9,14 @@ import { createDataStore } from "./store";
 const ROUTE_PREFIX = "/api/data";
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-export interface DataConfig {
+interface DataConfig {
   rootDir?: string;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
 }
 
-export interface DataMiddlewareOptions {
+interface DataMiddlewareOptions {
   importData?: typeof importFromSupabase;
-}
-
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof DataError) {
-    sendJson(res, err.status, { error: err.message, ...(err instanceof DuplicateError ? { code: err.code } : {}) });
-    return;
-  }
-  const message = err instanceof Error ? err.message : String(err);
-  console.error("[data] request failed:", message);
-  sendJson(res, 500, { error: message });
 }
 
 function credentials(body: unknown): Credentials {
@@ -57,8 +46,7 @@ export function createDataMiddleware(
       const method = (req.method ?? "GET").toUpperCase();
 
       try {
-        if (!requireUser) throw new DataError("Auth is not configured on the server", 503);
-        if (!(await requireUser(req))) throw new DataError("Unauthorized", 401);
+        await checkUser(req, requireUser);
 
         if (route === "/status") {
           if (method !== "GET") throw new DataError("Use GET", 405);
@@ -94,21 +82,13 @@ export function createDataMiddleware(
 
         throw new DataError(`Unknown route: ${route}`, 404);
       } catch (err) {
-        sendError(res, err);
+        if (err instanceof DuplicateError) sendJson(res, err.status, { error: err.message, code: err.code });
+        else sendError(res, err, "data");
       }
     })();
   };
 }
 
 export function dataApi(config: DataConfig, requireUser?: RequireUser): Plugin {
-  const middleware = createDataMiddleware(config, requireUser);
-  return {
-    name: "luna:data-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("data", createDataMiddleware(config, requireUser));
 }

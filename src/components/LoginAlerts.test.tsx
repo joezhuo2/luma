@@ -14,9 +14,9 @@ vi.mock("@/hooks/useMail", () => ({
   useMailDigest: () => ({ data: { errors: h.errors } }),
 }));
 vi.mock("@/hooks/useGoogleCalendar", () => ({ calendarEverConnected: () => true, useCalendarStatus: () => ({ data: { expired: h.expired } }) }));
-vi.mock("@/lib/platform", () => ({ isDesktop: () => false, usesSidecar: () => false }));
+vi.mock("@/lib/native/platform", () => ({ isDesktop: () => false, usesSidecar: () => false }));
 
-const { notifySettings } = await import("@/lib/notifySettings");
+const { notifySettings } = await import("@/lib/settings/notifySettings");
 const { default: LoginAlerts } = await import("./LoginAlerts");
 const onOpen = vi.fn();
 const HOUR = 3_600_000;

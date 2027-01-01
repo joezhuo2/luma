@@ -15,7 +15,7 @@ export interface FetchRange {
   known: ReadonlySet<string>;
 }
 
-export interface DigestDeps {
+interface DigestDeps {
   store: MailStore;
   ai: MailAi;
   cache: MailCache;

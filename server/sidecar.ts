@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import { createLocalVerifier, createRequireUser } from "./auth/requireUser";
 import { createIdle } from "./idle";
 import { createApiHandler } from "./standalone";
+import { errorText } from "../src/lib/values";
 
 /**
  * Entry point of the desktop sidecar (`luna-api`), bundled into a single
@@ -46,7 +47,7 @@ const server = createServer((req, res) => {
 });
 
 process.on("unhandledRejection", (err) => {
-  console.error("[luna-api] background work failed:", err instanceof Error ? err.message : String(err));
+  console.error("[luna-api] background work failed:", errorText(err));
 });
 
 server.on("error", (err) => {

@@ -281,7 +281,7 @@ fn bring_back(path: &Path) -> (usize, Vec<String>) {
 }
 
 impl App {
-  pub fn apps_seen(&self) -> bool {
+  fn apps_seen(&self) -> bool {
     self.is_open(Panel::Home) && self.tab == Tab::Apps
   }
 

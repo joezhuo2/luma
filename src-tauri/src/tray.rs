@@ -1,6 +1,6 @@
 //! System tray: Show/Hide, Settings, privacy, Do Not Disturb, updates, and Quit.
 //!
-//! The Pomodoro timer lives in the webview (`src/lib/pomodoro.ts`), which
+//! The Pomodoro timer lives in the webview (`src/lib/tasks/pomodoro.ts`), which
 //! calls [`update_tray_pomodoro`] so the tooltip follows the store. Rust never
 //! keeps its own copy of the countdown.
 
@@ -34,7 +34,7 @@ const ICON: &[u8] = include_bytes!("../icons/tray/tray-color.png");
 /// Shown until the webview reports in. Matches a fresh store.
 const IDLE_LABEL: &str = "Focus 25:00 (paused)";
 
-/// Mirrors `TrayPomodoroView` in src/lib/tray.ts.
+/// Mirrors `TrayPomodoroView` in src/lib/native/tray.ts.
 #[derive(Deserialize)]
 pub struct PomodoroView {
   tooltip: String,

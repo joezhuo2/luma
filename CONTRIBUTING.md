@@ -153,12 +153,12 @@ The sidecar reads its server-side settings from the app config directory:
 ## Theming and new pages
 
 ### Theming
-Edit `tailwind.config.ts` and `src/index.css` for:
+Edit `tailwind.config.ts` and `src/theme.css` for:
 - Color palette (CSS variables in `:root` and `.dark`)
 - Glassmorphism intensity (`backdrop-blur`, opacity)
 - Animation durations (including the `shimmer` keyframe behind `.skeleton-shimmer`)
 
-Native `<select>`, date, and time inputs are replaced app-wide by `src/components/ui/field-controls.tsx`, because the browser's own popups render as OS chrome — a white sheet on Windows/Chrome — through the dark glass theme. Their popups are portalled, so a dialog's overflow or stacking context cannot clip them, and they flip above the trigger when the viewport has no room below. Hovering a row highlights it without scrolling the list; only the keyboard scrolls the highlighted row into view. `overscroll-behavior: none` in `src/index.css` is limited to real scrollers, because a row's truncated label (`overflow: hidden`) is a scroll container too and would otherwise swallow the wheel, so the list scrolls wherever the cursor rests. `ThemedCombobox` adds a search box for long lists such as the city picker. `:root` also sets `color-scheme: dark` so any remaining native chrome (number spinners, scrollbars) stays dark.
+Native `<select>`, date, and time inputs are replaced app-wide by `src/components/ui/field-controls.tsx`, because the browser's own popups render as OS chrome — a white sheet on Windows/Chrome — through the dark glass theme. Their popups are portalled, so a dialog's overflow or stacking context cannot clip them, and they flip above the trigger when the viewport has no room below. Hovering a row highlights it without scrolling the list; only the keyboard scrolls the highlighted row into view. `overscroll-behavior: none` in `src/theme.css` is limited to real scrollers, because a row's truncated label (`overflow: hidden`) is a scroll container too and would otherwise swallow the wheel, so the list scrolls wherever the cursor rests. `ThemedCombobox` adds a search box for long lists such as the city picker. `:root` also sets `color-scheme: dark` so any remaining native chrome (number spinners, scrollbars) stays dark.
 
 ### Adding a page
 1. Create `src/modules/<id>/` with a `manifest.ts` (label, icon, description, page loader) and the page component.

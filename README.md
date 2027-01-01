@@ -4,15 +4,15 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-3605%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-0.24.1-6366F1)
+![Tests](https://img.shields.io/badge/tests-3615%20passing-brightgreen)
+![Version](https://img.shields.io/badge/version-0.24.2-6366F1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 > A personal dashboard for Windows: tasks, calendar, mail, money, trades, study, weather and your Obsidian notes, behind one glass interface and one command palette, with a taskbar and a file explorer of its own. Your data stays on your device.
 
 <p align="center"><img src="docs/images/luna-tour.avif" alt="A tour of Luna on the desktop: The Pulse, The Engine, The Horizon, The Orbit, The Vault, The Ledger, The Courier, The Voyage, The Signal, The Atmosphere, The Observatory, The Archive, The Nebula, Terminal, The Portal, The Arcade and Settings, then the taskbar and Luna Files" width="100%"></p>
 
-Current release: **v0.24.1** — see [CHANGELOG.md](CHANGELOG.md) for release history.
+Current release: **v0.24.2** — see [CHANGELOG.md](CHANGELOG.md) for release history.
 
 [Features](#-features) • [Install](#-install-windows) • [Quick start](#-quick-start) • [Screenshots](screenshots.md) • [Project structure](project-structure.md) • [Contributing](CONTRIBUTING.md) • [License](#-license)
 

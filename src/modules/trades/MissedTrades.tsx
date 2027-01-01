@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { Field } from "./Field";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Check, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
@@ -20,11 +21,11 @@ import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { useAddMissedTrade, useDeleteMissedTrade, useUpdateMissedTrade } from "@/hooks/useTrades";
-import type { ResultUnit } from "@/lib/ledgerSettings";
-import type { AiProvider } from "@/lib/ai";
-import { missedFeedbackInput } from "@/lib/ledgerAi";
-import { formatMoney, type MissedKind, type MissedTrade, type MissedTradeInput, type TradeCurrency } from "@/lib/trades";
-import { missedPnl, missedR } from "@/lib/tradeStats";
+import type { ResultUnit } from "@/lib/settings/ledgerSettings";
+import type { AiProvider } from "@/lib/ai/ai";
+import { missedFeedbackInput } from "@/lib/trades/ledgerAi";
+import { formatMoney, type MissedKind, type MissedTrade, type MissedTradeInput, type TradeCurrency } from "@/lib/trades/trades";
+import { missedPnl, missedR } from "@/lib/trades/tradeStats";
 import { toLocalDateStr } from "@/lib/utils";
 import { JournalFields } from "./PositionDialog";
 import { MISSED_KIND_LABEL, draftJournal, journalDraft, type JournalDraft } from "./journalDraft";
@@ -32,22 +33,11 @@ import { TradeFeedback } from "./LedgerAi";
 import { DataTable, Empty, FeedbackButton, Td, Th } from "./shared";
 import { pnlClass, qtyLabel, rLabel, shortDate } from "./format";
 
-export function NotTakenBadge() {
+function NotTakenBadge() {
   return (
     <span className="inline-flex items-center gap-1 rounded border border-sky-400/40 px-1 text-[11px] uppercase tracking-wide text-sky-400 whitespace-nowrap">
       <EyeOff className="w-3 h-3" aria-hidden /> Not taken
     </span>
-  );
-}
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1.5 min-w-0">
-      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
-      {children}
-    </div>
   );
 }
 

@@ -13,7 +13,7 @@ import {
   updateMissedTrade,
   updateTradeEvent,
   type TradesData,
-} from "@/lib/trades";
+} from "@/lib/trades/trades";
 
 const KEY = ["trades"];
 

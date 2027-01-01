@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { NumberInput } from "@/components/ui/number-input";
-import { DEFAULT_RULES, MAX_FOCUS, MAX_GRACE, autoHabits, useAutoHabits, type AutoKind, type AutoRule } from "@/lib/autoHabits";
-import type { Habit } from "@/lib/habits";
-import { isDesktop } from "@/lib/platform";
+import { DEFAULT_RULES, MAX_FOCUS, MAX_GRACE, autoHabits, useAutoHabits, type AutoKind, type AutoRule } from "@/lib/orbit/autoHabits";
+import type { Habit } from "@/lib/orbit/habits";
+import { isDesktop } from "@/lib/native/platform";
 
 const KINDS: { kind: AutoKind; label: string; about: string; desktop?: boolean }[] = [
   { kind: "applied", label: "Application sent", about: "Ticks when The Courier sorts a mail as applied, or a job note in the vault says you applied that day." },

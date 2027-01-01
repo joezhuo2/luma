@@ -1,4 +1,4 @@
-import type { KeymapAction } from "@/lib/keymap";
+import type { KeymapAction } from "@/lib/settings/keymap";
 
 export const PORTAL_KEYS: KeymapAction[] = [
   { id: "portal.next", category: "portal", title: "Next app", defaultKey: "Ctrl+Tab", needsModifier: true },

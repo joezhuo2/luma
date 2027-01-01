@@ -1,9 +1,10 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { askAiWithUsage, parseJsonReply, streamAi, type AiContentPart, type AiEffort, type AiMessage, type AiProvider, type AiStreamEvent } from "@/lib/ai";
-import { parseFrontmatter, readVaultBinary } from "@/lib/vaultNative";
+import { askAiWithUsage, parseJsonReply, streamAi, type AiContentPart, type AiEffort, type AiMessage, type AiProvider, type AiStreamEvent } from "@/lib/ai/ai";
+import { parseFrontmatter, readVaultBinary } from "@/lib/native/vaultNative";
+import { plural } from "@/lib/values";
 import { canvasImage, imagePart, type AiImage } from "./aiImages";
 import type { CaptureTurn } from "./aiStudy";
-import { plural, topicPath, type Topic } from "./model";
+import { topicPath, type Topic } from "./model";
 import { bodyHeight, docLines, isHeadingSize, parsePageRange, type Chapter } from "./resources/chapters";
 import { chaptersFor, needsImage } from "./resources/find";
 import { openPdf, readPdf, renderPage } from "./resources/pdf";
@@ -13,7 +14,7 @@ import { observatoryAi, readObservatorySettings } from "./settings";
 import { hideMapNotes, MAP_PROMPT, parseMapNotes, readTopicMap, updateTopicMap, type MapEntry, type MapFile, type MapNote } from "./topicMap";
 
 export const MAP_BUDGET = 12_000;
-export const MAX_PICKED_PAGES = 12;
+const MAX_PICKED_PAGES = 12;
 const MAX_SEARCH_ROUNDS = 3;
 const MAX_QUERIES = 4;
 const HITS_PER_QUERY = 6;
@@ -61,9 +62,9 @@ const STOP = new Set([
   "means", "there", "their", "have", "has", "use", "using", "you", "your", "not", "any", "all",
 ]);
 const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 6));
-export const terms = (question: string) => [...new Set(words(question))];
+const terms = (question: string) => [...new Set(words(question))];
 
-export function keywordScore(query: string[], text: string): number {
+function keywordScore(query: string[], text: string): number {
   if (!query.length) return 0;
   const counts = new Map<string, number>();
   for (const w of words(text)) counts.set(w, (counts.get(w) ?? 0) + 1);

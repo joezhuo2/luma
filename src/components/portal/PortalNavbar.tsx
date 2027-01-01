@@ -22,8 +22,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePortalOcclusion } from "@/hooks/usePortal";
-import { badgeLabel, faviconUrl, presetFor, type PortalApp, type PortalBadge } from "@/lib/portalApps";
-import type { PortalNavAction } from "@/lib/portalNative";
+import { badgeLabel, faviconUrl, presetFor, type PortalApp, type PortalBadge } from "@/lib/portal/portalApps";
+import type { PortalNavAction } from "@/lib/native/portalNative";
 
 /** The page's own icon, else the site favicon, or a coloured letter when it fails to load. */
 export function AppIcon({ app, size = 18 }: { app: PortalApp; size?: number }) {

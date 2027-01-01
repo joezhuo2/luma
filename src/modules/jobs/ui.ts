@@ -1,8 +1,8 @@
 import { useContext } from "react";
 import { toast } from "sonner";
-import { appUi } from "@/lib/appUi";
-import { isInstalled } from "@/lib/installedModules";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { appUi } from "@/lib/app/appUi";
+import { isInstalled } from "@/lib/settings/installedModules";
+import { isDesktop, openExternal } from "@/lib/native/platform";
 import { errorText } from "@/modules/observatory/errorText";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 

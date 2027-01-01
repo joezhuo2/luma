@@ -1,37 +1,19 @@
-import { useSyncExternalStore } from "react";
+import { createStore, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 const TAB_KEY = "luna-vault-tab";
 
 export type VaultTab = "money" | "wishlist";
 
-function load(): VaultTab {
-  try {
-    return localStorage.getItem(TAB_KEY) === "wishlist" ? "wishlist" : "money";
-  } catch {
-    return "money";
-  }
-}
-
-let tab = load();
-const listeners = new Set<() => void>();
+const store = createStore<VaultTab>(readText(TAB_KEY) === "wishlist" ? "wishlist" : "money");
 
 export const vaultTab = {
-  get: () => tab,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  get: store.getState,
+  subscribe: store.subscribe,
   set(next: VaultTab) {
-    tab = next;
-    listeners.forEach((l) => l());
-    try {
-      localStorage.setItem(TAB_KEY, next);
-    } catch {
-      return;
-    }
+    store.setState(next);
+    writeText(TAB_KEY, next);
   },
 };
 
-export const useVaultTab = () => useSyncExternalStore(vaultTab.subscribe, vaultTab.get);
+export const useVaultTab = () => useStore(store);

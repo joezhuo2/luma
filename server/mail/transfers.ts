@@ -2,6 +2,7 @@ import { EXPIRED, isRevoked, LoginExpiredError } from "../calendar/errors";
 import { classify } from "./classify";
 import { extractOrderDetails } from "./details";
 import type { FetchedMessage, MailAccountError, MailDigest, MailItem, MailTransfer, StoredAccount } from "./types";
+import { errorText } from "../../src/lib/values";
 
 const DAY_MS = 86_400_000;
 const INTERAC = /@payments\.interac\.ca$/i;
@@ -45,7 +46,7 @@ export function parseTransfer(accountId: string, m: FetchedMessage): MailTransfe
 }
 
 export function accountError(account: StoredAccount, err: unknown): MailAccountError {
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   const base = { accountId: account.id, account: account.email };
   if (!isRevoked(err)) return { ...base, message };
   return { ...base, expired: true, message: err instanceof LoginExpiredError ? message : EXPIRED };
@@ -72,7 +73,7 @@ export function toMailItem(account: StoredAccount, m: FetchedMessage): MailItem 
   };
 }
 
-export const SCAN_DAYS = 365;
+const SCAN_DAYS = 365;
 
 export const scanQuery = (now: number) =>
   `after:${Math.floor((now - SCAN_DAYS * DAY_MS) / 1000)} (from:payments.interac.ca OR from:paypal OR subject:(card OR purchase OR transaction OR charged OR activity OR withdrawal))`;

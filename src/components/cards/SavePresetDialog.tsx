@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { PRESET_NAME_MAX, presets, SUGGESTED_NAMES, usePresets } from "@/lib/presets";
+import { PRESET_NAME_MAX, presets, SUGGESTED_NAMES, usePresets } from "@/lib/cards/presets";
 
 export function SavePresetDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const none = usePresets().presets.length === 0;

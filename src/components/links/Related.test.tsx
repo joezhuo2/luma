@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { ItemRef } from "@/lib/items";
+import type { ItemRef } from "@/lib/items/items";
 
 const state = vi.hoisted(() => ({ links: [] as { link: object; other: ItemRef }[], failed: false, tasks: [] as object[], live: new Map<string, object>(), all: [] as object[] }));
 const remove = vi.fn();
@@ -14,9 +14,9 @@ vi.mock("@/hooks/useItems", () => ({
   useLoadOnline: () => ({ loading: false }),
 }));
 
-import { appUi } from "@/lib/appUi";
-import { leaveWhen } from "@/lib/openItem";
-import { recordRecent, setRecentsOwner } from "@/lib/recents";
+import { appUi } from "@/lib/app/appUi";
+import { leaveWhen } from "@/lib/items/openItem";
+import { recordRecent, setRecentsOwner } from "@/lib/items/recents";
 import { RelatedList } from "./Related";
 
 const note: ItemRef = { kind: "note", id: "Plan.md", title: "Plan" };

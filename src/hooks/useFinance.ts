@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import type { Account, CategoryRule, Recurring, SavingsGoal } from "@/lib/finance";
-import { db, type DbError } from "@/lib/localDb";
+import type { Account, CategoryRule, Recurring, SavingsGoal } from "@/lib/finance/finance";
+import { db, type DbError } from "@/lib/data/localDb";
 
 export const FINANCE_QUERY_KEY = ["app", "finance"] as const;
 
@@ -21,7 +21,7 @@ interface Rows {
   goals: SavingsGoal;
 }
 
-export type FinanceTable = keyof Rows;
+type FinanceTable = keyof Rows;
 
 export interface FinanceData extends Record<FinanceTable, unknown[]> {
   accounts: Account[];

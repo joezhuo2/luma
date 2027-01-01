@@ -1,3 +1,4 @@
+import { isObject } from "@/lib/values";
 export const TASKBAR_ITEMS = ["mail", "tasks", "trades", "financials", "observatory", "orbit", "weather", "cpu", "ram", "igpu", "gpu", "disk", "network", "limits", "github", "time", "wallpaper", "clock", "calendar"] as const;
 export type TaskbarItem = (typeof TASKBAR_ITEMS)[number];
 
@@ -57,7 +58,6 @@ const CHOICES: Record<string, readonly string[]> = {
   dictation: ["off", "rightctrl", "rightalt"],
 };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function fill<T extends object>(defaults: T, raw: unknown): T {
   if (!isObject(raw)) return defaults;

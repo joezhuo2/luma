@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { isDesktop } from "@/lib/platform";
-import { TRAY_QUICK_ADD_EVENT } from "@/lib/tray";
+import { isDesktop } from "@/lib/native/platform";
+import { TRAY_QUICK_ADD_EVENT } from "@/lib/native/tray";
 
 /**
  * Calls `onQuickAdd` when "Quick Add…" is picked from the desktop tray. Rust

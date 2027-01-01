@@ -7,9 +7,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Row } from "@/components/views/settings/rows";
-import { appUi } from "@/lib/appUi";
-import { keyLabel, presetKeyId, useKeymapOverrides } from "@/lib/keymap";
-import { DEFAULT_SCHEDULE, MAX_PRESETS, PRESET_NAME_MAX, presets, usePresets, type Preset } from "@/lib/presets";
+import { appUi } from "@/lib/app/appUi";
+import { keyLabel, presetKeyId, useKeymapOverrides } from "@/lib/settings/keymap";
+import { DEFAULT_SCHEDULE, MAX_PRESETS, PRESET_NAME_MAX, presets, usePresets, type Preset } from "@/lib/cards/presets";
 import { cn } from "@/lib/utils";
 
 const DAYS = [

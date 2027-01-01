@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
-import { MOOD_MAX, type Mood } from "@/lib/dailyNote";
-import { useOrbitStore } from "@/lib/orbitStore";
+import { MOOD_MAX, type Mood } from "@/lib/obsidian/dailyNote";
+import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { IconButton } from "@/components/ui/icon-button";
 import { MOOD_COLORS, moodName } from "@/modules/orbit/moodScale";
 

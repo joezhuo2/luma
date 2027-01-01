@@ -4,11 +4,11 @@ import { CardFrame } from "@/components/cards/CardFrame";
 import { useCard, type CardProps } from "@/components/cards/card";
 import { useOrbitReview, type OrbitReviewResult } from "@/hooks/useOrbitReview";
 import { useSeenNow } from "@/hooks/useSeenNow";
-import { inProgressPeriod, latestReadyPeriod, type Review, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
-import { orbitStore } from "@/lib/orbitStore";
+import { inProgressPeriod, latestReadyPeriod, type Review, type ReviewKind, type ReviewPeriod } from "@/lib/orbit/orbitReview";
+import { orbitStore } from "@/lib/orbit/orbitStore";
 import { cn } from "@/lib/utils";
 
-export interface OrbitView {
+interface OrbitView {
   result: OrbitReviewResult;
   period: ReviewPeriod;
   inProgress: boolean;

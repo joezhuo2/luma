@@ -3,9 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNow, useOrbitReview } from "@/hooks/useOrbitReview";
 import { createVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { REVIEW_KINDS, exportPath, kindLabel, latestReadyPeriod, toMarkdown, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
-import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
-import { useIsInstalled } from "@/lib/installedModules";
+import { REVIEW_KINDS, exportPath, kindLabel, latestReadyPeriod, toMarkdown, type ReviewKind, type ReviewPeriod } from "@/lib/orbit/orbitReview";
+import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
+import { useIsInstalled } from "@/lib/settings/installedModules";
 import { useFinishedMarkdown } from "@/modules/orbit/useFinished";
 import { useStudyMarkdown, withSection } from "@/modules/orbit/useOrbitStudy";
 

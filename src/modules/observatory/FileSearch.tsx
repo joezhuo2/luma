@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { appUi } from "@/lib/appUi";
-import { isDesktop } from "@/lib/platform";
+import { appUi } from "@/lib/app/appUi";
+import { isDesktop } from "@/lib/native/platform";
 import { cn } from "@/lib/utils";
 import { pageTexts } from "./aiAsk";
 import { findInPages, nameMatches, searchTerms } from "./fileMatch";

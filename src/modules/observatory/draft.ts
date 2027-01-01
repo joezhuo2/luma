@@ -1,4 +1,4 @@
-import { askAi, parseJsonReply } from "@/lib/ai";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
 import { slugify, type Course, type Topic } from "./model";
 import { BLANK, isComplete, toDraft, type Fields } from "./questionFields";
 import { AI_UNVERIFIED, parseQuestions, topicSummary, type QuestionDraft, type QuestionType } from "./questions";
@@ -17,7 +17,7 @@ const strs = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []
 const rec = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
 const tag = (name: string, text: string) => `<${name}>\n${text.replace(new RegExp(`</?${name}>`, "gi"), "")}\n</${name}>`;
 
-export const draftingAi = () => (readObservatorySettings().aiDraft ? observatoryAi() : null);
+const draftingAi = () => (readObservatorySettings().aiDraft ? observatoryAi() : null);
 
 async function ask(system: string, user: string, maxTokens: number): Promise<Record<string, unknown>> {
   const ai = draftingAi();

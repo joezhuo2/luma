@@ -37,11 +37,7 @@ fn git_index(cwd: &Path, args: &[&str], index: Option<&Path>) -> Result<String, 
     .envs(env.iter().map(|(k, v)| (k, v)))
     .stdin(Stdio::null());
   if let Some(index) = index { command.env("GIT_INDEX_FILE", index); }
-  #[cfg(windows)]
-  {
-    use std::os::windows::process::CommandExt;
-    command.creation_flags(0x0800_0000);
-  }
+  super::job::no_window(&mut command);
   let out = command.output().map_err(|e| format!("Could not run git: {e}"))?;
   if out.status.success() {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())

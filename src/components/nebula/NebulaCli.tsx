@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { harnessNative } from "@/lib/harness/native";
-import { TerminalHub, closeTerminal, listTerminals, onTerminalEvent, openTerminal, writeTerminal } from "@/lib/terminalNative";
+import { TerminalHub, closeTerminal, listTerminals, onTerminalEvent, openTerminal, writeTerminal } from "@/lib/native/terminalNative";
 import { TerminalPane } from "./TerminalPane";
+import { errorText } from "@/lib/values";
 
-export type CliKind = "claude" | "codex";
+type CliKind = "claude" | "codex";
 
 const CLIS: Record<CliKind, { label: string; product: string; folderKey: string }> = {
   claude: { label: "Claude CLI", product: "Claude Code", folderKey: "luna-nebula-cli-folder" },
@@ -79,7 +80,7 @@ export default function NebulaCli({ cli, projects }: { cli: CliKind; projects: {
         setSession({ id: info.id, shell: info.shell, exited: info.exited });
       } catch (err) {
         setSession(null);
-        toast.error(`Could not start ${label}`, { description: err instanceof Error ? err.message : String(err) });
+        toast.error(`Could not start ${label}`, { description: errorText(err) });
       } finally {
         setBusy(false);
       }

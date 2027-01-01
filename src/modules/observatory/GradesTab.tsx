@@ -12,6 +12,7 @@ import { bestOf, computeGrades, neededFor, TARGETS, toGpa, type ItemGrade, type 
 import type { Course, Graded, Score } from "./model";
 import { useObservatorySettings } from "./settings";
 import { saveCourse } from "./store";
+import { errorText } from "@/lib/values";
 
 type Items = Pick<Course, "exams" | "assessments">;
 type Kind = keyof Items;
@@ -144,7 +145,7 @@ export const GradesTab = forwardRef<GradesHandle, { course: Course; onEdit: () =
       await queryClient.invalidateQueries({ queryKey: ["vault"] });
       return true;
     } catch (err) {
-      toast.error("Could not save grades", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save grades", { description: errorText(err) });
       return false;
     } finally {
       s.saving--;

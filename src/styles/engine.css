@@ -1,0 +1,106 @@
+@layer components {
+  :root {
+    --engine-glass-top: 9.5 65.5% 11.4%;
+    --engine-glass-deep: 4.6 68.4% 3.7%;
+    --engine-shadow: 10 100% 2.4%;
+    --engine-ink: 33.3 100% 96.5%;
+    --engine-highlight: 34.3 100% 91.8%;
+    --engine-frost-pale: 32.1 97.7% 83.1%;
+    --engine-frost: 30.7 97.2% 72.4%;
+    --engine-glow: 27 96% 61%;
+    --engine-orange: 24.6 95% 53.1%;
+    --engine-sidebar-top: 10.4 69.7% 12.9%;
+    --engine-sidebar-mid: 5.5 64.7% 3.3%;
+    --engine-sidebar-bottom: 13.1 72.7% 17.3%;
+    --engine-box-top: 7.1 68% 9.8%;
+    --engine-box-deep: 6.7 81.8% 4.3%;
+  }
+
+  /* The Engine's palette: the red black hole's embers and molten orange over
+     near-black. On <body> as well (Index.tsx) so portalled popups follow it. */
+  .engine-root,
+  body.engine-theme {
+    --background: 10 45% 4%;
+    --popover: 12 40% 9%;
+    --card: 12 38% 12%;
+    --secondary: 14 34% 18%;
+    --muted: 14 30% 15%;
+    --border: 18 42% 24%;
+    --input: 18 42% 24%;
+    --primary: 22 95% 55%;
+    --primary-foreground: 10 45% 4%;
+    --ring: 30 95% 62%;
+    --accent: 40 95% 58%;
+    --glow-indigo: 20 95% 58%;
+    --muted-foreground: 24 28% 74%;
+    --glass-border: 28 100% 88%;
+  }
+
+  /* Page panels: dark ember glass, so text reads over the bright disk. Same
+     opacity as the Horizon's panels. */
+  .engine-root main {
+    --glass-card-bg: linear-gradient(160deg, hsl(var(--engine-glass-top) / 0.55), hsl(var(--engine-glass-deep) / 0.65));
+    --glass-card-border: hsl(var(--engine-frost) / 0.16);
+    --glass-card-shadow:
+      0 8px 32px hsl(var(--engine-shadow) / 0.55),
+      0 0 36px hsl(var(--engine-orange) / 0.07),
+      inset 0 1px 0 hsl(var(--engine-highlight) / 0.07);
+    --glass-hover-bg: var(--glass-card-bg);
+    --glass-hover-border: var(--glass-card-border);
+    --glass-hover-shadow: var(--glass-card-shadow);
+    --glass-hover-hover-border: hsl(var(--engine-glow) / 0.4);
+    --glass-hover-hover-shadow:
+      0 8px 32px hsl(var(--engine-shadow) / 0.55),
+      0 0 24px hsl(var(--engine-orange) / 0.18),
+      inset 0 1px 0 hsl(var(--engine-highlight) / 0.1);
+    /* The list is taller than the board: keep the scrollbar's space so
+       switching views doesn't shift the page sideways. */
+    scrollbar-gutter: stable;
+  }
+
+  /* A newly opened view fades in (ViewEnter in Index.tsx). Never on the
+     wrapper: opacity on an ancestor of a backdrop-filter drops the blur, so
+     each glass card fades on its own, and so does any element beside them
+     with no glass card inside it (headers, toolbars). The fill is backwards
+     only, so once done the animation leaves nothing behind. ViewEnter marks
+     these with `data-view-fade`. */
+  .view-enter[data-entering] [data-view-fade] {
+    animation: view-enter 400ms ease-out backwards;
+  }
+
+  @keyframes view-enter {
+    from { opacity: 0; }
+  }
+
+  /* List/Board fade (TasksPage.tsx). Each glass card and header fades on its
+     own: opacity on an ancestor of a backdrop-filter would cut the blur off.
+     A CSS animation outranks the inline opacity Motion leaves on task rows,
+     and hands it back when it ends. */
+  .engine-view[data-fade="out"] :is(.glass-card, .glass-card-hover, [data-fade-unit]) {
+    animation: engine-view-out 200ms ease-out both;
+  }
+
+  .engine-view[data-fade="in"] :is(.glass-card, .glass-card-hover, [data-fade-unit]) {
+    animation: engine-view-in 200ms ease-out both;
+  }
+
+  @keyframes engine-view-out {
+    to { opacity: 0; }
+  }
+
+  @keyframes engine-view-in {
+    from { opacity: 0; }
+  }
+
+  .sidebar-engine {
+    background: linear-gradient(180deg, hsl(var(--engine-sidebar-top) / 0.75) 0%, hsl(var(--engine-sidebar-mid) / 0.85) 50%, hsl(var(--engine-sidebar-bottom) / 0.6) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--engine-glow) / 0.32),
+      6px 0 28px hsl(var(--engine-orange) / 0.16);
+  }
+
+  .sidebar-engine button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--engine-glow) / 0.5));
+  }
+}

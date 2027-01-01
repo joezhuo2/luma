@@ -7,9 +7,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAppActions, useTasks } from "@/contexts/AppContext";
 import { useLinkActions, useRelated, type RelatedLink } from "@/hooks/useItemLinks";
 import { useItems } from "@/hooks/useItems";
-import { itemKey, KINDS, type Item, type ItemKind, type ItemRef } from "@/lib/items";
-import { openItem } from "@/lib/openItem";
-import { undoToast } from "@/lib/undo";
+import { itemKey, KINDS, type Item, type ItemKind, type ItemRef } from "@/lib/items/items";
+import { openItem } from "@/lib/items/openItem";
+import { undoToast } from "@/lib/app/undo";
 import { cn } from "@/lib/utils";
 import { ItemHint } from "./Hints";
 import { LinkPicker } from "./LinkPicker";

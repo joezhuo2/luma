@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { m } from "framer-motion";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import { useActionPhase, type Phase } from "./useActionPhase";
 
 export function PhaseLabel({ phase, pending, done, children }: { phase: Phase; pending: string; done: string; children: ReactNode }) {

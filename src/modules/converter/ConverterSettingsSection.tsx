@@ -8,8 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { openExternal } from "@/lib/platform";
-import { undoToast } from "@/lib/undo";
+import { openExternal } from "@/lib/native/platform";
+import { undoToast } from "@/lib/app/undo";
 import { useTaskbar } from "@/modules/taskbar/store";
 import { Heading, type RowComponent } from "@/modules/taskbar/rows";
 import { converterApi } from "./api";
@@ -17,6 +17,7 @@ import { CATEGORY_LABELS, KEYS_NOTE, KIND_LABELS, vkName } from "./format";
 import { IconChoice } from "./IconChoice";
 import { PresetEditor } from "./PresetEditor";
 import type { ConverterConfig, Preset, ToolStatus } from "./types";
+import { errorText, plural } from "@/lib/values";
 
 const WHISPER_MODELS = ["tiny", "base", "small", "medium"];
 
@@ -26,8 +27,6 @@ const NEW_PRESET: Preset = {
   strip_metadata: false, trim_start: 0, trim_end: 0, op: "", crop: "", grayscale: false, favicon: false, lossless: false,
   strip_gps: false, fade_s: 0, speed: 1, cut_start: 0, cut_len: 0, key: 0, args: "",
 };
-
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 function Alert({ text }: { text: string | null }) {
   return text ? (
@@ -94,7 +93,7 @@ function ToolsBlock({ Row, model, onModel }: { Row: RowComponent; model: string;
     () =>
       converterApi.tools().then(
         (list) => setTools(list),
-        (err) => setError(message(err)),
+        (err) => setError(errorText(err)),
       ),
     [],
   );
@@ -114,7 +113,7 @@ function ToolsBlock({ Row, model, onModel }: { Row: RowComponent; model: string;
     setError(null);
     const failed = await converterApi.installTool(tool.id).then(
       () => null,
-      (err) => message(err),
+      (err) => errorText(err),
     );
     await refresh();
     setBusy(null);
@@ -200,9 +199,9 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
       setPresets(list);
       setText("");
       setPanel(null);
-      setStatus({ ok: true, text: `Imported ${added} preset${added === 1 ? "" : "s"}.` });
+      setStatus({ ok: true, text: `Imported ${plural(added, "preset")}.` });
     } catch (err) {
-      setStatus({ ok: false, text: message(err) });
+      setStatus({ ok: false, text: errorText(err) });
     }
   };
 
@@ -211,7 +210,7 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
       await navigator.clipboard.writeText(await converterApi.presetsExport());
       toast.success("Presets copied");
     } catch (err) {
-      setStatus({ ok: false, text: message(err) });
+      setStatus({ ok: false, text: errorText(err) });
     }
   };
 
@@ -221,7 +220,7 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
       setPanel(null);
       setStatus(null);
     } catch (err) {
-      setStatus({ ok: false, text: message(err) });
+      setStatus({ ok: false, text: errorText(err) });
     }
   };
 
@@ -271,7 +270,7 @@ function PresetsBlock({ Row, presets, keysUsable, savePresets, setPresets }: {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
-                  if (file) void file.text().then(importText, (err) => setStatus({ ok: false, text: message(err) }));
+                  if (file) void file.text().then(importText, (err) => setStatus({ ok: false, text: errorText(err) }));
                 }}
               />
               <IconButton icon={FileUp} label="From file" variant="ghost" onClick={() => fileRef.current?.click()} />
@@ -330,7 +329,7 @@ export function ConverterSettingsSection({ Row }: { Row: RowComponent }) {
         saved.current = c;
         setConfig(c);
       },
-      (err) => setLoadError(message(err)),
+      (err) => setLoadError(errorText(err)),
     );
   }, []);
 
@@ -350,7 +349,7 @@ export function ConverterSettingsSection({ Row }: { Row: RowComponent }) {
     } catch (err) {
       saved.current = before;
       setConfig(before);
-      return message(err);
+      return errorText(err);
     }
   };
 

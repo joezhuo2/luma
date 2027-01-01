@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render } from "@testing-library/react";
-import { portal } from "@/lib/portalStore";
+import { portal } from "@/lib/portal/portalStore";
 
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => true }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => true }));
 
 const { SidebarNav } = await import("./Navigation");
 

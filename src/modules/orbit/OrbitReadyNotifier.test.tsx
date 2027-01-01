@@ -4,7 +4,7 @@ import { act, render } from "@testing-library/react";
 const toastMock = vi.fn();
 vi.mock("sonner", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
 const notifyMock = vi.fn();
-vi.mock("@/lib/notifications", () => ({ playNotificationSound: vi.fn(), notify: (...args: unknown[]) => notifyMock(...args) }));
+vi.mock("@/lib/app/notifications", () => ({ playNotificationSound: vi.fn(), notify: (...args: unknown[]) => notifyMock(...args) }));
 let now = new Date("2026-10-11T18:00:00");
 vi.mock("@/hooks/useOrbitReview", () => ({ useNow: () => now }));
 
@@ -12,8 +12,8 @@ vi.mock("@/hooks/useVault", () => ({ useVaultNotes: () => ({ isSuccess: true }) 
 
 import OrbitReadyNotifier, { DAY_READY_TOAST_ID, ORBIT_READY_TOAST_ID } from "./OrbitReadyNotifier";
 import { dayDrafts } from "./draftDays";
-import { orbitStore } from "@/lib/orbitStore";
-import { notifySettings } from "@/lib/notifySettings";
+import { orbitStore } from "@/lib/orbit/orbitStore";
+import { notifySettings } from "@/lib/settings/notifySettings";
 
 /** Monthly and yearly already opened, so only the week ending Oct 11 is new at 6 PM. */
 function seenOlder() {

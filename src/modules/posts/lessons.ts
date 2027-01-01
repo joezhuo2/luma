@@ -1,10 +1,11 @@
-import { note, splitNote } from "@/lib/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
+import { plural } from "@/lib/values";
 import { section, setSection } from "@/modules/jobs/noteBody";
 import { firstLine, OPENING_LABEL, PLATFORM_LABEL, type Post } from "./model";
 
 export const LESSONS_FILE = "_lessons.md";
 export const MIN_RATED = 5;
-export const LEARN_EVERY_MS = 60 * 60 * 1000;
+const LEARN_EVERY_MS = 60 * 60 * 1000;
 
 export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -16,7 +17,7 @@ export type Rated = Post & { views: number };
 
 export const ratedPosts = (posts: Post[]): Rated[] => posts.filter((p): p is Rated => p.status === "posted" && p.views !== null).sort((a, b) => b.views - a.views);
 
-export const lengthBand = (text: string) => (text.length <= 280 ? "Up to 280 characters" : text.length <= 700 ? "281 to 700 characters" : "Over 700 characters");
+const lengthBand = (text: string) => (text.length <= 280 ? "Up to 280 characters" : text.length <= 700 ? "281 to 700 characters" : "Over 700 characters");
 
 export interface Group {
   label: string;
@@ -52,14 +53,14 @@ export function numbers(posts: Post[]): Numbers {
   };
 }
 
-const views = (n: number) => `${Math.round(n)} ${Math.round(n) === 1 ? "view" : "views"}`;
+const views = (n: number) => plural(Math.round(n), "view");
 
 export function numbersText(n: Numbers): string {
   if (!n.rated.length) return "No posts with views yet.";
-  const group = (title: string, rows: Group[]) => [`**${title}**`, "", ...rows.map((g) => `- ${g.label}: median ${views(g.median)} over ${g.count} ${g.count === 1 ? "post" : "posts"}`), ""];
+  const group = (title: string, rows: Group[]) => [`**${title}**`, "", ...rows.map((g) => `- ${g.label}: median ${views(g.median)} over ${plural(g.count, "post")}`), ""];
   const list = (title: string, rows: Rated[]) => (rows.length ? [`**${title}**`, "", ...rows.map((p) => `- ${views(p.views)}, ${OPENING_LABEL[p.opening]}, ${PLATFORM_LABEL[p.platform]}: ${firstLine(p.text, 100)}`), ""] : []);
   return [
-    `${n.rated.length} ${n.rated.length === 1 ? "post" : "posts"} with views, median ${views(median(n.rated.map((p) => p.views)))}.`,
+    `${plural(n.rated.length, "post")} with views, median ${views(median(n.rated.map((p) => p.views)))}.`,
     "",
     ...group("By opening", n.openings),
     ...group("By platform", n.platforms),

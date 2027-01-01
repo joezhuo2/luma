@@ -4,14 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
-import { isDesktop } from "@/lib/platform";
-import { undoToast } from "@/lib/undo";
+import { isDesktop } from "@/lib/native/platform";
+import { undoToast } from "@/lib/app/undo";
 import type { Course } from "./model";
 import { filedTitle, moveResource, useResources, type Resource } from "./resources/ingest";
 import { sortByKeywords } from "./resources/sort";
 import { RESOURCE_DIRS } from "./resources/paths";
 import type { ResourceType } from "./resources/types";
 import { SortPopup } from "./SortPopup";
+import { errorText } from "@/lib/values";
 
 export function InboxView({ courses, onClose }: { courses: Course[]; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -28,11 +29,11 @@ export function InboxView({ courses, onClose }: { courses: Course[]; onClose: ()
       await refresh();
       undoToast(filedTitle(r.name, filed), () =>
         void moveResource(filed.sidecar, null, r.type).then(refresh, (err: unknown) =>
-          toast.error(`Could not move ${r.name} back`, { description: err instanceof Error ? err.message : String(err) }),
+          toast.error(`Could not move ${r.name} back`, { description: errorText(err) }),
         ),
       );
     } catch (err) {
-      toast.error(`Could not file ${r.name}`, { description: err instanceof Error ? err.message : String(err) });
+      toast.error(`Could not file ${r.name}`, { description: errorText(err) });
     }
   };
 

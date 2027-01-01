@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AppIcon } from "@/components/portal/PortalNavbar";
-import { PRESETS, createCustomApp, type PortalApp, type PortalPreset } from "@/lib/portalApps";
+import { PRESETS, createCustomApp, type PortalApp, type PortalPreset } from "@/lib/portal/portalApps";
 
 interface AddPortalAppDialogProps {
   open: boolean;

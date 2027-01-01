@@ -9,8 +9,8 @@ import { ThemedSelect } from "@/components/ui/field-controls";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchRawNote, saveVaultNote } from "@/hooks/useVault";
 import { cn } from "@/lib/utils";
-import { undoToast } from "@/lib/undo";
-import { writeVaultBinary } from "@/lib/vaultNative";
+import { undoToast } from "@/lib/app/undo";
+import { writeVaultBinary } from "@/lib/native/vaultNative";
 import { unverifiedBadge } from "./CardSource";
 import { IconButton } from "@/components/ui/icon-button";
 import type { Topic } from "./model";
@@ -24,6 +24,7 @@ import { isUnclear, pdfPathOf, questionDraft } from "./resources/process";
 import type { Region } from "./resources/types";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
 import { saveQuestion } from "./store";
+import { errorText, plural } from "@/lib/values";
 
 const UNSORTED = "__unsorted";
 
@@ -78,7 +79,7 @@ export const PoolView = memo(function PoolView({ path, code, topics, doc, type =
   if (isLoading) return <SkeletonLines count={4} />;
   if (error || !pool) return <p className="text-sm text-muted-foreground">No questions found here yet.</p>;
 
-  const fail = (title: string, err: unknown) => toast.error(title, { description: err instanceof Error ? err.message : String(err) });
+  const fail = (title: string, err: unknown) => toast.error(title, { description: errorText(err) });
 
   const update = async (change: (items: PoolItem[]) => PoolItem[]) => {
     const raw = await fetchRawNote(path);
@@ -194,7 +195,7 @@ export const PoolView = memo(function PoolView({ path, code, topics, doc, type =
   const rejectAll = async () => {
     const ids = new Set(open.map((i) => i.id));
     const ok = await setState(ids, "rejected");
-    if (ok) undoToast(`Rejected ${ids.size} ${ids.size === 1 ? "question" : "questions"}`, () => void setState(ids, "pool"));
+    if (ok) undoToast(`Rejected ${plural(ids.size, "question")}`, () => void setState(ids, "pool"));
     return ok;
   };
   const acceptAllHint = ready.length

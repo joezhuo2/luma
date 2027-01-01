@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Orbit } from "lucide-react";
 import { CardLine } from "@/components/cards/CardFrame";
 import { bodyPx } from "@/components/cards/cardRows";
-import { MOOD_MAX } from "@/lib/dailyNote";
-import type { Review } from "@/lib/orbitReview";
-import { useOrbitStore } from "@/lib/orbitStore";
+import { MOOD_MAX } from "@/lib/obsidian/dailyNote";
+import type { Review } from "@/lib/orbit/orbitReview";
+import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
+import { dayLabel } from "@/modules/orbit/bits";
 import { MOOD_COLORS, moodColor, moodName } from "@/modules/orbit/moodScale";
 import { useDayEntries } from "@/modules/orbit/useDayEntries";
 import { OrbitFrame, reviewCard, useOrbitPage, type ReviewCardProps } from "@/modules/orbit/view";
@@ -13,9 +14,6 @@ import { RING, RING_LABEL, monthAngle, ringPoint, yearRing } from "@/modules/orb
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 };
-
-const dayLabel = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 export function MoodYear({ review, showOnMount, h = 3, months = false }: { review: Review; showOnMount: boolean; h?: number; months?: boolean }) {
   const { entries, loading, failed } = useDayEntries(review);

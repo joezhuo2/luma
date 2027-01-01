@@ -14,8 +14,8 @@ const summary = { loading: false, hasCourses: true, due: 1, next: null, upcoming
 
 vi.mock("./useStudySummary", () => ({ useStudySummary: () => summary }));
 vi.mock("./useDropFiling", () => ({ useDropFiling: () => ({ handle, reading: 0, popup: null }) }));
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<typeof import("@/lib/platform")>()), isDesktop: () => true }));
-vi.mock("@/lib/appActivity", async (orig) => ({ ...(await orig<typeof import("@/lib/appActivity")>()), useAppActivity: () => ({ visible: true, still: true }) }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<typeof import("@/lib/native/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/app/appActivity", async (orig) => ({ ...(await orig<typeof import("@/lib/app/appActivity")>()), useAppActivity: () => ({ visible: true, still: true }) }));
 vi.mock("./focus", () => ({ requestFocus: vi.fn(), releaseFocus: vi.fn() }));
 vi.mock("./useObservatory", () => ({
   useCourses: () => ({ courses: [{ course, path: "" }], loading: false, error: null }),

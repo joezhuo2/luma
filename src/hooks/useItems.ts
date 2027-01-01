@@ -7,8 +7,8 @@ import { useMailDigest, useMailStatus } from "@/hooks/useMail";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { useTrades } from "@/hooks/useTrades";
 import { useVaultNotes } from "@/hooks/useVault";
-import { useInstalledModules } from "@/lib/installedModules";
-import { ITEM_KINDS, KINDS, type Item, type ItemKind, type ItemRef } from "@/lib/items";
+import { useInstalledModules } from "@/lib/settings/installedModules";
+import { ITEM_KINDS, KINDS, type Item, type ItemKind, type ItemRef } from "@/lib/items/items";
 import {
   COMPLETE,
   eventItems,
@@ -21,10 +21,10 @@ import {
   transactionItems,
   wishItems,
   type ItemSource,
-} from "@/lib/itemSources";
-import { mailWasConnected, type MailDigest } from "@/lib/mail";
-import { PALETTE_EVENT_DAYS_AHEAD, PALETTE_EVENT_DAYS_BACK } from "@/lib/paletteSearch";
-import { usesSidecar } from "@/lib/platform";
+} from "@/lib/items/itemSources";
+import { mailWasConnected, type MailDigest } from "@/lib/mail/mail";
+import { PALETTE_EVENT_DAYS_AHEAD, PALETTE_EVENT_DAYS_BACK } from "@/lib/search/paletteSearch";
+import { usesSidecar } from "@/lib/native/platform";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { useWishlist } from "@/modules/financials/wishlist/store";
 import { useObservatorySettings } from "@/modules/observatory/settings";

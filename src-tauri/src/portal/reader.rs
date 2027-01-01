@@ -7,7 +7,8 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use tauri::webview::{NewWindowResponse, WebviewBuilder};
 use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl};
 
-use super::{check_id, data_dir, parse_home, same_site, PortalState, BACKGROUND, BROWSER_ARGS, MAIN, PARKED_OFFSET};
+use super::links::{check_id, parse_home, same_site};
+use super::{data_dir, PortalState, BACKGROUND, BROWSER_ARGS, MAIN, PARKED_OFFSET};
 
 const MAX_WAIT: Duration = Duration::from_secs(250);
 const EVERY: Duration = Duration::from_secs(1);

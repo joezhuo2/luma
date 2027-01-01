@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpToLine, LogIn, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -7,10 +7,10 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { AI_PLANS, useAccountAction, useAiPlans, type AiPlan, type PlanAccount } from "@/lib/ai";
-import { isDesktop, openExternal } from "@/lib/platform";
-import { openPlanLogin } from "@/lib/planLogin";
-import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
+import { AI_PLANS, useAccountAction, useAiPlans, type AiPlan, type PlanAccount } from "@/lib/ai/ai";
+import { isDesktop, openExternal } from "@/lib/native/platform";
+import { openPlanLogin } from "@/lib/native/planLogin";
+import { errorText } from "@/lib/values";
 
 type RowType = (props: { title: string; description: string; children: ReactNode }) => ReactNode;
 
@@ -26,12 +26,11 @@ function PlanRow({ Row, plan, children }: { Row: RowType; plan: AiPlan; children
   const { title, program, get, about, many } = PLANS[plan];
   const plans = useAiPlans();
   const act = useAccountAction();
-  const navigate = useContext(NoteNavigateContext);
   const [name, setName] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<PlanAccount | null>(null);
   const [opening, setOpening] = useState(false);
   const state = plans.data?.[plan];
-  const failed = (err: unknown) => toast.error(`Could not change ${title}`, { description: err instanceof Error ? err.message : String(err) });
+  const failed = (err: unknown) => toast.error(`Could not change ${title}`, { description: errorText(err) });
   const busy = opening || act.isPending;
 
   const signIn = async (env: Record<string, string>) => {

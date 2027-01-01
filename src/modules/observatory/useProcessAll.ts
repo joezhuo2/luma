@@ -6,6 +6,7 @@ import type { Topic } from "./model";
 import type { Resource } from "./resources/ingest";
 import { acceptClear, processResource } from "./resources/process";
 import { useObservatorySettings } from "./settings";
+import { plural } from "@/lib/values";
 
 export interface ProcessJob { resource: Resource; code: string; topics: Topic[] }
 
@@ -34,7 +35,7 @@ export function useProcessAll() {
       await queryClient.invalidateQueries({ queryKey: ["vault"] });
       setRunning(false);
     }
-    const title = `Processed ${jobs.length - failed.length} PDF${jobs.length - failed.length === 1 ? "" : "s"}, added ${added} question${added === 1 ? "" : "s"} to Review`;
+    const title = `Processed ${jobs.length - failed.length} PDF${jobs.length - failed.length === 1 ? "" : "s"}, added ${plural(added, "question")} to Review`;
     if (failed.length) {
       const shown = failed.slice(0, 5).join("\n") + (failed.length > 5 ? `\nand ${failed.length - 5} more (details in the console)` : "");
       toast.warning(`${title}; ${failed.length} failed`, { id, description: shown, duration: 20_000 });

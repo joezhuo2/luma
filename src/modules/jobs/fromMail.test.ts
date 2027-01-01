@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MailItem } from "@/lib/mail";
+import type { MailItem } from "@/lib/mail/mail";
 import { fieldsFromMail, mailSuggestions, roleFromSubject } from "./fromMail";
 import { EMPTY_JOB, type Job } from "./model";
 

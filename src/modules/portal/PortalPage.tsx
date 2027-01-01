@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, MonitorSmartphone, Orbit, Plus, RotateCw } from "lucide-react";
+import { MonitorSmartphone, Orbit, Plus } from "lucide-react";
 import { toast } from "sonner";
 import PortalNavbar, { AppIcon, type Confirm } from "@/components/portal/PortalNavbar";
 import AddPortalAppDialog from "@/components/portal/AddPortalAppDialog";
 import PortalSkeleton from "@/components/portal/PortalSkeleton";
 import { portalUnloader, startPortalSession, usePortal, usePortalOcclusion } from "@/hooks/usePortal";
 import { useFocusMuted } from "@/hooks/usePomodoro";
-import { bindingFor, pressed, useKeymapOverrides } from "@/lib/keymap";
-import { isDesktop } from "@/lib/platform";
-import { PRESETS, type PortalApp, type PortalBadge } from "@/lib/portalApps";
+import { bindingFor, pressed, useKeymapOverrides } from "@/lib/settings/keymap";
+import { isDesktop } from "@/lib/native/platform";
+import { PRESETS, type PortalApp, type PortalBadge } from "@/lib/portal/portalApps";
 import {
   PORTAL_FADE_MS,
   fadeOutPortal,
@@ -24,17 +24,13 @@ import {
   snapshotAndHidePortal,
   type PortalNavAction,
   type PortalShortcut,
-} from "@/lib/portalNative";
-import { portal } from "@/lib/portalStore";
+} from "@/lib/native/portalNative";
+import { portal } from "@/lib/portal/portalStore";
+import { errorText } from "@/lib/values";
+import { followHost } from "./followHost";
+import { PortalFailure, PortalScreen } from "./PortalScreen";
 
 const PORTAL_SHORTCUTS: PortalShortcut[] = ["next", "previous", "close", "reload"];
-
-/** How long bounds are re-measured every frame after mounting (the page slides in). */
-const MOUNT_TRACK_MS = 400;
-
-function errorText(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function hostOf(url: string) {
   try {
@@ -170,23 +166,15 @@ export default function PortalPage() {
         cancelled = true;
       };
     }
-    let lastKey = "";
     let inflight = false;
     let queued = false;
 
-    const push = () => {
-      if (cancelled) return;
-      const r = host.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return;
-      const bounds = { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
-      const key = `${bounds.x},${bounds.y},${bounds.width},${bounds.height}`;
-      if (key === lastKey) return;
+    const following = followHost(host, (bounds) => {
       if (inflight) {
         queued = true;
-        return;
+        return false;
       }
       inflight = true;
-      lastKey = key;
       // The snapshot already shows the page, so it reappears without a fade.
       const resuming = snapshotRef.current?.id === active.id;
       showPortalApp(active, bounds, !resuming)
@@ -212,27 +200,14 @@ export default function PortalPage() {
           inflight = false;
           if (queued) {
             queued = false;
-            push();
+            following.push();
           }
         });
-    };
-
-    const until = performance.now() + MOUNT_TRACK_MS;
-    let frame = 0;
-    const follow = () => {
-      push();
-      if (performance.now() < until) frame = requestAnimationFrame(follow);
-    };
-    frame = requestAnimationFrame(follow);
-    const observer = new ResizeObserver(push);
-    observer.observe(host);
-    window.addEventListener("resize", push);
+    });
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("resize", push);
+      following.stop();
     };
   }, [desktop, active, occluders, attempt, replaceSnapshot]);
 
@@ -388,21 +363,14 @@ export default function PortalPage() {
     );
   } else if (error && active && error.id === active.id) {
     content = (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <AlertTriangle className="h-8 w-8 text-destructive" />
-        <h3 className="text-base font-semibold">Could not open {active.name}</h3>
-        <p className="max-w-md text-xs text-white/55 [overflow-wrap:anywhere]">{error.message}</p>
-        <button
-          type="button"
-          className="portal-pill"
-          onClick={() => {
-            setError(null);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          <RotateCw className="w-4 h-4" /> Try again
-        </button>
-      </div>
+      <PortalFailure
+        name={active.name}
+        message={error.message}
+        onRetry={() => {
+          setError(null);
+          setAttempt((n) => n + 1);
+        }}
+      />
     );
   } else if (active && snapshot?.id === active.id) {
     // The page as it was before a menu or dialog hid the webview.
@@ -457,17 +425,9 @@ export default function PortalPage() {
         onNotifyChange={(app, notify) => portal.setNotify(app.id, notify)}
       />
 
-      <div className="portal-frame flex-1 min-h-0 mx-2 mb-2">
-        {/* The webview is a plain rectangle, so it goes on the inner screen,
-            inset far enough that its square corners clear the rounded ring. */}
-        <div className="portal-host h-full w-full">
-          <div ref={hostRef} className="portal-screen h-full w-full overflow-hidden">
-            <div key={active?.id ?? "none"} className="portal-fade h-full">
-              {content}
-            </div>
-          </div>
-        </div>
-      </div>
+      <PortalScreen hostRef={hostRef} appId={active?.id}>
+        {content}
+      </PortalScreen>
 
       <AddPortalAppDialog open={adding} onOpenChange={setAdding} apps={apps} onAdd={add} />
     </div>

@@ -6,10 +6,10 @@ import type { ChartStyle } from "@/components/charts/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAirQuality } from "@/hooks/useAirQuality";
 import { useSeenNow } from "@/hooks/useSeenNow";
-import { AQHI_MAX_KM, aqhiRisk, formatAqhi, uvOutlook, uvRisk, type RiskLevel } from "@/lib/airQuality";
-import { dayLengthChangeSeconds, daylightState, formatDayLengthChange, formatDuration } from "@/lib/daylight";
+import { AQHI_MAX_KM, aqhiRisk, formatAqhi, uvOutlook, uvRisk, type RiskLevel } from "@/lib/weather/airQuality";
+import { dayLengthChangeSeconds, daylightState, formatDayLengthChange, formatDuration } from "@/lib/weather/daylight";
 import { HourChart, weatherCard, type WeatherCardProps } from "@/modules/weather/weatherCard";
-import { BAD, chartColor, GOOD, HIGH, WARN } from "@/lib/palette";
+import { BAD, chartColor, GOOD, HIGH, WARN } from "@/lib/settings/palette";
 
 const READING_PX = 176;
 

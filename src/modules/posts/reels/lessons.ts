@@ -1,6 +1,7 @@
-import { note, splitNote } from "@/lib/frontmatter";
-import type { AskAiInput } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
+import type { AskAiInput } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
+import { plural } from "@/lib/values";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";
@@ -63,11 +64,11 @@ export const reelLine = (r: Reel) =>
     .filter(Boolean)
     .join("\n");
 
-export function reelNumbersText(n: ReelNumbers): string {
+function reelNumbersText(n: ReelNumbers): string {
   if (!n.rated.length) return "No reels with views yet.";
-  const group = (title: string, rows: Group[]) => (rows.length ? [`**${title}**`, "", ...rows.map((g) => `- ${g.label}: median ${Math.round(g.median)} views over ${g.count} ${g.count === 1 ? "reel" : "reels"}`), ""] : []);
+  const group = (title: string, rows: Group[]) => (rows.length ? [`**${title}**`, "", ...rows.map((g) => `- ${g.label}: median ${Math.round(g.median)} views over ${plural(g.count, "reel")}`), ""] : []);
   return [
-    `${n.rated.length} ${n.rated.length === 1 ? "reel" : "reels"} with views, median ${Math.round(median(n.rated.map((r) => r.views)))}.`,
+    `${plural(n.rated.length, "reel")} with views, median ${Math.round(median(n.rated.map((r) => r.views)))}.`,
     "",
     ...group("By project", n.projects),
     ...group("By length", n.lengths),
@@ -80,7 +81,7 @@ export function reelNumbersText(n: ReelNumbers): string {
 
 const newest = (reels: Reel[]) => reels.slice().sort((a, b) => b.date.localeCompare(a.date));
 
-export const droppedReels = (reels: Reel[]) =>
+const droppedReels = (reels: Reel[]) =>
   newest(reels.filter((r) => r.status === "dropped"))
     .slice(0, 15)
     .map((r) => `- Dropped${r.project ? `, ${r.project}` : ""}: ${reelTitle(r)}`)

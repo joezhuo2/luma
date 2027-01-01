@@ -4,11 +4,12 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { toast } from "sonner";
 import { useTasks, type Task } from "@/contexts/AppContext";
 import { localTimeZone, useCreateEvent } from "@/hooks/useGoogleCalendar";
-import { formatEstimate, suggestNextTask, suggestUpcomingTask, todaysOpenTasks } from "@/lib/capacity";
-import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
-import { planToday } from "@/lib/freeSlot";
-import { fromMinutes } from "@/lib/timeGrid";
+import { formatEstimate, suggestNextTask, suggestUpcomingTask, todaysOpenTasks } from "@/lib/tasks/capacity";
+import { capacityWindow, useCapacitySettings } from "@/lib/settings/capacitySettings";
+import { planToday } from "@/lib/tasks/freeSlot";
+import { fromMinutes } from "@/lib/calendar/timeGrid";
 import { toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { pickedCalendarId, useTodayCapacity, type TodayCapacityState } from "@/hooks/useTodayCapacity";
 
 /** "5 PM", "5:30 PM". */
@@ -85,7 +86,7 @@ function Track({ capacity, thin }: { capacity: TodayCapacityState; thin?: boolea
 }
 
 function unestimatedNote(n: number): string {
-  return `${n} task${n === 1 ? "" : "s"} without an estimate`;
+  return `${plural(n, "task")} without an estimate`;
 }
 
 /** The full bar, at the top of The Engine. */
@@ -128,7 +129,7 @@ export function CapacityCard() {
     );
     const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
     const done = results.filter((r) => r.status === "fulfilled").length;
-    if (done) toast.success(`Blocked time for ${done} task${done === 1 ? "" : "s"}`, { description: "See them in The Horizon." });
+    if (done) toast.success(`Blocked time for ${plural(done, "task")}`, { description: "See them in The Horizon." });
     if (failed) toast.error("Could not block the time", { description: String(failed.reason?.message ?? failed.reason) });
   };
 

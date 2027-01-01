@@ -1,4 +1,4 @@
-import type { KeymapAction } from "@/lib/keymap";
+import type { KeymapAction } from "@/lib/settings/keymap";
 
 export const HORIZON_KEYS: KeymapAction[] = [
   { id: "horizon.previous", category: "horizon", title: "Previous month, week or day", defaultKey: "KeyA" },

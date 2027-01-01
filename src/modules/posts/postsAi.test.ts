@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_ACTIVITY } from "@/lib/activity";
+import { NO_ACTIVITY } from "@/lib/orbit/activity";
 import { activityText, draftInput, draftRunPrompt, LINKEDIN_RULE, parseDrafts, parseLessons, stillUnknown, unknownNumbers } from "./postsAi";
 
 describe("AI drafts", () => {

@@ -1,5 +1,5 @@
-import type { FocusTask, PomodoroState } from "@/lib/pomodoro";
-import type { DictateOp } from "@/lib/dictation";
+import type { FocusTask, PomodoroState } from "@/lib/tasks/pomodoro";
+import type { DictateOp } from "@/lib/ai/dictation";
 import type { TidyAction } from "./tidy";
 import type { TodayAction } from "./todayTypes";
 

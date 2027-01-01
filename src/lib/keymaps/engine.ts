@@ -1,4 +1,4 @@
-import type { KeymapAction } from "@/lib/keymap";
+import type { KeymapAction } from "@/lib/settings/keymap";
 
 export const ENGINE_KEYS: KeymapAction[] = [
   { id: "engine.cycleView", category: "engine", title: "Switch to the next view", defaultKey: "KeyV" },

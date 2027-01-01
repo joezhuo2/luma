@@ -50,11 +50,7 @@ fn program_files(relative: &str) -> Option<PathBuf> {
 
 fn quiet(mut command: Command) -> Command {
   command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-  #[cfg(windows)]
-  {
-    use std::os::windows::process::CommandExt;
-    command.creation_flags(0x0800_0000);
-  }
+  crate::harness::job::no_window(&mut command);
   command
 }
 

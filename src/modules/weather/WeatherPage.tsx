@@ -2,13 +2,13 @@ import { m } from "framer-motion";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { useWeather } from "@/hooks/useWeather";
-import { atmosphere, useAtmosphere } from "@/lib/atmosphereStore";
+import { atmosphere, useAtmosphere } from "@/lib/weather/atmosphereStore";
 import { AirQualityCard, UvCard } from "@/modules/weather/AirSunCards";
 import { CityPicker } from "@/modules/weather/CityPicker";
 import { weatherCards } from "@/modules/weather/specs";
 import { CurrentCard, ForecastCard, HourlyCard, RainCard, SunMoonCard, WindCard } from "@/modules/weather/WeatherCards";
 
-export const CARDS = weatherCards({
+const CARDS = weatherCards({
   now: CurrentCard,
   hourly: HourlyCard,
   precipitation: RainCard,

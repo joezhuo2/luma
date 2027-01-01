@@ -1,5 +1,5 @@
-import type { Mood } from "@/lib/dailyNote";
-import { useOrbitStore } from "@/lib/orbitStore";
+import type { Mood } from "@/lib/obsidian/dailyNote";
+import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { MoodBar } from "@/modules/orbit/MoodBar";
 
 /** The mood bar and tags, for today or for the day being written up. */

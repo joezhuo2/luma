@@ -7,7 +7,7 @@ const TIMESTAMPS = ["created_at", "completed_at", "started_at", "ended_at", "arc
 
 export type Credentials = { refreshToken: string } | { email: string; password: string };
 
-export interface ImportOptions {
+interface ImportOptions {
   url: string;
   anonKey: string;
   credentials: Credentials;

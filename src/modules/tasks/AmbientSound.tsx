@@ -3,7 +3,8 @@ import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BUILT_IN, ambient, customSoundId, useAmbient } from "@/lib/ambient";
+import { BUILT_IN, ambient, customSoundId, useAmbient } from "@/lib/app/ambient";
+import { errorText } from "@/lib/values";
 
 export function AmbientSoundSelect() {
   const { sound, custom } = useAmbient();
@@ -39,7 +40,7 @@ export function AmbientSoundManager() {
       if (problem) toast.error(problem);
       else toast.success(`Added ${file.name}`);
     } catch (err) {
-      toast.error("Could not save the sound", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the sound", { description: errorText(err) });
     }
   };
   return (

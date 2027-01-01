@@ -47,7 +47,7 @@ Alternatives rejected:
 
 ### Runtime gating
 
-`src/lib/platform.ts` provides `isDesktop()`, `apiUrl()`, and `openExternal()`. It imports nothing from `@tauri-apps/*` at module level, so the web bundle contains no desktop code. `apiRequest` sends every API call through `apiUrl`, which switches to the sidecar only in the packaged app. `dev:desktop` loads from the Vite server, so relative paths keep working there.
+`src/lib/native/platform.ts` provides `isDesktop()`, `apiUrl()`, and `openExternal()`. It imports nothing from `@tauri-apps/*` at module level, so the web bundle contains no desktop code. `apiRequest` sends every API call through `apiUrl`, which switches to the sidecar only in the packaged app. `dev:desktop` loads from the Vite server, so relative paths keep working there.
 
 On desktop, Google consent opens in the system browser, because Google blocks OAuth inside embedded webviews. The sidecar's callback page tells the user to return to the app, and react-query refetches the connection status when the window regains focus.
 

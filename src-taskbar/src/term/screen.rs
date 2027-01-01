@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-pub const HISTORY: usize = 10_000;
+const HISTORY: usize = 10_000;
 const SETTLES: Duration = Duration::from_secs(5);
 pub static DARK: AtomicBool = AtomicBool::new(true);
 

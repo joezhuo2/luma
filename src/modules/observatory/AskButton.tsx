@@ -1,5 +1,5 @@
 import { MessageCircleQuestion } from "lucide-react";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { IconButton } from "@/components/ui/icon-button";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
 

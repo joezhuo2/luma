@@ -1,5 +1,6 @@
-import { note, patchNote } from "@/lib/frontmatter";
-import { parseFrontmatter } from "../../lib/vaultNative";
+import { note, patchNote } from "@/lib/obsidian/frontmatter";
+import { plural } from "@/lib/values";
+import { parseFrontmatter } from "../../lib/native/vaultNative";
 import type { Assessment, Exam, OutlineTopic, ParsedOutline } from "./outline";
 
 export type Priority = "high" | "medium" | "low";
@@ -13,7 +14,6 @@ export interface Progress { version: 1; cards: Record<string, unknown>; mastery:
 
 export class ProgressError extends Error {}
 
-export const DEFAULT_FOLDER = "Observatory";
 export const emptyProgress = (): Progress => ({ version: 1, cards: {}, mastery: {}, log: [] });
 
 export function normalizeCode(raw: string): string | null {
@@ -145,7 +145,7 @@ export const outlineFields = (t: Topic) =>
 export interface OutlineMerge { course: Course; added: Topic[]; updated: Topic[]; changes: string[] }
 
 const pct = (w: number) => `${+(w * 100).toFixed(2)}%`;
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const inDays = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`);
 
 function weightChanges(before: { name: string; weight: number }[], after: { name: string; weight: number }[], changes: string[]) {
   for (const a of after) {

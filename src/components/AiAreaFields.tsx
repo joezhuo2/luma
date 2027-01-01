@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AI_PROVIDER_LABELS, useAiStatus, type AiChoice } from "@/lib/ai";
+import { AI_PROVIDER_LABELS, useAiStatus, type AiChoice } from "@/lib/ai/ai";
 
 const CHOICES = Object.keys(AI_PROVIDER_LABELS) as AiChoice[];
 

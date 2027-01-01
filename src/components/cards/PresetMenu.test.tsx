@@ -3,10 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { PresetSettings } from "@/components/views/settings/PresetSettings";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useLayoutPresets } from "@/hooks/useLayoutPresets";
-import { cardLayouts } from "@/lib/cardLayout";
-import { cardPins } from "@/lib/cardPins";
-import { presetKeyId, setBinding } from "@/lib/keymap";
-import { presets } from "@/lib/presets";
+import { cardLayouts } from "@/lib/cards/cardLayout";
+import { cardPins } from "@/lib/cards/cardPins";
+import { presetKeyId, setBinding } from "@/lib/settings/keymap";
+import { presets } from "@/lib/cards/presets";
 import { PresetMenu } from "./PresetMenu";
 
 const at = (x: number) => ({ cards: { clock: { x, y: 0, w: 1, h: 1 } }, hidden: [], settings: {} });

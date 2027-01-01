@@ -6,7 +6,7 @@ import { ModalDialog } from "@/components/ui/modal-dialog";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { toLocalDateStr } from "@/lib/utils";
 import { Field } from "./shared";
-import { useStored } from "./stored";
+import { useStored } from "@/lib/data/stored";
 import { changedFields, EMPTY_JOB, JOB_LABEL, jobKey, type Job, type JobFields, type JobStatus, type Waiting, WAITING_LABEL } from "./model";
 
 const STATUS_OPTIONS = (["idea", "applied", "talking", "offer", "closed"] as const).map((s) => ({ value: s, label: JOB_LABEL[s] }));

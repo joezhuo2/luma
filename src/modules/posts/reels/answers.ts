@@ -1,5 +1,5 @@
-import { parseJsonReply, type AskAiInput } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
+import { parseJsonReply, type AskAiInput } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { noDashes, str, VOICE } from "../postsAi";
 import type { ReelComment } from "./comments";

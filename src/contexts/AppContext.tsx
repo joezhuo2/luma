@@ -1,96 +1,63 @@
 import React, { createContext, useContext, useCallback, useMemo, useEffect, useRef, useState } from "react";
-import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { db } from "@/lib/localDb";
-import { pomodoro } from "@/lib/pomodoro";
-import { ORBIT_QUERY_KEY } from "@/lib/orbitReview";
+import { useQueryClient } from "@tanstack/react-query";
+import { db } from "@/lib/data/localDb";
+import { pomodoro } from "@/lib/tasks/pomodoro";
+import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { cleanRepeat, completionUpdates, normalizeRepeat, toLocalDateStr, type RepeatRule } from "@/lib/utils";
 import {
-  seedDefaultCategories,
-  shouldSeedCategories,
-  type CategoryClient,
-  type CategoryTable,
-} from "@/lib/seedCategories";
-import { ascNullsLast, loadInPages, mergePage } from "@/lib/pagedLoad";
-import { appUi } from "@/lib/appUi";
-import { appActivity } from "@/lib/appActivity";
-import { setRecentsOwner } from "@/lib/recents";
-import { clampEstimate } from "@/lib/capacity";
-import { cleanChecklist, cleanNotePath, cleanNotes, tickAll, untickAll, type ChecklistItem } from "@/lib/subtasks";
-import { cleanSnoozeDate, clearedSnooze } from "@/lib/snooze";
-import { reconcileFocusTask } from "@/lib/focusTask";
-import { restorePatch, undoToast } from "@/lib/undo";
+  APP_DATA_KEYS,
+  cacheSetters,
+  defaultFinancialCategories,
+  defaultTaskCategories,
+  useKeepAppData,
+  useLoadError,
+  type FinancialCategory,
+  type Task,
+  type TaskCategory,
+  type Transaction,
+} from "@/contexts/appData";
 import {
-  isRetryable,
-  offlineQueue,
-  overlayRows,
-  pendingInserts,
-  type QueuedWrite,
-  type QueueTable,
-  type WriteResult,
-} from "@/lib/offlineQueue";
+  byDateDesc,
+  byStart,
+  fetchPage,
+  mapCategoryFromDb,
+  mapCategoryToDb,
+  mapRepeatToDb,
+  mapTaskFromDb,
+  mapTaskToDb,
+  mapTransactionFromDb,
+  mapTransactionToDb,
+  resolveCategories,
+  type DbRow,
+  type TaskRow,
+  type TransactionRow,
+} from "@/contexts/appRows";
+import { reportError, useOfflineWrites } from "@/contexts/offlineWrites";
+import { useFocusSync } from "@/contexts/useFocusSync";
+import { cleanRepeat, completionUpdates, toLocalDateStr } from "@/lib/utils";
+import { loadInPages, mergePage } from "@/lib/data/pagedLoad";
+import { appUi } from "@/lib/app/appUi";
+import { appActivity } from "@/lib/app/appActivity";
+import { setRecentsOwner } from "@/lib/items/recents";
+import { clampEstimate } from "@/lib/tasks/capacity";
+import { cleanChecklist, cleanNotePath, cleanNotes, tickAll, untickAll } from "@/lib/tasks/subtasks";
+import { cleanSnoozeDate, clearedSnooze } from "@/lib/tasks/snooze";
+import { restorePatch, undoToast } from "@/lib/app/undo";
+import { offlineQueue, overlayRows, pendingInserts, type QueuedWrite } from "@/lib/data/offlineQueue";
 
-export type Priority = "low" | "medium" | "high" | "urgent";
-export type TaskCategory = {
-  id: string;
-  name: string;
-  color: string;
-};
-
-export type Task = {
-  id: string;
-  name: string;
-  startDate: string;
-  startTime: string;
-  endDate: string;
-  endTime: string;
-  priority: Priority;
-  categoryId: string;
-  completed: boolean;
-  repeat?: RepeatRule;
-  /** Expected effort in minutes (1–1440), or undefined for no estimate. */
-  estimateMinutes?: number;
-  /** Free-text notes, or undefined for none. */
-  notes?: string;
-  /** The task's checklist, or undefined for none. */
-  checklist?: ChecklistItem[];
-  /** Vault-relative path of the Obsidian note linked to this task, or undefined for none. */
-  notePath?: string;
-  /** The task this one is nested under (one level deep), or undefined at the top level. */
-  parentId?: string;
-  /** Hidden until the start of this day ("YYYY-MM-DD"), or undefined. See src/lib/snooze.ts. */
-  snoozedUntil?: string;
-  /** Hidden with no date, until unsnoozed by hand. */
-  someday?: boolean;
-  /** When the task was added (ISO). Read-only: set by the database. */
-  createdAt?: string;
-};
-
-export type Transaction = {
-  id: string;
-  name: string;
-  amount: number;
-  type: "income" | "expense" | "transfer";
-  categoryId: string;
-  date: string;
-  accountId?: string | null;
-  toAccountId?: string | null;
-  sourceId?: string | null;
-  receiptPath?: string | null;
-  linkedId?: string | null;
-  currency?: "USD" | "CAD" | null;
-};
-
-export type FinancialCategory = {
-  id: string;
-  name: string;
-  color: string;
-  budget?: number | null;
-};
+export {
+  APP_DATA_KEYS,
+  useAppLoading,
+  useFinancialCategories,
+  useLoadError,
+  useTaskCategories,
+  useTasks,
+  useTransactions,
+} from "@/contexts/appData";
+export type { FinancialCategory, Priority, Task, TaskCategory, Transaction } from "@/contexts/appData";
 
 /** One task and the fields to change on it. */
-export type TaskChange = { id: string; updates: Partial<Task> };
+type TaskChange = { id: string; updates: Partial<Task> };
 
 /**
  * Every write the app makes to tasks, transactions and categories. Each one is
@@ -120,333 +87,12 @@ export type AppActions = {
   reloadData: () => void;
 };
 
-const defaultTaskCategories: TaskCategory[] = [
-  { id: "work", name: "Work", color: "hsl(239 84% 67%)" },
-  { id: "personal", name: "Personal", color: "hsl(160 84% 39%)" },
-  { id: "health", name: "Health", color: "hsl(340 82% 52%)" },
-  { id: "learning", name: "Learning", color: "hsl(45 93% 47%)" },
-];
-
-const defaultFinancialCategories: FinancialCategory[] = [
-  { id: "salary", name: "Salary", color: "hsl(160 84% 39%)" },
-  { id: "food", name: "Food & Dining", color: "hsl(25 95% 53%)" },
-  { id: "transport", name: "Transport", color: "hsl(239 84% 67%)" },
-  { id: "entertainment", name: "Entertainment", color: "hsl(340 82% 52%)" },
-  { id: "utilities", name: "Utilities", color: "hsl(45 93% 47%)" },
-  { id: "coffee", name: "Coffee", color: "hsl(30 60% 40%)" },
-];
-
 const AppActionsContext = createContext<AppActions | null>(null);
-
-// ── data lives in the React Query cache ──
-//
-// Nothing fetches these keys through React Query: AppProvider loads them and
-// every write updates them with setQueryData. Views read them with useQuery
-// and `select`, so a view re-renders only when the slice it selects changes
-// (structural sharing keeps an unchanged slice's reference), not on every
-// edit anywhere in the list.
-
-export const APP_DATA_KEYS = {
-  tasks: ["app", "tasks"],
-  transactions: ["app", "transactions"],
-  taskCategories: ["app", "taskCategories"],
-  financialCategories: ["app", "financialCategories"],
-  loading: ["app", "loading"],
-  loadError: ["app", "loadError"],
-} as const;
-
-const TASKS_HASH = hashKey(APP_DATA_KEYS.tasks);
-const LOADING_HASH = hashKey(APP_DATA_KEYS.loading);
-
-/** PostgREST "column not in schema cache", or Postgres "column does not exist". */
-function isMissingColumn(error: { code?: string; message?: string }): boolean {
-  return error.code === "PGRST204" || error.code === "42703" || /column/i.test(error.message ?? "");
-}
-
-const EMPTY_TASKS: Task[] = [];
-const EMPTY_TRANSACTIONS: Transaction[] = [];
-
-function useAppData<T, S = T>(key: readonly string[], initial: T, select?: (data: T) => S): S {
-  const { data } = useQuery<T, Error, S>({
-    queryKey: key,
-    enabled: false,
-    initialData: initial,
-    select,
-  });
-  return data as S;
-}
-
-/** All tasks, or the slice `select` returns. Keep `select` cheap or memoise it. */
-export function useTasks(): Task[];
-export function useTasks<S>(select: (tasks: Task[]) => S): S;
-export function useTasks<S>(select?: (tasks: Task[]) => S) {
-  return useAppData(APP_DATA_KEYS.tasks, EMPTY_TASKS, select);
-}
-
-/** All transactions (newest first), or the slice `select` returns. */
-export function useTransactions(): Transaction[];
-export function useTransactions<S>(select: (transactions: Transaction[]) => S): S;
-export function useTransactions<S>(select?: (transactions: Transaction[]) => S) {
-  return useAppData(APP_DATA_KEYS.transactions, EMPTY_TRANSACTIONS, select);
-}
-
-export function useTaskCategories(): TaskCategory[] {
-  return useAppData(APP_DATA_KEYS.taskCategories, defaultTaskCategories);
-}
-
-export function useFinancialCategories(): FinancialCategory[] {
-  return useAppData(APP_DATA_KEYS.financialCategories, defaultFinancialCategories);
-}
-
-/** True until the first page of tasks and transactions and the categories are in. */
-export function useAppLoading(): boolean {
-  return useAppData(APP_DATA_KEYS.loading, true);
-}
-
-/** True when the last load of tasks or categories failed; cleared by a successful reload. */
-export function useLoadError(): boolean {
-  return useAppData(APP_DATA_KEYS.loadError, false);
-}
 
 export function useAppActions(): AppActions {
   const ctx = useContext(AppActionsContext);
   if (!ctx) throw new Error("useAppActions must be used within AppProvider");
   return ctx;
-}
-
-/**
- * Holds every app key while AppProvider is mounted. The keys have no queryFn,
- * so the cache must never drop them: a moment with no view reading tasks (or
- * performance mode's one-minute gcTime) would otherwise empty the list.
- * Tracks no result fields, so it never re-renders the provider.
- */
-function useKeepAppData() {
-  const keep = { enabled: false, notifyOnChangeProps: [] };
-  useQuery({ queryKey: APP_DATA_KEYS.tasks, initialData: EMPTY_TASKS, ...keep });
-  useQuery({ queryKey: APP_DATA_KEYS.transactions, initialData: EMPTY_TRANSACTIONS, ...keep });
-  useQuery({ queryKey: APP_DATA_KEYS.taskCategories, initialData: defaultTaskCategories, ...keep });
-  useQuery({ queryKey: APP_DATA_KEYS.financialCategories, initialData: defaultFinancialCategories, ...keep });
-  useQuery({ queryKey: APP_DATA_KEYS.loading, initialData: true, ...keep });
-  useQuery({ queryKey: APP_DATA_KEYS.loadError, initialData: false, ...keep });
-}
-
-/** setState-style writers over the cache keys. */
-function cacheSetters(client: QueryClient) {
-  const setter =
-    <T,>(key: readonly string[], empty: T) =>
-    (next: T | ((prev: T) => T)) =>
-      client.setQueryData<T>(key, (prev) =>
-        typeof next === "function" ? (next as (prev: T) => T)(prev ?? empty) : next,
-      );
-  return {
-    setTasks: setter<Task[]>(APP_DATA_KEYS.tasks, EMPTY_TASKS),
-    setTransactions: setter<Transaction[]>(APP_DATA_KEYS.transactions, EMPTY_TRANSACTIONS),
-    setTaskCategories: setter<TaskCategory[]>(APP_DATA_KEYS.taskCategories, defaultTaskCategories),
-    setFinancialCategories: setter<FinancialCategory[]>(
-      APP_DATA_KEYS.financialCategories,
-      defaultFinancialCategories,
-    ),
-    setLoading: setter<boolean>(APP_DATA_KEYS.loading, true),
-    setLoadError: setter<boolean>(APP_DATA_KEYS.loadError, false),
-  };
-}
-
-// ── helpers to map between stored snake_case rows and app camelCase ──
-
-type TaskRow = ReturnType<typeof mapTaskToDb> & {
-  id: string;
-  created_at?: string;
-  estimate_minutes?: number | null;
-  notes?: string | null;
-  note_path?: string | null;
-  checklist?: ChecklistItem[] | null;
-  parent_id?: string | null;
-  snoozed_until?: string | null;
-  someday?: boolean | null;
-};
-type TransactionRow = ReturnType<typeof mapTransactionToDb> & { id: string };
-type CategoryRow = ReturnType<typeof mapCategoryToDb> & { id: string };
-
-function mapTaskFromDb(row: TaskRow): Task {
-  return {
-    id: row.id,
-    name: row.name,
-    startDate: row.start_date,
-    startTime: row.start_time,
-    endDate: row.end_date,
-    endTime: row.end_time,
-    priority: row.priority,
-    categoryId: row.category_id,
-    completed: row.completed,
-    repeat: normalizeRepeat(row.repeat_kind, row.repeat_days, row.repeat_weekdays),
-    estimateMinutes: clampEstimate(row.estimate_minutes),
-    notes: cleanNotes(row.notes),
-    notePath: cleanNotePath(row.note_path),
-    checklist: cleanChecklist(row.checklist),
-    parentId: row.parent_id || undefined,
-    snoozedUntil: cleanSnoozeDate(row.snoozed_until),
-    someday: row.someday === true || undefined,
-    createdAt: row.created_at,
-  };
-}
-
-function mapTaskToDb(task: Omit<Task, "id">) {
-  return {
-    name: task.name,
-    start_date: task.startDate,
-    start_time: task.startTime,
-    end_date: task.endDate,
-    end_time: task.endTime,
-    priority: task.priority,
-    category_id: task.categoryId,
-    completed: task.completed,
-    ...mapRepeatToDb(task.repeat),
-    // Only sent when there is one, so a database without migration 0005 still
-    // takes every task saved without an estimate.
-    ...(clampEstimate(task.estimateMinutes) ? { estimate_minutes: clampEstimate(task.estimateMinutes) } : {}),
-    // The same for migration 0006's columns.
-    ...(cleanNotes(task.notes) ? { notes: cleanNotes(task.notes) } : {}),
-    ...(cleanChecklist(task.checklist) ? { checklist: cleanChecklist(task.checklist) } : {}),
-    ...(cleanNotePath(task.notePath) ? { note_path: cleanNotePath(task.notePath) } : {}),
-    ...(task.parentId ? { parent_id: task.parentId } : {}),
-    // And for migration 0007's.
-    ...(cleanSnoozeDate(task.snoozedUntil) ? { snoozed_until: cleanSnoozeDate(task.snoozedUntil) } : {}),
-    ...(task.someday ? { someday: true } : {}),
-  };
-}
-
-/**
- * The three repeat columns for a rule. Every column is always written, nulls
- * included, so switching kinds or turning a repeat off leaves nothing stale
- * behind for the next load to pick up.
- */
-function mapRepeatToDb(rule: RepeatRule | undefined) {
-  const clean = cleanRepeat(rule);
-  return {
-    repeat_kind: (clean?.kind ?? null) as RepeatRule["kind"] | null,
-    repeat_days: (clean && "every" in clean ? clean.every : null) as number | null,
-    repeat_weekdays: (clean?.kind === "weekly" ? clean.weekdays : null) as number[] | null,
-  };
-}
-
-function mapTransactionFromDb(row: TransactionRow): Transaction {
-  return {
-    id: row.id,
-    name: row.name,
-    amount: row.amount,
-    type: row.type,
-    categoryId: row.category_id ?? "",
-    date: row.date,
-    accountId: row.account_id ?? null,
-    toAccountId: row.to_account_id ?? null,
-    sourceId: row.source_id ?? null,
-    receiptPath: row.receipt_path ?? null,
-    linkedId: row.linked_id ?? null,
-    currency: row.currency ?? null,
-  };
-}
-
-function mapTransactionToDb(tx: Omit<Transaction, "id">) {
-  return {
-    name: tx.name,
-    amount: tx.amount,
-    type: tx.type,
-    category_id: tx.categoryId || null,
-    date: tx.date,
-    account_id: tx.accountId ?? null,
-    to_account_id: tx.toAccountId ?? null,
-    source_id: tx.sourceId ?? null,
-    receipt_path: tx.receiptPath ?? null,
-    linked_id: tx.linkedId ?? null,
-    currency: tx.currency ?? null,
-  };
-}
-
-function mapCategoryFromDb(row: CategoryRow & { budget?: number | null }): TaskCategory | FinancialCategory {
-  return { id: row.id, name: row.name, color: row.color, ...(row.budget != null ? { budget: row.budget } : {}) };
-}
-
-function mapCategoryToDb(cat: Omit<TaskCategory, "id">) {
-  return { name: cat.name, color: cat.color };
-}
-
-// ── paged initial load ──
-
-type DbRow = { id: string } & Record<string, unknown>;
-
-/** One keyset page of a table: rows after `afterId`, in id order. */
-function fetchPage(table: "tasks" | "transactions", afterId: string | null, limit: number) {
-  const query = db.from(table).select("*");
-  return (afterId ? query.gt("id", afterId) : query).order("id").limit(limit);
-}
-
-// Pages arrive in id order, so each merge re-sorts into the order the single
-// query used to return: tasks earliest first, transactions newest first.
-const byStart = (a: Task, b: Task) =>
-  ascNullsLast(a.startDate, b.startDate) || ascNullsLast(a.startTime, b.startTime);
-const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.date);
-
-/**
- * Reports a failed write instead of discarding it. Every mutation below used to
- * check `if (!error)` and do nothing when the write was rejected, which is how a
- * rejected insert could close a form and leave no trace anywhere.
- */
-function reportError(action: string, error: { message: string } | null): boolean {
-  if (!error) return false;
-  console.error(`[luna] ${action} failed:`, error.message);
-  toast.error(`Could not ${action}`, { description: error.message });
-  return true;
-}
-
-// ── offline queue ──
-
-/** Sends one task, transaction or completion write to the local store. */
-async function sendWrite(write: QueuedWrite): Promise<WriteResult> {
-  const table = db.from(write.table);
-  if (write.op === "insert") return await table.insert({ ...write.row, id: write.id });
-  if (write.op === "update") return await table.update(write.row).eq("id", write.id);
-  return await table.delete().eq("id", write.id);
-}
-
-type WriteSpec =
-  | { op: "insert"; table: QueueTable; id: string; row: Record<string, unknown> }
-  | { op: "update"; table: QueueTable; id: string; row: Record<string, unknown> }
-  | { op: "delete"; table: QueueTable; id: string };
-
-/** How often a non-empty queue is retried, besides the browser's "online" event. */
-const RETRY_MS = 30_000;
-
-/**
- * Returns the user's categories, creating the starter set the first time they
- * sign in. Falls back to the in-memory defaults only if the fetch or seeding
- * fails, so the UI still renders — writes referencing them will fail loudly
- * rather than silently, which is the behaviour this replaced.
- */
-async function resolveCategories<T extends TaskCategory | FinancialCategory>(
-  res: { data: unknown[] | null; error: { message: string } | null },
-  table: CategoryTable,
-  defaults: T[],
-): Promise<T[]> {
-  if (!shouldSeedCategories(res)) {
-    if (res.data) return res.data.map(mapCategoryFromDb) as T[];
-    // A failed fetch is not an empty table: seeding here duplicated every
-    // category on each failed load.
-    reportError("load your categories", res.error);
-    return defaults;
-  }
-
-  const seeded = await seedDefaultCategories(
-    db as unknown as CategoryClient,
-    table,
-    defaults.map(({ name, color }) => ({ name, color })),
-  );
-
-  if (seeded) return seeded.map(mapCategoryFromDb) as T[];
-
-  toast.error("Could not create your starter categories", {
-    description: "Adding items may fail until this is resolved. Check the console.",
-  });
-  return defaults;
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -476,81 +122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => setRecentsOwner(null);
   }, [user?.id]);
 
-  // ── Offline queue ──
-  //
-  // Replays queued writes in order. Rejected ones are reported and dropped;
-  // the rest wait for the next try.
-  const flushQueue = useCallback(async () => {
-    const result = await offlineQueue.flush(sendWrite);
-    if (!result) return;
-    for (const { write, message } of result.failed) {
-      console.error(`[luna] offline ${write.op} on ${write.table} failed:`, message);
-    }
-    if (result.failed.length) {
-      const more = result.failed.length - 1;
-      const { message } = result.failed[0];
-      toast.error(more ? `Could not sync ${more + 1} changes made offline` : "Could not sync a change made offline", {
-        description: more ? `${message} +${more} more` : message,
-      });
-    }
-    if (result.sent.some((w) => w.table === "task_completions")) {
-      queryClient.invalidateQueries({ queryKey: ORBIT_QUERY_KEY });
-    }
-    if (result.sent.length && !result.remaining.length && !offlineQueue.size()) {
-      const n = result.sent.length;
-      toast.success(`Synced ${n} offline change${n === 1 ? "" : "s"}`);
-    }
-  }, [queryClient]);
-
-  /**
-   * Sends a write, or keeps it for later when the local API cannot be reached.
-   * Resolves true when the write was saved or queued (the caller then updates
-   * the lists), false when the server rejected it (already reported).
-   *
-   * While anything is queued, new writes queue behind it rather than going
-   * straight out, so an edit never reaches the server before the insert of
-   * the row it edits.
-   */
-  const saveWrite = useCallback(
-    async (spec: WriteSpec, action: string): Promise<boolean> => {
-      const queue = () => {
-        const wasEmpty = offlineQueue.size() === 0;
-        offlineQueue.push({ ...spec, queuedAt: new Date().toISOString() });
-        if (wasEmpty) {
-          toast("Saved on this device", {
-            description: "The local API can't be reached. Your changes will be saved when it's back.",
-          });
-        }
-        return true;
-      };
-      if (offlineQueue.size() > 0) {
-        queue();
-        void flushQueue();
-        return true;
-      }
-      const result = await sendWrite({ ...spec, queuedAt: "" });
-      if (!result.error) return true;
-      if (isRetryable(result.status)) return queue();
-      reportError(action, result.error);
-      return false;
-    },
-    [flushQueue],
-  );
-
-  // Retry when the browser comes back online, and every 30 s while anything
-  // is waiting (a stopped local API does not fire "online").
-  useEffect(() => {
-    if (!user) return;
-    const retry = () => {
-      if (offlineQueue.size()) void flushQueue();
-    };
-    window.addEventListener("online", retry);
-    const timer = window.setInterval(retry, RETRY_MS);
-    return () => {
-      window.removeEventListener("online", retry);
-      window.clearInterval(timer);
-    };
-  }, [user, flushQueue]);
+  const { flushQueue, saveWrite } = useOfflineWrites(user, queryClient);
 
   // ── Fetch all data when a user is present ──
   //
@@ -677,49 +249,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [loadError, reloadData]);
 
-  // ── Focus history for The Orbit ──
-  // The Pomodoro store lives outside React; while someone is signed in, each
-  // finished focus run is saved as a focus_sessions row, with its linked task.
-  useEffect(() => {
-    if (!user) return;
-    pomodoro.setRecorder(({ startedAt, endedAt, seconds, taskId, taskTitle }) => {
-      const row = { started_at: startedAt.toISOString(), ended_at: endedAt.toISOString(), seconds };
-      // Observatory topics without a task focus under a "topic:" id, which is not a tasks row.
-      const linked = taskId && !taskId.startsWith("topic:") ? { ...row, task_id: taskId, task_title: taskTitle } : row;
-      void (async () => {
-        let { error } = await db.from("focus_sessions").insert(linked);
-        // Before 0008_focus_task_title.sql there is no task_title column; the
-        // run still saves, linked by id only.
-        if (error && taskId && isMissingColumn(error)) {
-          ({ error } = await db.from("focus_sessions").insert({ ...row, task_id: taskId }));
-        }
-        if (reportError("save your focus time", error)) return;
-        queryClient.invalidateQueries({ queryKey: ORBIT_QUERY_KEY });
-      })();
-    });
-    return () => pomodoro.setRecorder(null);
-  }, [user, queryClient]);
-
-  // The Pomodoro's linked task follows the task list from every source (this
-  // window, the tray, another device): deleted or completed unlinks it,
-  // renamed renames it. Skipped while loading, when the list is still empty.
-  useEffect(() => {
-    if (!user) return;
-    const sync = () => {
-      if (queryClient.getQueryData<boolean>(APP_DATA_KEYS.loading) !== false) return;
-      const tasks = queryClient.getQueryData<Task[]>(APP_DATA_KEYS.tasks) ?? EMPTY_TASKS;
-      const linked = pomodoro.getState().task;
-      const change = reconcileFocusTask(linked, tasks);
-      if (!linked || change.action === "keep") return;
-      if (change.action === "unlink") {
-        if (allTasksIn.current || tasks.some((t) => t.id === linked.id)) pomodoro.unlinkTask(linked.id);
-      } else pomodoro.renameTask(linked.id, change.title);
-    };
-    sync();
-    return queryClient.getQueryCache().subscribe((event) => {
-      if (event.type === "updated" && (event.query.queryHash === TASKS_HASH || event.query.queryHash === LOADING_HASH)) sync();
-    });
-  }, [queryClient, user]);
+  useFocusSync(user, queryClient, allTasksIn);
 
   // ── Completion history for The Orbit ──
   const recordCompletion = useCallback(

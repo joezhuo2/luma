@@ -10,11 +10,11 @@ import { FontChoice, LookRow, SAME, SWATCH } from "@/components/views/settings/l
 import { ProgramLook } from "@/components/views/settings/ProgramLook";
 import { Row } from "@/components/views/settings/rows";
 import { TAB_INFO } from "@/components/layout/Navigation";
-import { useInstalledModules } from "@/lib/installedModules";
-import { DEFAULT_LOOK, GLASS_RANGE, RADIUS_RANGE, TEXT_RANGE, look, lookVars, useLook, type Look, type LookPatch, type MotionSpeed, type Spacing } from "@/lib/look";
-import { COLOUR_THEMES, colourTheme, coloursOf, DEFAULT_PALETTE, DEFAULT_STATUS, FONTS, MONO_FONTS, NO_COLOURS, STATUSES, type Colours, type Status } from "@/lib/palette";
-import { perfSettings, usePerfSettings } from "@/lib/perfSettings";
-import { themeSettings, useThemeSettings, type Theme } from "@/lib/themeSettings";
+import { useInstalledModules } from "@/lib/settings/installedModules";
+import { DEFAULT_LOOK, GLASS_RANGE, RADIUS_RANGE, TEXT_RANGE, look, lookVars, useLook, type Look, type LookPatch, type MotionSpeed, type Spacing } from "@/lib/settings/look";
+import { COLOUR_THEMES, colourTheme, coloursOf, DEFAULT_PALETTE, DEFAULT_STATUS, FONTS, MONO_FONTS, NO_COLOURS, STATUSES, type Colours, type Status } from "@/lib/settings/palette";
+import { perfSettings, usePerfSettings } from "@/lib/settings/perfSettings";
+import { themeSettings, useThemeSettings, type Theme } from "@/lib/settings/themeSettings";
 import { cn } from "@/lib/utils";
 import { MODULE_IDS, type TabId } from "@/modules/registry";
 

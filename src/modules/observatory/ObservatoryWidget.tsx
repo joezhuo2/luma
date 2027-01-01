@@ -6,8 +6,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Progress } from "@/components/ui/progress";
 import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame";
 import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
-import { useAppActivity } from "@/lib/appActivity";
-import { isDesktop } from "@/lib/platform";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { isDesktop } from "@/lib/native/platform";
+import { plural } from "@/lib/values";
 import { DEEP_SKY_COURSE } from "./deepsky/deepsky";
 import { useDeepSkyQueue } from "./deepsky/hooks";
 import { ReviewView } from "./ReviewView";
@@ -15,8 +16,8 @@ import { useObservatorySettings } from "./settings";
 import { useCourses } from "./useObservatory";
 import { useDropFiling } from "./useDropFiling";
 import { useStudySummary } from "./useStudySummary";
+import { inDays } from "./model";
 
-const inDays = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`);
 
 const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
 const SKY = [DEEP_SKY_COURSE];
@@ -40,7 +41,7 @@ export function ObservatoryWidget({ onClick, onDeepSky, ...card }: HomeCardProps
   const next = s.next ? { title: s.next.topic.title, from: s.next.course } : sky.next ? { title: sky.next.topic.title, from: "Deep Sky" } : null;
   const facts: [string, string][] = [
     ["Reviewed today", `${s.stats.today} of ${s.stats.goal}`],
-    ["Streak", `${s.stats.streak} day${s.stats.streak === 1 ? "" : "s"}`],
+    ["Streak", plural(s.stats.streak, "day")],
     ...(s.exam && s.examDays != null ? [[`${s.exam.code} ${s.exam.name}`, inDays(s.examDays)] as [string, string]] : []),
   ];
 

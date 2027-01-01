@@ -1,6 +1,6 @@
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { isDesktop } from "@/lib/platform";
-import { listNotesNative, moveVaultPath, parseFrontmatter, restoreVaultPath, trashVaultPath } from "@/lib/vaultNative";
+import { isDesktop } from "@/lib/native/platform";
+import { listNotesNative, moveVaultPath, parseFrontmatter, restoreVaultPath, trashVaultPath } from "@/lib/native/vaultNative";
 import { renameChatScope } from "./askChats";
 import {
   coursePath,

@@ -34,13 +34,13 @@ vi.mock("./store", async (importOriginal) => ({
   deleteCourse: (...args: unknown[]) => deleteCourse(...(args as [])),
   restoreCourse: (...args: unknown[]) => restoreCourse(...(args as [])),
 }));
-vi.mock("@/lib/platform", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform")>()),
+vi.mock("@/lib/native/platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/native/platform")>()),
   isDesktop: () => true,
 }));
-vi.mock("@/lib/undo", () => ({ undoToast: (...a: unknown[]) => undoToast(...a) }));
-vi.mock("@/lib/appActivity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/appActivity")>()),
+vi.mock("@/lib/app/undo", () => ({ undoToast: (...a: unknown[]) => undoToast(...a) }));
+vi.mock("@/lib/app/appActivity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/app/appActivity")>()),
   useAppActivity: () => ({ visible: true, still: true }),
 }));
 vi.mock("@/hooks/useShortcut", () => ({ useShortcut: () => {} }));
@@ -246,7 +246,7 @@ describe("ObservatoryPage", () => {
   });
 
   it("opens Deep Sky from a target", async () => {
-    const { appUi } = await import("@/lib/appUi");
+    const { appUi } = await import("@/lib/app/appUi");
     appUi.setObservatoryTarget({ view: "deepsky" });
     renderPage();
     expect(await screen.findByText("No Deep Sky topics yet")).toBeTruthy();

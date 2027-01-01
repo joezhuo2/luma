@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppIcon } from "@/components/portal/PortalNavbar";
-import type { PortalApp } from "@/lib/portalApps";
+import type { PortalApp } from "@/lib/portal/portalApps";
 
 /**
  * Placeholder shown in the Portal frame while an app's page loads. The native

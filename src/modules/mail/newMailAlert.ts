@@ -1,5 +1,5 @@
-import type { MailItem } from "@/lib/mail";
-import type { PlannedAlert } from "@/lib/notifications";
+import type { MailItem } from "@/lib/mail/mail";
+import type { PlannedAlert } from "@/lib/app/notifications";
 
 const LONG = 160;
 const SHORT = 70;

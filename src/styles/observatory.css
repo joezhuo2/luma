@@ -1,0 +1,74 @@
+@layer components {
+  :root {
+    --observatory-glass-top: 237 45.5% 17.3%;
+    --observatory-glass-deep: 237 55.6% 7.1%;
+    --observatory-shadow: 240 63.6% 4.3%;
+    --observatory-silver: 212.7 26.8% 83.9%;
+    --observatory-highlight: 214.3 31.8% 91.4%;
+    --observatory-indigo: 234.5 89.5% 73.9%;
+    --observatory-glow: 229.7 93.5% 81.8%;
+    --observatory-icon-glow: 228 96.5% 88.8%;
+    --observatory-sidebar-top: 237.7 48.1% 21.2%;
+    --observatory-sidebar-mid: 236.8 57.6% 6.5%;
+    --observatory-sidebar-bottom: 238 45.5% 25.9%;
+  }
+
+  /* The Observatory's palette: a deep indigo night sky with pale silver
+     constellation lines. On <body> as well (Index.tsx) so portalled popups follow it. */
+  .observatory-root,
+  body.observatory-theme {
+    --background: 235 50% 5%;
+    --popover: 235 42% 10%;
+    --card: 235 40% 13%;
+    --secondary: 235 34% 19%;
+    --muted: 235 30% 16%;
+    --border: 232 30% 26%;
+    --input: 232 30% 26%;
+    --primary: 232 82% 68%;
+    --primary-foreground: 235 60% 8%;
+    --ring: 220 60% 80%;
+    --accent: 215 35% 82%;
+    --glow-indigo: 232 85% 66%;
+    --muted-foreground: 225 22% 76%;
+    --glass-border: 220 40% 92%;
+    --orbit-ice: 220 40% 92%;
+    --orbit-cyan: 232 82% 68%;
+  }
+
+  .observatory-panel {
+    height: calc(100dvh - 18rem);
+    min-height: 18rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.25rem;
+  }
+
+  .observatory-root main {
+    --glass-card-bg: linear-gradient(160deg, hsl(var(--observatory-glass-top) / 0.55), hsl(var(--observatory-glass-deep) / 0.65));
+    --glass-card-border: hsl(var(--observatory-silver) / 0.16);
+    --glass-card-shadow:
+      0 8px 32px hsl(var(--observatory-shadow) / 0.55),
+      0 0 36px hsl(var(--observatory-indigo) / 0.07),
+      inset 0 1px 0 hsl(var(--observatory-highlight) / 0.07);
+    --glass-hover-bg: var(--glass-card-bg);
+    --glass-hover-border: var(--glass-card-border);
+    --glass-hover-shadow: var(--glass-card-shadow);
+    --glass-hover-hover-border: hsl(var(--observatory-glow) / 0.4);
+    --glass-hover-hover-shadow:
+      0 8px 32px hsl(var(--observatory-shadow) / 0.55),
+      0 0 24px hsl(var(--observatory-indigo) / 0.18),
+      inset 0 1px 0 hsl(var(--observatory-highlight) / 0.1);
+  }
+
+  .sidebar-observatory {
+    background: linear-gradient(180deg, hsl(var(--observatory-sidebar-top) / 0.75) 0%, hsl(var(--observatory-sidebar-mid) / 0.85) 50%, hsl(var(--observatory-sidebar-bottom) / 0.6) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--observatory-silver) / 0.3),
+      6px 0 28px hsl(var(--observatory-indigo) / 0.16);
+  }
+
+  .sidebar-observatory button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--observatory-icon-glow) / 0.5));
+  }
+}

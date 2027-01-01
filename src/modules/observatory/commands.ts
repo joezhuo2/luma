@@ -1,6 +1,7 @@
-import type { ObservatoryTarget } from "@/lib/appUi";
+import type { ObservatoryTarget } from "@/lib/app/appUi";
+import { plural } from "@/lib/values";
 import { computeGrades, neededFor, toGpa } from "./grades";
-import { isCourse, type Course, type Topic } from "./model";
+import { isCourse, inDays, type Course, type Topic } from "./model";
 
 export type ObsIcon = "grades" | "course" | "review" | "exam" | "topic" | "pdf" | "inbox";
 export interface ObsResult { id: string; title: string; detail: string; icon: ObsIcon; target: ObservatoryTarget | "process-all" }
@@ -17,7 +18,6 @@ export interface ObsContext {
 const DAY = 86_400_000;
 const pct = (n: number) => `${Math.round(n)}%`;
 const daysUntil = (date: string, today: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
-const inDays = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`);
 
 function matchCourses(tokens: string[], courses: Course[]): { matched: Course[]; rest: string[] } {
   const by = (t: string) =>
@@ -116,7 +116,7 @@ export function observatoryResults(query: string, ctx: ObsContext): ObsResult[] 
     const scope = tokens.length > 1 ? matched : [];
     if (tokens.length === 1) {
       const total = ctx.due ? active.reduce((n, c) => n + (ctx.due![c.code] ?? 0), 0) : null;
-      out.push({ id: "review-all", title: "Start review", detail: total == null ? "All topics" : `${total} card${total === 1 ? "" : "s"} due`, icon: "review", target: { view: "review" } });
+      out.push({ id: "review-all", title: "Start review", detail: total == null ? "All topics" : `${plural(total, "card")} due`, icon: "review", target: { view: "review" } });
     }
     for (const c of scope)
       out.push({ id: `review-${c.code}`, title: `Review ${c.code}`, detail: ctx.due ? `${ctx.due[c.code] ?? 0} due` : c.name, icon: "review", target: { view: "review", code: c.code } });

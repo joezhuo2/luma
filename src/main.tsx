@@ -1,4 +1,4 @@
-import "./lib/legacy";
+import "./lib/native/legacy";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 // Self-hosted: the desktop CSP blocks Google Fonts, so a CDN link would
@@ -15,17 +15,17 @@ import "@fontsource/cascadia-mono/latin-ext-700.css";
 import "@fontsource/cascadia-mono/symbols2-400.css";
 import "@fontsource/cascadia-mono/symbols2-700.css";
 import "./index.css";
-import { initTrayBridge } from "./lib/tray";
-import { initNotificationBridges } from "./lib/notifications";
-import { ambient } from "./lib/ambient";
-import { startAppActivity } from "./lib/appActivity";
-import { installLook } from "./lib/look";
-import { installMotionSpeed } from "./lib/lookMotion";
-import { installGlobalErrorHandlers } from "./lib/diagnostics";
-import { installButtonFx } from "./lib/buttonFx";
-import { installSmoothScroll } from "./lib/smoothScrollAll";
-import { installCardGlow } from "./lib/cardGlow";
-import { startSlowAnimations } from "./lib/slowAnimations";
+import { initTrayBridge } from "./lib/native/tray";
+import { initNotificationBridges } from "./lib/app/notifications";
+import { ambient } from "./lib/app/ambient";
+import { startAppActivity } from "./lib/app/appActivity";
+import { installLook } from "./lib/settings/look";
+import { installMotionSpeed } from "./lib/settings/lookMotion";
+import { installGlobalErrorHandlers } from "./lib/native/diagnostics";
+import { installButtonFx } from "./lib/motion/buttonFx";
+import { installSmoothScroll } from "./lib/motion/smoothScrollAll";
+import { installCardGlow } from "./lib/motion/cardGlow";
+import { startSlowAnimations } from "./lib/motion/slowAnimations";
 
 // First, so errors thrown while the rest starts up are logged too.
 installGlobalErrorHandlers();

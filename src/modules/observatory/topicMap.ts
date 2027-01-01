@@ -1,6 +1,7 @@
 import { createVaultNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import type { AiStreamEvent } from "@/lib/ai";
-import { parseFrontmatter } from "@/lib/vaultNative";
+import type { AiStreamEvent } from "@/lib/ai/ai";
+import { parseFrontmatter } from "@/lib/native/vaultNative";
+import { plural } from "@/lib/values";
 import { patchNote } from "./model";
 import { readOrNull } from "./resources/process";
 
@@ -15,7 +16,7 @@ const MAX_OVERVIEW = 400;
 const MAX_LINE = 200;
 const MAX_LINES = 60;
 
-export const topicMapPath = (folder: string, code: string) => `${folder}/${code}/_map.md`;
+const topicMapPath = (folder: string, code: string) => `${folder}/${code}/_map.md`;
 
 const oneLine = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
 const firstPage = (range: string) => Number(/\d+/.exec(range)?.[0] ?? 0);
@@ -101,7 +102,7 @@ export function mergeTopicMap(raw: string | null, code: string, files: MapFile[]
     return [
       `## ${oneLine(f.title, MAX_LINE)}`,
       "",
-      `\`${f.path}\` · ${f.type}${count ? ` · ${count} page${count === 1 ? "" : "s"}` : ""}`,
+      `\`${f.path}\` · ${f.type}${count ? ` · ${plural(count, "page")}` : ""}`,
       "",
       note?.overview || old?.overview || (lines.length ? "" : UNREAD),
       ...(lines.length ? ["", ...lines.map(([range, text]) => `- p. ${range}: ${text}`)] : []),

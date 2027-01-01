@@ -4,7 +4,7 @@ const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", 
 const TIME = /\s+(?:at\s+|@\s*)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm)$|\s+(?:at\s+|@\s*)?([01]?\d|2[0-3]):([0-5]\d)$/i;
 const DAY = new RegExp(`\\s+(?:on\\s+|next\\s+)?(today|tomorrow|${DAYS.join("|")})$`, "i");
 
-export interface Typed {
+interface Typed {
   name: string;
   day: string | null;
   time: string | null;

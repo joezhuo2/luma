@@ -2,6 +2,7 @@ import { createAccounts, type Accounts } from "./accounts";
 import { BROWSER_RULES, browserRule, type BrowserRule } from "./browser";
 import { AiError } from "./errors";
 import { removeEnvValue, upsertEnvValue } from "../calendar/envFile";
+import { errorText } from "../../src/lib/values";
 
 export { AiError };
 
@@ -20,7 +21,7 @@ const ENV_NAMES = {
 type EnvName = { [P in AiProvider]: (typeof ENV_NAMES)[P][keyof (typeof ENV_NAMES)[P]] }[AiProvider];
 export type AiEnv = Partial<Record<EnvName, string>>;
 
-export const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }> = {
+const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }> = {
   claude: { baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-5-6" },
   codex: { baseUrl: "", model: "" },
   gemini: { baseUrl: "", model: "" },
@@ -30,7 +31,7 @@ export const AI_DEFAULTS: Record<AiProvider, { baseUrl: string; model: string }>
 
 export const LABELS: Record<AiProvider, string> = { claude: "Claude", codex: "Codex", gemini: "Gemini", nim: "NVIDIA NIM", omniroute: "OmniRoute" };
 
-export interface ProviderConfig {
+interface ProviderConfig {
   apiKey?: string;
   baseUrl: string;
   model: string;
@@ -65,7 +66,7 @@ export function cleanModel(v: unknown): string | undefined {
   return model;
 }
 
-export function cleanBaseUrl(v: unknown): string | undefined {
+function cleanBaseUrl(v: unknown): string | undefined {
   const url = text(v, "baseUrl");
   if (!url) return url;
   let parsed: URL | null = null;
@@ -90,7 +91,7 @@ export function saveEnv(rootDir: string, changes: [string, string | null][]): Pr
     try {
       for (const [key, value] of changes) await (value ? upsertEnvValue(rootDir, key, value) : removeEnvValue(rootDir, key));
     } catch (err) {
-      const reason = (err as NodeJS.ErrnoException).code ?? (err instanceof Error ? err.message : String(err));
+      const reason = (err as NodeJS.ErrnoException).code ?? errorText(err);
       throw new AiError(`Luna could not save this to .env.local (${reason}). Close any program using that file, then try again.`, 500);
     }
   });

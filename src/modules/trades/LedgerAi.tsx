@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { Markdown } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
-import { streamAi, type AskAiInput } from "@/lib/ai";
-import { clipFeedback } from "@/lib/ledgerAi";
-import { useLedgerAi } from "@/lib/ledgerSettings";
+import { streamAi, type AskAiInput } from "@/lib/ai/ai";
+import { clipFeedback } from "@/lib/trades/ledgerAi";
+import { useLedgerAi } from "@/lib/settings/ledgerSettings";
 import { dateTime, shortDate } from "./format";
 import { Empty } from "./shared";
+import { errorText } from "@/lib/values";
 
 const PAINT_MS = 60;
 const PROSE = "prose prose-invert prose-sm max-w-none prose-headings:tracking-tight prose-headings:text-sm prose-a:text-primary";
@@ -19,8 +20,6 @@ interface Reply {
   thinking: string;
   truncated: boolean;
 }
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 function useAiStream() {
   const [reply, setReply] = useState<Reply | null>(null);
@@ -102,7 +101,7 @@ function ReplyView({ reply, live, label }: { reply: Reply; live: boolean; label:
 
 const offText = (what: string) => `${what} is off. Pick an AI provider in Settings → The Ledger to turn it on.`;
 
-export function AiOffHint({ what }: { what: string }) {
+function AiOffHint({ what }: { what: string }) {
   return <p className="text-[11px] text-muted-foreground">{offText(what)}</p>;
 }
 

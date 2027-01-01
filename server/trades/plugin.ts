@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import type { ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as TradesError } from "../calendar/errors";
-import { readJsonBody, sendJson } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import { googleClient, searchGmail } from "../mail/google";
 import { createMailStore } from "../mail/store";
 import type { FetchedMessage, MailConfig, StoredAccount } from "../mail/types";
 import { parseTradesCsv, parseWealthsimpleEmail } from "./parse";
 import { createTradesStore, toTradesData } from "./store";
-import type { Dividend, FxConversion, HoldingStyle, MissedKind, MissedTrade, TradeEvent, TradeEventDay, TradeGrade, TradeJournal, TradesData } from "./types";
+import type { Dividend, FxConversion, HoldingStyle, MissedKind, MissedTrade, TradeEvent, TradeEventDay, TradeGrade, TradeJournal, TradesData } from "../../src/lib/trades/tradeTypes";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/trades";
 const GMAIL_QUERY = 'from:wealthsimple.com subject:("your order has" OR "your funds have been converted" OR dividend)';
@@ -31,16 +31,6 @@ const MAX_MISSED = 2000;
 const MAX_SECTOR = 60;
 
 type NewEvent = Omit<TradeEvent, "id" | "source">;
-
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof TradesError) {
-    sendJson(res, err.status, { error: err.message });
-    return;
-  }
-  const message = err instanceof Error ? err.message : String(err);
-  console.error("[trades] request failed:", message);
-  sendJson(res, 500, { error: message });
-}
 
 function asObject(value: unknown, what: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TradesError(`${what} must be a JSON object`);
@@ -199,7 +189,7 @@ function validateMissed(raw: unknown): Omit<MissedTrade, "id" | "updatedAt"> {
   return missed;
 }
 
-export interface TradesMiddlewareOptions {
+interface TradesMiddlewareOptions {
   fetchAccount?: (account: StoredAccount, known: ReadonlySet<string>) => Promise<FetchedMessage[]>;
 }
 
@@ -256,7 +246,7 @@ export function createTradesMiddleware(
       try {
         await syncAccount(account);
       } catch (err) {
-        found.push({ account: account.email, message: err instanceof Error ? err.message : String(err) });
+        found.push({ account: account.email, message: errorText(err) });
       }
     }
     errors = found;
@@ -292,8 +282,7 @@ export function createTradesMiddleware(
       const method = (req.method ?? "GET").toUpperCase();
 
       try {
-        if (!requireUser) throw new TradesError("Auth is not configured on the server", 503);
-        if (!(await requireUser(req))) throw new TradesError("Unauthorized", 401);
+        await checkUser(req, requireUser);
 
         if (route === "/") {
           if (method !== "GET") throw new TradesError("Use GET", 405);
@@ -408,21 +397,12 @@ export function createTradesMiddleware(
 
         throw new TradesError(`Unknown route: ${ROUTE_PREFIX}${route}`, 404);
       } catch (err) {
-        sendError(res, err);
+        sendError(res, err, "trades");
       }
     })();
   };
 }
 
 export function tradesApi(config: MailConfig, requireUser?: RequireUser): Plugin {
-  const middleware = createTradesMiddleware(config, requireUser);
-  return {
-    name: "luna:trades-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("trades", createTradesMiddleware(config, requireUser));
 }

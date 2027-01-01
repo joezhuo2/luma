@@ -66,7 +66,7 @@ fn plain(title: impl Into<String>, detail: impl Into<String>, icon: char, act: A
   Hit { title: title.into(), detail: detail.into(), picture: None, icon, act, app: None }
 }
 
-pub fn encoded(s: &str) -> String {
+fn encoded(s: &str) -> String {
   s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 

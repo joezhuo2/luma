@@ -2,17 +2,17 @@ import { act, fireEvent, render as rtlRender, screen, waitFor } from "@testing-l
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { assistantSettings } from "@/lib/assistantSettings";
-import { browserDesk } from "@/lib/claudeBrowser";
-import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
+import { assistantSettings } from "@/lib/settings/assistantSettings";
+import { browserDesk } from "@/lib/ai/claudeBrowser";
+import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
 const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, browser: "never", trash: vi.fn(async () => ({ path: "" })) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription, browser: fake.browser } }) }));
-vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
-vi.mock("@/lib/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
-vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
+vi.mock("@/lib/ai/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription, browser: fake.browser } }) }));
+vi.mock("@/lib/native/platform", async (original) => ({ ...(await original<typeof import("@/lib/native/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/ai/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/ai/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
+vi.mock("@/lib/native/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/native/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
 vi.mock("./routine", async (original) => ({ ...(await original<typeof import("./routine")>()), openChrome: fake.chrome, readyRoutine: async () => null, vaultFolder: async () => "C:\\vault" }));
 vi.mock("./analysis", async (original) => ({ ...(await original<typeof import("./analysis")>()), readyAnalysis: fake.analysis }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({
@@ -22,8 +22,8 @@ vi.mock("@/modules/observatory/askChats", async (original) => ({
   loadChat: async (_f: string, _s: string, head: { id: string }) => fake.saved.get(head.id) ?? null,
 }));
 const files = vi.hoisted(() => new Map<string, string>());
-vi.mock("@/lib/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
 }));
 const applyActions = vi.hoisted(() => vi.fn());
@@ -117,6 +117,25 @@ it("gives the question back when the AI fails, and sends once for two quick pres
   await waitFor(() => expect(box()).toHaveValue("Why?"));
   expect(screen.getByText(/Hello/)).toBeInTheDocument();
   expect(fake.stream).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a new name given while the drafts finish", async () => {
+  const job = {
+    folder: "Posts",
+    onSaved: () => undefined,
+    onRan: async () => void signalChat.patch("Posts", signalChat.get().chat, { title: "My name" }, () => undefined),
+  };
+  await act(async () => void (await signalChat.draft(job, "Draft X posts", "Drafting X posts…", async () => [])));
+  const { chat } = signalChat.get();
+  expect(chat.turns).toHaveLength(2);
+  expect(chat.title).toBe("My name");
+  expect(fake.saved.get(chat.id)).toMatchObject({ title: "My name" });
+});
+
+it("hides the attached quote in privacy mode", () => {
+  render();
+  act(() => signalChat.attach("A private line"));
+  expect(screen.getByText("A private line")).toHaveAttribute("data-private");
 });
 
 it("lists past chats and opens one", async () => {

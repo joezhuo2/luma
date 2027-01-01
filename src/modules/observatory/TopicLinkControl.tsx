@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { errorText } from "./errorText";
 import type { Topic } from "./model";
 import { useObservatorySettings } from "./settings";
@@ -87,4 +87,3 @@ export function TopicChips(props: { kind: LinkKind; id: string }) {
 export function TopicLinkControl(props: { kind: LinkKind; id: string }) {
   return useObservatoryLinksEnabled() ? <Control {...props} /> : null;
 }
-export { TopicNavigateContext } from "./topicLinkIndex";

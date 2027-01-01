@@ -6,7 +6,7 @@ import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toLocalDateStr } from "@/lib/utils";
 import { Field } from "./shared";
-import { useStored } from "./stored";
+import { useStored } from "@/lib/data/stored";
 import { cardName, isSent, ROUND_LABEL, STATE_LABEL, STATES, type Card, type State } from "./tracker";
 
 export interface StateChange {

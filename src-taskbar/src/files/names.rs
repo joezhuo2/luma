@@ -361,7 +361,7 @@ impl Bulk {
   }
 }
 
-pub fn names_of(win: &mut Win) -> Option<&mut Bulk> {
+fn names_of(win: &mut Win) -> Option<&mut Bulk> {
   match &mut win.over {
     Some(Over::Names(b)) => Some(b),
     _ => None,

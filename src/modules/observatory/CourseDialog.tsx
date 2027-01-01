@@ -12,11 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { Switch } from "@/components/ui/switch";
-import { currentPalette } from "@/lib/look";
-import { isDesktop } from "@/lib/platform";
-import { isCourse, normalizeCode, plural, topicName, type Course, type Graded, type GradedAssessment, type GradedExam, type Topic } from "./model";
+import { currentPalette } from "@/lib/settings/look";
+import { isDesktop } from "@/lib/native/platform";
+import { isCourse, normalizeCode, topicName, type Course, type Graded, type GradedAssessment, type GradedExam, type Topic } from "./model";
 import { useObservatorySettings } from "./settings";
 import { createCourse, renameCourse, saveCourse } from "./store";
+import { errorText, plural } from "@/lib/values";
 
 export type CourseDraft = Course & { path?: string };
 
@@ -105,7 +106,7 @@ export function CourseDialog({ initial, topics, onClose }: { initial?: Partial<C
       await queryClient.invalidateQueries({ queryKey: ["vault"] });
       close();
     } catch (err) {
-      toast.error("Could not save the topic", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the topic", { description: errorText(err) });
     } finally {
       setPending(false);
     }

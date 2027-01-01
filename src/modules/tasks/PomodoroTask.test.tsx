@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
-import { pomodoro } from "@/lib/pomodoro";
-import { taskDrag } from "@/lib/subtasks";
+import { pomodoro } from "@/lib/tasks/pomodoro";
+import { taskDrag } from "@/lib/tasks/subtasks";
 import { toLocalDateStr } from "@/lib/utils";
 
 const today = toLocalDateStr();

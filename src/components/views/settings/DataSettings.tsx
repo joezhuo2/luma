@@ -4,13 +4,14 @@ import { Download, Undo2, Upload } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Row } from "@/components/views/settings/rows";
-import { downloadText } from "@/lib/acbReport";
-import { MAX_FILE_BYTES, applyImport, canUndoImport, exportSettings, leftOut, planImport, undoImport, type ImportPlan, type SettingChange } from "@/lib/settingsFile";
+import { downloadText } from "@/lib/trades/acbReport";
+import { MAX_FILE_BYTES, applyImport, canUndoImport, exportSettings, leftOut, planImport, undoImport, type ImportPlan, type SettingChange } from "@/lib/settings/settingsFile";
 import { toLocalDateStr } from "@/lib/utils";
+import { errorText } from "@/lib/values";
 
 const KIND_LABELS: Record<SettingChange["kind"], string> = { added: "New", changed: "Changed", removed: "Back to default" };
 
-const failed = (title: string, err: unknown) => toast.error(title, { description: err instanceof Error ? err.message : String(err) });
+const failed = (title: string, err: unknown) => toast.error(title, { description: errorText(err) });
 
 export function DataSettings({ reload = () => window.location.reload() }: { reload?: () => void }) {
   const input = useRef<HTMLInputElement>(null);

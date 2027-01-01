@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { pomodoro, type FocusTask } from "@/lib/pomodoro";
+import { pomodoro, type FocusTask } from "@/lib/tasks/pomodoro";
 import { appendFocus } from "./focusLog";
 import { readObservatorySettings } from "./settings";
 
@@ -15,7 +15,7 @@ const declined = new Set<string>();
 
 const targets = new Map<string, FocusTarget>();
 
-export const focusTask = (t: FocusTarget): FocusTask => ({ id: t.taskId ?? `topic:${t.code}/${t.slug}`, title: `${t.title} (${t.code})` });
+const focusTask = (t: FocusTarget): FocusTask => ({ id: t.taskId ?? `topic:${t.code}/${t.slug}`, title: `${t.title} (${t.code})` });
 
 /** Link the Pomodoro to a topic by hand (the "Focusing on" picker) so its minutes reach progress.md. */
 export function focusTopic(target: FocusTarget) {

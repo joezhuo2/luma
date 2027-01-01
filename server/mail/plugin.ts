@@ -4,7 +4,8 @@ import path from "node:path";
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError as MailError } from "../calendar/errors";
-import { readJsonBody, sendCallbackPage, sendJson } from "../calendar/plugin";
+import { sendCallbackPage } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import { AI_PROVIDERS, cleanApiKey, cleanModel, createAiConfig, saveEnv, type AiChoice, type AiConfig } from "../ai/config";
 import { createMailAi } from "./ai";
 import { createMailCache } from "./cache";
@@ -15,6 +16,7 @@ import { createMailStore } from "./store";
 import { createSubscriptionStore, SUBSCRIPTION_ACTIONS, type SubscriptionAction } from "./subscriptionStore";
 import { scanQuery, scanTransactions } from "./transfers";
 import type { FetchedMessage, MailConfig, MailListItem, MailProvider, StoredAccount, MailStatus } from "./types";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/mail";
 const ACCOUNTS_ROUTE = "/accounts/";
@@ -28,17 +30,7 @@ const MISSING_ENV: Record<MailProvider, string> = {
   microsoft: "MICROSOFT_CLIENT_ID is not set in .env.local",
 };
 
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof MailError) {
-    sendJson(res, err.status, { error: err.message });
-    return;
-  }
-  const message = err instanceof Error ? err.message : String(err);
-  console.error("[mail] request failed:", message);
-  sendJson(res, 500, { error: message });
-}
-
-export interface MailMiddlewareOptions {
+interface MailMiddlewareOptions {
   returnUrl?: string | null;
   ai?: AiConfig;
   searchAccount?: (account: StoredAccount, query: string) => Promise<FetchedMessage[]>;
@@ -153,7 +145,7 @@ export function createMailMiddleware(
           await handleCallback(url, res);
         } catch (err) {
           const status = err instanceof MailError ? err.status : 500;
-          const message = err instanceof Error ? err.message : String(err);
+          const message = errorText(err);
           if (status === 500) console.error("[mail] callback failed:", message);
           sendCallbackPage(res, status, "Connection failed", message, returnUrl, PAGE_TITLE);
         }
@@ -161,8 +153,7 @@ export function createMailMiddleware(
       }
 
       try {
-        if (!requireUser) throw new MailError("Auth is not configured on the server", 503);
-        if (!(await requireUser(req))) throw new MailError("Unauthorized", 401);
+        await checkUser(req, requireUser);
 
         if (route === "/status") {
           if (method !== "GET") throw new MailError("Use GET", 405);
@@ -271,21 +262,12 @@ export function createMailMiddleware(
 
         throw new MailError(`Unknown route: ${url.pathname}`, 404);
       } catch (err) {
-        sendError(res, err);
+        sendError(res, err, "mail");
       }
     })();
   };
 }
 
 export function mailApi(config: MailConfig, requireUser?: RequireUser, ai?: AiConfig): Plugin {
-  const middleware = createMailMiddleware(config, requireUser, { ai });
-  return {
-    name: "luna:mail-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("mail", createMailMiddleware(config, requireUser, { ai }));
 }

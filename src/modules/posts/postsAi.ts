@@ -1,6 +1,6 @@
-import type { GithubActivity, GithubLink } from "@/lib/activity";
-import { parseJsonReply, type AskAiInput } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
+import type { GithubActivity, GithubLink } from "@/lib/orbit/activity";
+import { parseJsonReply, type AskAiInput } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { OPENING_LABEL, OPENINGS, PLATFORM_LABEL, POST_LIMIT, toOpening, type Opening, type Platform, type Post } from "./model";
 import { LESSONS_FILE, type Lessons, type Rated } from "./lessons";

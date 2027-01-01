@@ -3,7 +3,7 @@ import { Image, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { VaultImage } from "@/components/Markdown";
-import { readVaultBinary } from "@/lib/vaultNative";
+import { readVaultBinary } from "@/lib/native/vaultNative";
 import { errorText } from "./errorText";
 import type { QuestionDraft, QuestionSource } from "./questions";
 import { aiReadQuestion, bytesBase64, canvasPng } from "./resources/ai";

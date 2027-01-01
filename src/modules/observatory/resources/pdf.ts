@@ -48,7 +48,7 @@ async function withDoc<T>(source: PdfSource, fn: (doc: PDFDocumentProxy) => Prom
 const SYMBOL_PUA: Record<number, string> = { 0xf8e8: "®", 0xf8e9: "©", 0xf8ea: "™", 0xf8eb: "(", 0xf8ee: "[", 0xf8f2: "{", 0xf8f6: ")", 0xf8f9: "]", 0xf8fd: "}" };
 
 // Symbol fonts draw tall brackets from private-use pieces; keep one bracket per piece stack and drop the rest.
-export const cleanGlyphs = (s: string) =>
+const cleanGlyphs = (s: string) =>
   s.replace(/[\uE000-\uF8FF]/g, (c) => SYMBOL_PUA[c.codePointAt(0)!] ?? "").replace(/[\uFE00-\uFE0F]/g, "");
 
 export function buildLines(items: TextItem[]): string {

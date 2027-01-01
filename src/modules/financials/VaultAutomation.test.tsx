@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, waitFor } from "@testing-library/react";
-import { DEFAULT_NOTIFY_SETTINGS } from "@/lib/notifySettings";
+import { DEFAULT_NOTIFY_SETTINGS } from "@/lib/settings/notifySettings";
 
 const h = vi.hoisted(() => ({
   loading: false,
@@ -31,7 +31,7 @@ vi.mock("@/hooks/useFinance", () => ({
   useFinanceActions: () => ({ save: h.save }),
 }));
 vi.mock("./shared", () => ({ useMailItems: () => h.items, useMailTransfers: () => h.transfers, useKnownSources: () => h.known }));
-vi.mock("@/lib/localDb", () => ({
+vi.mock("@/lib/data/localDb", () => ({
   db: {
     from: () => ({
       select: () => ({
@@ -41,13 +41,13 @@ vi.mock("@/lib/localDb", () => ({
   },
 }));
 vi.mock("@/hooks/useBanks", () => ({ useBankAutoSync: vi.fn() }));
-vi.mock("@/lib/notifications", () => ({ deliver: h.deliver }));
-vi.mock("@/lib/fx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/fx")>()),
+vi.mock("@/lib/app/notifications", () => ({ deliver: h.deliver }));
+vi.mock("@/lib/finance/fx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/finance/fx")>()),
   useUsdCad: () => 1.4,
 }));
-vi.mock("@/lib/notifySettings", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/notifySettings")>()),
+vi.mock("@/lib/settings/notifySettings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/settings/notifySettings")>()),
   isQuiet: () => h.quiet,
   useNotifySettings: () => h.settings,
 }));

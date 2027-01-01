@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { appActivity } from "@/lib/appActivity";
-import { EMPTY_ENTRY, mergeToday } from "@/lib/dailyNote";
-import { readDrafts, writeDraft } from "@/lib/todayDraft";
+import { appActivity } from "@/lib/app/appActivity";
+import { EMPTY_ENTRY, mergeToday } from "@/lib/obsidian/dailyNote";
+import { readDrafts, writeDraft } from "@/lib/orbit/todayDraft";
 import { TodayCard } from "./TodayCard";
 
 const vault = vi.hoisted(() => ({ notes: { notes: [] as { path: string; mtime: number }[] }, raw: {} as Record<string, { content: string; mtime: number }> }));

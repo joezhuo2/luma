@@ -8,7 +8,7 @@ import {
   type AqhiForecastHour,
   type AqhiPeak,
   type NearestObservation,
-} from "@/lib/airQuality";
+} from "@/lib/weather/airQuality";
 
 const API = "https://api.weather.gc.ca/collections";
 

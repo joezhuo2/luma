@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { changeNote, undoNoteChange, type NoteChange } from "@/lib/noteFiles";
-import { undoToast } from "@/lib/undo";
+import { changeNote, undoNoteChange, type NoteChange } from "@/lib/obsidian/noteFiles";
+import { undoToast } from "@/lib/app/undo";
 import { errorText } from "@/modules/observatory/errorText";
 
 export function useNoteActions(onChanged?: () => void) {

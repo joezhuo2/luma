@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { changeNote } from "@/lib/noteFiles";
+import { changeNote } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
 import { importedNote } from "./importCsv";
 import { editJob, EMPTY_JOB, jobSlug, type Job } from "./model";
@@ -57,7 +58,7 @@ export function useTrackerSync({ dir, rows, jobs, folder, paths, ready, refresh 
           const { fields, content } = noteOf(row, today);
           used.push(await createNote(folder, jobSlug(fields), content, used));
         }
-        if (plan.create.length) toast.success(`${plan.create.length} ${plan.create.length === 1 ? "application" : "applications"} added to your notes`, { description: "From the job folder's tracker." });
+        if (plan.create.length) toast.success(`${plural(plan.create.length, "application")} added to your notes`, { description: "From the job folder's tracker." });
       } catch (err) {
         toast.error("Your notes and the tracker could not be matched", { description: errorText(err) });
       }

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { Switch } from "@/components/ui/switch";
-import { cardLayouts, useCardLayout, type CardSize, type CardValue, type CardValues } from "@/lib/cardLayout";
+import { cardLayouts, useCardLayout, type CardSize, type CardValue, type CardValues } from "@/lib/cards/cardLayout";
 import { cardAccent, cardSettings, TITLE_MAX, type CardDef, type CardField } from "./card";
 
 const NONE: CardValues = {};

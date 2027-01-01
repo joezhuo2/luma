@@ -11,7 +11,7 @@ import { useDebouncedValue } from "@/lib/utils";
 import { AnimatePresence } from "framer-motion";
 import { X, Plus, Trash2, Settings } from "lucide-react";
 import { useShortcut } from "@/hooks/useShortcut";
-import { usePalette } from "@/lib/look";
+import { usePalette } from "@/lib/settings/look";
 
 type Mode = "task" | "financial";
 

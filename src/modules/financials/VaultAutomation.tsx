@@ -4,12 +4,13 @@ import { useAppActions, useAppLoading, useFinancialCategories, useTransactions }
 import { useNow } from "@/hooks/useOrbitReview";
 import { useBankAutoSync } from "@/hooks/useBanks";
 import { useFinanceActions, useFinanceQuery } from "@/hooks/useFinance";
-import { budgetAlerts, budgetLines, cardAlerts, dueOccurrences, recurringSourceId } from "@/lib/finance";
-import { billAlerts, mailPurchases, mailTransfers, upcomingBills } from "@/lib/mailPurchases";
-import { inBase, useUsdCad } from "@/lib/fx";
-import { deliver } from "@/lib/notifications";
-import { isQuiet, useNotifySettings } from "@/lib/notifySettings";
+import { budgetAlerts, budgetLines, cardAlerts, dueOccurrences, recurringSourceId } from "@/lib/finance/finance";
+import { billAlerts, mailPurchases, mailTransfers, upcomingBills } from "@/lib/mail/mailPurchases";
+import { inBase, useUsdCad } from "@/lib/finance/fx";
+import { deliver } from "@/lib/app/notifications";
+import { isQuiet, useNotifySettings } from "@/lib/settings/notifySettings";
 import { addDays, toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { importMailTransactions, inDatabase } from "./mailImport";
 import { useKnownSources, useMailItems, useMailTransfers } from "./shared";
 
@@ -48,7 +49,7 @@ export default function VaultAutomation() {
         }
         await save("recurring", { id: r.id, nextDate });
       }
-      if (added > 0) toast.success(`${added} recurring transaction${added === 1 ? "" : "s"} logged`);
+      if (added > 0) toast.success(`${plural(added, "recurring transaction")} logged`);
     })()
       .catch((err) => console.warn("[luna] Recurring transactions failed:", err))
       .finally(() => {
@@ -65,7 +66,7 @@ export default function VaultAutomation() {
       .then((names) => {
         if (names.length === 0) return;
         const shown = names.slice(0, 3).join(", ");
-        toast.success(`${names.length} transaction${names.length === 1 ? "" : "s"} added from mail`, { description: names.length > 3 ? `${shown} and ${names.length - 3} more` : shown });
+        toast.success(`${plural(names.length, "transaction")} added from mail`, { description: names.length > 3 ? `${shown} and ${names.length - 3} more` : shown });
       })
       .catch((err) => console.warn("[luna] Mail transactions failed:", err))
       .finally(() => {

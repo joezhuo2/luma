@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { fetchGithubActivity, fetchPcTimes } from "@/lib/activity";
-import { useIsInstalled } from "@/lib/installedModules";
-import { mailWasConnected } from "@/lib/mail";
-import { isDesktop, usesSidecar } from "@/lib/platform";
+import { fetchGithubActivity, fetchPcTimes } from "@/lib/orbit/activity";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { isDesktop, usesSidecar } from "@/lib/native/platform";
 
 /** Reading GitHub starts the GitHub CLI, so a range is asked for at most every quarter of an hour. */
 export const githubQuery = (start: string, end: string) => ({

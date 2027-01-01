@@ -1,8 +1,9 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { askAi } from "@/lib/ai";
-import { useAssistantAi, type AssistantAi } from "@/lib/assistantSettings";
+import { askAi } from "@/lib/ai/ai";
+import { useAssistantAi, type AssistantAi } from "@/lib/settings/assistantSettings";
 import { toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { createNote } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import type { NoteActions } from "@/modules/jobs/useNoteActions";
@@ -49,7 +50,7 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
     onSuccess: (done) => {
       if (!done) return;
       if (done.problems.length) toast.error("Not every response was saved", { description: done.problems.join(" ") });
-      if (done.changes.length) undoable(done.changes, `${done.changes.length} ${done.changes.length === 1 ? "response" : "responses"} drafted`);
+      if (done.changes.length) undoable(done.changes, `${plural(done.changes.length, "response")} drafted`);
     },
   });
 

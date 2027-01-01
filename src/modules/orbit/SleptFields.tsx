@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
-import { sleptBetween, type Slept } from "@/lib/sleep";
+import { sleptBetween, type Slept } from "@/lib/orbit/sleep";
 
 /** The night before `day` as two times. An estimate says so until a time is changed. */
 export function SleptFields({ day, value, onChange, disabled }: { day: string; value: Slept | null; onChange: (slept: Slept | null) => void; disabled?: boolean }) {

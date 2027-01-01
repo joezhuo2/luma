@@ -8,12 +8,12 @@ import type { ChartData } from "@/components/charts/data";
 import { StyleButton } from "@/components/charts/StylePicker";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { ThemedSelect } from "@/components/ui/field-controls";
-import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
-import { dailyPnl, type TradeStats } from "@/lib/tradeLedger";
-import { formatMoney, formatPct, type TradeCurrency } from "@/lib/trades";
-import { drawdown, excursions, rStats, riskPerTrade, slippage } from "@/lib/tradeStats";
+import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/settings/ledgerSettings";
+import { dailyPnl, type TradeStats } from "@/lib/trades/tradeLedger";
+import { formatMoney, formatPct, type TradeCurrency } from "@/lib/trades/trades";
+import { drawdown, excursions, rStats, riskPerTrade, slippage } from "@/lib/trades/tradeStats";
 import { cn } from "@/lib/utils";
-import { GOOD } from "@/lib/palette";
+import { GOOD } from "@/lib/settings/palette";
 import { LedgerFrame } from "./LedgerFrame";
 import { useLedger, type LedgerView } from "./ledgerView";
 import { Bars, Empty, Note } from "./shared";
@@ -111,7 +111,7 @@ function statFigures(stats: TradeStats): Figure[] {
   ];
 }
 
-export function monthlyData(closed: LedgerView["counted"], currency: TradeCurrency): ChartData {
+function monthlyData(closed: LedgerView["counted"], currency: TradeCurrency): ChartData {
   const months = new Map<string, number>();
   for (const [day, totals] of Object.entries(dailyPnl(closed))) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + totals[currency]);
   const keys = [...months.keys()].sort();

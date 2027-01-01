@@ -1,10 +1,10 @@
 import path from "node:path";
 import { loadJson, serial, setAside, writeAtomic } from "../files";
-import type { Dividend, FxConversion, MissedTrade, TradeEvent, TradeJournal, TradesData } from "./types";
+import type { Dividend, FxConversion, MissedTrade, TradeEvent, TradeJournal, TradesData } from "../../src/lib/trades/tradeTypes";
 
 const FILE = "trades.json";
 
-export interface TradesState {
+interface TradesState {
   known: Record<string, string[]>;
   events: TradeEvent[];
   fx: FxConversion[];
@@ -72,5 +72,3 @@ export function createTradesStore(rootDir: string) {
 
   return { read, update };
 }
-
-export type TradesStore = ReturnType<typeof createTradesStore>;

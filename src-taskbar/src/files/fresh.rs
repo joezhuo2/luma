@@ -164,7 +164,7 @@ fn markdown(text: &str) -> Option<Option<&str>> {
   (signs >= 2).then_some(title)
 }
 
-pub fn text_name(text: &str) -> String {
+fn text_name(text: &str) -> String {
   let Some(title) = markdown(text) else { return "Pasted text.txt".into() };
   let clean: String = title.unwrap_or("").chars().map(|c| if c.is_control() || "\\/:*?\"<>|`".contains(c) { ' ' } else { c }).collect();
   let mut stem = String::new();

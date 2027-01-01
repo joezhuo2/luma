@@ -3,7 +3,7 @@ import { CalendarError as MailError } from "../calendar/errors";
 import type { FetchedMessage, MailConfig } from "./types";
 
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const CONCURRENCY = 4;
 const TIMEOUT_MS = 30_000;
 // shortcut: stops listing after this many messages in the fetch window, raise it if a busier inbox still loses mail
@@ -123,7 +123,7 @@ export async function googleExchange(
   return { email: profile.emailAddress, refreshToken: tokens.refresh_token };
 }
 
-export function parseFrom(header: string): { from: string; fromAddress: string } {
+function parseFrom(header: string): { from: string; fromAddress: string } {
   const match = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(header);
   if (match) return { from: match[1].trim() || match[2].trim(), fromAddress: match[2].trim() };
   return { from: header.trim(), fromAddress: header.trim() };

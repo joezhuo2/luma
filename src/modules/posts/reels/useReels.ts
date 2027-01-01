@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchVaultNotes, useVaultNotes } from "@/hooks/useVault";
-import { askAi } from "@/lib/ai";
-import { useAssistantAi } from "@/lib/assistantSettings";
-import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
+import { askAi } from "@/lib/ai/ai";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
-import type { VaultNote } from "@/lib/vaultCore";
+import type { VaultNote } from "@/lib/obsidian/vaultCore";
 import { EVERY_NOTE } from "@/modules/jobs/useJobs";
 import { errorText } from "@/modules/observatory/errorText";
 import { readLessons, type Lessons } from "../lessons";

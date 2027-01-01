@@ -1,7 +1,7 @@
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
 import { CalendarError } from "../calendar/errors";
-import { readJsonBody, sendJson } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendJson } from "../http";
 import { PlaidError } from "./errors";
 import { windowsCipher, type Cipher } from "./cipher";
 import { createPlaidStore, type StoredItem } from "./store";
@@ -14,7 +14,7 @@ const TIMEOUT_MS = 60_000;
 const LOGIN_CODES = new Set(["ITEM_LOGIN_REQUIRED", "PENDING_EXPIRATION", "PENDING_DISCONNECT", "ACCESS_NOT_GRANTED"]);
 const GONE_CODES = new Set(["ITEM_NOT_FOUND", "INVALID_ACCESS_TOKEN"]);
 
-export interface PlaidConfig {
+interface PlaidConfig {
   clientId?: string;
   secret?: string;
   env?: string;
@@ -201,8 +201,7 @@ export function createPlaidMiddleware(config: PlaidConfig, requireUser?: Require
 
     return (async () => {
       try {
-        if (!requireUser) throw new PlaidError("Auth is not configured on the server", 503);
-        if (!(await requireUser(req))) throw new PlaidError("Unauthorized", 401);
+        await checkUser(req, requireUser);
         const route = `${(req.method ?? "GET").toUpperCase()} ${url.pathname.slice(ROUTE_PREFIX.length)}`;
         const body = req.method === "POST" ? ((await readJsonBody(req)) as Record<string, unknown>) : {};
         const text = (key: string) => {
@@ -242,14 +241,5 @@ export function createPlaidMiddleware(config: PlaidConfig, requireUser?: Require
 }
 
 export function plaidApi(config: PlaidConfig, requireUser?: RequireUser): Plugin {
-  const middleware = createPlaidMiddleware(config, requireUser);
-  return {
-    name: "luna:plaid-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("plaid", createPlaidMiddleware(config, requireUser));
 }

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListeners } from "@/lib/data/store";
 
 export type CourseTab = "Overview" | "Topics" | "Resources" | "Grades" | "AI";
 
@@ -19,12 +20,12 @@ export interface Place {
 
 let now: Place = { section: "courses" };
 let ahead: Place[] = [];
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(place: Place, next: Place[]): Place {
   now = place;
   ahead = next;
-  listeners.forEach((l) => l());
+  emit();
   return now;
 }
 
@@ -36,13 +37,6 @@ export const goBack = () => (now.from ? set(now.from, [...ahead, now]) : now);
 export function goForward(): Place {
   const next = ahead[ahead.length - 1];
   return next ? set(next, ahead.slice(0, -1)) : now;
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
 }
 
 export const useCanGoForward = () => useSyncExternalStore(subscribe, () => ahead.length > 0);

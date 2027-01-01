@@ -1,0 +1,106 @@
+@layer components {
+  /* The Horizon and Engine pages: a black hole, pre-blurred at 15%
+     Image blur (imageBackdrop.ts), so no live CSS filter here either. */
+  .horizon-root,
+  .engine-root,
+  .observatory-root,
+  .image-backdrop {
+    background: hsl(var(--backdrop-black));
+  }
+
+  :root {
+    --horizon-glass-top: 223.3 60% 11.8%;
+    --horizon-glass-deep: 227.1 77.8% 3.5%;
+    --horizon-shadow: 230 100% 2.4%;
+    --horizon-frost: 211.7 96.4% 78.4%;
+    --horizon-frost-pale: 213.3 96.9% 87.3%;
+    --horizon-highlight: 214.3 94.6% 92.7%;
+    --horizon-blue: 217.2 91.2% 59.8%;
+    --horizon-glow: 213.1 93.9% 67.8%;
+    --horizon-sidebar-top: 222.9 67.7% 12.2%;
+    --horizon-sidebar-mid: 230 75% 3.1%;
+    --horizon-sidebar-bottom: 222 71.4% 16.5%;
+    --horizon-box-top: 222.2 47.4% 11.2%;
+    --horizon-box-deep: 228.6 84% 4.9%;
+    --horizon-box-shadow: 225 100% 3.1%;
+    --horizon-box-highlight: 204 93.8% 93.7%;
+  }
+
+  /* The Horizon's palette: the accretion disk's electric blues over deep
+     navy. On <body> as well (Index.tsx) so portalled popups follow it. */
+  .horizon-root,
+  body.horizon-theme {
+    --background: 222 70% 4%;
+    --popover: 222 55% 9%;
+    --card: 220 50% 12%;
+    --secondary: 218 45% 18%;
+    --muted: 218 40% 15%;
+    --border: 214 45% 24%;
+    --input: 214 45% 24%;
+    --primary: 213 94% 58%;
+    --primary-foreground: 222 70% 4%;
+    --ring: 205 95% 65%;
+    --accent: 199 89% 55%;
+    --glow-indigo: 210 95% 62%;
+    --muted-foreground: 213 30% 72%;
+    --glass-border: 210 100% 88%;
+  }
+
+  /* Page panels: dark blue glass, so text reads over the bright disk. */
+  .horizon-root main {
+    --glass-card-bg: linear-gradient(160deg, hsl(var(--horizon-glass-top) / 0.55), hsl(var(--horizon-glass-deep) / 0.65));
+    --glass-card-border: hsl(var(--horizon-frost) / 0.16);
+    --glass-card-shadow:
+      0 8px 32px hsl(var(--horizon-shadow) / 0.55),
+      0 0 36px hsl(var(--horizon-blue) / 0.07),
+      inset 0 1px 0 hsl(var(--horizon-highlight) / 0.07);
+  }
+
+  .sidebar-horizon {
+    background: linear-gradient(180deg, hsl(var(--horizon-sidebar-top) / 0.75) 0%, hsl(var(--horizon-sidebar-mid) / 0.85) 50%, hsl(var(--horizon-sidebar-bottom) / 0.6) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--horizon-glow) / 0.32),
+      6px 0 28px hsl(var(--horizon-blue) / 0.16);
+  }
+
+  .sidebar-horizon button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--horizon-glow) / 0.5));
+  }
+
+  .image-backdrop-image {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    animation: image-backdrop-in 400ms ease-out;
+  }
+
+  .image-backdrop-image[data-instant] {
+    animation: none;
+  }
+
+  /* A page backdrop kept mounted after its tab was left (BackdropSlot.tsx):
+     hidden, its CSS animations held where they are and its will-change
+     layers let go. Every descendant is
+     hidden too, because a child that sets `visibility: visible` (the lit
+     parts of a crystal under the cursor) would otherwise show through. */
+  .backdrop-slot[data-inactive] *,
+  .backdrop-slot[data-inactive] *::before,
+  .backdrop-slot[data-inactive] *::after {
+    visibility: hidden !important;
+    animation-play-state: paused !important;
+    will-change: auto !important;
+  }
+
+  /* No `to`: the fade ends at the image's own opacity (backdropSettings.ts). */
+  @keyframes image-backdrop-in {
+    from { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .image-backdrop-image {
+      animation: none;
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
 import { POST_LIMIT, postLength, type Platform } from "./model";
 import { Counter } from "./PostEditor";
 

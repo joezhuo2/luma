@@ -5,7 +5,7 @@ use super::tree::GAP;
 use crate::act::{Act, Field};
 use crate::anim::{QUICK, SOFT};
 use crate::files::views::chrome::{caption, strip, Strip, TabActs};
-use crate::files::views::over::{dialog, ground};
+use crate::files::views::over::{self, dialog, ground, menu_ground, menu_row};
 use crate::files::views::TITLE_BAR;
 use crate::geom::{rect, Rect};
 use crate::ui::*;
@@ -15,7 +15,6 @@ pub const KEEP: f32 = BUTTON * 4.0 + S4 * 4.0;
 pub const BAR: f32 = 12.0;
 pub const NOTE: Duration = Duration::from_secs(4);
 const MENU: f32 = 304.0;
-const LINE: f32 = 9.0;
 const SHOWN: usize = 8;
 const FOOT: f32 = 48.0;
 
@@ -241,27 +240,16 @@ fn over(u: &mut Ui, a: &App, w: usize, all: Rect) {
 }
 
 pub fn picked(lines: &[Entry], pick: usize) -> f32 {
-  pick as f32 * BUTTON + lines.iter().take(pick + 1).filter(|l| l.gap).count() as f32 * LINE
+  pick as f32 * BUTTON + lines.iter().take(pick + 1).filter(|l| l.gap).count() as f32 * over::GAP
 }
 
 fn menu(u: &mut Ui, all: Rect, at: (f32, f32), lines: &[Entry], pick: Option<usize>) {
   let t = u.t;
-  let tall = lines.len() as f32 * BUTTON + lines.iter().filter(|l| l.gap).count() as f32 * LINE + S8;
-  let (w, h) = (MENU.min(all.w - S16), tall.min(all.h - S16));
-  let x = if at.0 + w > all.r() - S8 { (at.0 - w).max(S8) } else { at.0 };
-  let y = at.1.min(all.b() - S8 - h).max(S8);
-  let v = u.spring_from("menu~o", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
-  let r = rect(x, y - (1.0 - v) * S8, w, h);
-  ground(u, "menu", r, ROUND);
+  let r = menu_ground(u, all, at, MENU, lines.len(), lines.iter().filter(|l| l.gap).count());
   u.scroll("menu-list", rect(r.x + S4, r.y + S4, r.w - S8, r.h - S8), |u, r| {
     let mut y = r.y;
     for (i, l) in lines.iter().enumerate() {
-      if l.gap {
-        u.c.fill(rect(r.x + S8, y + 4.0, r.w - S16, 1.0), 0.0, t.line);
-        y += LINE;
-      }
-      let row = rect(r.x, y, r.w, BUTTON);
-      y += BUTTON;
+      let row = menu_row(u, r, &mut y, l.gap);
       let k = format!("menu{i}");
       if pick == Some(i) {
         u.c.fill(row, S8, t.hover);

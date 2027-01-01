@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { keyLabel, pressed, useKeymapOverrides } from "@/lib/keymap";
+import { keyLabel, pressed, useKeymapOverrides } from "@/lib/settings/keymap";
 import { harnessNative } from "@/lib/harness/native";
 import {
   stepFile,
@@ -17,6 +17,7 @@ import {
   type ChangedFile,
   type DiffLine,
 } from "@/lib/harness/diffReview";
+import { plural } from "@/lib/values";
 import NebulaTip from "./NebulaTip";
 
 const KIND_CLASS = { added: "text-emerald-300", deleted: "text-red-300", renamed: "text-sky-300", modified: "text-amber-200" } as const;
@@ -122,7 +123,7 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
     setBusy(true);
     try {
       const hash = await harnessNative.gitCommit(cwd, toCommit.flatMap(commitPaths), message);
-      toast.success(`Committed ${toCommit.length} file${toCommit.length === 1 ? "" : "s"}`, { description: `${hash} · ${message.split("\n")[0]}` });
+      toast.success(`Committed ${plural(toCommit.length, "file")}`, { description: `${hash} · ${message.split("\n")[0]}` });
       setEdited(false);
     } catch (err) {
       toast.error("Could not commit", { description: (err as Error).message });
@@ -152,7 +153,7 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
         <FileDiff className="h-4 w-4 text-[var(--nebula-c)]" />
         <span className="text-sm font-medium">Changes</span>
         <span className="text-xs text-white/50">
-          {files.length} file{files.length === 1 ? "" : "s"}
+          {plural(files.length, "file")}
           {accepted.size > 0 && ` · ${accepted.size} accepted`}
         </span>
         <span className="hidden text-[11px] text-white/60 lg:inline">{keyLabel("nebula.changeNext")}/{keyLabel("nebula.changePrevious")} file · {keyLabel("nebula.changeAccept")} accept · {keyLabel("nebula.changeRevert")} revert (twice)</span>
@@ -254,7 +255,7 @@ export default function DiffReview({ cwd, chatTitle, running }: { cwd: string; c
               className="min-h-0 flex-1 resize-none font-mono text-xs"
             />
             <NebulaTip
-              label={accepted.size ? `Commit ${accepted.size} accepted file${accepted.size === 1 ? "" : "s"}` : "Accept all and commit"}
+              label={accepted.size ? `Commit ${plural(accepted.size, "accepted file")}` : "Accept all and commit"}
               hint="Other changes in the folder are left alone"
               side="top"
             >

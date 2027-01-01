@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { AI_PROVIDER_LABELS } from "@/lib/ai";
-import { useAssistantAi } from "@/lib/assistantSettings";
-import { isDesktop } from "@/lib/platform";
+import { AI_PROVIDER_LABELS } from "@/lib/ai/ai";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { isDesktop } from "@/lib/native/platform";
 import { AssistantHint } from "@/modules/jobs/shared";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
 import { claudeProjects, findRules, type FoundRules, type RuleFile } from "./importRules";
 import { isAboutPosts, newRules } from "./rules";
@@ -23,7 +24,6 @@ const ASK_CLAUDE =
 const MAX_FILE_BYTES = 1024 * 1024;
 const LIKELY_PROJECT = /^Claude app chats$|job|career|post|social|linkedin|twitter/i;
 
-const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 const noteName = (path: string) => (path.split("/").pop() ?? path).replace(/\.md$/, "");
 const toggled = (map: Record<string, boolean>, key: string, on: boolean) => ({ ...map, [key]: on });
 
@@ -144,7 +144,7 @@ export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { pa
             </Button>
             <Button size="sm" disabled={saving || !chosen.length} onClick={() => void add()}>
               {saving && <Loader2 className="motion-safe:animate-spin" aria-hidden />}
-              Add {count(chosen.length, "rule")}
+              Add {plural(chosen.length, "rule")}
             </Button>
           </div>
         </>
@@ -185,7 +185,7 @@ export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { pa
                       rows={projects.data.map((p) => (
                         <CheckRow key={p.name} title={p.name} checked={usesProject(p.name)} disabled={!ai} onChange={(on) => setProjectChoice((now) => toggled(now, p.name, on))}>
                           <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                          <span className="shrink-0 text-xs leading-5 text-muted-foreground">{count(p.sessions, "session")}</span>
+                          <span className="shrink-0 text-xs leading-5 text-muted-foreground">{plural(p.sessions, "session")}</span>
                         </CheckRow>
                       ))}
                     />

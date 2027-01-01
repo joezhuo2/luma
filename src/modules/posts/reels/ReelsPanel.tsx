@@ -7,9 +7,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { SectionTitle } from "@/modules/jobs/shared";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
 import { useOpenNote } from "@/modules/jobs/ui";
-import type { CardValues } from "@/lib/cardLayout";
+import type { CardValues } from "@/lib/cards/cardLayout";
 import { errorText } from "@/modules/observatory/errorText";
 import { Lessons } from "../Insights";
 import { LastRun } from "../RoutineCards";
@@ -20,7 +20,7 @@ import { ReelCard } from "./ReelCard";
 import { DraftAnswers, ReelCommentCard } from "./ReelComments";
 import { ReelInspiration } from "./ReelInspiration";
 import { ReelResults } from "./ReelResults";
-import { REEL_TABS, shownTabs, type ReelTab } from "../tabs";
+import { REEL_TABS, countedTabs, type ReelTab } from "../tabs";
 import type { ReelStudio } from "./useReelStudio";
 
 export function Allow({ studio }: { studio: ReelStudio }) {
@@ -114,7 +114,7 @@ export function ReelsPanel({ studio, folder, tab, onTab, spot, settings: card }:
                 front.current = null;
                 onTab(next);
               }}
-              items={shownTabs(REEL_TABS, card, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}
+              items={countedTabs(REEL_TABS, card, tab, count)}
             />
             <div key={tab} role="tabpanel" aria-label={shown.label} className="flex min-h-40 flex-1 flex-col">
               {files.error && (tab === "draft" || tab === "posted" || tab === "posts") && (

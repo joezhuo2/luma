@@ -31,6 +31,7 @@ mod uia;
 mod uninstall;
 mod views;
 mod when;
+mod window;
 
 pub fn luna_files() {
   files::main();

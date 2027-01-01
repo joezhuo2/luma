@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import SetupKeysDialog from "@/components/SetupKeysDialog";
 import { Button } from "@/components/ui/button";
-import { getEnvStatus, type EnvStatus } from "@/lib/setup";
+import { getEnvStatus, type EnvStatus } from "@/lib/native/setup";
 
 export function SetupKeysButton({ onSaved, label = "Enter Google keys" }: { onSaved: () => void; label?: string }) {
   const [open, setOpen] = useState(false);

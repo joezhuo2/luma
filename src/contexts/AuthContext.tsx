@@ -6,7 +6,8 @@ import {
   importData,
   skipImport,
   type ImportCredentials,
-} from "@/lib/dataImport";
+} from "@/lib/data/dataImport";
+import { errorText } from "@/lib/values";
 
 type AuthState = {
   /** The device's one user, or null until the local data is ready to load. */
@@ -23,8 +24,6 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 const LOCAL_USER = { id: LOCAL_USER_ID };
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 /**
  * There is no account: data lives on this device. This only holds the app
  * back until a pending one-time import from Supabase is done or declined.
@@ -52,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setState({ loading: false, ready: !pending, error: null });
     } catch (err) {
-      setState({ loading: false, ready: false, error: messageOf(err) });
+      setState({ loading: false, ready: false, error: errorText(err) });
     } finally {
       checking.current = false;
     }
@@ -68,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setState({ loading: false, ready: true, error: null });
       return { error: null };
     } catch (err) {
-      return { error: messageOf(err) };
+      return { error: errorText(err) };
     }
   }, []);
 

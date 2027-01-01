@@ -3,8 +3,8 @@ import { Share } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { calendarWasConnected } from "@/hooks/useGoogleCalendar";
-import type { Item } from "@/lib/items";
-import { sendTo, targetsFor } from "@/lib/sendTo";
+import type { Item } from "@/lib/items/items";
+import { sendTo, targetsFor } from "@/lib/items/sendTo";
 import { cn } from "@/lib/utils";
 
 interface Props {

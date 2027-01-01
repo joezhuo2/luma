@@ -19,10 +19,10 @@ import { LedgerSkeleton } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useDeleteTradeEvent, useImportTradesCsv, useTrades, useTradesSync } from "@/hooks/useTrades";
-import { useOpenRequest } from "@/lib/openItem";
-import { isUnreadFill, ledgerRead, readCutoff, useReadAt } from "@/lib/ledgerRead";
-import { relativeDate } from "@/lib/mail";
-import { instrumentLabel, type TradeEvent, type TradesData } from "@/lib/trades";
+import { useOpenRequest } from "@/lib/items/openItem";
+import { isUnreadFill, ledgerRead, readCutoff, useReadAt } from "@/lib/trades/ledgerRead";
+import { relativeDate } from "@/lib/mail/mail";
+import { instrumentLabel, type TradeEvent, type TradesData } from "@/lib/trades/trades";
 import { toLocalDateStr } from "@/lib/utils";
 import type { TabId } from "@/modules/registry";
 import BenchmarkCard from "./BenchmarkCard";
@@ -38,6 +38,7 @@ import { FiguresCard, StatsCard } from "./StatsCards";
 import { TradeDialog, type TradeDraft } from "./TradeDialog";
 import { CalendarCard, CumulativeCard, TickerCard } from "./TradesCharts";
 import TradesListCard, { journalNames } from "./TradesListCard";
+import { errorText } from "@/lib/values";
 
 const CARDS = ledgerCards({
   rules: RulesCard,
@@ -58,8 +59,6 @@ const PERIODS = [
   { value: "90", label: "Last 90 days" },
   { value: "30", label: "Last 30 days" },
 ];
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 function Ledger({ data, sync, onNavigate }: { data: TradesData; sync: ReturnType<typeof useTradesSync>; onNavigate?: (tab: TabId) => void }) {
   const importCsv = useImportTradesCsv();

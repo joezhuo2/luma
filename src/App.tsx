@@ -1,18 +1,17 @@
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { NativeTips } from "@/components/ui/native-tips";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LazyMotion, MotionConfig } from "framer-motion";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { shouldRetry } from "@/lib/apiRequest";
+import { shouldRetry } from "@/lib/data/apiRequest";
 import { useUpdateNotice } from "@/hooks/useUpdateNotice";
 import { ChangelogNotice } from "@/components/ChangelogNotice";
 import { useAutoLocate } from "@/hooks/useAutoLocate";
-import { cacheTimeMs, perfSettings } from "@/lib/perfSettings";
-import { retimeCachedQueries } from "@/lib/queryCacheTime";
+import { cacheTimeMs, perfSettings } from "@/lib/settings/perfSettings";
+import { retimeCachedQueries } from "@/lib/data/queryCacheTime";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 
@@ -39,7 +38,7 @@ perfSettings.subscribe(applyCacheTime);
 
 // Animation features load in their own chunk after the first render; until
 // then `m` components render in their final state.
-const loadMotionFeatures = () => import("@/lib/motionFeatures").then((mod) => mod.default);
+const loadMotionFeatures = () => import("@/lib/motion/motionFeatures").then((mod) => mod.default);
 
 const UpdateNotice = () => {
   useUpdateNotice();
@@ -59,7 +58,6 @@ const App = () => (
       <TooltipProvider>
         <Motion>
           <NativeTips />
-          <Toaster />
           <Sonner />
           <UpdateNotice />
           <ChangelogNotice />

@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { isDesktop } from "@/lib/platform";
-import { TRAY_CHECK_UPDATE_EVENT, TRAY_INSTALL_UPDATE_EVENT } from "@/lib/tray";
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { isDesktop } from "@/lib/native/platform";
+import { TRAY_CHECK_UPDATE_EVENT, TRAY_INSTALL_UPDATE_EVENT } from "@/lib/native/tray";
+import { errorText } from "@/lib/values";
 
 /**
  * Asks the release endpoint for a newer version once per load and, when one
@@ -20,13 +19,13 @@ export function useUpdateNotice() {
 
     const install = () => {
       toast.loading(downloaded ? "Installing update. Luna will restart." : "Downloading update. Luna will restart.");
-      import("@/lib/installerNative")
+      import("@/lib/native/installerNative")
         .then(({ installUpdate }) => installUpdate())
         .catch((err) => toast.error("Update failed", { description: errorText(err) }));
     };
 
     const check = async (manual: boolean) => {
-      const { checkForUpdate, downloadUpdate } = await import("@/lib/installerNative");
+      const { checkForUpdate, downloadUpdate } = await import("@/lib/native/installerNative");
       const update = await checkForUpdate();
       if (cancelled) return;
       if (!update) {

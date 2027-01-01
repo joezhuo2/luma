@@ -2,9 +2,9 @@ import { useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Task, Transaction } from "@/contexts/AppContext";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 
-vi.mock("@/lib/viewLoader", () => {
+vi.mock("@/lib/motion/viewLoader", () => {
   const Form = ({ name }: { name?: string }) => {
     const [kept] = useState(name ?? "empty");
     return <p>{kept}</p>;

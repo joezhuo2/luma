@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { readVaultBinary } from "@/lib/vaultNative";
+import { readVaultBinary } from "@/lib/native/vaultNative";
 
 const MAX_PAGES = 10;
 

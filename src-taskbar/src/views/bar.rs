@@ -416,10 +416,7 @@ fn group(u: &mut Ui, a: &App, p: &Plan, r: Rect, of: Place) {
     return;
   }
   let mut x = r.x + S4;
-  let (t, off, bounds, alive, fields) = (u.t, u.off, u.bounds, u.alive, u.fields);
-  let m = &mut *u.m;
-  u.c.clipped(r, r.h / 2.0, 1.0, |c| {
-    let u = &mut Ui { c, t, m, fields, off, bounds, alive };
+  u.clipped(r, r.h / 2.0, 1.0, |u| {
     for e in p.entries.iter().filter(|e| e.place == of) {
       entry(u, a, e, rect(x, r.y, e.w, r.h));
       x += e.w;
@@ -510,11 +507,8 @@ fn the_pill(u: &mut Ui, a: &App, p: &Plan) {
   }
   let ink = colour(u, s.mood);
   let new = u.spring_from(&format!("say:{}", s.key), 0.0, 1.0, SOFT).clamp(0.0, 1.0);
-  let (t, off, bounds, alive, fields) = (u.t, u.off, u.bounds, u.alive, u.fields);
-  let m = &mut *u.m;
   let slide = (1.0 - new) * 8.0;
-  u.c.clipped(r.pad(1.0), r.h / 2.0 - 1.0, 0.2 + new * 0.8, |c| {
-    let u = &mut Ui { c, t, m, fields, off, bounds, alive };
+  u.clipped(r.pad(1.0), r.h / 2.0 - 1.0, 0.2 + new * 0.8, |u| {
     let lead = rect(r.x + S12 - 2.0, r.y + (r.h - 24.0) / 2.0 + slide, 24.0, 24.0);
     match &s.lead {
       Lead::Icon(i) => u.icon(*i, lead, 16.0, if s.mood == Mood::Plain { u.t.text } else { ink }),
@@ -568,10 +562,7 @@ fn tray(u: &mut Ui, a: &App, p: &Plan) {
     return;
   }
   let mut x = r.x + S4;
-  let (t, off, bounds, alive, fields) = (u.t, u.off, u.bounds, u.alive, u.fields);
-  let m = &mut *u.m;
-  u.c.clipped(r, r.h / 2.0, 1.0, |c| {
-    let u = &mut Ui { c, t, m, fields, off, bounds, alive };
+  u.clipped(r, r.h / 2.0, 1.0, |u| {
     for k in &p.tray {
       let Some(t) = a.tray.iter().find(|t| t.key == *k) else { continue };
       let at = rect(x, r.y, 32.0, r.h);
@@ -599,10 +590,7 @@ fn tray(u: &mut Ui, a: &App, p: &Plan) {
 fn items(u: &mut Ui, a: &App, p: &Plan) {
   let r = p.items;
   let mut x = r.x + S4;
-  let (t, off, bounds, alive, fields) = (u.t, u.off, u.bounds, u.alive, u.fields);
-  let m = &mut *u.m;
-  u.c.clipped(r, r.h / 2.0, 1.0, |c| {
-    let u = &mut Ui { c, t, m, fields, off, bounds, alive };
+  u.clipped(r, r.h / 2.0, 1.0, |u| {
     let (last, first): (Vec<&Entry>, Vec<&Entry>) = p.entries.iter().filter(|e| e.place == Place::End).partition(|e| KEPT.contains(&e.key.as_str()));
     for e in first {
       entry(u, a, e, rect(x, r.y, e.w, r.h));

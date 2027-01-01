@@ -4,7 +4,7 @@ import { AI_UNVERIFIED, isUnverifiedMark } from "../questions";
 import type { AnswerSource, ExtractedQuestion } from "./questions-extract";
 import type { Region } from "./types";
 
-export type PoolState = "pool" | "accepted" | "rejected";
+type PoolState = "pool" | "accepted" | "rejected";
 export type PoolKind = "chapter" | "question-sheet";
 export interface PoolItem extends ExtractedQuestion { id: string; state: PoolState; topic?: string; hash: string }
 

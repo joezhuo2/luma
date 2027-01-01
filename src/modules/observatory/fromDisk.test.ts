@@ -20,7 +20,7 @@ const move = vi.fn(async (from: string, to: string) => {
   return { path: to };
 });
 vi.mock("sonner", () => ({ toast }));
-vi.mock("@/lib/vaultNative", async (orig) => ({
+vi.mock("@/lib/native/vaultNative", async (orig) => ({
   ...(await orig<object>()),
   importVaultFile: async (source: string, to: string) => put(to, source),
   readVaultBinary: async () => new ArrayBuffer(4),

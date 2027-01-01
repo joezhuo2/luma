@@ -1,9 +1,10 @@
+import { useStore } from "@/lib/data/store";
 import { useSyncExternalStore } from "react";
-import { pomodoro, selectFocusMuted } from "@/lib/pomodoro";
+import { pomodoro, selectFocusMuted } from "@/lib/tasks/pomodoro";
 
 /** Subscribe a component to the shared Pomodoro store. */
 export function usePomodoro() {
-  return useSyncExternalStore(pomodoro.subscribe, pomodoro.getState);
+  return useStore(pomodoro);
 }
 
 const focusMuted = () => selectFocusMuted(pomodoro.getState());

@@ -2,9 +2,9 @@ import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { OneBox } from "./OneBox";
-import type { BoxState } from "@/lib/oneBox";
+import type { BoxState } from "@/lib/ai/oneBox";
 
-vi.mock("@/lib/voice", () => ({ VOICE_LABEL: { off: "Speak" }, useVoice: () => ({ phase: "off", toggle: vi.fn(), cancel: vi.fn() }) }));
+vi.mock("@/lib/ai/voice", () => ({ VOICE_LABEL: { off: "Speak" }, useVoice: () => ({ phase: "off", toggle: vi.fn(), cancel: vi.fn() }) }));
 
 const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: TooltipProvider });
 const spies = () => ({ onRun: vi.fn(), onUndo: vi.fn(), onStop: vi.fn(), onOpen: vi.fn(), onClose: vi.fn(), onBrowser: vi.fn() });

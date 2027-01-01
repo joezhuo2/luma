@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import HomePage from "./HomePage";
 import type { CardDef } from "@/components/cards/card";
-import { INSTALLED_MODULES_KEY, installedModules } from "@/lib/installedModules";
+import { INSTALLED_MODULES_KEY, installedModules } from "@/lib/settings/installedModules";
 import type { TabId } from "@/modules/registry";
 
 vi.mock("@/components/cards/CardControls", () => ({ CardControls: () => null }));

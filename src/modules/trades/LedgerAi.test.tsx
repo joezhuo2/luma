@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { AiStreamEvent, AskAiInput } from "@/lib/ai";
-import { ledgerSettings } from "@/lib/ledgerSettings";
+import type { AiStreamEvent, AskAiInput } from "@/lib/ai/ai";
+import { ledgerSettings } from "@/lib/settings/ledgerSettings";
 
 const streamAi = vi.fn(async (_input: AskAiInput, onEvent: (e: AiStreamEvent) => void) => {
   onEvent({ type: "text", text: "**Well done** on the stop." });
   onEvent({ type: "done", truncated: false });
 });
-vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), streamAi: (...a: Parameters<typeof streamAi>) => streamAi(...a) }));
+vi.mock("@/lib/ai/ai", async (orig) => ({ ...(await orig<object>()), streamAi: (...a: Parameters<typeof streamAi>) => streamAi(...a) }));
 
 import { ANALYSIS_KEY, JournalAnalysis, shareAnalysis, useJournalAnalysis, TradeFeedback } from "./LedgerAi";
 

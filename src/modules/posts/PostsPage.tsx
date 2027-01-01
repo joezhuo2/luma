@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -14,24 +14,25 @@ import { useNow } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
 import { draftNow } from "@/hooks/useDraft";
 import { useLinkActions } from "@/hooks/useItemLinks";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { itemKey, type ItemRef } from "@/lib/items";
-import { useOpenRequest } from "@/lib/openItem";
-import { useAssistantAi } from "@/lib/assistantSettings";
-import { isDesktop } from "@/lib/platform";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { itemKey, type ItemRef } from "@/lib/items/items";
+import { useOpenRequest } from "@/lib/items/openItem";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
-import { changeNote } from "@/lib/noteFiles";
-import { readStored, writeStored } from "@/modules/jobs/stored";
+import { changeNote } from "@/lib/obsidian/noteFiles";
+import { readStored, useStored, writeStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { PageCards, reveal, useRevealChat, type PageSlots } from "@/modules/jobs/pageCards";
 import { createNote, formatWhen, localNow } from "@/modules/jobs/noteBody";
-import { SectionTitle, VaultProblem } from "@/modules/jobs/shared";
+import { VaultProblem } from "@/modules/jobs/shared";
 import { openLink, useOpenNote } from "@/modules/jobs/ui";
-import { useStored } from "@/modules/jobs/stored";
 import { useNoteActions } from "@/modules/jobs/useNoteActions";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { chatsKey } from "@/modules/observatory/PastChats";
+import { AddResults } from "./AddResults";
 import { AnswerCard, ReplyCard } from "./AnswerCard";
 import { SIGNAL_CARDS } from "./cards";
 import { answerTo, type Applied } from "./chatAi";
@@ -42,33 +43,30 @@ import { ImportRulesDialog } from "./ImportRulesDialog";
 import { Lessons, Results } from "./Insights";
 import { MIN_RATED, ratedPosts } from "./lessons";
 import { composeUrl, editKey, editingPart, editPost, EMPTY_POST, firstLine, heavyEdit, needsResults, NONE, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform, type Post, type PostStatus } from "./model";
-import { PostCard, ResultFields, type PostActions } from "./PostCard";
+import { PostCard, type PostActions } from "./PostCard";
 import { PostEditor, type PostForm } from "./PostEditor";
 import { POSTS_CHANGED } from "./queue";
 import { postOf } from "./replies";
 import { INSTAGRAM, tabOf, type Site } from "./reels/model";
-import { reelSettings } from "./reels/settings";
 import { ReelSetup } from "./reels/ReelSetup";
 import { Allow, ReelsPanel } from "./reels/ReelsPanel";
-import { syncReels, type ReelSync } from "./reels/sync";
+import { syncReels } from "./reels/sync";
 import { useReelStudio } from "./reels/useReelStudio";
 import { LastRun, Priorities } from "./RoutineCards";
 import { addRules } from "./rules";
 import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
-import { syncPosts, type SyncResult } from "./syncPosts";
-import { POST_STEPS, syncProgress } from "./syncProgress";
+import { syncPosts } from "./syncPosts";
 import { useDraftCount } from "./settings";
-import { shownTabs, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
+import { countedTabs, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
+import { useSync } from "./useSync";
 
-const SYNCING = ["posts", "sync"];
 const SPOT_MS = 2500;
 const SENT = "from ";
 const sourceKey = (editing: string) => editKey(`source ${editing}`);
-const postCount = (n: number) => `${n} ${n === 1 ? "post" : "posts"}`;
 const announce = () => window.dispatchEvent(new Event(POSTS_CHANGED));
 
 const REEL_CARDS = SIGNAL_CARDS.map((c) => (c.id === "posts" ? { ...c, label: "Reels" } : c));
@@ -103,29 +101,13 @@ export default function PostsPage() {
   const [editing, setEditing] = useStored<string | null>("luna-posts-editing", null);
   const [sent, setSent] = useStored<string[]>("luna-posts-sent", []);
   const [importing, setImporting] = useState(false);
-  const syncing = useIsMutating({ mutationKey: SYNCING }) > 0;
-  const sync = useMutation({
-    mutationKey: SYNCING,
-    mutationFn: (what: "all" | "posts" | "reels") =>
-      run("Could not sync", async (): Promise<{ posts: SyncResult | null; reels: ReelSync | null }> => {
-        const { name, dir } = reelSettings.get();
-        const [doPosts, doReels] = [what !== "reels", what !== "posts" && (what === "reels" || !!name || !!dir)];
-        syncProgress.start((doPosts ? POST_STEPS : 0) + (doReels && name ? 1 : 0));
-        const [posts, reels] = await Promise.all([doPosts ? syncPosts(folder) : null, doReels ? syncReels(folder) : null]);
-        return { posts, reels };
-      }),
-    onSuccess: (done) => {
-      if (!done) return;
-      const { posts, reels } = done;
-      const [changes, problems] = [[...(posts?.changes ?? []), ...(reels?.changes ?? [])], [...(posts?.problems ?? []), ...(reels?.problems ?? [])]];
-      const { added = 0, updated = 0, comments = 0, replies = 0, signedOut = [] } = posts ?? {};
-      if (reels) void studio.reload();
-      if (reels && (reels.added || reels.updated) && signalChat.running() !== "run") studio.learning.touch();
-      if (problems.length) toast.error("Not everything was synced", { description: problems.join(" ") });
-      if (changes.length) {
-        undoable(changes, "Synced", [added && `${postCount(added)} added`, updated && `${postCount(updated)} updated`, comments && `${comments} ${comments === 1 ? "comment" : "comments"} added`, replies && `${replies} ${replies === 1 ? "reply" : "replies"} to answer`, reels?.added && `${reels.added} new ${reels.added === 1 ? "reel" : "reels"}`, reels?.updated && `${reels.updated} ${reels.updated === 1 ? "reel" : "reels"} updated`, reels?.comments && `${reels.comments} new on your reels`].filter(Boolean).join(", "));
-        if ((added || updated) && signalChat.running() !== "run") learning.touch();
-      } else if (!problems.length && !signedOut.length) toast.success(posts ? "Your posts and comments are up to date" : "Your reels are up to date");
+  const { sync, syncing } = useSync({
+    folder,
+    notes,
+    onPosts: () => learning.touch(),
+    onReels: (changed) => {
+      void studio.reload();
+      if (changed) studio.learning.touch();
     },
   });
   const signedOut = sync.data?.posts?.signedOut ?? [];
@@ -152,7 +134,7 @@ export default function PostsPage() {
 
   const saveRules = async (rules: string[]) => {
     const saved = await run("Could not save the rules", () => changeNote(lessonsPath(folder), (raw) => addRules(raw, rules)));
-    if (saved) undoable([saved], `${rules.length} ${rules.length === 1 ? "rule" : "rules"} added`, "Every new draft follows them.");
+    if (saved) undoable([saved], `${plural(rules.length, "rule")} added`, "Every new draft follows them.");
     return !!saved;
   };
 
@@ -275,7 +257,7 @@ export default function PostsPage() {
   const applied = async ({ changes, refs }: Applied) => {
     await refresh();
     const made = refs.filter((r) => r.code !== "rule").length;
-    undoable(changes, `${made} ${made === 1 ? "change" : "changes"} saved from the chat`);
+    undoable(changes, `${plural(made, "change")} saved from the chat`);
   };
 
   const saveNew = async (form: PostForm, status: PostStatus) => {
@@ -398,34 +380,15 @@ export default function PostsPage() {
         <section aria-label="Posts" className="h-full">
           <CardFrame icon={RadioTower}>
             <div data-no-drag className="flex h-full flex-col gap-3">
-              {missing.length > 0 && (
-                <section className="shrink-0 space-y-2 rounded-lg border border-border/50 bg-background/20 p-4">
-                  <SectionTitle>Add results · {missing.length}</SectionTitle>
-                  <LazyList
-                    className="max-h-32"
-                    rows={missing.map((p) => (
-                      <li key={p.path} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1.5">
-                        <div className="min-w-0 flex-1 basis-56">
-                          <p className="truncate text-sm font-medium">{firstLine(p.text, 140)}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {PLATFORM_LABEL[p.platform]}
-                            {p.posted_at && `, ${formatWhen(p.posted_at)}`}
-                          </p>
-                        </div>
-                        <ResultFields post={p} onSave={actions.results} />
-                      </li>
-                    ))}
-                  />
-                </section>
-              )}
-              <PillTabs<Tab> even label="Posts" value={tab} onChange={pickTab} items={shownTabs(TABS, settings, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))} />
+              {missing.length > 0 && <AddResults posts={missing} onSave={actions.results} />}
+              <PillTabs<Tab> even label="Posts" value={tab} onChange={pickTab} items={countedTabs(TABS, settings, tab, count)} />
               <div key={tab} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} className="flex min-h-40 flex-1 flex-col">
                 {tab === "replies" && unanswered.length > 0 && (
                   <div className="mb-3 flex items-center justify-end">
                     <IconButton
                       icon={answer.busy ? Loader2 : Sparkles}
                       spinning={answer.busy}
-                      label={answer.busy ? "Drafting responses..." : `Draft ${unanswered.length} ${unanswered.length === 1 ? "response" : "responses"}`}
+                      label={answer.busy ? "Drafting responses..." : `Draft ${plural(unanswered.length, "response")}`}
                       hint={answer.canDraft ? undefined : "Pick an AI in Settings, The assistant"}
                       variant="default"
                       aria-disabled={!answer.canDraft || answer.busy}

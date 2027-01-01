@@ -35,8 +35,8 @@ vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: linkAdd }
 vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
 
 const { TaskForm } = await import("./TasksPage");
-const { appUi } = await import("@/lib/appUi");
-const { draftFor } = await import("@/lib/sendTo");
+const { appUi } = await import("@/lib/app/appUi");
+const { draftFor } = await import("@/lib/items/sendTo");
 
 function pickRepeat(label: string) {
   fireEvent.click(screen.getByRole("combobox", { name: "Repeat" }));

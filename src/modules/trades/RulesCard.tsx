@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from "react";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import type { CardProps } from "@/components/cards/card";
-import { useLedgerSettings } from "@/lib/ledgerSettings";
-import { checkRules, tradingDay } from "@/lib/tradeRules";
-import { formatMoney, type TradeEvent } from "@/lib/trades";
+import { useLedgerSettings } from "@/lib/settings/ledgerSettings";
+import { checkRules, tradingDay } from "@/lib/trades/tradeRules";
+import { formatMoney, type TradeEvent } from "@/lib/trades/trades";
 import { cn } from "@/lib/utils";
 import { LedgerFrame } from "./LedgerFrame";
 import { useLedger } from "./ledgerView";

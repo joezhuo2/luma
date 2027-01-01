@@ -1,8 +1,8 @@
 import type { ComponentType } from "react";
 import type { CardDef, CardField, CardProps } from "@/components/cards/card";
 import type { ChartData } from "@/components/charts/data";
-import type { CardSize } from "@/lib/cardLayout";
-import { chartField } from "@/lib/chartField";
+import type { CardSize } from "@/lib/cards/cardLayout";
+import { chartField } from "@/lib/charts/chartField";
 
 const big = ({ w, h }: CardSize) => w * h > 1;
 const tall = ({ h }: CardSize) => h > 1;
@@ -43,7 +43,7 @@ const SPECS = {
   wind: { label: "Wind details", defaultSize: { w: 1, h: 1 }, settings: [part("chart", "Wind by hour", big), style(big, "line"), hours(12, "Hours", big)] },
 } satisfies Record<string, Omit<CardDef, "id" | "render" | "pinnable">>;
 
-export type WeatherCardId = keyof typeof SPECS;
+type WeatherCardId = keyof typeof SPECS;
 
 export const weatherCards = (parts: Record<WeatherCardId, ComponentType<CardProps>>): CardDef[] =>
   (Object.keys(SPECS) as WeatherCardId[]).map((id) => {

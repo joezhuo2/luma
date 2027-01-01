@@ -4,16 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useTasks } from "@/contexts/AppContext";
 import { calendarEventsQuery, calendarWasConnected, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import { useHabitsData } from "@/hooks/useHabits";
-import { useHabitReminders } from "@/lib/habitReminders";
-import { deliver, eventAlerts, takeUnsent, habitReminderAlerts, taskDueAlerts, taskReminderAlerts } from "@/lib/notifications";
-import { isQuiet, useNotifySettings } from "@/lib/notifySettings";
-import { useInstalledModules } from "@/lib/installedModules";
+import { useHabitReminders } from "@/lib/orbit/habitReminders";
+import { deliver, eventAlerts, takeUnsent, habitReminderAlerts, taskDueAlerts, taskReminderAlerts } from "@/lib/app/notifications";
+import { isQuiet, useNotifySettings } from "@/lib/settings/notifySettings";
+import { useInstalledModules } from "@/lib/settings/installedModules";
 import type { TabId } from "@/modules/registry";
-import { usesSidecar } from "@/lib/platform";
-import { usePerfSettings } from "@/lib/perfSettings";
-import { useTravelTimes } from "@/lib/pulse";
+import { usesSidecar } from "@/lib/native/platform";
+import { usePerfSettings } from "@/lib/settings/perfSettings";
+import { useTravelTimes } from "@/lib/app/pulse";
 import { useWeather, weatherAlerts } from "@/hooks/useWeather";
-import { useAtmosphere } from "@/lib/atmosphereStore";
+import { useAtmosphere } from "@/lib/weather/atmosphereStore";
 import { toLocalDateStr } from "@/lib/utils";
 
 /** How often due times and reminders are checked. */
@@ -47,7 +47,7 @@ function useHour(): number {
 }
 
 /**
- * Task due-time, habit and calendar notifications (src/lib/notifications.ts).
+ * Task due-time, habit and calendar notifications (src/lib/app/notifications.ts).
  * Renders nothing; mounted while signed in, on every tab.
  */
 const ReviewReminder = lazy(() => import("@/modules/observatory/ReviewReminder"));

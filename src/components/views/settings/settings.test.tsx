@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { KEYMAP, bindingFor, setBinding } from "@/lib/keymap";
-import { look } from "@/lib/look";
-import { perfSettings } from "@/lib/perfSettings";
+import { KEYMAP, bindingFor, setBinding } from "@/lib/settings/keymap";
+import { look } from "@/lib/settings/look";
+import { perfSettings } from "@/lib/settings/perfSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { DataSettings } from "./DataSettings";
 import { KeymapSettings } from "./KeymapSettings";

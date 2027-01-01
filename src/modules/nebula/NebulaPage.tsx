@@ -11,7 +11,7 @@ import NewProjectDialog from "@/components/nebula/NewProjectDialog";
 import ProjectSidebar from "@/components/nebula/ProjectSidebar";
 import { startHarnessSession, useActiveChatLoader, useHarness } from "@/hooks/useHarness";
 import { useShortcut } from "@/hooks/useShortcut";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { candidates } from "@/lib/harness/modelRouter";
 import { harness, selectActiveChat, selectProjectTokens } from "@/lib/harness/store";
 

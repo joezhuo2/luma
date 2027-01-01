@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NativeVaultError, parseFrontmatter } from "@/lib/vaultNative";
+import { NativeVaultError, parseFrontmatter } from "@/lib/native/vaultNative";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, { content: string; mtime: number }>(), available: true, clock: 1 }));
 
@@ -13,8 +13,8 @@ vi.mock("@/hooks/useVault", async (importOriginal) => ({
   saveVaultNote: async ({ path, content }: { path: string; content: string }) => void vault.files.set(path, { content, mtime: ++vault.clock }),
   createVaultNote: async ({ path, content }: { path: string; content: string }) => void vault.files.set(path, { content, mtime: ++vault.clock }),
 }));
-vi.mock("@/lib/vaultNative", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/lib/vaultNative")>();
+vi.mock("@/lib/native/vaultNative", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/native/vaultNative")>();
   return {
     ...real,
     getVaultStatus: async () => ({ available: vault.available }),

@@ -1,4 +1,4 @@
-import type { AiContentPart } from "@/lib/ai";
+import type { AiContentPart } from "@/lib/ai/ai";
 
 export interface AiImage { name: string; mediaType: "image/png" | "image/jpeg"; data: string }
 

@@ -1,7 +1,7 @@
 import type { Progress } from "./model";
 import { cardKey, logEntries, readCard } from "./srs";
 
-export const ROLLOVER_HOUR = 4;
+const ROLLOVER_HOUR = 4;
 export const MASTERY_DAYS = 21;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -18,7 +18,7 @@ const previousDay = (day: string) => {
   return key(new Date(y!, m! - 1, d! - 1));
 };
 
-export const observationDays = (progresses: Progress[]): string[] =>
+const observationDays = (progresses: Progress[]): string[] =>
   progresses.flatMap((p) => logEntries(p).flatMap((e) => (e.kind === "observation" ? [dayKey(e.at)] : [])));
 
 export interface StudyStats { streak: number; today: number; goal: number; met: boolean }

@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { openExternal } from "@/lib/platform";
-import { SETUP_KEYS, writeEnv, type EnvStatus, type SetupKey } from "@/lib/setup";
+import { openExternal } from "@/lib/native/platform";
+import { SETUP_KEYS, writeEnv, type EnvStatus, type SetupKey } from "@/lib/native/setup";
+import { errorText } from "@/lib/values";
 
 const REDIRECT = "http://localhost/api/mail/auth/callback";
 
@@ -52,7 +53,7 @@ export default function SetupKeysDialog({ open, status, onOpenChange, onSaved }:
       toast.success("Keys saved", { description: "The local API restarts with them on its next request." });
       onOpenChange(false);
     } catch (err) {
-      toast.error("Could not save the keys", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the keys", { description: errorText(err) });
     } finally {
       setSaving(false);
     }

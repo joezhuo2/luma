@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { BookOpen, CalendarClock, FileStack, GraduationCap, Inbox, Percent, Telescope, type LucideIcon } from "lucide-react";
 import { CommandGroup, CommandItem, CommandSeparator } from "@/components/ui/command";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { toLocalDateStr } from "@/lib/utils";
 import { observatoryResults, type ObsIcon, type ObsResult } from "./commands";
 import { emptyProgress } from "./model";
@@ -15,7 +15,7 @@ import { useProcessAll } from "./useProcessAll";
 
 const ICONS: Record<ObsIcon, LucideIcon> = { grades: Percent, course: Telescope, review: GraduationCap, exam: CalendarClock, topic: BookOpen, pdf: FileStack, inbox: Inbox };
 
-export const OBS_VALUE_PREFIX = "obs-";
+const OBS_VALUE_PREFIX = "obs-";
 
 export function ObservatoryCommands({ search, itemClass, onNavigate, onClose }: { search: string; itemClass: string; onNavigate: () => void; onClose: () => void }) {
   const { newPerDay } = useObservatorySettings();

@@ -1,0 +1,131 @@
+@layer components {
+  /* Glass panels. A themed page restyles them by setting --glass-card-* (and
+     --glass-hover-* for .glass-card-hover) on its <main>, instead of each
+     theme carrying its own `.x-root main .glass-card` rule set: one rule here,
+     values swapped per theme. --glass-card-blur feeds Tailwind's backdrop
+     chain, so backdrop-* utilities on a card still combine with it. */
+  .glass-card {
+    @apply relative rounded-xl border backdrop-blur-md;
+    --tw-backdrop-blur: var(--glass-card-blur, blur(calc(12px * var(--blur-scale, 1))));
+    background: var(--glass-card-bg, hsl(var(--glass-bg) / 0.05));
+    border-color: var(--glass-card-border, hsl(var(--glass-border) / 0.1));
+    box-shadow: var(--glass-card-shadow, 0 8px 32px hsl(var(--background) / 0.4),
+                inset 0 1px 0 hsl(var(--glass-border) / 0.06));
+  }
+
+  .glass-card-hover {
+    @apply relative rounded-xl border backdrop-blur-md transition-[background-color,border-color,box-shadow,transform] duration-300;
+    --tw-backdrop-blur: var(--glass-card-blur, blur(calc(12px * var(--blur-scale, 1))));
+    background: var(--glass-hover-bg, hsl(var(--glass-bg) / 0.05));
+    border-color: var(--glass-hover-border, hsl(var(--glass-border) / 0.1));
+    box-shadow: var(--glass-hover-shadow, 0 8px 32px hsl(var(--background) / 0.4),
+                inset 0 1px 0 hsl(var(--glass-border) / 0.06));
+  }
+
+  .glass-card-hover:hover {
+    border-color: var(--glass-hover-hover-border, hsl(var(--glow-indigo) / 0.3));
+    box-shadow: var(--glass-hover-hover-shadow, 0 8px 32px hsl(var(--background) / 0.4),
+                0 0 20px hsl(var(--glow-indigo) / 0.1),
+                inset 0 1px 0 hsl(var(--glass-border) / 0.1));
+  }
+
+  /* Desktop sidebar (Navigation.tsx). The shell is a fixed 64px slot in the
+     page row; the panel is positioned over the page and widens on its own,
+     so expanding never re-lays out <main>. `data-expanded` is set on hover
+     without a React render. */
+  .sidebar-shell {
+    position: relative;
+    z-index: 30;
+    flex-shrink: 0;
+    width: 64px;
+    height: 100vh;
+  }
+
+  .sidebar-panel {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 64px;
+    transition:
+      width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 300ms,
+      background-color 300ms,
+      border-color 300ms;
+  }
+
+  .sidebar-shell[data-expanded] .sidebar-panel {
+    width: 256px;
+  }
+
+  .sidebar-pill {
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 11px;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Labels and the full header show only while expanded; the "C" only while
+     collapsed. */
+  .sidebar-reveal {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+
+  .sidebar-shell[data-expanded] .sidebar-reveal {
+    opacity: 1;
+  }
+
+  .sidebar-conceal {
+    transition: opacity 150ms;
+  }
+
+  .sidebar-shell[data-expanded] .sidebar-conceal {
+    opacity: 0;
+  }
+
+  .mesh-gradient-bg {
+    background: linear-gradient(135deg, 
+      hsl(var(--background)) 0%, 
+      hsl(var(--mesh-mid)) 25%,
+      hsl(var(--popover)) 50%,
+      hsl(var(--mesh-deep)) 75%,
+      hsl(var(--background)) 100%
+    );
+  }
+
+  .priority-urgent {
+    @apply text-red-400;
+  }
+  .priority-high {
+    @apply text-orange-400;
+  }
+  .priority-medium {
+    @apply text-yellow-400;
+  }
+  .priority-low {
+    @apply text-emerald-400;
+  }
+}
+
+@layer utilities {
+  .text-gradient-indigo {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--foreground)));
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+}
+
+/* ---------- Terminal aesthetic ----------
+   The Terminal box on Home: a black, constantly glitching frame. */
+@layer components {
+  .terminal-font {
+    font-family: var(--font-mono), "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+  }
+}

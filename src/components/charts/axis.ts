@@ -23,7 +23,7 @@ const FULL_MONTH = dates({ month: "long", year: "numeric" });
 
 export const daysBetween = (from: string, to: string) => Math.round((dateOf(to).getTime() - dateOf(from).getTime()) / 86_400_000);
 
-export function shortKey(key: string, year = false): string {
+function shortKey(key: string, year = false): string {
   if (isDay(key)) return year ? DAY_YEAR(key) : DAY(key);
   if (isMonth(key)) return year ? MONTH_YEAR(key) : MONTH(key);
   return key;

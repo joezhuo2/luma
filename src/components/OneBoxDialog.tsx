@@ -5,9 +5,9 @@ import { OneBox } from "@/components/OneBox";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { useOneBox } from "@/hooks/useOneBox";
 import { usePortalOcclusion } from "@/hooks/usePortal";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { browserDesk } from "@/lib/claudeBrowser";
-import { boxBusy, type BoxState } from "@/lib/oneBox";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { browserDesk } from "@/lib/ai/claudeBrowser";
+import { boxBusy, type BoxState } from "@/lib/ai/oneBox";
 
 /** The one box inside the app, opened from the search bar. The hotkey's own window is CommandBox. */
 export default function OneBoxDialog() {

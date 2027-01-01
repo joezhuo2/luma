@@ -1,4 +1,4 @@
-import { NativeVaultError, createNoteNative } from "@/lib/vaultNative";
+import { NativeVaultError, createNoteNative } from "@/lib/native/vaultNative";
 import { writeNote } from "@/modules/taskbar/note";
 
 export type FilesAction =

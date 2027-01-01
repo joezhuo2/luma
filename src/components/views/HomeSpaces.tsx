@@ -9,17 +9,17 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useHarness } from "@/hooks/useHarness";
 import { usePortal } from "@/hooks/usePortal";
-import { streak } from "@/lib/funGames";
-import { fun } from "@/lib/funStore";
+import { streak } from "@/lib/portal/funGames";
+import { fun } from "@/lib/portal/funStore";
 import { harnessNative } from "@/lib/harness/native";
 import { parseStateFile } from "@/lib/harness/store";
-import { isDesktop } from "@/lib/platform";
-import { badgeLabel, type PortalApp } from "@/lib/portalApps";
-import { portal, selectBadgeTotal } from "@/lib/portalStore";
+import { isDesktop } from "@/lib/native/platform";
+import { badgeLabel, type PortalApp } from "@/lib/portal/portalApps";
+import { portal, selectBadgeTotal } from "@/lib/portal/portalStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
+import { plural } from "@/lib/values";
 import { HomeCard, homeSize, type HomeCardProps } from "./HomeCard";
 
-const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
 const weekday = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
 
 export function NebulaSpace({ onClick, ...card }: HomeCardProps) {

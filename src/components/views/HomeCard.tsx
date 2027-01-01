@@ -2,8 +2,8 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { CardFrame } from "@/components/cards/CardFrame";
 import type { CardField, CardProps } from "@/components/cards/card";
-import { useHomeBackdrops } from "@/lib/homeExtras";
-import { useImageBackdrop } from "@/lib/imageBackdrop";
+import { useHomeBackdrops } from "@/lib/settings/homeExtras";
+import { useImageBackdrop } from "@/lib/weather/imageBackdrop";
 
 export type HomeCardProps = Partial<CardProps> & { onClick?: () => void };
 

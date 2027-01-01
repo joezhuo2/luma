@@ -52,7 +52,7 @@ export interface FetchOptions {
   timeoutMs?: number;
 }
 
-export interface FetchedPage {
+interface FetchedPage {
   url: string;
   html: string;
 }

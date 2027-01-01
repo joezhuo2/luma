@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { acceleratorFromEvent, formatAccelerator } from "@/lib/hotkey";
-import { takenInside } from "@/lib/keymapConflicts";
+import { acceleratorFromEvent, formatAccelerator } from "@/lib/native/hotkey";
+import { takenInside } from "@/lib/settings/keymapConflicts";
 import { Keyboard, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { errorText } from "@/lib/values";
 
 interface KeyDialogProps {
   open: boolean;
@@ -70,7 +71,7 @@ export default function KeyDialog({ open, onOpenChange, title, description, curr
       toast.success(accelerator ? `${title} set to ${formatAccelerator(accelerator)}` : `${title} cleared`);
       onOpenChange(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorText(err);
       setError(message);
       toast.error("Could not set the shortcut", { description: message });
     } finally {

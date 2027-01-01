@@ -124,7 +124,7 @@ fn open_itself(k: &RegKey, path: &str, access: u32) -> io::Result<RegKey> {
   }
 }
 
-pub fn open_down(spot: &Spot, path: &str, access: u32) -> io::Result<RegKey> {
+fn open_down(spot: &Spot, path: &str, access: u32) -> io::Result<RegKey> {
   let steps: Vec<&str> = path.split('\\').filter(|s| !s.is_empty()).collect();
   let mut k = spot.hive().open_subkey_with_flags(&spot.path, if steps.is_empty() { access } else { KEY_READ })?;
   for (i, s) in steps.iter().enumerate() {

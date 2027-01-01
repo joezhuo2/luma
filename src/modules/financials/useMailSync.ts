@@ -2,7 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAppActions, useFinancialCategories, useTransactions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
-import { scanMailTransactions } from "@/lib/mail";
+import { scanMailTransactions } from "@/lib/mail/mail";
+import { plural } from "@/lib/values";
 import { importMailTransactions } from "./mailImport";
 import { useKnownSources } from "./shared";
 
@@ -19,7 +20,7 @@ export function useMailSync() {
       return { names, errors: scan.errors };
     },
     onSuccess: ({ names, errors }) => {
-      if (names.length > 0) toast.success(`${names.length} transaction${names.length === 1 ? "" : "s"} added from mail`);
+      if (names.length > 0) toast.success(`${plural(names.length, "transaction")} added from mail`);
       else if (errors.length > 0) toast.error(errors[0].message);
       else toast("No new transactions found");
     },

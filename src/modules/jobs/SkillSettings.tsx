@@ -11,7 +11,7 @@ import { prefOf, readFeeds, readList, readPrefs, setList, setPref, writeFeeds } 
 import { Field, SectionTitle } from "./shared";
 import { patchByKey } from "./useTrackerSync";
 import { readSkill, writeSkill, type SkillFiles } from "./skill";
-import { useStored } from "./stored";
+import { useStored } from "@/lib/data/stored";
 import { cardKey, readTracker, type RowPatch } from "./tracker";
 
 const APPLY = "Apply settings";

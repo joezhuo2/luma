@@ -581,7 +581,7 @@ fn tab_reaches_every_part_of_a_small_rename_window() {
     let mut seen = std::collections::BTreeSet::new();
     for _ in 0..40 {
       draw(&mut s);
-      s.a.wins[0].typing = match super::host::step_focus(&mut s.s.memory, true, back) {
+      s.a.wins[0].typing = match super::sheet::step_focus(&mut s.s.memory, true, back) {
         Some(crate::act::Act::Edit(crate::act::Field::Files(f))) => Some(f),
         _ => None,
       };

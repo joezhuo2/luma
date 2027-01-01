@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.2] - 2027-01-01 - The code is reorganised, and five small bugs are fixed.
+
+### Changed
+
+- **The code is reorganised** into smaller files grouped by subject, with duplicates merged and unused code removed. Apart from the fixes below, nothing looks or works differently.
+
+### Fixed
+
+- **Renaming a chat in The Signal while its drafts finish** keeps the new name.
+- **Fog, hail and drifting snow have the right icon** on The Pulse and in The Atmosphere.
+- **Today in order opens at the next item**, also when some of the day loads later.
+- **Every section in Settings and in search has its own icon.** Some showed a gear.
+- **Privacy mode blurs the quote above the chat box in The Signal**, as it did in The Voyage.
+
 ## [v0.24.1] - 2027-01-01 - Screenshots and recordings from the taskbar, and one theme for every colour.
 
 ### Added

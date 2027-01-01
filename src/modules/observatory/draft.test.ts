@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askAi } from "@/lib/ai";
+import { askAi } from "@/lib/ai/ai";
 import { draftedTopic, draftQuestions, draftSummary, draftTopics, withSummary } from "./draft";
 import { parseTopic, serializeTopic, type Course, type Topic } from "./model";
 import { AI_UNVERIFIED, parseQuestions, topicSummary, upsertQuestion } from "./questions";
 import { setObservatoryAiProvider, setObservatoryFlag } from "./settings";
 
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: vi.fn() }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: vi.fn() }));
 const ask = vi.mocked(askAi);
 
 const course: Course = {

@@ -2,7 +2,7 @@ import { Check, Eye, LayoutGrid, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { arrange, cardLayouts, COLS, isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
+import { arrange, cardLayouts, COLS, isHidden, useCardEditing, useCardLayout } from "@/lib/cards/cardLayout";
 import type { CardDef } from "./card";
 import { useColumns } from "./useColumns";
 

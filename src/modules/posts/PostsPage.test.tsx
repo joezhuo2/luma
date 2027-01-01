@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ApiError } from "@/lib/apiRequest";
-import { splitNote } from "@/lib/frontmatter";
+import { ApiError } from "@/lib/data/apiRequest";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 import { newChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { signalChat } from "./chatStore";
 import { EMPTY_POST, postNote, type Post } from "./model";
@@ -38,8 +38,8 @@ vi.mock("./reels/useReels", async (original) => {
     },
   };
 });
-vi.mock("@/lib/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (vault.files.has(path) ? { content: vault.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = vault.files.get(path) ?? null;
@@ -55,9 +55,9 @@ vi.mock("@/modules/jobs/noteBody", async (original) => ({
   createNote: async (folder: string, slug: string, body: string) => (vault.files.set(`${folder}/${slug}.md`, body), `${folder}/${slug}.md`),
 }));
 
-import { appUi } from "@/lib/appUi";
-import { cardLayouts } from "@/lib/cardLayout";
-import { draftFor } from "@/lib/sendTo";
+import { appUi } from "@/lib/app/appUi";
+import { cardLayouts } from "@/lib/cards/cardLayout";
+import { draftFor } from "@/lib/items/sendTo";
 import { SIGNAL_CARDS } from "./cards";
 import "./SignalCards";
 import PostsPage from "./PostsPage";

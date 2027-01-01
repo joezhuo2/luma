@@ -1,4 +1,4 @@
-import type { KeymapAction } from "@/lib/keymap";
+import type { KeymapAction } from "@/lib/settings/keymap";
 
 export const OBSERVATORY_KEYS: KeymapAction[] = [
   { id: "observatory.newCourse", category: "observatory", title: "New topic", defaultKey: "KeyN" },

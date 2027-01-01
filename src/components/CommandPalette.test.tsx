@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
-import { appUi } from "@/lib/appUi";
-import { installedModules } from "@/lib/installedModules";
-import { fun } from "@/lib/funStore";
-import { KEYMAP, KEYMAP_CATEGORY_LABELS } from "@/lib/keymap";
-import { recordRecent, setRecentsOwner } from "@/lib/recents";
+import { appUi } from "@/lib/app/appUi";
+import { installedModules } from "@/lib/settings/installedModules";
+import { fun } from "@/lib/portal/funStore";
+import { KEYMAP, KEYMAP_CATEGORY_LABELS } from "@/lib/settings/keymap";
+import { recordRecent, setRecentsOwner } from "@/lib/items/recents";
 import { ACTIVE_KEY } from "@/lib/harness/store";
 import type { ChatMessage, ChatMeta } from "@/lib/harness/types";
 
@@ -31,7 +31,7 @@ vi.mock("@/hooks/useMail", () => ({
   useMailStatus: () => ({ data: { accounts: [] } }),
   useMailDigest: () => ({ data: { items: mailItems } }),
 }));
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => false }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => false }));
 let calendarEvents: unknown[] = [];
 vi.mock("@/hooks/useGoogleCalendar", () => ({
   calendarWasConnected: () => true,

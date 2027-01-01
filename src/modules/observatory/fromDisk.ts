@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { createVaultNote } from "@/hooks/useVault";
-import { UNDO_MS } from "@/lib/undo";
-import { importVaultFile, listNotesNative, readVaultBinary, trashVaultPath } from "@/lib/vaultNative";
+import { UNDO_MS } from "@/lib/app/undo";
+import { importVaultFile, listNotesNative, readVaultBinary, trashVaultPath } from "@/lib/native/vaultNative";
 import { errorText } from "./errorText";
 import { detectType } from "./resources/detect";
 import { filedTitle, isFiledIn, moveResource, place, sidecarNote, undoFile } from "./resources/ingest";

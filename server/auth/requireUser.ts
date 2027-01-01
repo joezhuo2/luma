@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
-export type AuthedUser = { id: string; email?: string };
+type AuthedUser = { id: string; email?: string };
 
 /** Checks a bearer token. An interface so tests can supply a stub. */
 export interface TokenVerifier {

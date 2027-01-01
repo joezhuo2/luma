@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { changeSubscription, disconnectMailAccount, fetchMailDigest, fetchMailMessages, fetchMailStatus, saveMailAi, saveMailCache, type MailAccount, type MailDigest } from "@/lib/mail";
+import { changeSubscription, disconnectMailAccount, fetchMailDigest, fetchMailMessages, fetchMailStatus, saveMailAi, saveMailCache, type MailAccount, type MailDigest } from "@/lib/mail/mail";
 
 export function useMailStatus(enabled = true) {
   return useQuery({ queryKey: ["mail", "status"], queryFn: fetchMailStatus, enabled });

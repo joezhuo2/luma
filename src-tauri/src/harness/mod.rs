@@ -239,11 +239,7 @@ pub async fn harness_install_runtime(app: AppHandle) -> Result<(), String> {
       .stdin(Stdio::null())
       .stdout(Stdio::piped())
       .stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-      use std::os::windows::process::CommandExt;
-      command.creation_flags(0x0800_0000);
-    }
+    job::no_window(&mut command);
     let mut child = command.spawn().map_err(|e| format!("Could not run npm: {e}"))?;
     let emit_lines = |stream: Box<dyn std::io::Read + Send>, app: AppHandle| {
       std::thread::spawn(move || {

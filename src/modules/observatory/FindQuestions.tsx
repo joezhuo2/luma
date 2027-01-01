@@ -12,12 +12,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AI_PROVIDER_LABELS } from "@/lib/ai";
-import { isDesktop } from "@/lib/platform";
+import { AI_PROVIDER_LABELS } from "@/lib/ai/ai";
+import { isDesktop } from "@/lib/native/platform";
+import { plural } from "@/lib/values";
 import { DEEP_SKY } from "./deepsky/deepsky";
 import { errorText } from "./errorText";
 import { IconButton } from "@/components/ui/icon-button";
-import { plural } from "./model";
 import { countPages, findQuestions, type FindJob } from "./resources/find";
 import { useCourseResources } from "./resources/ingest";
 import { useObservatoryAi, useObservatorySettings } from "./settings";

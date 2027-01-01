@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { cardSettings } from "@/components/cards/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { arrange, cardLayouts, overlaps, type CardLayout } from "@/lib/cardLayout";
+import { arrange, cardLayouts, overlaps, type CardLayout } from "@/lib/cards/cardLayout";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { EMPTY_JOB, type Job } from "./model";
 

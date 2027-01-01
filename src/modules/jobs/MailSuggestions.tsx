@@ -2,7 +2,7 @@ import { ExternalLink, Mail, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { LazyList } from "@/components/ui/lazy-list";
-import { relativeDate } from "@/lib/mail";
+import { relativeDate } from "@/lib/mail/mail";
 import { SectionTitle } from "./shared";
 import { openLink } from "./ui";
 import type { MailSuggestion } from "./fromMail";

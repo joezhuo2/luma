@@ -1,19 +1,19 @@
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { section } from "@/modules/jobs/noteBody";
-import { assistantSettings } from "@/lib/assistantSettings";
+import { assistantSettings } from "@/lib/settings/assistantSettings";
 import { EMPTY_POST, postNote, type Post } from "./model";
 
 const mocks = vi.hoisted(() => ({ files: new Map<string, string>(), askAi: vi.fn(), notify: vi.fn() }));
 
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), askAi: mocks.askAi }));
-vi.mock("@/lib/notifications", () => ({ deliver: mocks.notify }));
+vi.mock("@/lib/ai/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai/ai")>()), askAi: mocks.askAi }));
+vi.mock("@/lib/app/notifications", () => ({ deliver: mocks.notify }));
 vi.mock("@/hooks/useVault", async (original) => ({
   ...(await original<typeof import("@/hooks/useVault")>()),
   fetchVaultNotes: async () => [...mocks.files.keys()].map((path) => ({ path, mtime: mocks.files.get(path)!.length, status: "queued", frontmatter: { type: "post" } })),
 }));
-vi.mock("@/lib/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (mocks.files.has(path) ? { path, content: mocks.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => void mocks.files.set(path, change(mocks.files.get(path) ?? null)),
 }));

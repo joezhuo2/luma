@@ -9,9 +9,9 @@ export function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export const isMissing = (err: unknown) => (err as NodeJS.ErrnoException).code === "ENOENT";
+const isMissing = (err: unknown) => (err as NodeJS.ErrnoException).code === "ENOENT";
 
-export type Loaded<T> = { state: "missing" } | { state: "damaged" } | { state: "ok"; value: T };
+type Loaded<T> = { state: "missing" } | { state: "damaged" } | { state: "ok"; value: T };
 
 export async function loadJson<T>(file: string, ok: (value: unknown) => value is T): Promise<Loaded<T>> {
   let raw: string;

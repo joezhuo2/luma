@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useCard } from "@/components/cards/card";
 import { useTransactions, type Transaction } from "@/contexts/AppContext";
-import type { CardValues } from "@/lib/cardLayout";
-import { periodStart, type Period } from "@/lib/finance";
-import { txCurrency, type CurrencyView } from "@/lib/fx";
+import type { CardValues } from "@/lib/cards/cardLayout";
+import { periodStart, type Period } from "@/lib/finance/finance";
+import { txCurrency, type CurrencyView } from "@/lib/finance/fx";
 import { toLocalDateStr } from "@/lib/utils";
 import { vaultTab, type VaultTab } from "./vaultTab";
 

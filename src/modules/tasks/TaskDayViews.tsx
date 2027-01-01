@@ -2,9 +2,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AnimatePresence } from "framer-motion";
 import type { Task } from "@/contexts/AppContext";
-import { upcomingByDate } from "@/lib/homeTasks";
-import { formatSnoozeDate } from "@/lib/snooze";
+import { upcomingByDate } from "@/lib/tasks/homeTasks";
+import { formatSnoozeDate } from "@/lib/tasks/snooze";
 import { addDays, isTaskOverdue, taskFallsOnDate, WEEKDAY_SHORT } from "@/lib/utils";
+import { plural } from "@/lib/values";
 
 type Card = (task: Task, overdue?: boolean) => ReactNode;
 
@@ -38,7 +39,7 @@ export function TodayView({ tasks, today, card }: { tasks: Task[]; today: string
               key={d}
               type="button"
               aria-pressed={on}
-              aria-label={`${formatSnoozeDate(d, today)}, ${count} task${count === 1 ? "" : "s"}`}
+              aria-label={`${formatSnoozeDate(d, today)}, ${plural(count, "task")}`}
               onClick={() => setPicked(d)}
               className={`glass-card-hover rounded-xl py-2 text-center transition-colors ${on ? "ring-1 ring-primary bg-primary/10" : ""}`}
             >

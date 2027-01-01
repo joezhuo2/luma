@@ -267,7 +267,7 @@ pub fn merge(files: &[PathBuf], out: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::converter::convert::pdf_from_jpegs;
+    use crate::converter::convert::pdf::pdf_from_jpegs;
 
     fn jpeg(w: u8) -> Vec<u8> {
         vec![

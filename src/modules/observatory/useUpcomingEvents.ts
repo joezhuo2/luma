@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { calendarWasConnected, useCalendarEvents, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
-import { usesSidecar } from "@/lib/platform";
+import { usesSidecar } from "@/lib/native/platform";
 
 const DAYS_BACK = 30;
 const DAYS_AHEAD = 200;

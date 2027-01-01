@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { CardProps } from "@/components/cards/card";
 import { useRawNote } from "@/hooks/useVault";
-import { dailyNotePath, parseToday, pickDailyFolder } from "@/lib/dailyNote";
-import { hasDaySection, mergeDay } from "@/lib/dayDraft";
-import { changeDay } from "@/lib/noteFiles";
-import { estimateSlept } from "@/lib/sleep";
-import { orbitStore } from "@/lib/orbitStore";
+import { dailyNotePath, parseToday, pickDailyFolder } from "@/lib/obsidian/dailyNote";
+import { hasDaySection, mergeDay } from "@/lib/orbit/dayDraft";
+import { changeDay } from "@/lib/obsidian/noteFiles";
+import { estimateSlept } from "@/lib/orbit/sleep";
+import { orbitStore } from "@/lib/orbit/orbitStore";
+import { longDate } from "@/modules/orbit/bits";
 import { MoodPicker } from "@/modules/orbit/MoodPicker";
 import { SleptFields } from "@/modules/orbit/SleptFields";
 import { dayDrafts, offerLabel, type DayDraft } from "@/modules/orbit/draftDays";
@@ -17,8 +18,7 @@ import { usePcTimes } from "@/modules/orbit/sources";
 import { useDayDraft, useOfferedDays } from "@/modules/orbit/useDayDraft";
 import { IconButton } from "@/components/ui/icon-button";
 import { OrbitFrame } from "@/modules/orbit/view";
-
-const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+import { errorText } from "@/lib/values";
 
 function DraftSkeleton() {
   return (
@@ -61,7 +61,7 @@ function DraftForm({ wide, day, draft, writing, content, redo }: { wide: boolean
       void queryClient.invalidateQueries({ queryKey: ["vault-edit", path], exact: true });
       toast.success(`Saved to the note for ${longDate(day)}`, { description: path });
     } catch (err) {
-      toast.error("Could not save the day", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the day", { description: errorText(err) });
       setSaving(false);
     }
   };

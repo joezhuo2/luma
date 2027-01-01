@@ -1,4 +1,4 @@
-import { parseCsv, parseCsvDate } from "@/lib/financeCsv";
+import { parseCsv, parseCsvDate } from "@/lib/finance/financeCsv";
 import { addLog } from "./noteBody";
 import { EMPTY_JOB, jobKey, jobNote, toStatus, type Job, type JobFields } from "./model";
 

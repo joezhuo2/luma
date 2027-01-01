@@ -1,8 +1,8 @@
-import { useRef, type ReactElement, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { EyeOff, LayoutGrid, Pin, PinOff, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { cardPins, usePins, type Pin as SavedPin } from "@/lib/cardPins";
+import { cardPins, usePins, type Pin as SavedPin } from "@/lib/cards/cardPins";
 import type { CardDef } from "./card";
 
 type Pinnable = Pick<CardDef, "id" | "label" | "defaultSize" | "pinSize">;
@@ -10,7 +10,7 @@ type Pinnable = Pick<CardDef, "id" | "label" | "defaultSize" | "pinSize">;
 const ITEM = "gap-2";
 const ICON = "h-4 w-4";
 
-export function PinItem({ page, card }: { page: string; card: Pinnable }) {
+function PinItem({ page, card }: { page: string; card: Pinnable }) {
   const pinned = usePins().some((p) => p.page === page && p.id === card.id);
   const pin = { page, id: card.id, label: card.label, size: card.pinSize ?? card.defaultSize } as SavedPin;
   return (
@@ -25,17 +25,6 @@ export function PinItem({ page, card }: { page: string; card: Pinnable }) {
       {pinned ? <PinOff className={ICON} /> : <Pin className={ICON} />}
       {pinned ? "Unpin from home" : "Pin to home"}
     </ContextMenuItem>
-  );
-}
-
-export function PinMenu({ page, card, children }: { page: string; card: Pinnable; children: ReactElement }) {
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent>
-        <PinItem page={page} card={card} />
-      </ContextMenuContent>
-    </ContextMenu>
   );
 }
 

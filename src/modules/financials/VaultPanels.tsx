@@ -23,13 +23,13 @@ import {
   netWorth,
   netWorthTrend,
   type Account,
-} from "@/lib/finance";
-import { useBaseTransactions } from "@/lib/fx";
-import { dueLabel } from "@/lib/mail";
-import { upcomingBills } from "@/lib/mailPurchases";
-import { openExternal } from "@/lib/platform";
+} from "@/lib/finance/finance";
+import { useBaseTransactions } from "@/lib/finance/fx";
+import { dueLabel } from "@/lib/mail/mail";
+import { upcomingBills } from "@/lib/mail/mailPurchases";
+import { openExternal } from "@/lib/native/platform";
 import { addDays, cn, toLocalDateStr } from "@/lib/utils";
-import { BAD, GOOD, WARN } from "@/lib/palette";
+import { BAD, GOOD, WARN } from "@/lib/settings/palette";
 import { BankLinks } from "./BankLinks";
 import { FIELD, useAccountOptions, useKnownSources, useMailItems } from "./shared";
 import { NetWorthChart } from "./VaultCharts";

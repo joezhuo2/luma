@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import SetupKeysDialog from "@/components/SetupKeysDialog";
 import { calendarWasConnected } from "@/hooks/useGoogleCalendar";
 import { usePickVault, useVaultStatus } from "@/hooks/useVault";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { harnessNative } from "@/lib/harness/native";
-import { useInstalledModules } from "@/lib/installedModules";
-import { isDesktop } from "@/lib/platform";
-import { checklist, dismissOnboarding, getEnvStatus, invoke, onboardingDismissed, type ChecklistId, type EnvStatus } from "@/lib/setup";
+import { useInstalledModules } from "@/lib/settings/installedModules";
+import { isDesktop } from "@/lib/native/platform";
+import { checklist, dismissOnboarding, getEnvStatus, invoke, onboardingDismissed, type ChecklistId, type EnvStatus } from "@/lib/native/setup";
 
 export default function OnboardingCard({ onNavigate }: { onNavigate?: (tab: string) => void }) {
   const [dismissed, setDismissed] = useState(() => !isDesktop() || onboardingDismissed());

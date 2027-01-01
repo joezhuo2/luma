@@ -2,13 +2,13 @@ import { useState, type ReactNode } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown, ExternalLink, ListPlus } from "lucide-react";
 import { ItemNoteLink } from "@/components/ItemNoteLink";
-import { mailItem } from "@/lib/itemSources";
-import { useOpened } from "@/lib/openItem";
+import { mailItem } from "@/lib/items/itemSources";
+import { useOpened } from "@/lib/items/openItem";
 import { IconButton, IconLink } from "@/components/ui/icon-button";
 import { UnreadDot } from "@/components/ui/unread-dot";
-import { relativeDate, type MailItem } from "@/lib/mail";
-import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
-import { sendTo } from "@/lib/sendTo";
+import { relativeDate, type MailItem } from "@/lib/mail/mail";
+import { isUnreadMail, useMailReadAt } from "@/lib/mail/mailRead";
+import { sendTo } from "@/lib/items/sendTo";
 import { openMailLink } from "./courier";
 
 interface ItemRowProps {

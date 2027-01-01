@@ -1,5 +1,5 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { createNote, localNow } from "@/modules/jobs/noteBody";
 import { signalChat } from "../chatStore";
 import { syncProgress } from "../syncProgress";
@@ -11,6 +11,7 @@ import { editReel, INSTAGRAM, isPost, reelNote, reelSlug, reelsHome, type Reel }
 import { reelSettings } from "./settings";
 import { readStars, repoFor, repoNames, starsAround } from "./stars";
 import { loadReels } from "./useReels";
+import { errorText, plural } from "@/lib/values";
 
 interface ReadReels {
   state: "done" | "signed-out" | "changed";
@@ -27,8 +28,6 @@ export interface ReelSync {
 
 const DAY = 86_400_000;
 const STARS_FOR_DAYS = 9;
-const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 async function readInstagram(name: string): Promise<ReadReels> {
   const { invoke } = await import("@tauri-apps/api/core");
   const { listen } = await import("@tauri-apps/api/event");
@@ -91,7 +90,7 @@ async function sync(folder: string): Promise<ReelSync> {
       if (signalChat.running() !== "run") result.added += await addNewFiles(folder, found);
     } catch (err) {
       sure = false;
-      result.problems.push(`Reels folder: ${reason(err)}`);
+      result.problems.push(`Reels folder: ${errorText(err)}`);
     }
   }
   if (!name) return result;
@@ -99,7 +98,7 @@ async function sync(folder: string): Promise<ReelSync> {
   try {
     page = await readInstagram(name);
   } catch (err) {
-    result.problems.push(`Instagram: ${reason(err)}`);
+    result.problems.push(`Instagram: ${errorText(err)}`);
     return result;
   }
   if (page.state !== "done" || !page.posts.length) {
@@ -131,7 +130,7 @@ async function sync(folder: string): Promise<ReelSync> {
       failed++;
     }
   }
-  if (failed) result.problems.push(`Instagram: ${failed} ${failed === 1 ? "reel" : "reels"} could not be saved to your vault.`);
+  if (failed) result.problems.push(`Instagram: ${plural(failed, "reel")} could not be saved to your vault.`);
   const said = page.posts.flatMap((p) => (p.said?.length ? [{ reel: p.code, said: p.said }] : []));
   if (said.length) {
     try {
@@ -140,13 +139,13 @@ async function sync(folder: string): Promise<ReelSync> {
       if (changed) result.changes.push(await changeNote(path, (raw) => reelCommentsNote(raw, mergeReelComments(readReelComments(raw), said).list)));
       result.comments = added;
     } catch (err) {
-      result.problems.push(`The comments on your reels could not be saved. ${reason(err)}`);
+      result.problems.push(`The comments on your reels could not be saved. ${errorText(err)}`);
     }
   }
   try {
     await addStars(await loadReels(await fetchVaultNotes()), now, result);
   } catch (err) {
-    result.problems.push(`GitHub stars: ${reason(err)}`);
+    result.problems.push(`GitHub stars: ${errorText(err)}`);
   }
   result.changes = joined(result.changes);
   return result;

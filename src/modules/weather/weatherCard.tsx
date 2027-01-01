@@ -6,8 +6,8 @@ import { useColumns } from "@/components/cards/useColumns";
 import { ChartFrame, ChartPlot } from "@/components/charts/Chart";
 import { resolveStyle, type ChartData, type ChartStyle } from "@/components/charts/data";
 import { useWeather, type WeatherData } from "@/hooks/useWeather";
-import { useAtmosphere } from "@/lib/atmosphereStore";
-import { COLS } from "@/lib/cardLayout";
+import { useAtmosphere } from "@/lib/weather/atmosphereStore";
+import { COLS } from "@/lib/cards/cardLayout";
 
 export type WeatherCardProps = CardProps & { data: WeatherData; squeezed: boolean };
 

@@ -1,4 +1,5 @@
 import type { ChatMessage, Engine } from "./types";
+import { plural } from "@/lib/values";
 
 export const HANDOFF_PREAMBLE = "You are continuing a session previously handled by another model. Summary of prior conversation:";
 export const HANDOFF_MAX_CHARS = 8000;
@@ -47,7 +48,7 @@ export function buildHandoff(messages: ChatMessage[], to: Engine): string | null
     used += lines[i].length + 2;
   }
   const omitted = lines.length - kept.length;
-  return [HANDOFF_PREAMBLE, omitted > 0 ? `(${omitted} earlier turn${omitted === 1 ? "" : "s"} omitted)` : null, ...kept]
+  return [HANDOFF_PREAMBLE, omitted > 0 ? `(${plural(omitted, "earlier turn")} omitted)` : null, ...kept]
     .filter(Boolean)
     .join("\n\n");
 }

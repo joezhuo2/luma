@@ -6,13 +6,13 @@ import { useHabitsData } from "@/hooks/useHabits";
 import { mergeEvents, useCachedCalendar, useCachedDigest, useVaultItems } from "@/hooks/useItems";
 import { useToday } from "@/hooks/useToday";
 import { useTrades } from "@/hooks/useTrades";
-import { clockOf, dayRows, DAY_SECTIONS, msToNextChange, NO_DAY, SECTION_PAGE, type DayInput, type DayRow, type DaySection, type FocusRun } from "@/lib/dayTimeline";
-import { useInstalledModules } from "@/lib/installedModules";
-import { db } from "@/lib/localDb";
-import { mailWasConnected } from "@/lib/mail";
-import { ORBIT_QUERY_KEY } from "@/lib/orbitReview";
-import { usesSidecar } from "@/lib/platform";
-import { subscriptions } from "@/lib/subscriptions";
+import { clockOf, dayRows, DAY_SECTIONS, msToNextChange, NO_DAY, SECTION_PAGE, type DayInput, type DayRow, type DaySection, type FocusRun } from "@/lib/calendar/dayTimeline";
+import { useInstalledModules } from "@/lib/settings/installedModules";
+import { db } from "@/lib/data/localDb";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
+import { usesSidecar } from "@/lib/native/platform";
+import { subscriptions } from "@/lib/mail/subscriptions";
 import { needs } from "@/modules/jobs/model";
 
 async function focusOn(day: string): Promise<FocusRun[]> {

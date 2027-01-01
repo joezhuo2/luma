@@ -1,9 +1,9 @@
 import type { Connect, Plugin } from "vite";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { RequireUser } from "../auth/requireUser";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import {
   MAX_NOTE_BYTES,
-  VaultError,
   appendToNote,
   listNotes,
   readNote,
@@ -11,58 +11,9 @@ import {
   saveNote,
   createNote,
 } from "./vault";
-import { DEFAULT_NOTE_PATH, queryNotes } from "../../src/lib/vaultCore";
+import { DEFAULT_NOTE_PATH, VaultError, queryNotes } from "../../src/lib/obsidian/vaultCore";
 
 const ROUTE_PREFIX = "/api/obsidian";
-const MAX_BODY_BYTES = 64 * 1024;
-
-function sendJson(res: ServerResponse, status: number, payload: unknown) {
-  const body = JSON.stringify(payload);
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(body);
-}
-
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof VaultError) {
-    sendJson(res, err.status, { error: err.message });
-    return;
-  }
-  const message = err instanceof Error ? err.message : String(err);
-  console.error("[obsidian] request failed:", message);
-  sendJson(res, 500, { error: message });
-}
-
-/** Read a JSON request body, aborting rather than buffering unbounded input. */
-function readJsonBody(req: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-
-    req.on("data", (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > maxBytes) {
-        reject(new VaultError("Request body too large", 413));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-
-    req.on("end", () => {
-      const raw = Buffer.concat(chunks).toString("utf-8").trim();
-      if (!raw) return resolve({});
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new VaultError("Body must be valid JSON"));
-      }
-    });
-
-    req.on("error", reject);
-  });
-}
 
 async function handleNotes(
   vaultPath: string,
@@ -125,12 +76,7 @@ export function createObsidianMiddleware(
       try {
         // Authorization first: an unauthenticated caller should not be able to
         // probe whether a vault is configured on this machine.
-        if (!requireUser) {
-          throw new VaultError("Auth is not configured on the server", 503);
-        }
-        if (!(await requireUser(req))) {
-          throw new VaultError("Unauthorized", 401);
-        }
+        await checkUser(req, requireUser);
 
         if (!vaultPath) {
           throw new VaultError(
@@ -196,7 +142,7 @@ export function createObsidianMiddleware(
 
         throw new VaultError(`Unknown route: ${url.pathname}`, 404);
       } catch (err) {
-        sendError(res, err);
+        sendError(res, err, "obsidian");
       }
     })();
   };
@@ -212,15 +158,5 @@ export function obsidianApi(
   vaultPath?: string,
   requireUser?: RequireUser,
 ): Plugin {
-  const middleware = createObsidianMiddleware(vaultPath, requireUser);
-
-  return {
-    name: "luna:obsidian-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("obsidian", createObsidianMiddleware(vaultPath, requireUser));
 }

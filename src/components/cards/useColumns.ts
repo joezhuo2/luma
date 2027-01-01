@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { COLS } from "@/lib/cardLayout";
+import { COLS } from "@/lib/cards/cardLayout";
 
 const STEPS = [
   { query: "(min-width: 1024px)", cols: COLS },

@@ -120,7 +120,7 @@ pub fn with_windows() -> std::collections::HashSet<u32> {
   out
 }
 
-pub fn belongs_on_bar(w: HWND) -> bool {
+fn belongs_on_bar(w: HWND) -> bool {
   unsafe {
     if !IsWindowVisible(w).as_bool() || GetWindowTextLengthW(w) == 0 {
       return false;

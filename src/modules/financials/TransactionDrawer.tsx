@@ -11,15 +11,15 @@ import { useAppActions, useFinancialCategories, useTransactions, type Transactio
 import { RelatedList } from "@/components/links/Related";
 import { useChanged } from "@/hooks/useChanged";
 import { useDraft } from "@/hooks/useDraft";
-import { transactionItem } from "@/lib/itemSources";
+import { transactionItem } from "@/lib/items/itemSources";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
-import { attachmentPath } from "@/lib/attachments";
-import { categorise } from "@/lib/finance";
-import { txCurrency, type Currency } from "@/lib/fx";
-import { leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
-import { isDesktop } from "@/lib/platform";
+import { attachmentPath } from "@/lib/obsidian/attachments";
+import { categorise } from "@/lib/finance/finance";
+import { txCurrency, type Currency } from "@/lib/finance/fx";
+import { leaveWhen, useFormLeave, useOpened } from "@/lib/items/openItem";
+import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
-import { writeVaultBinary } from "@/lib/vaultNative";
+import { writeVaultBinary } from "@/lib/native/vaultNative";
 import { learnedRule } from "./mailImport";
 import { useAccountOptions, useCategoryOptions } from "./shared";
 

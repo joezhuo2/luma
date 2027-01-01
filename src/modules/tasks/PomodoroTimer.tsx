@@ -1,16 +1,16 @@
 import { useContext, useEffect, useState, useRef } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
-import { pomodoro } from "@/lib/pomodoro";
+import { pomodoro } from "@/lib/tasks/pomodoro";
 import { usePomodoro } from "@/hooks/usePomodoro";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useTasks } from "@/contexts/AppContext";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { topicPath } from "@/modules/observatory/model";
 import { useObservatorySettings } from "@/modules/observatory/settings";
 import { TopicNavigateContext, useObservatoryLinksEnabled, useTopicLinkIndex } from "@/modules/observatory/topicLinkIndex";
 import PomodoroTask from "./PomodoroTask";
 import { IconButton } from "@/components/ui/icon-button";
-import { GOOD, MAIN } from "@/lib/palette";
+import { GOOD, MAIN } from "@/lib/settings/palette";
 import { AmbientSoundSelect } from "./AmbientSound";
 
 export default function PomodoroTimer() {

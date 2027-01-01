@@ -3,7 +3,7 @@ import { Wallet } from "lucide-react";
 import { bodyPx } from "@/components/cards/cardRows";
 import { Chart } from "@/components/charts/Chart";
 import type { ChartData, ChartStyle } from "@/components/charts/data";
-import { budgetUsed, formatMoney, unitOf } from "@/lib/orbitReview";
+import { budgetUsed, formatMoney, unitOf } from "@/lib/orbit/orbitReview";
 import { ICE, itemsOf, MoreRows, Plot, rowsIn, SLATE } from "@/modules/orbit/bits";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
 

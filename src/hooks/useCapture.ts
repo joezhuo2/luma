@@ -3,19 +3,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAppActions, useTaskCategories } from "@/contexts/AppContext";
 import { HABITS_QUERY_KEY, fetchHabits, useHabitActions, type HabitsData } from "@/hooks/useHabits";
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { askAi, parseJsonReply } from "@/lib/ai";
-import { assistantAi, type AssistantAi } from "@/lib/assistantSettings";
-import { captureInput, checkPlan, describeItem, MAX_CAPTURE, planByRules, type CaptureContext, type CaptureItem, type CapturePlan } from "@/lib/capture";
-import { isActiveOn } from "@/lib/habits";
-import { installedModules } from "@/lib/installedModules";
-import { db } from "@/lib/localDb";
-import { changeDay, changeNote, undoNoteChange } from "@/lib/noteFiles";
-import type { BoxLine } from "@/lib/oneBox";
-import { orbitStore } from "@/lib/orbitStore";
-import { quickTask } from "@/lib/quickCommand";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
+import { assistantAi, type AssistantAi } from "@/lib/settings/assistantSettings";
+import { captureInput, checkPlan, describeItem, MAX_CAPTURE, planByRules, type CaptureContext, type CaptureItem, type CapturePlan } from "@/lib/ai/capture";
+import { isActiveOn } from "@/lib/orbit/habits";
+import { installedModules } from "@/lib/settings/installedModules";
+import { db } from "@/lib/data/localDb";
+import { changeDay, changeNote, undoNoteChange } from "@/lib/obsidian/noteFiles";
+import type { BoxLine } from "@/lib/ai/oneBox";
+import { orbitStore } from "@/lib/orbit/orbitStore";
+import { quickTask } from "@/lib/search/quickCommand";
 import { toLocalDateStr } from "@/lib/utils";
 import { editJob } from "@/modules/jobs/model";
 import { hourLater } from "@/modules/taskbar/when";
+import { errorText } from "@/lib/values";
 
 export interface Captured {
   lines: BoxLine[];
@@ -25,11 +26,9 @@ export interface Captured {
   undo: () => Promise<void>;
 }
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 const clock = (now: Date) => `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-export function appendLog(raw: string, text: string, now: Date): string {
+function appendLog(raw: string, text: string, now: Date): string {
   const base = raw.replace(/\s*$/, "");
   const last = base.slice(base.lastIndexOf("\n") + 1);
   return `${base}${/^\s*- \*\*\d\d:\d\d\*\* /.test(last) ? "\n" : "\n\n"}- **${clock(now)}** ${text.replace(/\r?\n/g, "\n  ")}\n`;
@@ -44,7 +43,7 @@ async function readPlan(ai: AssistantAi | null, text: string, ctx: CaptureContex
     if (plan.items.length || plan.ask) return { ...plan, items: plan.rest && !plan.ask ? [...plan.items, { kind: "note", text: plan.rest }] : plan.items, hint: null };
     return { items: [{ kind: "note", text }], ask: null, rest: "", hint: null };
   } catch (err) {
-    return { ...planByRules(text, ctx), hint: `The AI did not answer, so this was filed by simple rules: ${message(err)}` };
+    return { ...planByRules(text, ctx), hint: `The AI did not answer, so this was filed by simple rules: ${errorText(err)}` };
   }
 }
 
@@ -84,7 +83,7 @@ export function useCapture(): (text: string, items?: CaptureItem[]) => Promise<C
           undos.push(await work());
           saved.push(...items);
         } catch (err) {
-          failed.push(`${items.map((i) => describeItem(i, ctx).text).join(", ")}: ${message(err)}`);
+          failed.push(`${items.map((i) => describeItem(i, ctx).text).join(", ")}: ${errorText(err)}`);
         }
       };
 
@@ -149,7 +148,7 @@ export function useCapture(): (text: string, items?: CaptureItem[]) => Promise<C
         hint: plan.hint,
         undo: async () => {
           const problems: string[] = [];
-          for (const undo of undos.splice(0).reverse()) await undo().catch((err) => problems.push(message(err)));
+          for (const undo of undos.splice(0).reverse()) await undo().catch((err) => problems.push(errorText(err)));
           void queryClient.invalidateQueries({ queryKey: ["vault"] });
           if (problems.length) throw new Error(problems.join("\n"));
         },

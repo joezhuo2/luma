@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appUi } from "@/lib/appUi";
-import { openItem } from "@/lib/openItem";
+import { appUi } from "@/lib/app/appUi";
+import { openItem } from "@/lib/items/openItem";
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -11,7 +11,7 @@ vi.mock("@/contexts/AppContext", () => {
   return { useTasks: () => tasks, useTransactions: () => transactions };
 });
 const external = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock("@/lib/platform", async (original) => ({ ...(await original<object>()), openExternal: external }));
+vi.mock("@/lib/native/platform", async (original) => ({ ...(await original<object>()), openExternal: external }));
 
 import { ItemOpener } from "./ItemOpener";
 

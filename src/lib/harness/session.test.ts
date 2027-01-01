@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrowserRule } from "@/lib/claudeBrowser";
+import type { BrowserRule } from "@/lib/ai/claudeBrowser";
 import type { ExitEvent, HarnessNative, LineEvent } from "./native";
 import { INSTRUCTIONS_PREAMBLE, projectInstructions } from "./projectInstructions";
 import { HarnessSession } from "./session";

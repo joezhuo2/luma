@@ -1,15 +1,15 @@
-import { createCustomApp } from "@/lib/portalApps";
-import { portal } from "@/lib/portalStore";
+import { createCustomApp } from "@/lib/portal/portalApps";
+import { portal } from "@/lib/portal/portalStore";
 import { readLines, storeOf, type Cart } from "./model";
 import { wishlist } from "./store";
 
 export const AMAZON_CARTS = ["ca", "com", "co.uk", "de", "fr", "com.au"].map((end) => ({ value: `https://www.amazon.${end}/gp/cart/view.html`, label: `Amazon.${end}` }));
 
-export type CartRead = { state: "done"; cart: Cart } | { state: "signed-out" | "changed" };
+type CartRead = { state: "done"; cart: Cart } | { state: "signed-out" | "changed" };
 
 const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
-export function portalAppFor(url: string) {
+function portalAppFor(url: string) {
   const site = siteOf(url);
   return portal.getState().apps.find((a) => {
     const other = siteOf(a.url);

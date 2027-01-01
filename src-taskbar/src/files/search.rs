@@ -238,7 +238,7 @@ impl App {
     }
   }
 
-  pub fn leave_search(&mut self, w: usize) {
+  fn leave_search(&mut self, w: usize) {
     let p = self.wins[w].book.pane();
     let Place::Search(s) = &p.place else { return };
     let (id, from) = (p.id, Place::Folder(s.from.clone()));

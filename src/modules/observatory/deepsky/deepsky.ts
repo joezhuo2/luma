@@ -1,13 +1,14 @@
-import { askAi, parseJsonReply } from "@/lib/ai";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { isDesktop } from "@/lib/platform";
-import { moveVaultPath, parseFrontmatter } from "@/lib/vaultNative";
+import { isDesktop } from "@/lib/native/platform";
+import { moveVaultPath, parseFrontmatter } from "@/lib/native/vaultNative";
 import { emptyProgress, parseProgress, patchNote, progressPath, serializeTopic, slugify, topicFromData, topicPath, type Course, type Progress, type Topic } from "../model";
 import { draftQuestions } from "../draft";
 import { formatQuestion, newQuestionId, parseQuestions, type QuestionDraft } from "../questions";
 import { observatoryAi, readObservatorySettings } from "../settings";
 import { progressSummary } from "../srs";
 import { updateProgress } from "../store";
+import { readOrNull } from "../resources/process";
 
 export const DEEP_SKY = "DeepSky";
 export const DEEP_SKY_COURSE: Course = {
@@ -23,16 +24,7 @@ const PREFS_BODY = "Deep Sky settings. Topics under not_interested are left out 
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-const readOrNull = async (path: string) => {
-  try {
-    return await fetchRawNote(path);
-  } catch (err) {
-    if (vaultErrorCode(err) === "not_found") return null;
-    throw err;
-  }
-};
-
-export function parseNotInterested(raw: string | null): string[] {
+function parseNotInterested(raw: string | null): string[] {
   const list = raw ? parseFrontmatter(raw).data.not_interested : null;
   return Array.isArray(list) ? list.map(String) : [];
 }
@@ -99,7 +91,7 @@ const SUGGEST_SYSTEM = `You suggest topics for casual learning. ${DATA_RULE} Rep
 const strip = (text: string) => text.replace(/<\/?(notes|exclude)>/gi, "");
 const excludeBlock = (exclude: string[]) => `<exclude>\n${exclude.map((t) => `- ${strip(t)}`).join("\n")}\n</exclude>`;
 
-export function cleanSuggestions(reply: unknown, exclude: string[], source: Suggestion["source"]): Suggestion[] {
+function cleanSuggestions(reply: unknown, exclude: string[], source: Suggestion["source"]): Suggestion[] {
   const list = (reply as { topics?: unknown } | null)?.topics;
   const seen = [...exclude];
   const out: Suggestion[] = [];
@@ -113,7 +105,7 @@ export function cleanSuggestions(reply: unknown, exclude: string[], source: Sugg
   return out.slice(0, 8);
 }
 
-export const inFolders = (path: string, folders: string[]) => folders.some((f) => path.startsWith(`${f}/`));
+const inFolders = (path: string, folders: string[]) => folders.some((f) => path.startsWith(`${f}/`));
 
 export async function suggestFromProjects(notes: ProjectNote[], exclude: string[]): Promise<Suggestion[]> {
   gate("deepSkyProjects");
@@ -144,7 +136,7 @@ const belongs = (entry: unknown, slug: string) => {
   return !!e && ((typeof e.card === "string" && e.card.startsWith(`${slug}/`)) || e.topic === slug);
 };
 
-export function takeTopic(p: Progress, slug: string, dest: string): Pick<Progress, "cards" | "mastery" | "log"> {
+function takeTopic(p: Progress, slug: string, dest: string): Pick<Progress, "cards" | "mastery" | "log"> {
   const prefix = `${slug}/`;
   const rename = (key: string) => `${dest}/${key.slice(prefix.length)}`;
   return {
@@ -157,7 +149,7 @@ export function takeTopic(p: Progress, slug: string, dest: string): Pick<Progres
   };
 }
 
-export function dropTopic(p: Progress, slug: string): Progress {
+function dropTopic(p: Progress, slug: string): Progress {
   const { [slug]: _gone, ...mastery } = p.mastery;
   return {
     ...p,

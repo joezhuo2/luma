@@ -34,11 +34,11 @@ vi.mock("./resources/ingest", () => ({
   restoreResource: (...a: unknown[]) => restoreResource(...a),
 }));
 const revealVaultPath = vi.fn(async (..._a: unknown[]) => {});
-vi.mock("@/lib/vaultNative", async (orig) => ({ ...(await orig<object>()), revealVaultPath: (...a: unknown[]) => revealVaultPath(...a) }));
-vi.mock("@/lib/undo", () => ({ undoToast: (title: string, onUndo: () => void) => undoToast(title, onUndo) }));
+vi.mock("@/lib/native/vaultNative", async (orig) => ({ ...(await orig<object>()), revealVaultPath: (...a: unknown[]) => revealVaultPath(...a) }));
+vi.mock("@/lib/app/undo", () => ({ undoToast: (title: string, onUndo: () => void) => undoToast(title, onUndo) }));
 vi.mock("./resources/process", () => ({ processResource: (...a: Parameters<typeof processResource>) => processResource(...a) }));
 vi.mock("./useObservatory", () => ({ useCourses: () => ({ courses: [{ course: { code: "MATH117" } }, { course: { code: "MATH115" } }], loading: false }) }));
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => true }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => true }));
 vi.mock("./ProcessAllButton", () => ({ ProcessAllButton: () => null }));
 vi.mock("./FindQuestions", () => ({ FindQuestionsButton: () => null, FindAllQuestionsButton: () => null }));
 vi.mock("./ReaderView", async () => {

@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const native = vi.hoisted(() => ({ reinstall: vi.fn(), installUpdate: vi.fn() }));
-vi.mock("@/lib/installerNative", async (original) => ({
-  ...(await original<typeof import("@/lib/installerNative")>()),
+vi.mock("@/lib/native/installerNative", async (original) => ({
+  ...(await original<typeof import("@/lib/native/installerNative")>()),
   ...native,
   installerStatus: async () => ({ currentVersion: "1.2.3", repo: "o/r", sourceDir: null, sourceOk: false, building: false, downloading: false }),
   listReleases: async () => [],

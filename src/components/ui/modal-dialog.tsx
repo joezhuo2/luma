@@ -2,7 +2,7 @@ import { useState, type ReactNode, type SyntheticEvent } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { m, useIsPresent, type MotionProps } from "framer-motion";
 
-import { modalMotion } from "@/lib/motion";
+import { modalMotion } from "@/lib/motion/motion";
 import { cn } from "@/lib/utils";
 
 const SCRIMS = {

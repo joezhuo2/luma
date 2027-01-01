@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { daysOf, unitOf, type ReviewPeriod } from "@/lib/orbitReview";
+import { daysOf, unitOf, type ReviewPeriod } from "@/lib/orbit/orbitReview";
 import { toLocalDateStr } from "@/lib/utils";
 import { orbitStudyStats, studyMarkdown, type StudyOrbitStats } from "@/modules/observatory/orbitStats";
 import { emptyProgress } from "@/modules/observatory/model";

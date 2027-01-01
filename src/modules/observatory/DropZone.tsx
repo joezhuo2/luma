@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { FileUp, Loader2 } from "lucide-react";
-import { useAppActivity } from "@/lib/appActivity";
-import { isDesktop } from "@/lib/platform";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { isDesktop } from "@/lib/native/platform";
+import { plural } from "@/lib/values";
 import type { ResourceType } from "./resources/types";
 import { useDropFiling } from "./useDropFiling";
 
-export { PROCESSING_TOAST } from "./useDropFiling";
 
 const hasFiles = (e: { dataTransfer: DataTransfer | null }) => !!e.dataTransfer?.types.includes("Files");
 
@@ -47,7 +47,7 @@ export function DropZone({ courseHint, typeHint, box }: { courseHint?: string; t
             <FileUp className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           )}
           <span>
-            <span className="block font-medium">{reading ? `Reading ${reading} file${reading === 1 ? "" : "s"}…` : "Drop PDFs, slides, Word documents or web pages here or click to choose"}</span>
+            <span className="block font-medium">{reading ? `Reading ${plural(reading, "file")}…` : "Drop PDFs, slides, Word documents or web pages here or click to choose"}</span>
             <span className="block text-xs text-muted-foreground">
               {desktop ? "Slides, textbooks and question sheets are sorted into the right topic and type automatically. PowerPoint, Word and HTML files are saved as PDFs." : "Filing PDFs needs the desktop app."}
             </span>

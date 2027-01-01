@@ -1,7 +1,7 @@
 import { Package, Receipt, ShieldAlert } from "lucide-react";
 import { CardLine } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
-import { ORDER_STATUS_LABEL, dueLabel, formatDay, isOverdue, relativeDate } from "@/lib/mail";
+import { ORDER_STATUS_LABEL, dueLabel, formatDay, isOverdue, relativeDate } from "@/lib/mail/mail";
 import { MailList, useCourier } from "./courier";
 import { ItemRow } from "./mailRows";
 

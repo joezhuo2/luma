@@ -2,13 +2,13 @@ import type { CardField } from "@/components/cards/card";
 import { bodyPx, LINE_PX, NUMBER_PX } from "@/components/cards/cardRows";
 import { CHART_STYLES, fittingStyles, type ChartData } from "@/components/charts/data";
 import { addDays } from "@/lib/utils";
-import { MAIN } from "@/lib/palette";
+import { MAIN } from "@/lib/settings/palette";
 
 export const chartPx = (h: number) => Math.min(Math.max(96, bodyPx(h) - NUMBER_PX - 12 - (h > 1 ? 5 * LINE_PX : 0)), 320);
 
 const PERIODS = [8, 12, 26];
 
-export const weekStart = (day: string) => addDays(day, -((new Date(`${day}T12:00:00`).getDay() + 6) % 7));
+const weekStart = (day: string) => addDays(day, -((new Date(`${day}T12:00:00`).getDay() + 6) % 7));
 
 export function weekData(points: { day: string; value: number }[], weeks: number, today: string, name: string): ChartData {
   const last = weekStart(today);

@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { ChartFrame, ChartPlot } from "@/components/charts/Chart";
 import { resolveStyle, type ChartData, type ChartStyle } from "@/components/charts/data";
 import { fitRows } from "@/components/cards/cardRows";
-import type { CardValues } from "@/lib/cardLayout";
+import type { CardValues } from "@/lib/cards/cardLayout";
 import { GlassTip } from "@/components/ui/glass-tooltip";
-import { MAIN } from "@/lib/palette";
+import { MAIN } from "@/lib/settings/palette";
 
 export const ICE = MAIN;
 export const MAUVE = "hsl(var(--orbit-mauve))";
@@ -13,6 +13,8 @@ export const SLATE = "hsl(var(--orbit-slate))";
 export const STATS_PX = 64;
 
 export const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+export const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 
 export const itemsOf = (settings: CardValues) => (typeof settings.items === "number" ? settings.items : 20);
 

@@ -1,11 +1,11 @@
-import { note, splitNote } from "@/lib/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { localNow, plain, timeOf } from "@/modules/jobs/noteBody";
 import { wordsIn } from "./model";
 
 export const reelCommentsPath = (folder: string) => `${folder}/_reel-comments.md`;
 
 const STATES = ["open", "answered", "skipped"] as const;
-export type CommentState = (typeof STATES)[number];
+type CommentState = (typeof STATES)[number];
 
 export interface SaidOnReel {
   id: string;

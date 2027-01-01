@@ -3,7 +3,7 @@ import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { cn } from "@/lib/utils";
 
-export type IconOption<T extends string> = { value: T; label: string; icon: LucideIcon; text?: string };
+type IconOption<T extends string> = { value: T; label: string; icon: LucideIcon; text?: string };
 
 export function IconChoice<T extends string>({ label, value, options, onChange }: {
   label: string;

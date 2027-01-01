@@ -1,4 +1,4 @@
-import { daysOf } from "@/lib/orbitReview";
+import { daysOf } from "@/lib/orbit/orbitReview";
 
 const TURN = Math.PI / 6;
 const DAY = (TURN * 0.88) / 7;
@@ -7,7 +7,7 @@ const ROW = 20;
 export const RING = 620;
 export const RING_LABEL = 296;
 
-export interface RingDay {
+interface RingDay {
   day: string;
   x: number;
   y: number;

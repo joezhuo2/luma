@@ -169,7 +169,7 @@ impl Machine {
     None
   }
 
-  pub fn held_long(&mut self, now: Instant, really_down: impl Fn(u16) -> bool) -> bool {
+  fn held_long(&mut self, now: Instant, really_down: impl Fn(u16) -> bool) -> bool {
     let Talk::Held(k, since) = self.talk else { return false };
     if now + Duration::from_millis(30) < since + HOLD {
       return false;
@@ -179,7 +179,7 @@ impl Machine {
     !busy
   }
 
-  pub fn lost_talk(&mut self, really_down: impl Fn(u16) -> bool) -> bool {
+  fn lost_talk(&mut self, really_down: impl Fn(u16) -> bool) -> bool {
     let (Talk::Held(k, _) | Talk::On(k)) = self.talk else { return false };
     if really_down(k) {
       return false;

@@ -7,10 +7,11 @@ import { LazyList } from "@/components/ui/lazy-list";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { useMailMessages } from "@/hooks/useMail";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { relativeDate, type MailListItem } from "@/lib/mail";
-import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
-import { CourierFrame, errorText, openMailLink, useCourier } from "./courier";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { relativeDate, type MailListItem } from "@/lib/mail/mail";
+import { isUnreadMail, useMailReadAt } from "@/lib/mail/mailRead";
+import { CourierFrame, openMailLink, useCourier } from "./courier";
+import { errorText } from "@/lib/values";
 
 let lastQuery = "";
 

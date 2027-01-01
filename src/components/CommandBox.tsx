@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OneBox } from "@/components/OneBox";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BOX_BROWSER_EVENT, BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, boxBusy, type BoxState } from "@/lib/oneBox";
-import { readUnloadCommandBox } from "@/lib/perfSettings";
+import { BOX_BROWSER_EVENT, BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, boxBusy, type BoxState } from "@/lib/ai/oneBox";
+import { readUnloadCommandBox } from "@/lib/settings/perfSettings";
 
 const WIDTH = 640;
 const MAX_HEIGHT = 620;

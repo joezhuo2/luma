@@ -5,10 +5,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { FontChoice, LookRow, SWATCH } from "@/components/views/settings/lookControls";
 import { Row } from "@/components/views/settings/rows";
-import { isDesktop } from "@/lib/platform";
-import { MONO_FONTS } from "@/lib/palette";
+import { isDesktop } from "@/lib/native/platform";
+import { MONO_FONTS } from "@/lib/settings/palette";
 import { call } from "@/modules/taskbar/api";
 import { Heading } from "@/modules/taskbar/rows";
+import { errorText } from "@/lib/values";
 
 const PROGRAMS = { taskbar: "Taskbar", files: "Luna Files", terminal: "Luna Terminal" } as const;
 type Program = keyof typeof PROGRAMS;
@@ -43,7 +44,7 @@ export function ProgramLook() {
     try {
       await call("program_style_set", { program: next.program, style: next.style });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(errorText(err));
       void load();
     }
   }, [load]);

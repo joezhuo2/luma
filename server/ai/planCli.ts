@@ -8,9 +8,9 @@ import { takeSlot } from "./claudeCode";
 import { AiError } from "./errors";
 
 type Env = Record<string, string | undefined>;
-export type OtherPlan = "codex" | "gemini";
+type OtherPlan = "codex" | "gemini";
 
-export const PROGRAM: Record<OtherPlan, string> = { codex: "Codex", gemini: "Antigravity" };
+const PROGRAM: Record<OtherPlan, string> = { codex: "Codex", gemini: "Antigravity" };
 const TIMEOUT = 10 * 60 * 1000;
 const NO_TOOLS = "You have no tools here. Answer only from this message.";
 
@@ -20,7 +20,7 @@ const AGY_SETTINGS = JSON.stringify({
   permissions: { allow: [], ask: [], deny: ["read_file(*)", "write_file(*)", "command(*)", "read_url(*)", "execute_url(*)", "mcp(*)", "unsandboxed(*)"] },
 });
 
-export function findPlanProgram(plan: OtherPlan, env: Env = process.env, home = homedir(), windows = process.platform === "win32"): string | null {
+function findPlanProgram(plan: OtherPlan, env: Env = process.env, home = homedir(), windows = process.platform === "win32"): string | null {
   const dirs = (env.PATH ?? env.Path ?? "").split(path.delimiter).filter((dir) => path.isAbsolute(dir));
   const local = env.LOCALAPPDATA ?? path.join(home, "AppData", "Local");
   const name = `${plan === "codex" ? "codex" : "agy"}${windows ? ".exe" : ""}`;
@@ -34,7 +34,7 @@ export function findPlanProgram(plan: OtherPlan, env: Env = process.env, home = 
   return places.find((file) => existsSync(file)) ?? null;
 }
 
-export function planEnv(extra: Env, env: Env = process.env): Env {
+function planEnv(extra: Env, env: Env = process.env): Env {
   const kept = Object.entries(env).filter(([name]) => !/^(OPENAI|CODEX|GEMINI|GOOGLE|ANTIGRAVITY|ANTHROPIC|CLAUDE|CRYSTAL|NVIDIA|OMNIROUTE|MICROSOFT|PLAID|SUPABASE)_|KEY$|TOKEN|SECRET|PASSWORD/i.test(name) || name.toUpperCase() === "CODEX_HOME");
   return { ...Object.fromEntries(kept), ...extra };
 }
@@ -53,7 +53,7 @@ export function planLogin(plan: OtherPlan, extra: Env, bin = findPlanProgram(pla
 
 const EFFORT = (effort: ChatInput["effort"]) => (effort ? [`--effort=${effort}`] : []);
 
-export function codexArgs(input: Pick<ChatInput, "model" | "effort">, systemFile: string, images: string[]): string[] {
+function codexArgs(input: Pick<ChatInput, "model" | "effort">, systemFile: string, images: string[]): string[] {
   return [
     "exec",
     "--json",
@@ -73,7 +73,7 @@ export function codexArgs(input: Pick<ChatInput, "model" | "effort">, systemFile
   ];
 }
 
-export function agyArgs(input: Pick<ChatInput, "model" | "effort">): string[] {
+function agyArgs(input: Pick<ChatInput, "model" | "effort">): string[] {
   return [
     "--no-server",
     "--sandbox",

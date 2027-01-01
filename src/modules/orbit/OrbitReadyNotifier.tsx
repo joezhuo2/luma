@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useOrbitReview";
-import { notify, playNotificationSound } from "@/lib/notifications";
-import { isQuiet, useNotifySettings } from "@/lib/notifySettings";
-import { periodLabel, readyTitle, reviewsToAnnounce } from "@/lib/orbitReview";
-import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
+import { notify, playNotificationSound } from "@/lib/app/notifications";
+import { isQuiet, useNotifySettings } from "@/lib/settings/notifySettings";
+import { periodLabel, readyTitle, reviewsToAnnounce } from "@/lib/orbit/orbitReview";
+import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
 import { useVaultNotes } from "@/hooks/useVault";
 import { dayDrafts, daysToOffer, offerLabel, useDayDrafts } from "@/modules/orbit/draftDays";
 

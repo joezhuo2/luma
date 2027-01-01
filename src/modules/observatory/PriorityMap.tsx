@@ -4,8 +4,8 @@ import { ChevronRight, ExternalLink, Sparkles, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ThemedSelect } from "@/components/ui/field-controls";
-import { useAppActivity } from "@/lib/appActivity";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { isDesktop, openExternal } from "@/lib/native/platform";
 import type { Priority, Topic } from "./model";
 import { parseQuestions } from "./questions";
 import { priorityScore } from "./queue";
@@ -15,6 +15,7 @@ import { topicMastery } from "./stats";
 import { saveTopic } from "./store";
 import { TopicPanel } from "./TopicPanel";
 import { useProgress, useTopicBodies } from "./useObservatory";
+import { errorText } from "@/lib/values";
 
 const PRIORITIES = (["high", "medium", "low"] as Priority[]).map((value) => ({ value, label: value[0]!.toUpperCase() + value.slice(1) }));
 const EXPAND_TRANSITION = { type: "tween", duration: 0.2, ease: [0.4, 0, 0.2, 1] } as const;
@@ -49,7 +50,7 @@ export function PriorityMap({ code, courseName, topics, initialOpen }: { code: s
       await saveTopic(folder, code, t.slug, { priority });
       await queryClient.invalidateQueries({ queryKey: ["vault"] });
     } catch (err) {
-      toast.error("Could not save the priority", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the priority", { description: errorText(err) });
     }
     setChosen(({ [t.slug]: _drop, ...rest }) => rest);
   };
@@ -57,7 +58,7 @@ export function PriorityMap({ code, courseName, topics, initialOpen }: { code: s
   const openLearn = (e: MouseEvent, url: string) => {
     if (!isDesktop()) return;
     e.preventDefault();
-    openExternal(url).catch((err: unknown) => toast.error("Could not open Learn", { description: err instanceof Error ? err.message : String(err) }));
+    openExternal(url).catch((err: unknown) => toast.error("Could not open Learn", { description: errorText(err) }));
   };
 
   return (

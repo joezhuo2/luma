@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 const api = vi.hoisted(() => ({ info: vi.fn(), set: vi.fn(), hooksInstalled: vi.fn(), setHooks: vi.fn(), stocks: vi.fn(), setStocks: vi.fn() }));
 vi.mock("./api", () => ({ taskbarApi: api, TASKBAR_CHANGED_EVENT: "taskbar://changed" }));
-vi.mock("@/lib/platform", () => ({ isDesktop: () => true }));
+vi.mock("@/lib/native/platform", () => ({ isDesktop: () => true }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(() => Promise.resolve(() => undefined)) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 

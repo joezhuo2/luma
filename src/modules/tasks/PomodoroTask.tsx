@@ -2,18 +2,18 @@
  * The Pomodoro's task field (v0.9.5), under Start and Reset: a searchable
  * themed picker of open tasks, which also takes a task card dragged onto it.
  * Focus logged while a task is linked counts toward it in The Orbit. The
- * link itself lives in the Pomodoro store (src/lib/pomodoro.ts).
+ * link itself lives in the Pomodoro store (src/lib/tasks/pomodoro.ts).
  */
 import { useMemo, useState } from "react";
 import { Target } from "lucide-react";
 import { useTasks } from "@/contexts/AppContext";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { usePomodoro } from "@/hooks/usePomodoro";
-import { focusTaskOptions } from "@/lib/focusTask";
-import { pomodoro } from "@/lib/pomodoro";
+import { focusTaskOptions } from "@/lib/tasks/focusTask";
+import { pomodoro } from "@/lib/tasks/pomodoro";
 import { focusTopic } from "@/modules/observatory/focus";
 import { useObservatoryLinksEnabled, useTopicLinkIndex } from "@/modules/observatory/topicLinkIndex";
-import { taskDrag } from "@/lib/subtasks";
+import { taskDrag } from "@/lib/tasks/subtasks";
 import { cn, toLocalDateStr } from "@/lib/utils";
 
 /** The picker's value for unlinked focus. */

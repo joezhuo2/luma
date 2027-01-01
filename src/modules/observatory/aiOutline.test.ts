@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askAi } from "@/lib/ai";
+import { askAi } from "@/lib/ai/ai";
 import { htmlText, readOutlineWithAi, recordOutline, toOutline } from "./aiOutline";
 import { outlineToCourse } from "./model";
 import { parseUwOutline } from "./outline";
 import { UNCLEAR_BELOW } from "./resources/types";
 import { setObservatoryAiProvider } from "./settings";
 
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: vi.fn() }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: vi.fn() }));
 const ask = vi.mocked(askAi);
 const notes = new Map<string, string>();
 vi.mock("@/hooks/useVault", () => ({

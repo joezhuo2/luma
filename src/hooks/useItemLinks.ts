@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { isItemKind, itemKey, noteRef, toRef, type ItemKind, type ItemRef } from "@/lib/items";
-import { db } from "@/lib/localDb";
-import { undoToast } from "@/lib/undo";
+import { isItemKind, itemKey, noteRef, toRef, type ItemKind, type ItemRef } from "@/lib/items/items";
+import { db } from "@/lib/data/localDb";
+import { undoToast } from "@/lib/app/undo";
 
-export interface ItemLink {
+interface ItemLink {
   key: string;
   row: { kind: string; itemId: string };
   a: ItemRef;
@@ -17,7 +17,7 @@ export interface RelatedLink {
   other: ItemRef;
 }
 
-export const ITEM_LINKS_KEY = ["item-links"];
+const ITEM_LINKS_KEY = ["item-links"];
 const PAIR = "pair";
 const WITH_NOTE: ReadonlySet<ItemKind> = new Set(["event", "transaction", "trade", "mail"]);
 

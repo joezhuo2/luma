@@ -1,9 +1,9 @@
 import type { FinancialCategory, Transaction } from "@/contexts/AppContext";
 import { camelRow, snakeRow } from "@/hooks/useFinance";
-import { bankAccountName, matchAccounts, openingBalance, planBankImport, releasePatch } from "@/lib/bank";
-import { categorise, type Account, type CategoryRule } from "@/lib/finance";
-import { db, type DbResult } from "@/lib/localDb";
-import { commitBank, type BankBatch } from "@/lib/plaid";
+import { bankAccountName, matchAccounts, openingBalance, planBankImport, releasePatch } from "@/lib/finance/bank";
+import { categorise, type Account, type CategoryRule } from "@/lib/finance/finance";
+import { db, type DbResult } from "@/lib/data/localDb";
+import { commitBank, type BankBatch } from "@/lib/finance/plaid";
 import { aiCategories, inTurn } from "./mailImport";
 
 const BATCH = 200;

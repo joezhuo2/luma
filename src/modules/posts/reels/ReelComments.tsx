@@ -5,7 +5,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { PostText } from "../CardDetails";
 import { reelOfComment } from "./answers";
 import { asksFor, type ReelComment } from "./comments";
@@ -86,7 +87,7 @@ export function DraftAnswers({ studio }: { studio: ReelStudio }) {
       <IconButton
         icon={draftAnswers.busy ? Loader2 : Sparkles}
         spinning={draftAnswers.busy}
-        label={draftAnswers.busy ? "Drafting answers..." : `Draft ${open.length} ${open.length === 1 ? "answer" : "answers"}`}
+        label={draftAnswers.busy ? "Drafting answers..." : `Draft ${plural(open.length, "answer")}`}
         hint={draftAnswers.can ? undefined : "Pick an AI in Settings, The assistant"}
         variant="default"
         aria-disabled={off}

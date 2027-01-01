@@ -3,7 +3,7 @@ use std::{env, path::Path, sync::Mutex};
 use windows::{
     core::{HSTRING, PCWSTR},
     Win32::{
-        Media::Audio::{PlaySoundW, SND_ASYNC, SND_FLAGS, SND_MEMORY, SND_NODEFAULT},
+        Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT},
         System::{
             Registry::{RegDeleteTreeW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ},
         },
@@ -46,10 +46,6 @@ pub fn remove_menu() {
     unsafe {
         let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(MENU_KEY));
     }
-}
-
-pub fn open(target: &str) {
-    let _ = std::process::Command::new("explorer").arg(target).spawn();
 }
 
 pub fn reveal(path: &Path) {
@@ -126,41 +122,6 @@ pub fn copy_files(owner: windows::Win32::Foundation::HWND, paths: &[std::path::P
         }
         let _ = EmptyClipboard();
         let ok = SetClipboardData(u32::from(CF_HDROP.0), Some(HANDLE(mem.0))).is_ok();
-        let _ = CloseClipboard();
-        if !ok {
-            let _ = GlobalFree(Some(mem));
-        }
-        ok
-    }
-}
-
-pub fn copy_text(owner: windows::Win32::Foundation::HWND, text: &str) -> bool {
-    use windows::Win32::{
-        Foundation::{GlobalFree, HANDLE},
-        System::{
-            DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData},
-            Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE},
-            Ole::CF_UNICODETEXT,
-        },
-    };
-    let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
-    unsafe {
-        let Ok(mem) = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2) else {
-            return false;
-        };
-        let ptr = GlobalLock(mem) as *mut u16;
-        if ptr.is_null() {
-            let _ = GlobalFree(Some(mem));
-            return false;
-        }
-        std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
-        let _ = GlobalUnlock(mem);
-        if OpenClipboard(Some(owner)).is_err() {
-            let _ = GlobalFree(Some(mem));
-            return false;
-        }
-        let _ = EmptyClipboard();
-        let ok = SetClipboardData(u32::from(CF_UNICODETEXT.0), Some(HANDLE(mem.0))).is_ok();
         let _ = CloseClipboard();
         if !ok {
             let _ = GlobalFree(Some(mem));
@@ -290,16 +251,6 @@ pub fn play(sound: Sound) {
         );
     }
     *playing = wav;
-}
-
-pub fn stop_sound() {
-    let mut playing = PLAYING.lock().unwrap();
-    if !playing.is_empty() {
-        unsafe {
-            let _ = PlaySoundW(PCWSTR::null(), None, SND_FLAGS(0));
-        }
-        *playing = Vec::new();
-    }
 }
 
 fn winget() -> std::path::PathBuf {

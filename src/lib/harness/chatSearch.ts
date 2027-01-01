@@ -1,6 +1,6 @@
 import type { ChatMessage, ChatMeta } from "./types";
 
-export interface ChatHit {
+interface ChatHit {
   chat: ChatMeta;
   /** The matching text around the query, or null when only the title matched. */
   snippet: string | null;

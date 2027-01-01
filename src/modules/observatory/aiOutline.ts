@@ -1,5 +1,5 @@
 import { fetchRawNote, vaultErrorCode } from "@/hooks/useVault";
-import { askAi, parseJsonReply } from "@/lib/ai";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
 import { recordAi } from "./resources/aiRecord";
 import { coursePath, normalizeCode } from "./model";
 import { OutlineError, type Assessment, type Exam, type OutlineTopic, type ParsedOutline } from "./outline";
@@ -125,7 +125,7 @@ export async function readOutlineWithAi(text: string, today: Date = new Date()):
   return toOutline(parseJsonReply(reply), today);
 }
 
-export const outlineMarkdown = (o: ParsedOutline) => ["```json", JSON.stringify(o, null, 2), "```"].join("\n");
+const outlineMarkdown = (o: ParsedOutline) => ["```json", JSON.stringify(o, null, 2), "```"].join("\n");
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

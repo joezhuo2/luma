@@ -1,7 +1,8 @@
 import type { PdfPage } from "./resources/types";
+import { isObject } from "@/lib/values";
 
-export const MARK_SHAPES = ["highlight", "box", "circle", "underline", "pin"] as const;
-export type MarkShape = (typeof MARK_SHAPES)[number];
+const MARK_SHAPES = ["highlight", "box", "circle", "underline", "pin"] as const;
+type MarkShape = (typeof MARK_SHAPES)[number];
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Mark extends Rect { id: string; page: number; note: string; shape: MarkShape }
 export interface Capture extends Rect { page: number }
@@ -27,7 +28,6 @@ export function splitMarks(text: string, live = false): { text: string; blocks: 
   return { text: live ? rest.replace(PARTIAL, "").trimEnd() : rest, blocks };
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const unit = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null);
 const shapeOf = (v: unknown): MarkShape => (MARK_SHAPES.includes(v as MarkShape) ? (v as MarkShape) : "highlight");
 const noteOf = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_NOTE) : "");
@@ -77,7 +77,7 @@ export function parseMarkBlocks(blocks: string[]): unknown[] {
   return blocks.flatMap((b) => {
     try {
       const v: unknown = JSON.parse(b.trim().slice(0, MAX_BLOCK));
-      const list = isObj(v) ? v.marks : v;
+      const list = isObject(v) ? v.marks : v;
       return Array.isArray(list) ? list.slice(0, MAX_NEW) : [];
     } catch {
       return [];
@@ -113,7 +113,7 @@ export function anchorQuote(page: Pick<PdfPage, "items" | "width" | "height">, q
 export async function anchorPdfMarks(raw: unknown[], pageOf: (n: number) => Promise<Pick<PdfPage, "items" | "width" | "height"> | null>): Promise<Mark[]> {
   const out: Mark[] = [];
   for (const e of raw.slice(0, MAX_NEW)) {
-    if (!isObj(e)) continue;
+    if (!isObject(e)) continue;
     const note = noteOf(e.note);
     const quote = typeof e.quote === "string" ? e.quote.trim().slice(0, MAX_QUOTE) : "";
     const page = e.page;
@@ -128,7 +128,7 @@ export async function anchorPdfMarks(raw: unknown[], pageOf: (n: number) => Prom
 export function regionMarks(raw: unknown[], cap: Capture): Mark[] {
   const out: Mark[] = [];
   for (const e of raw.slice(0, MAX_NEW)) {
-    if (!isObj(e)) continue;
+    if (!isObject(e)) continue;
     const note = noteOf(e.note);
     const shape = shapeOf(e.shape);
     const x = unit(e.x);
@@ -153,13 +153,13 @@ export const mergeMarks = (old: Mark[], fresh: Mark[]) => [...old, ...fresh].sli
 const span = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 
 export function cleanCapture(v: unknown): Capture | undefined {
-  if (!isObj(v) || typeof v.page !== "number" || !Number.isInteger(v.page) || v.page < 1) return undefined;
+  if (!isObject(v) || typeof v.page !== "number" || !Number.isInteger(v.page) || v.page < 1) return undefined;
   const [x, y, w, h] = [span(v.x, -1, 2), span(v.y, -1, 2), span(v.w, 0.001, 3), span(v.h, 0.001, 3)];
   return x === null || y === null || w === null || h === null ? undefined : { page: v.page, x, y, w, h };
 }
 
 function cleanMark(v: unknown): Mark[] {
-  if (!isObj(v) || typeof v.id !== "string" || typeof v.page !== "number" || !Number.isInteger(v.page) || v.page < 1) return [];
+  if (!isObject(v) || typeof v.id !== "string" || typeof v.page !== "number" || !Number.isInteger(v.page) || v.page < 1) return [];
   const note = noteOf(v.note);
   const [x, y, w, h] = [unit(v.x), unit(v.y), unit(v.w), unit(v.h)];
   return !note || x === null || y === null || w === null || h === null ? [] : [{ id: v.id, page: v.page, ...fit({ x, y, w, h }), note, shape: shapeOf(v.shape) }];
@@ -168,7 +168,7 @@ function cleanMark(v: unknown): Mark[] {
 function readAll(): Record<string, unknown> {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return isObj(v) ? v : {};
+    return isObject(v) ? v : {};
   } catch {
     return {};
   }

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { bindingFor, bindingFromEvent, shortcutBlocked, useKeymapOverrides } from "@/lib/keymap";
+import { bindingFor, bindingFromEvent, shortcutBlocked, useKeymapOverrides } from "@/lib/settings/keymap";
 import { PRIVACY_ACTION_ID } from "@/lib/keymaps/general";
-import { createPrivacyKey } from "@/lib/privacySettings";
+import { createPrivacyKey } from "@/lib/settings/privacySettings";
 
 export function usePrivacyHotkey() {
   const overrides = useKeymapOverrides();

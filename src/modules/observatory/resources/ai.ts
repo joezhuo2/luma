@@ -1,4 +1,4 @@
-import { askAi, parseJsonReply, type AiContentPart } from "@/lib/ai";
+import { askAi, parseJsonReply, type AiContentPart } from "@/lib/ai/ai";
 import type { Course } from "../model";
 import type { QuestionType } from "../questions";
 import { observatoryAi, readObservatorySettings } from "../settings";
@@ -70,14 +70,14 @@ export async function aiReadQuestion(base64: string): Promise<{ question: string
   return question ? { question, answer: str(reply?.answer) } : null;
 }
 
-export interface AiDeckQuestion { type: QuestionType; prompt: string; answer: string; slide: number }
+interface AiDeckQuestion { type: QuestionType; prompt: string; answer: string; slide: number }
 export interface CourseSuggestion { id: string; kind: "exam" | "assessment"; name: string; weight?: number; date?: string; quote?: string; log?: string }
 export interface AiDeck { summary: string; keyPoints: string[]; questions: AiDeckQuestion[]; logistics: CourseSuggestion[] }
 
-export const QUESTION_TYPES: QuestionType[] = ["mc", "worked", "output", "bug", "card"];
+const QUESTION_TYPES: QuestionType[] = ["mc", "worked", "output", "bug", "card"];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function suggestionId(s: Omit<CourseSuggestion, "id" | "quote" | "log">): string {
+function suggestionId(s: Omit<CourseSuggestion, "id" | "quote" | "log">): string {
   let h = 5381;
   for (const ch of `${s.kind}|${s.name.toLowerCase()}|${s.weight ?? ""}|${s.date ?? ""}`) h = ((h * 33) ^ ch.codePointAt(0)!) >>> 0;
   return h.toString(36);

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { isDesktop } from "@/lib/platform";
-import type { HotkeyAction } from "@/lib/hotkey";
-import { notifySettings } from "@/lib/notifySettings";
-import { notify } from "@/lib/notifications";
+import { isDesktop } from "@/lib/native/platform";
+import type { HotkeyAction } from "@/lib/native/hotkey";
+import { notifySettings } from "@/lib/settings/notifySettings";
+import { notify } from "@/lib/app/notifications";
 
 /** Mirrors `HotkeyStatus` in src-tauri/src/hotkey.rs. */
 export interface HotkeyStatus {

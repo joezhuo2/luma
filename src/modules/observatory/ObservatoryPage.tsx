@@ -12,11 +12,12 @@ import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useShortcut } from "@/hooks/useShortcut";
-import { useAppActivity } from "@/lib/appActivity";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { currentPalette } from "@/lib/look";
-import { isDesktop } from "@/lib/platform";
-import { revealVaultPath } from "@/lib/vaultNative";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { currentPalette } from "@/lib/settings/look";
+import { isDesktop } from "@/lib/native/platform";
+import { revealVaultPath } from "@/lib/native/vaultNative";
+import { plural } from "@/lib/values";
 import { ALL_TOPICS } from "./askChats";
 import { AskButton } from "./AskButton";
 import { AskWorkspace } from "./AskWorkspace";
@@ -89,7 +90,7 @@ function StudyHeader({ codes }: { codes: string[] }) {
   return (
     <div className="flex items-center gap-4 text-muted-foreground">
       <GoalRing today={stats.today} goal={stats.goal} />
-      <span className="flex items-center gap-1 text-sm" aria-label={`Streak: ${stats.streak} day${stats.streak === 1 ? "" : "s"}`}>
+      <span className="flex items-center gap-1 text-sm" aria-label={`Streak: ${plural(stats.streak, "day")}`}>
         <Flame className={`h-4 w-4 ${stats.streak ? "text-primary" : ""}`} aria-hidden="true" />
         {stats.streak}
       </span>

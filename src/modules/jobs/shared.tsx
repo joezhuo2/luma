@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { usePickVault, vaultErrorCode } from "@/hooks/useVault";
-import { appUi } from "@/lib/appUi";
-import { NO_ASSISTANT } from "@/lib/assistantSettings";
-import { isDesktop } from "@/lib/platform";
+import { appUi } from "@/lib/app/appUi";
+import { NO_ASSISTANT } from "@/lib/settings/assistantSettings";
+import { isDesktop } from "@/lib/native/platform";
 import { errorText } from "@/modules/observatory/errorText";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 

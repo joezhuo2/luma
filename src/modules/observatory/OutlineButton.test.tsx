@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
-import { askAi } from "@/lib/ai";
+import { askAi } from "@/lib/ai/ai";
 import { OutlineButton } from "./OutlineButton";
 import { setObservatoryAiProvider } from "./settings";
 
@@ -11,7 +11,7 @@ vi.mock("./resources/pdfOutline", () => ({
   parsePdfOutline: vi.fn(() => ({ outline, confidence: { code: 0.9, name: 0.9, term: 0.7, outcomes: 0.4, topics: 0.5, exams: 0.5, assessments: 0.9 } })),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: vi.fn() }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: vi.fn() }));
 
 const pick = (file: File) => fireEvent.change(screen.getByTestId("outline-input"), { target: { files: [file] } });
 const NOT_UW = "<html><body><h1>PHYS 101 Syllabus</h1><p>Term: Winter 2027</p><p>Week 1: Kinematics</p></body></html>";

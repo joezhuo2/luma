@@ -2,6 +2,7 @@ import type { Progress } from "./model";
 import { focusEntries } from "./focusLog";
 import { logEntries, readCard } from "./srs";
 import { MASTERY_DAYS, dayKey, studyStats } from "./stats";
+import { plural } from "@/lib/values";
 
 export interface StudyCourseInput { code: string; name: string; progress: Progress }
 export interface StudyRange { days: string[]; today: string }
@@ -59,8 +60,8 @@ export function studyMarkdown(s: StudyOrbitStats, unit: string): string {
     "## Study",
     "",
     `- Reviews: ${s.totalReviews} this ${unit}`,
-    `- Study streak: ${s.streak} day${s.streak === 1 ? "" : "s"}`,
-    `- Daily goal hit: ${s.goalDays} day${s.goalDays === 1 ? "" : "s"} (${Math.round(s.goalHitRate * 100)}%)`,
+    `- Study streak: ${plural(s.streak, "day")}`,
+    `- Daily goal hit: ${plural(s.goalDays, "day")} (${Math.round(s.goalHitRate * 100)}%)`,
     `- Cards mastered: ${s.mastered}`,
   ];
   for (const c of s.minutesByCourse) if (c.minutes > 0) lines.push(`- ${c.code} ${c.name}: ${c.minutes} min`);

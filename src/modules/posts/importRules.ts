@@ -1,6 +1,6 @@
 import { fetchRawNote } from "@/hooks/useVault";
-import { askAi } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
+import { askAi } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import { parseRules, rulesInput, type RuleSource } from "./postsAi";
 import { bulletLines, hideKeys, newRules } from "./rules";
 

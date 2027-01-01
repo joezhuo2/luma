@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { MailItem } from "@/lib/mail";
+import type { MailItem } from "@/lib/mail/mail";
 
 const h = vi.hoisted(() => ({
   items: [] as unknown[],
@@ -40,11 +40,11 @@ vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
 vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
 vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: vi.fn() }) }));
 
-const { appUi } = await import("@/lib/appUi");
+const { appUi } = await import("@/lib/app/appUi");
 const { NoteNavigateContext } = await import("@/modules/tasks/TaskNoteLink");
 const { default: MailPage } = await import("./MailPage");
 const { default: PINNED } = await import("./cards");
-const { arrange, cardLayouts, layoutKey, overlaps } = await import("@/lib/cardLayout");
+const { arrange, cardLayouts, layoutKey, overlaps } = await import("@/lib/cards/cardLayout");
 
 const mail = (over: Partial<MailItem>): MailItem => ({
   id: "m1",

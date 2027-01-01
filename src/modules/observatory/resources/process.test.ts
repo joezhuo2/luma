@@ -33,7 +33,7 @@ vi.mock("@/hooks/useVault", () => ({
 }));
 
 const readVaultBinary = vi.fn(async (_path: string) => new ArrayBuffer(4));
-vi.mock("@/lib/vaultNative", async (orig) => ({ ...(await orig<object>()), readVaultBinary: (p: string) => readVaultBinary(p) }));
+vi.mock("@/lib/native/vaultNative", async (orig) => ({ ...(await orig<object>()), readVaultBinary: (p: string) => readVaultBinary(p) }));
 vi.mock("./pdf", () => ({
   openPdf: vi.fn(async () => ({ loadingTask: { destroy: vi.fn(async () => {}) } })),
   readPdf: vi.fn(async () => structuredClone(current)),
@@ -55,7 +55,7 @@ const saveQuestion = vi.fn(async (..._a: unknown[]) => "q1");
 vi.mock("../store", () => ({ saveQuestion: (...a: unknown[]) => saveQuestion(...a) }));
 
 const askAi = vi.fn(async (_i: unknown) => "");
-vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), askAi: (i: unknown) => askAi(i) }));
+vi.mock("@/lib/ai/ai", async (orig) => ({ ...(await orig<object>()), askAi: (i: unknown) => askAi(i) }));
 HTMLCanvasElement.prototype.toDataURL = () => "data:image/png;base64,iVBORw0K";
 const { setObservatoryAiProvider, setObservatoryFlag } = await import("../settings");
 

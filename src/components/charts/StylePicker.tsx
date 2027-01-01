@@ -1,7 +1,7 @@
 import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { chooseWithArrows } from "@/lib/arrowKeys";
+import { chooseWithArrows } from "@/lib/app/arrowKeys";
 import { CHART_STYLES, fittingStyles, resolveStyle, type ChartData, type ChartStyle } from "./data";
 
 interface Props {

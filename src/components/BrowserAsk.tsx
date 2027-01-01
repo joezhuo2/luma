@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { CircleAlert, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { browserDesk, useBrowserState, type BrowserState } from "@/lib/claudeBrowser";
+import { browserDesk, useBrowserState, type BrowserState } from "@/lib/ai/claudeBrowser";
 
 export function BrowserAskCard({ state: { ask, problem }, onAnswer }: { state: BrowserState; onAnswer: (id: string, allow: boolean) => void }) {
   const card = useRef<HTMLDivElement>(null);

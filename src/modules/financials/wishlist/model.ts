@@ -1,9 +1,9 @@
-import { convert, type Currency } from "@/lib/fx";
-import type { PlannedAlert } from "@/lib/notifications";
-import { sameProduct } from "@/lib/productLink";
+import { convert, type Currency } from "@/lib/finance/fx";
+import type { PlannedAlert } from "@/lib/app/notifications";
+import { sameProduct } from "@/lib/finance/productLink";
 import { toLocalDateStr } from "@/lib/utils";
 
-export type Availability = "in" | "out" | "preorder" | "limited";
+type Availability = "in" | "out" | "preorder" | "limited";
 export type Priority = "high" | "normal" | "low";
 
 export interface ProductDetails {
@@ -80,8 +80,8 @@ export const AVAILABILITY_LABEL: Record<Availability, string> = { in: "In stock"
 export const CURRENCIES = ["CAD", "USD", "EUR", "GBP", "JPY", "AUD", "CHF", "SEK", "INR", "MXN", "BRL", "PLN"];
 
 const HOUR = 3_600_000;
-export const CHECK_EVERY_MS = 24 * HOUR;
-export const RETRY_AFTER_MS = 6 * HOUR;
+const CHECK_EVERY_MS = 24 * HOUR;
+const RETRY_AFTER_MS = 6 * HOUR;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const isCurrency = (v: unknown): v is string => typeof v === "string" && /^[A-Z]{3}$/.test(v);
@@ -235,9 +235,9 @@ export const failRead = (item: WishItem, message: string, now: Date): WishItem =
 
 export const relink = (item: WishItem, url: string | null): WishItem => (url === item.url ? item : { ...item, url, landed: null, moved: null, checkedAt: null, triedAt: null, error: null });
 
-export const discountOf = (p: Pick<PricePoint, "price" | "listPrice">) => (p.listPrice && p.listPrice > p.price ? Math.round((1 - p.price / p.listPrice) * 100) : 0);
+const discountOf = (p: Pick<PricePoint, "price" | "listPrice">) => (p.listPrice && p.listPrice > p.price ? Math.round((1 - p.price / p.listPrice) * 100) : 0);
 
-export interface PriceStats {
+interface PriceStats {
   current: PricePoint;
   lowest: number;
   highest: number;

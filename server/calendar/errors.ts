@@ -3,6 +3,7 @@
  * HTTP status the middleware should reply with, so route handlers can throw
  * instead of threading a response object through every helper.
  */
+import { errorText } from "../../src/lib/values";
 export class CalendarError extends Error {
   status: number;
 
@@ -22,4 +23,4 @@ export class LoginExpiredError extends CalendarError {
   }
 }
 
-export const isRevoked = (err: unknown) => err instanceof LoginExpiredError || /invalid_grant/.test(err instanceof Error ? err.message : String(err));
+export const isRevoked = (err: unknown) => err instanceof LoginExpiredError || /invalid_grant/.test(errorText(err));

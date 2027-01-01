@@ -1,4 +1,4 @@
-export type SmoothScrollOptions = { ease?: number; target?: HTMLElement }
+type SmoothScrollOptions = { ease?: number; target?: HTMLElement }
 
 export function smoothScroll({ ease = 0.08, target: element }: SmoothScrollOptions = {}) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}

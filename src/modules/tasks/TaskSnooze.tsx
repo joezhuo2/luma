@@ -1,7 +1,7 @@
 /**
  * Snooze controls on Engine task cards (v0.9.4): the snooze button and its
  * menu, and the "Until …" chip and Unsnooze button a snoozed card shows
- * instead. The rules live in src/lib/snooze.ts.
+ * instead. The rules live in src/lib/tasks/snooze.ts.
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, CalendarDays, ChevronLeft, Infinity as InfinityIcon, Sunrise } from "lucide-react";
@@ -10,7 +10,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popup, useDismiss, usePopupPosition } from "@/components/ui/field-controls";
 import { addDays, cn, toLocalDateStr } from "@/lib/utils";
-import { formatSnoozeDate, snoozeLabel, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/snooze";
+import { formatSnoozeDate, snoozeLabel, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/tasks/snooze";
 
 const ROW = "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 outline-none";
 

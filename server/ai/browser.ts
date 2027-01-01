@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Writable } from "node:stream";
-import { CHROME_TOOLS as CHROME, chromeTabs, toolsIn } from "../../src/lib/chromeTools";
+import { CHROME_TOOLS as CHROME, chromeTabs, toolsIn } from "../../src/lib/ai/chromeTools";
 import { AiError } from "./errors";
 
 export { CHROME };

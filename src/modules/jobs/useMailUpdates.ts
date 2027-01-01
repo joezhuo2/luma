@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { changeNote, type NoteChange } from "@/lib/noteFiles";
+import { changeNote, type NoteChange } from "@/lib/obsidian/noteFiles";
+import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
 import { fieldsFromMail, fieldsFromRow, isRow, mailLog, moveFields, type MailSuggestion } from "./fromMail";
 import { editJob, jobNote, jobSlug, type Job } from "./model";
@@ -9,7 +10,7 @@ import type { NoteActions } from "./useNoteActions";
 
 const taken = new Set<string>();
 
-export const mailBody = (s: MailSuggestion, applied: string) => addLog("", mailLog(s.item), applied, localNow(new Date(s.item.receivedAt)).slice(11));
+const mailBody = (s: MailSuggestion, applied: string) => addLog("", mailLog(s.item), applied, localNow(new Date(s.item.receivedAt)).slice(11));
 
 export async function applyMail(s: MailSuggestion, job: Job | undefined, folder: string, paths: Iterable<string>): Promise<NoteChange> {
   if (job && !isRow(job)) return changeNote(job.path, (raw) => editJob(raw, { fields: moveFields(s), log: mailLog(s.item) }));
@@ -18,7 +19,6 @@ export async function applyMail(s: MailSuggestion, job: Job | undefined, folder:
   return { path: await createNote(folder, jobSlug(fields), after, paths), before: null, after };
 }
 
-const count = (n: number) => `${n} ${n === 1 ? "application" : "applications"}`;
 
 /** Writes what the mail says into the job notes. A mail that fits several roles of a company is left for the page to ask about. */
 export function useMailUpdates({ found, folder, paths, onHandled, actions }: { found: MailSuggestion[]; folder: string; paths: Iterable<string>; onHandled: (ids: string[]) => void; actions: NoteActions }) {
@@ -42,11 +42,11 @@ export function useMailUpdates({ found, folder, paths, onHandled, actions }: { f
       }
       onHandled(done.map((d) => d.from.item.id));
       await actions.refresh();
-      if (done.length < next.length) toast.error(`Could not update ${count(next.length - done.length)} from your mail`, { description: errorText(failed) });
+      if (done.length < next.length) toast.error(`Could not update ${plural(next.length - done.length, "application")} from your mail`, { description: errorText(failed) });
       if (!done.length) return;
       actions.undoable(
         done.map((d) => d.change),
-        `${count(done.length)} updated from your mail`,
+        `${plural(done.length, "application")} updated from your mail`,
         done.map((d) => d.from.company).join(", "),
       );
     })();

@@ -9,7 +9,7 @@ const sky = [topicFromData({ course: "DeepSky", title: "Tides" }, "tides", "> [!
 
 vi.mock("../useStudySummary", () => ({ useStudySummary: () => summary }));
 vi.mock("../useDropFiling", () => ({ useDropFiling: () => ({ handle: vi.fn(), reading: 0, popup: null }) }));
-vi.mock("@/lib/appActivity", async (orig) => ({ ...(await orig<typeof import("@/lib/appActivity")>()), useAppActivity: () => ({ visible: true, still: true }) }));
+vi.mock("@/lib/app/appActivity", async (orig) => ({ ...(await orig<typeof import("@/lib/app/appActivity")>()), useAppActivity: () => ({ visible: true, still: true }) }));
 vi.mock("../useObservatory", () => ({
   useCourses: () => ({ courses: [], loading: false, error: null }),
   useCoursesTopics: (codes: string[]) => ({ topics: codes.includes("DeepSky") ? sky : [], loading: false }),

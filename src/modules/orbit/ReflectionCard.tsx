@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useCreateNote, vaultErrorCode } from "@/hooks/useVault";
-import { useIsInstalled } from "@/lib/installedModules";
-import { exportPath, promptLabel, REFLECTION_PROMPTS, toMarkdown, type Reflection, type ReflectionPrompt } from "@/lib/orbitReview";
-import { readStored, useStored } from "@/modules/jobs/stored";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { exportPath, promptLabel, REFLECTION_PROMPTS, toMarkdown, type Reflection, type ReflectionPrompt } from "@/lib/orbit/orbitReview";
+import { readStored, useStored } from "@/lib/data/stored";
 import { HABIT_NOTES_KEY } from "@/modules/orbit/ReviewLists";
 import { useFinishedMarkdown } from "@/modules/orbit/useFinished";
 import { useStudyMarkdown, withSection } from "@/modules/orbit/useOrbitStudy";

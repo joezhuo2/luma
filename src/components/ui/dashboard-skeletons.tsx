@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { nowBarExpected } from "@/lib/nowBar";
+import { nowBarExpected } from "@/lib/app/nowBar";
 import { cn } from "@/lib/utils";
 
 /** Marks a content-only skeleton as a busy region for screen readers. */

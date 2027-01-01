@@ -1,4 +1,4 @@
-import type { KeymapAction } from "@/lib/keymap";
+import type { KeymapAction } from "@/lib/settings/keymap";
 
 export const VOYAGE_KEYS: KeymapAction[] = [
   { id: "voyage.new", category: "voyage", title: "Add application", defaultKey: "KeyN" },

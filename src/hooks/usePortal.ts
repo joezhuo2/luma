@@ -1,9 +1,10 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { isDesktop } from "@/lib/platform";
-import { createPortalUnloader } from "@/lib/portalLifecycle";
-import { onPortalEvent, onPortalIcon, prunePortal, unloadPortalApp } from "@/lib/portalNative";
-import { portal } from "@/lib/portalStore";
-import { perfSettings } from "@/lib/perfSettings";
+import { useStore } from "@/lib/data/store";
+import { useEffect } from "react";
+import { isDesktop } from "@/lib/native/platform";
+import { createPortalUnloader } from "@/lib/portal/portalLifecycle";
+import { onPortalEvent, onPortalIcon, prunePortal, unloadPortalApp } from "@/lib/native/portalNative";
+import { portal } from "@/lib/portal/portalStore";
+import { perfSettings } from "@/lib/settings/perfSettings";
 
 let sessionStarted = false;
 
@@ -39,7 +40,7 @@ export function startPortalSession() {
 
 /** Subscribe a component to the shared Portal store. */
 export function usePortal() {
-  return useSyncExternalStore(portal.subscribe, portal.getState);
+  return useStore(portal);
 }
 
 /**

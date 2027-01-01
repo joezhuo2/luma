@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { CalendarDays, ChartLine, ChartNoAxesColumn } from "lucide-react";
 import type { CardProps } from "@/components/cards/card";
 import type { ChartData } from "@/components/charts/data";
-import { cumulativePnl, dailyPnl, pnlByTicker, type Position } from "@/lib/tradeLedger";
-import { formatMoney, type TradeCurrency } from "@/lib/trades";
+import { cumulativePnl, dailyPnl, pnlByTicker, type Position } from "@/lib/trades/tradeLedger";
+import { formatMoney, type TradeCurrency } from "@/lib/trades/trades";
 import { addDays } from "@/lib/utils";
-import { BAD, GOOD } from "@/lib/palette";
+import { BAD, GOOD } from "@/lib/settings/palette";
 import { LedgerChart } from "./LedgerFrame";
 import { useLedger } from "./ledgerView";
 

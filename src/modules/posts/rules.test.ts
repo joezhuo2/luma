@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { splitNote } from "@/lib/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 import { section } from "@/modules/jobs/noteBody";
 
 const ai = vi.hoisted(() => ({ asked: [] as string[], reply: "" }));
 const claude = vi.hoisted(() => ({ calls: [] as unknown[] }));
-vi.mock("@/lib/ai", async (original) => ({
-  ...(await original<typeof import("@/lib/ai")>()),
+vi.mock("@/lib/ai/ai", async (original) => ({
+  ...(await original<typeof import("@/lib/ai/ai")>()),
   askAi: async (input: { messages: { content: string }[] }) => {
     ai.asked.push(input.messages[0].content);
     return ai.reply;

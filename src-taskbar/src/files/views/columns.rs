@@ -2,7 +2,7 @@ use super::super::act::Do;
 use super::super::app::App;
 use super::super::list as files;
 use super::super::model::{Got, Pane};
-use super::list::{clip, picture, rows};
+use super::list::{picture, rows};
 use super::{act, marks};
 use crate::anim::SOFT;
 use crate::geom::{rect, Rect};
@@ -23,7 +23,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, r: Rect) {
   let skip = (cols.before.len() + 2).saturating_sub(room.max(2));
   let bounds = u.bounds;
   u.bounds = r.within(bounds);
-  clip(u, r, |u| {
+  u.clipped(r, 0.0, 1.0, |u| {
     let mut n = 0;
     let mut place = |u: &mut Ui, id: u64, c: &Pane| {
       let x = u.spring(&format!("col{id}:{}", c.place.folder().display()), n as f32, SOFT);

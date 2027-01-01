@@ -3,7 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { queryNotes } from "../src/lib/vaultCore";
+import { queryNotes } from "../src/lib/obsidian/vaultCore";
 import { desktopSeed, installDesktop } from "./fixtures/desktop";
 import * as sample from "./fixtures/sampleData";
 

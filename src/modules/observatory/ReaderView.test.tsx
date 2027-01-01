@@ -11,9 +11,9 @@ const book = `---\ntype: textbook\nsource: "[[${R}/book.pdf]]"\ntitle: Calculus\
 
 const revealVaultPath = vi.fn(async (_path: string) => {});
 let desktop = false;
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => desktop }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => desktop }));
 vi.mock("@/hooks/useVault", () => ({ fetchRawNote: vi.fn(async (path: string) => ({ path, content: book, mtime: 1 })) }));
-vi.mock("@/lib/vaultNative", async (orig) => ({ ...(await orig<object>()), readVaultBinary: vi.fn(async () => new ArrayBuffer(4)), revealVaultPath: (path: string) => revealVaultPath(path) }));
+vi.mock("@/lib/native/vaultNative", async (orig) => ({ ...(await orig<object>()), readVaultBinary: vi.fn(async () => new ArrayBuffer(4)), revealVaultPath: (path: string) => revealVaultPath(path) }));
 vi.mock("./resources/pdf", () => ({
   openPdf: vi.fn(async () => ({ numPages: 2, loadingTask: { destroy: vi.fn(async () => {}) } })),
   renderPage: vi.fn(async () => document.createElement("canvas")),

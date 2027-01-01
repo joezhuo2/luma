@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useAppActivity } from "@/lib/appActivity";
-import { onBackdropFpsChange } from "@/lib/frameLoop";
-import { backdropFps } from "@/lib/perfSettings";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { onBackdropFpsChange } from "@/lib/motion/frameLoop";
+import { backdropFps } from "@/lib/settings/perfSettings";
 import { createFluxRenderer, type FluxMessage } from "./fluxRenderer";
 
 const MAX_FPS = 30;

@@ -16,11 +16,19 @@ use crate::ui::*;
 const ICON: f32 = 16.0;
 const PICTURE: (f32, f32) = (96.0, 80.0);
 
+pub fn folder_row(u: &mut Ui, k: &str, row: Rect, picked: bool) {
+  if picked {
+    u.c.fill(row, S8, u.t.press);
+  }
+  u.feel(k, row, S8, true);
+  u.icon(folder_glyph(false), rect(row.x + S8, row.y, 16.0, row.h), 14.0, u.t.soft);
+}
+
 pub fn folder_glyph(open: bool) -> char {
   if open { '\u{E838}' } else { '\u{E8B7}' }
 }
 
-pub fn grid_box(cell: Rect) -> Rect {
+fn grid_box(cell: Rect) -> Rect {
   rect(cell.x + (cell.w - PICTURE.0) / 2.0, cell.y + S12, PICTURE.0, PICTURE.1)
 }
 
@@ -142,17 +150,11 @@ pub fn rows(u: &mut Ui, a: &mut App, w: usize, p: &mut Pane, inner: Rect, main: 
     if at.b() < body.y || at.y > body.b() {
       continue;
     }
-    clip(u, wide, |u| item(u, a, w, p, p.sorted.rows[row], at, main, &cells));
+    u.clipped(wide, 0.0, 1.0, |u| item(u, a, w, p, p.sorted.rows[row], at, main, &cells));
   }
   band(u, a, w, p, body);
   (u.bounds, u.alive) = (bounds, was);
   bar(u, a, w, p, body, inner);
-}
-
-pub fn clip(u: &mut Ui, r: Rect, draw: impl FnOnce(&mut Ui)) {
-  let (t, fields, off, bounds, alive) = (u.t, u.fields, u.off, u.bounds, u.alive);
-  let m = &mut *u.m;
-  u.c.clipped(r, 0.0, 1.0, |c| draw(&mut Ui { c, t, m, fields, off, bounds, alive }));
 }
 
 fn failed(u: &mut Ui, p: &Pane, r: Rect, why: list::Fail) {
@@ -214,7 +216,7 @@ fn heads(u: &mut Ui, p: &Pane, body: Rect) {
       continue;
     }
     let at = rect(body.x + S8, body.y + y as f32 + S8, body.w - S16, 32.0);
-    clip(u, body, |u| {
+    u.clipped(body, 0.0, 1.0, |u| {
       let wide = super::fit(u, &g.name, STRONG, at.w - 48.0);
       u.text(&g.name, at.left(wide), STRONG, t.text);
       u.text(&super::super::app::thousands(g.len), at.after(wide + S8), SMALL, t.quiet);
@@ -363,7 +365,7 @@ fn band(u: &mut Ui, a: &App, w: usize, p: &Pane, body: Rect) {
   let (y0, y1) = (y0.max(-4.0), y1.min(body.h as f64 + 4.0));
   let r = rect(body.x + x0 as f32, body.y + y0 as f32, (x1 - x0) as f32, (y1 - y0).max(0.0) as f32);
   let t = u.t;
-  clip(u, body.pad2(-S8, 0.0), |u| {
+  u.clipped(body.pad2(-S8, 0.0), 0.0, 1.0, |u| {
     u.c.fill(r, S4, t.accent.fade(0.10));
     u.c.outline(r, S4, 1.0, t.accent.fade(0.5));
   });

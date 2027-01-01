@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitNote } from "@/lib/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 import { section } from "@/modules/jobs/noteBody";
 import { learnDelay, lessonsNote, median, numbers, numbersText, readLessons } from "./lessons";
 import { EMPTY_POST, type Post } from "./model";

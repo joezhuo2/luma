@@ -3,10 +3,11 @@ import { askClaudeCode } from "./claudeCode";
 import type { Account, Plan } from "./accounts";
 import { AI_PROVIDERS, AiError, LABELS, type AiConfig, type AiProvider } from "./config";
 import { askPlan } from "./planCli";
+import { errorText } from "../../src/lib/values";
 
 export type ChatPart = { type: "text"; text: string } | { type: "image"; mediaType: "image/png" | "image/jpeg"; data: string };
 
-export interface ChatMessage {
+interface ChatMessage {
   role: "user" | "assistant";
   content: string | ChatPart[];
 }
@@ -22,8 +23,8 @@ export interface ChatInput {
   browser?: boolean;
 }
 
-export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
-export type Effort = (typeof EFFORTS)[number];
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+type Effort = (typeof EFFORTS)[number];
 export interface Usage { input: number; output: number }
 
 const MAX_TOKENS = 32000;
@@ -177,7 +178,7 @@ async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: Ab
   try {
     res = await fetch(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal });
   } catch (err) {
-    throw new AiError(`Could not reach ${LABELS[provider]}: ${err instanceof Error ? err.message : String(err)}`, 502);
+    throw new AiError(`Could not reach ${LABELS[provider]}: ${errorText(err)}`, 502);
   }
   if (!res.ok) {
     const data: unknown = await res.json().catch(() => null);

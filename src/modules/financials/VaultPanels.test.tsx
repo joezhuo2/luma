@@ -21,7 +21,7 @@ vi.mock("@/hooks/useFinance", () => ({
   useFinance: () => ({ accounts: h.accounts, recurring: h.recurring, rules: [], goals: [], skips: [] }),
   useFinanceActions: () => ({ save: h.save, remove: vi.fn(), skip: vi.fn() }),
 }));
-vi.mock("@/lib/fx", () => ({ useBaseTransactions: () => h.transactions }));
+vi.mock("@/lib/finance/fx", () => ({ useBaseTransactions: () => h.transactions }));
 vi.mock("./BankLinks", () => ({ BankLinks: () => null }));
 vi.mock("@/hooks/useBanks", () => ({ useBankStatus: () => ({ data: undefined }) }));
 vi.mock("./VaultCharts", () => ({ NetWorthChart: () => null }));

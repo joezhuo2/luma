@@ -141,7 +141,7 @@ fn words(row: &mut [Look], p: &Palette) {
   }
 }
 
-pub fn typed_colours(line: &str) -> Vec<Option<usize>> {
+fn typed_colours(line: &str) -> Vec<Option<usize>> {
   let chars: Vec<char> = line.chars().collect();
   let mut out = vec![None; chars.len()];
   let (mut i, mut first) = (0, true);

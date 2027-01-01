@@ -15,7 +15,7 @@ const FILL = ["computer", "browser_batch", "form_input", "file_upload"];
 const RUNS = ["node tools/fetch-jobs.mjs", "node tools/cache.mjs", "tectonic", "tools/tectonic/tectonic.exe", "./tools/tectonic/tectonic.exe", "tools/tectonic/tectonic", "./tools/tectonic/tectonic"];
 const TOO_OLD = "This chat can't go on any more. Start a new one.";
 
-export const NO_SKILL = "Pick your ai-job-application folder in Settings, The Voyage";
+const NO_SKILL = "Pick your ai-job-application folder in Settings, The Voyage";
 
 export function skillFolder(dir: unknown, home = homedir()): string {
   const picked = typeof dir === "string" ? dir.trim() : "";
@@ -77,7 +77,7 @@ export function importResume(body: unknown): { path: string; ready: boolean } {
   return { path: saved, ready: false };
 }
 
-export interface SkillRun {
+interface SkillRun {
   dir: string;
   text: string;
   session: string;

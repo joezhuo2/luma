@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Suspense } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { cardLayouts, layoutKey } from "@/lib/cardLayout";
+import { cardLayouts, layoutKey } from "@/lib/cards/cardLayout";
 import { CardControls } from "./CardControls";
 import { CardFrame } from "./CardFrame";
 import { CardGrid } from "./CardGrid";

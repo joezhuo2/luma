@@ -1,9 +1,9 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { fetchGithubActivity } from "@/lib/activity";
-import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai";
-import { MAX_IMAGES } from "@/lib/chatImages";
-import type { AssistantAi } from "@/lib/assistantSettings";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
+import { fetchGithubActivity } from "@/lib/orbit/activity";
+import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai/ai";
+import { MAX_IMAGES } from "@/lib/ai/chatImages";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBody";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
@@ -20,6 +20,7 @@ import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies
 import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
 import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
+import { errorText } from "@/lib/values";
 
 const FENCE = "```luna";
 const MAX_ACTIONS = 20;
@@ -100,7 +101,7 @@ const replyText = (r: Reply, s: Studio) => {
 
 const commentLine = (c: Comment) => `${c.at.slice(0, 10)} ${PLATFORM_LABEL[c.platform]}${c.to ? ` to ${c.to}` : ""}${c.views === null ? "" : `, ${c.views} views`}${c.likes === null ? "" : `, ${c.likes} likes`}\n${c.text.slice(0, 400)}`;
 
-export function studioText(s: Studio): string {
+function studioText(s: Studio): string {
   const open = [...s.posts, ...s.answers].filter((p) => p.status === "draft" || p.status === "queued");
   const waiting = s.replies.filter((r) => r.state === "open");
   return [
@@ -128,7 +129,7 @@ const CODE_RULES = [
   "- Only your last message is shown, so write the whole answer and the block there, after your last tool.",
 ];
 
-export const chatSystem = (platform: Platform, now: Date, code = false) =>
+const chatSystem = (platform: Platform, now: Date, code = false) =>
   [
     "You are the chat inside The Signal, the user's own studio for X and LinkedIn posts. You answer questions about how their posts, comments and replies did, and you write posts, comments and responses with them.",
     DATA_RULE,
@@ -331,7 +332,7 @@ export async function applyActions(actions: ChatAction[], s: Studio, said: strin
         await edit(post, fields, a.text, canQueue ? `Queued for ${formatWhen(scheduled)}` : fields.status === "dropped" ? "Dropped" : "Changed");
       }
     } catch (err) {
-      done.problems.push(err instanceof Error ? err.message : String(err));
+      done.problems.push(errorText(err));
     }
   }
   return done;

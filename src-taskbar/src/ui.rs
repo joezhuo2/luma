@@ -321,12 +321,17 @@ impl<'a, 'c> Ui<'a, 'c> {
     }
   }
 
-  pub fn field(&mut self, f: Field, r: Rect, hint: &str, icon: Option<char>) {
-    let k = format!("{f:?}");
-    let focused = self.m.focus.as_ref() == Some(&self.key(&k));
+  fn field_ground(&mut self, k: &str, r: Rect) -> bool {
+    let focused = self.m.focus.as_ref() == Some(&self.key(k));
     self.c.fill(r, ROUND, self.t.field);
     let ring = self.spring(&format!("{k}~f"), if focused { 1.0 } else { 0.0 }, QUICK);
     self.c.outline(r, ROUND, 1.5, self.t.accent.fade(ring * 0.9));
+    focused
+  }
+
+  pub fn field(&mut self, f: Field, r: Rect, hint: &str, icon: Option<char>) {
+    let k = format!("{f:?}");
+    let focused = self.field_ground(&k, r);
     let mut inner = r.pad2(S12, 0.0);
     if let Some(i) = icon {
       self.icon(i, inner.left(14.0), 13.0, self.t.quiet);
@@ -365,10 +370,7 @@ impl<'a, 'c> Ui<'a, 'c> {
 
   pub fn area(&mut self, f: Field, r: Rect, hint: &str) {
     let k = format!("{f:?}");
-    let focused = self.m.focus.as_ref() == Some(&self.key(&k));
-    self.c.fill(r, ROUND, self.t.field);
-    let ring = self.spring(&format!("{k}~f"), if focused { 1.0 } else { 0.0 }, QUICK);
-    self.c.outline(r, ROUND, 1.5, self.t.accent.fade(ring * 0.9));
+    let focused = self.field_ground(&k, r);
     let inner = r.pad(S12);
     let empty = Edit::default();
     let e = self.fields.get(&f).unwrap_or(&empty);
@@ -483,6 +485,12 @@ impl<'a, 'c> Ui<'a, 'c> {
     }
   }
 
+  pub fn clipped(&mut self, r: Rect, q: f32, opacity: f32, draw: impl FnOnce(&mut Ui)) {
+    let (t, off, bounds, alive, fields) = (self.t, self.off, self.bounds, self.alive, self.fields);
+    let m = &mut *self.m;
+    self.c.clipped(r, q, opacity, |c| draw(&mut Ui { c, t, m, fields, off, bounds, alive }));
+  }
+
   pub fn scroll(&mut self, k: &str, r: Rect, draw: impl FnOnce(&mut Ui, Rect) -> f32) {
     let key = self.key(k);
     let world = r.shift(self.off.0, self.off.1);
@@ -530,7 +538,7 @@ impl<'a, 'c> Ui<'a, 'c> {
   }
 }
 
-pub const SMALL_STRONG: Font = Font { size: 12.0, weight: 600, align: Align::Start, lines: 1, icon: false, mono: false };
+const SMALL_STRONG: Font = Font { size: 12.0, weight: 600, align: Align::Start, lines: 1, icon: false, mono: false };
 
 pub fn bytes(n: u64) -> String {
   let mut v = n as f64;

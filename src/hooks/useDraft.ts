@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { useLinkActions } from "@/hooks/useItemLinks";
-import { appUi } from "@/lib/appUi";
-import type { ItemKind } from "@/lib/items";
-import type { DraftFor, DraftTarget, SendDraft } from "@/lib/sendTo";
+import { appUi } from "@/lib/app/appUi";
+import type { ItemKind } from "@/lib/items/items";
+import type { DraftFor, DraftTarget, SendDraft } from "@/lib/items/sendTo";
 
 export const draftNow = <T extends DraftTarget>(target: T): DraftFor<T> | null => {
   const draft = appUi.getState().draft;

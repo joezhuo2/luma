@@ -7,7 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShortcut } from "@/hooks/useShortcut";
-import { MAX_ESTIMATE } from "@/lib/capacity";
+import { MAX_ESTIMATE } from "@/lib/tasks/capacity";
 import {
   DUE_RANGES,
   ESTIMATE_OPS,
@@ -20,8 +20,9 @@ import {
   type DueRange,
   type EstimateOp,
   type StatusFlag,
-} from "@/lib/taskView";
+} from "@/lib/tasks/taskView";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/values";
 
 const PRIORITIES: { value: Priority; label: string; cls: string }[] = [
   { value: "urgent", label: "Urgent", cls: "priority-urgent" },
@@ -289,7 +290,7 @@ export function TaskViewMenu() {
   }, [open, close]);
 
   const count = activeFilterCount({ ...filters, name: "" });
-  const filterText = `${count} filter${count === 1 ? "" : "s"} active`;
+  const filterText = `${plural(count, "filter")} active`;
   const sortText = sort.key !== "default" || sort.dir !== "asc" ? `${SORT_LABELS[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}` : "";
 
   return (

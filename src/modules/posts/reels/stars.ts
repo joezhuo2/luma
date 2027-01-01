@@ -1,4 +1,4 @@
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import type { Reel } from "./model";
 
 const DAY = 86_400_000;

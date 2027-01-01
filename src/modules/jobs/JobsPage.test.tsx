@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ApiError } from "@/lib/apiRequest";
-import { splitNote } from "@/lib/frontmatter";
+import { ApiError } from "@/lib/data/apiRequest";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), state: "ok" as "ok" | "loading" | "missing" | "broken" }));
 const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[], hold: null as Promise<void> | null, once: [] as unknown[] }));
 const claude = vi.hoisted(() => ({ browser: "never" }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), fetchAiStatus: async () => ({ claude }) }));
+vi.mock("@/lib/ai/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai/ai")>()), fetchAiStatus: async () => ({ claude }) }));
 const inbox = vi.hoisted(() => ({ items: undefined as object[] | undefined }));
 
 vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section> }));
@@ -16,8 +16,8 @@ vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("@/hooks/useMail", () => ({ useMailStatus: () => ({ data: undefined }), useMailDigest: () => ({ data: inbox.items && { items: inbox.items } }) }));
 vi.mock("@/hooks/useVault", async (original) => {
   const real = await original<typeof import("@/hooks/useVault")>();
-  const { buildNote } = await import("@/lib/vaultCore");
-  const { parseFrontmatter } = await import("@/lib/vaultNative");
+  const { buildNote } = await import("@/lib/obsidian/vaultCore");
+  const { parseFrontmatter } = await import("@/lib/native/vaultNative");
   const { useQuery } = await import("@tanstack/react-query");
   const read = (path: string) => {
     const { data, content } = parseFrontmatter(vault.files.get(path)!);
@@ -40,8 +40,8 @@ vi.mock("@/hooks/useVault", async (original) => {
     useVaultNote: (path: string) => useQuery({ queryKey: ["vault", "note", path], queryFn: () => read(path) }),
   };
 });
-vi.mock("@/lib/noteFiles", async (original) => {
-  const real = await original<typeof import("@/lib/noteFiles")>();
+vi.mock("@/lib/obsidian/noteFiles", async (original) => {
+  const real = await original<typeof import("@/lib/obsidian/noteFiles")>();
   return {
     ...real,
     changeNote: async (path: string, change: (raw: string | null) => string) => {
@@ -61,7 +61,7 @@ vi.mock("./noteBody", async (original) => ({
 }));
 
 vi.mock("./skill", async (original) => {
-  const { ApiError } = await import("@/lib/apiRequest");
+  const { ApiError } = await import("@/lib/data/apiRequest");
   const { patchRows } = await import("./tracker");
   return {
     ...(await original<typeof import("./skill")>()),
@@ -90,8 +90,8 @@ vi.mock("./skill", async (original) => {
 });
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<typeof import("@/modules/observatory/askChats")>()), listChats: async () => [], saveChat: async () => undefined }));
 
-import { appUi } from "@/lib/appUi";
-import { cardLayouts } from "@/lib/cardLayout";
+import { appUi } from "@/lib/app/appUi";
+import { cardLayouts } from "@/lib/cards/cardLayout";
 import { makeCards, readTracker } from "./tracker";
 import JobsPage from "./JobsPage";
 import { voyageChat } from "./chatStore";

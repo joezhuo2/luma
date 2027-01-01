@@ -1,5 +1,5 @@
-import { fetchAiStatus, streamRun, type ClaudeRunEvent } from "@/lib/ai";
-import { assistantSettings, type AssistantAi } from "@/lib/assistantSettings";
+import { fetchAiStatus, streamRun, type ClaudeRunEvent } from "@/lib/ai/ai";
+import { assistantSettings, type AssistantAi } from "@/lib/settings/assistantSettings";
 import { vaultFolder } from "./routine";
 import { projectFolders } from "./settings";
 

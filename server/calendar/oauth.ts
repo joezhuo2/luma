@@ -5,9 +5,10 @@ import { CalendarError, EXPIRED, isRevoked } from "./errors";
 import { saveEnv } from "../ai/config";
 import { loadJson, serial, writeAtomic } from "../files";
 import { type CalendarSource, getPrimaryCalendarId } from "./events";
+import { errorText } from "../../src/lib/values";
 
-export const REFRESH_TOKEN_KEY = "GOOGLE_REFRESH_TOKEN";
-export const EXTRA_TOKENS_KEY = "GOOGLE_REFRESH_TOKENS_EXTRA";
+const REFRESH_TOKEN_KEY = "GOOGLE_REFRESH_TOKEN";
+const EXTRA_TOKENS_KEY = "GOOGLE_REFRESH_TOKENS_EXTRA";
 
 /**
  * `calendar.events` alone cannot call calendarList.list, so `calendar.readonly`
@@ -37,7 +38,7 @@ export interface CalendarConfig {
   rootDir?: string;
 }
 
-export interface CalendarStatus {
+interface CalendarStatus {
   configured: boolean;
   connected: boolean;
   account?: string;
@@ -270,7 +271,7 @@ export function createCalendarAuth(config: CalendarConfig) {
     } catch (err) {
       // A revoked or expired grant looks like a live token until it is used.
       // Anything else (offline after sleep, a Google outage) is not a sign-out.
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorText(err);
       return { configured: true, connected: !isRevoked(err), error: isRevoked(err) ? EXPIRED : message, ...ended };
     }
   }

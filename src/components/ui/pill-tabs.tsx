@@ -1,5 +1,5 @@
 import { GlideEffect } from "@/components/crystal/GlideEffect";
-import { chooseWithArrows } from "@/lib/arrowKeys";
+import { chooseWithArrows } from "@/lib/app/arrowKeys";
 
 export function PillTabs<T extends string>({
   items,

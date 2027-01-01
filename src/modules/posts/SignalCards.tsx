@@ -7,11 +7,12 @@ import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame"
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { useToday } from "@/hooks/useToday";
-import type { CardValues } from "@/lib/cardLayout";
-import { formatDay } from "@/lib/mail";
-import { openItem } from "@/lib/openItem";
+import type { CardValues } from "@/lib/cards/cardLayout";
+import { formatDay } from "@/lib/mail/mail";
+import { openItem } from "@/lib/items/openItem";
 import { Rows, TabbedList } from "@/modules/jobs/pageCards";
-import { readStored, useStored } from "@/modules/jobs/stored";
+import { readStored, useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { useOpenNote } from "@/modules/jobs/ui";
 import { chartPx, weekData } from "@/modules/jobs/weekChart";
 import { errorText } from "@/modules/observatory/errorText";
@@ -24,7 +25,7 @@ import { INSTAGRAM, reelTitle, tabOf, type Reel, type Site } from "./reels/model
 import { ReelResults } from "./reels/ReelResults";
 import { useInspiration, useReelComments, useReelLessons, useReels } from "./reels/useReels";
 import { LastRun, Priorities } from "./RoutineCards";
-import { REEL_TABS, shownTabs, SignalPage, SITE_KEY, TABS, type Info, type ReelTab, type Tab } from "./tabs";
+import { countedTabs, REEL_TABS, SignalPage, SITE_KEY, TABS, type Info, type ReelTab, type Tab } from "./tabs";
 import { lessonsPath, useComments, useLessons, usePosts, useReplies } from "./usePosts";
 
 type Metric = "views" | "likes" | "comments";
@@ -38,7 +39,6 @@ interface Item {
 
 const DIGITS = new Intl.NumberFormat("en-US");
 const NO_LEARNING = { busy: false, error: null };
-const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 function useSite(settings: CardValues): Site {
   const page = useContext(SignalPage);
@@ -242,17 +242,6 @@ const itemRow = (item: Item) => <Line key={item.path} onClick={() => openPost(it
 
 const PROBLEM: Record<string, string> = { comments: "Your comments note", replies: "Your replies note", inspiration: "Your inspiration note" };
 
-function NoteRows({ tab, note, rows, empty }: { tab: string; note?: { loading: boolean; error: unknown }; rows: ReactNode[]; empty?: string }) {
-  if (note?.loading) return <SkeletonLines count={3} />;
-  if (note?.error)
-    return (
-      <p role="alert" className="text-sm text-destructive">
-        {PROBLEM[tab]} could not be read. {errorText(note.error)}
-      </p>
-    );
-  return <Rows rows={rows} empty={empty} />;
-}
-
 function InfoTab({ tab, site }: { tab: Info; site: Site }) {
   const openNote = useOpenNote();
   const { folder } = usePosts();
@@ -264,6 +253,18 @@ function InfoTab({ tab, site }: { tab: Info; site: Site }) {
 }
 
 const isInfo = (tab: string): tab is Info => ["last-run", "priorities", "results", "lessons"].includes(tab);
+
+function TabBody({ tab, site, note, rows, empty }: { tab: string; site: Site; note?: { loading: boolean; error: unknown }; rows: ReactNode[]; empty?: string }) {
+  if (isInfo(tab)) return <InfoTab tab={tab} site={site} />;
+  if (note?.loading) return <SkeletonLines count={3} />;
+  if (note?.error)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {PROBLEM[tab]} could not be read. {errorText(note.error)}
+      </p>
+    );
+  return <Rows rows={rows} empty={empty} />;
+}
 
 function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) {
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
@@ -283,8 +284,8 @@ function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) 
             .sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date)))
             .map((p) => itemRow({ ...ofPost(p), at: tab === "queued" ? p.scheduled : p.posted_at || p.date }));
   return (
-    <TabbedList<Tab> label={`${PLATFORM_LABEL[site]} posts`} value={tab} onChange={setTab} tabs={shownTabs(TABS, settings, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}>
-      {isInfo(tab) ? <InfoTab tab={tab} site={site} /> : <NoteRows tab={tab} note={tab === "comments" ? comments : tab === "replies" ? replies : undefined} rows={rows} empty={TABS.find((t) => t.id === tab)?.empty} />}
+    <TabbedList<Tab> label={`${PLATFORM_LABEL[site]} posts`} value={tab} onChange={setTab} tabs={countedTabs(TABS, settings, tab, count)}>
+      <TabBody tab={tab} site={site} note={tab === "comments" ? comments : tab === "replies" ? replies : undefined} rows={rows} empty={TABS.find((t) => t.id === tab)?.empty} />
     </TabbedList>
   );
 }
@@ -309,8 +310,8 @@ function ReelTabs({ settings }: { settings: CardValues }) {
             .sort((a, b) => b.at.localeCompare(a.at))
             .map(itemRow);
   return (
-    <TabbedList<ReelTab> label="Reels" value={tab} onChange={setTab} tabs={shownTabs(REEL_TABS, settings, tab).map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}>
-      {isInfo(tab) ? <InfoTab tab={tab} site={INSTAGRAM} /> : <NoteRows tab={tab} note={tab === "comments" ? commentsNote : tab === "inspiration" ? linksNote : undefined} rows={rows} empty={REEL_TABS.find((t) => t.id === tab)?.empty ?? "No links yet."} />}
+    <TabbedList<ReelTab> label="Reels" value={tab} onChange={setTab} tabs={countedTabs(REEL_TABS, settings, tab, count)}>
+      <TabBody tab={tab} site={INSTAGRAM} note={tab === "comments" ? commentsNote : tab === "inspiration" ? linksNote : undefined} rows={rows} empty={REEL_TABS.find((t) => t.id === tab)?.empty ?? "No links yet."} />
     </TabbedList>
   );
 }

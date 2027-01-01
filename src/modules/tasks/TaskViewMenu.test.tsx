@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
-import { taskView } from "@/lib/taskView";
+import { taskView } from "@/lib/tasks/taskView";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const taskCategories = [

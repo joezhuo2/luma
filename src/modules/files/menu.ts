@@ -6,7 +6,7 @@ export interface MenuItem {
   letter: string;
 }
 
-export interface SavedMenu {
+interface SavedMenu {
   order: string[];
   off: string[];
   letters: Record<string, string>;

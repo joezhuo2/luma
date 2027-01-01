@@ -1,0 +1,35 @@
+/* The Horizon's event dots. On the page's first load they pop in cell by
+   cell (--dot-delay, set inline); later they fade in with their month. The
+   cascade is decoration, so performance mode drops it; the fade is marked
+   data-smooth and stays. */
+.horizon-dot-cascade {
+  animation: horizon-dot-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--dot-delay, 0ms) backwards;
+}
+
+.horizon-dot-fade {
+  animation: horizon-dot-fade 220ms ease-out backwards;
+}
+
+html.perf-still .horizon-dot-cascade {
+  animation: none;
+}
+
+@keyframes horizon-dot-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes horizon-dot-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .horizon-dot-cascade,
+  .horizon-dot-fade {
+    animation: none;
+  }
+}

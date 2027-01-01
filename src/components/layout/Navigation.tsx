@@ -1,15 +1,15 @@
-import { useThemeSettings } from "@/lib/themeSettings";
+import { useThemeSettings } from "@/lib/settings/themeSettings";
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { m } from "framer-motion";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { usePortal } from "@/hooks/usePortal";
 import { useFocusMuted } from "@/hooks/usePomodoro";
-import { badgeLabel, type PortalBadge } from "@/lib/portalApps";
-import { portal, selectBadgeTotal } from "@/lib/portalStore";
+import { badgeLabel, type PortalBadge } from "@/lib/portal/portalApps";
+import { portal, selectBadgeTotal } from "@/lib/portal/portalStore";
 import { useNow, useOrbitReady } from "@/hooks/useOrbitReview";
-import { readyTitle } from "@/lib/orbitReview";
-import { navLayout, navSettings, useNavSettings } from "@/lib/navSettings";
-import { isInstalled, useInstalledModules } from "@/lib/installedModules";
+import { readyTitle } from "@/lib/orbit/orbitReview";
+import { navLayout, navSettings, useNavSettings } from "@/lib/settings/navSettings";
+import { isInstalled, useInstalledModules } from "@/lib/settings/installedModules";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 
 export type { TabId };
@@ -20,7 +20,7 @@ interface Tab {
   icon: React.ElementType;
 }
 
-/** Every page's label and icon, from its module manifest (src/modules/). Order and grouping come from Settings → Navigation (src/lib/navSettings.ts). */
+/** Every page's label and icon, from its module manifest (src/modules/). Order and grouping come from Settings → Navigation (src/lib/settings/navSettings.ts). */
 export const TAB_INFO = Object.fromEntries(MODULE_IDS.map((id) => [id, { id, label: moduleById[id].label, icon: moduleById[id].icon }])) as Record<TabId, Tab>;
 
 /** Installed, and not a desktop-only module on the web. */
@@ -44,7 +44,7 @@ interface SidebarNavProps {
 
 const activePillStyle: Record<SidebarMode, React.CSSProperties> = {
   default: { background: "var(--nav-active-bg, hsl(239 84% 67% / 0.15))", border: "1px solid var(--nav-active-border, hsl(239 84% 67% / 0.25))" },
-  // Colours come from the Portal palette on the page root (index.css).
+  // Colours come from the Portal palette on the page root (src/styles/portal.css).
   portal: {
     background: "color-mix(in srgb, var(--portal-a) 18%, transparent)",
     border: "1px solid color-mix(in srgb, var(--portal-a) 45%, transparent)",
@@ -169,7 +169,7 @@ const SidebarButton = memo(function SidebarButton({
  * itself is positioned over the page, so expanding it never re-lays out
  * <main> or the view. Expanding is a `data-expanded` attribute set straight
  * on the spacer: no React state, so hovering re-renders nothing, and the
- * width, labels and headers follow it in CSS (`.sidebar-shell` in index.css).
+ * width, labels and headers follow it in CSS (`.sidebar-shell` in src/styles/shell.css).
  * The Portal is the exception: its apps are native webviews drawn above the
  * page, which would hide the expanded panel, so there it expands only once
  * the webview has been swapped for a snapshot.

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { fetchRawNote, useVaultNotes } from "@/hooks/useVault";
-import { parseFrontmatter } from "@/lib/vaultNative";
+import { parseFrontmatter } from "@/lib/native/vaultNative";
 import { useObservatorySettings } from "./settings";
 
 export interface AiNote { path: string; title: string; kind: string; status: string; source: string; day: string; mtime: number }
@@ -10,7 +10,7 @@ export interface AiFilter { kind?: string | string[]; source?: string; status?: 
 const ALL = { limit: 10000 };
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
-export const aiBody = (raw: string) => parseFrontmatter(raw).content.replace(/^\s*# .*(\r?\n)+/, "").trim();
+const aiBody = (raw: string) => parseFrontmatter(raw).content.replace(/^\s*# .*(\r?\n)+/, "").trim();
 export const readAiBody = async (path: string) => aiBody((await fetchRawNote(path)).content);
 export const aiBodyKey = (path: string) => ["vault", "observatory-ai", path];
 

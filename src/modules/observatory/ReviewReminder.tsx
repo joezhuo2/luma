@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { deliver } from "@/lib/notifications";
+import { deliver } from "@/lib/app/notifications";
 import { reviewReminderAlerts } from "./reminderAlerts";
 import { useObservatorySettings } from "./settings";
 import { useStudySummary } from "./useStudySummary";

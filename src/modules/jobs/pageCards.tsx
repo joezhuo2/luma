@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, type MouseEvent, type ReactNode }
 import type { CardDef, CardProps } from "@/components/cards/card";
 import { LazyList } from "@/components/ui/lazy-list";
 import { PillTabs } from "@/components/ui/pill-tabs";
-import { arrange, cardLayouts, isHidden } from "@/lib/cardLayout";
+import { arrange, cardLayouts, isHidden } from "@/lib/cards/cardLayout";
 
 export type PageSlots = Record<string, (card: CardProps) => ReactNode>;
 export const PageCards = createContext<PageSlots | null>(null);

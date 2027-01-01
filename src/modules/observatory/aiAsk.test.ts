@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AiStreamEvent } from "@/lib/ai";
+import type { AiStreamEvent } from "@/lib/ai/ai";
 import type { AskSource, MapResource } from "./aiAsk";
 import { detectChapters } from "./resources/chapters";
 import { doc, filler, page } from "./resources/fixtures/build";
@@ -15,11 +15,11 @@ vi.mock("@/hooks/useVault", async (importOriginal) => ({
   createVaultNote: async ({ path, content }: { path: string; content: string }) => void vault.set(path, content),
   saveVaultNote: async ({ path, content }: { path: string; content: string }) => void vault.set(path, content),
 }));
-vi.mock("@/lib/vaultNative", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1) }));
+vi.mock("@/lib/native/vaultNative", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/native/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1) }));
 vi.mock("./resources/pdf", () => ({ openPdf: async () => ({ loadingTask: { destroy: async () => {} } }), readPdf: async () => courseNotes, renderPage: vi.fn() }));
 const askAiWithUsage = vi.fn();
 const streamAi = vi.fn();
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAiWithUsage, streamAi }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAiWithUsage, streamAi }));
 
 const { askScope, buildMap, buildNotes, MAP_BUDGET, parseCitations, parsePicks, parseSearches, rankPages, searchPages, summarizePages } = await import("./aiAsk");
 

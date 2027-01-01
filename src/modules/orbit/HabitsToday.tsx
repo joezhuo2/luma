@@ -3,9 +3,10 @@ import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Check, Minus, Plus, Zap } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
+import { dayLabel } from "@/modules/orbit/bits";
 import { HabitManager } from "@/modules/orbit/HabitManager";
 import { HabitsError, useHabitActions, useHabitsData } from "@/hooks/useHabits";
-import { autoWhy, useAutoHabits } from "@/lib/autoHabits";
+import { autoWhy, useAutoHabits } from "@/lib/orbit/autoHabits";
 import {
   TIP_NAMES_SHOWN,
   WEEKDAY_LABELS,
@@ -19,10 +20,7 @@ import {
   scheduledOn,
   weekCount,
   type HabitDay,
-} from "@/lib/habits";
-
-const dayLabel = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+} from "@/lib/orbit/habits";
 
 const streakLabel = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 

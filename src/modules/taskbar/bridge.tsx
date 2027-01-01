@@ -5,12 +5,13 @@ import { calendarEventsQuery, calendarWasConnected, useCalendarStatus } from "@/
 import { usePomodoro } from "@/hooks/usePomodoro";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { useVaultNotes, useVaultStatus } from "@/hooks/useVault";
-import { dictate } from "@/lib/dictation";
-import { db } from "@/lib/localDb";
-import { usesSidecar } from "@/lib/platform";
-import { pomodoro } from "@/lib/pomodoro";
-import { usePrivacyMode } from "@/lib/privacySettings";
+import { dictate } from "@/lib/ai/dictation";
+import { db } from "@/lib/data/localDb";
+import { usesSidecar } from "@/lib/native/platform";
+import { pomodoro } from "@/lib/tasks/pomodoro";
+import { usePrivacyMode } from "@/lib/settings/privacySettings";
 import { toLocalDateStr } from "@/lib/utils";
+import { answerActions } from "./answerActions";
 import { TASKBAR_ACTION_EVENT, taskbarApi } from "./api";
 import { writeNote } from "./note";
 import { focusTasks, selectUpcoming } from "./snapshot";
@@ -18,6 +19,7 @@ import { changeTaskbar } from "./store";
 import { pickFolder } from "./tidy";
 import type { Snapshot, TaskbarAction } from "./types";
 import { useMinute, useToday, useTodayActions } from "./useToday";
+import { errorText } from "@/lib/values";
 
 const FOCUS_TODAY_KEY = ["taskbar", "focus-today"];
 
@@ -118,17 +120,7 @@ export default function Bridge() {
   const latest = useRef(run);
   latest.current = run;
 
-  useEffect(() => {
-    const listening = import("@tauri-apps/api/event").then(({ listen }) =>
-      listen<{ id: number; action: TaskbarAction }>(TASKBAR_ACTION_EVENT, ({ payload: { id, action } }) => {
-        void latest.current(action).then(
-          (value) => taskbarApi.reply(id, value, null),
-          (err: unknown) => taskbarApi.reply(id, null, err instanceof Error ? err.message : String(err)),
-        );
-      }),
-    );
-    return () => void listening.then((stop) => stop());
-  }, []);
+  useEffect(() => answerActions<TaskbarAction>(TASKBAR_ACTION_EVENT, (action) => latest.current(action)), []);
 
   return null;
 }

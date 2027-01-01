@@ -7,7 +7,7 @@ export interface AcpPermissionOption {
   kind: "allow_once" | "allow_always" | "reject_once" | "reject_always" | string;
 }
 
-export type PermissionDecision = { type: "select"; optionId: string } | { type: "ask" } | { type: "cancel" };
+type PermissionDecision = { type: "select"; optionId: string } | { type: "ask" } | { type: "cancel" };
 
 /** Tool kinds that only look at things. Everything else can change state. */
 const READ_ONLY_KINDS = new Set(["read", "search", "fetch", "think"]);

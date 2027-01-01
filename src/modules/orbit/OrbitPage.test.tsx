@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { act, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { buildReview, inProgressPeriod, latestReadyPeriod, type ReviewKind, type ReviewPeriod } from "@/lib/orbitReview";
+import { buildReview, inProgressPeriod, latestReadyPeriod, type ReviewKind, type ReviewPeriod } from "@/lib/orbit/orbitReview";
 import type { OrbitReviewResult } from "@/hooks/useOrbitReview";
-import { arrange, overlaps, readingOrder } from "@/lib/cardLayout";
-import { orbitStore } from "@/lib/orbitStore";
+import { arrange, overlaps, readingOrder } from "@/lib/cards/cardLayout";
+import { orbitStore } from "@/lib/orbit/orbitStore";
 
 const now = new Date("2026-10-14T12:00:00");
 let still = false;
@@ -30,8 +30,8 @@ vi.mock("@/hooks/useOrbitReview", () => ({
   useOrbitReview: (period: ReviewPeriod) => result(period),
   OrbitHistoryError: class extends Error {},
 }));
-vi.mock("@/lib/appActivity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/appActivity")>()),
+vi.mock("@/lib/app/appActivity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/app/appActivity")>()),
   useAppActivity: () => ({ visible: true, still }),
 }));
 vi.mock("@/modules/orbit/TodayCard", () => ({ TodayCard: () => null }));

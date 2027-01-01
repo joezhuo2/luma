@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { usePerfSettings } from "@/lib/perfSettings";
+import { usePerfSettings } from "@/lib/settings/perfSettings";
 
 const API_BASE = "https://api.weather.gc.ca/collections/citypageweather-realtime/items";
 
@@ -49,7 +49,7 @@ export function resolveSuggestions(cities: CityOption[] | undefined): CityOption
   );
 }
 
-export interface CurrentConditions {
+interface CurrentConditions {
   temperature: number | null;
   condition: string;
   iconCode: number;
@@ -110,7 +110,7 @@ export interface HourlyForecast {
   uv?: number | null;
 }
 
-export interface SunTimes {
+interface SunTimes {
   sunrise: string;
   sunset: string;
 }

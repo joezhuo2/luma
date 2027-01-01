@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { fetchGithubActivity } from "@/lib/activity";
-import { askAi } from "@/lib/ai";
-import { useAssistantAi } from "@/lib/assistantSettings";
-import { changeNote } from "@/lib/noteFiles";
-import { isDesktop } from "@/lib/platform";
+import { fetchGithubActivity } from "@/lib/orbit/activity";
+import { askAi } from "@/lib/ai/ai";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { changeNote } from "@/lib/obsidian/noteFiles";
+import { isDesktop } from "@/lib/native/platform";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { localNow } from "@/modules/jobs/noteBody";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
+import { plural } from "@/lib/values";
 import { openLink, useOpenNote } from "@/modules/jobs/ui";
 import type { NoteActions } from "@/modules/jobs/useNoteActions";
 import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
@@ -101,7 +102,7 @@ export function useReelStudio({ folder, ready, active, notes, sync }: { folder: 
         const answers = parseReelAnswers(await askAi(reelAnswersInput(ai!, open, reels)), open);
         if (!answers.size) throw new Error("The AI found nothing to answer");
 const saved = await changeNote(reelCommentsPath(folder), (raw) => editReelComments(raw, answers));
-        undoable([saved], `${answers.size} ${answers.size === 1 ? "answer" : "answers"} drafted`);
+        undoable([saved], `${plural(answers.size, "answer")} drafted`);
       }),
   });
 

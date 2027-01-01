@@ -1,7 +1,7 @@
 import { createContext, useMemo } from "react";
 import { useVaultNotes } from "@/hooks/useVault";
-import { useIsInstalled } from "@/lib/installedModules";
-import { isDesktop } from "@/lib/platform";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { isDesktop } from "@/lib/native/platform";
 import { moduleById, type TabId } from "@/modules/registry";
 import { topicFromData, type Topic } from "./model";
 import { useObservatorySettings } from "./settings";

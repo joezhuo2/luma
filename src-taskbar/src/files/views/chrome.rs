@@ -267,11 +267,7 @@ fn suggestions(u: &mut Ui, a: &mut App, w: usize, r: Rect) {
   for (i, p) in found.list.iter().enumerate() {
     let k = format!("suggest{i}");
     let row = rect(at.x + S4, at.y + S4 + i as f32 * BUTTON, at.w - S8, BUTTON);
-    if found.pick == Some(i) {
-      u.c.fill(row, S8, t.press);
-    }
-    u.feel(&k, row, S8, true);
-    u.icon(super::folder_glyph(false), rect(row.x + S8, row.y, 16.0, row.h), 14.0, t.soft);
+    super::list::folder_row(u, &k, row, found.pick == Some(i));
     u.text(&paths::name(p), row.after(S32).before(S8), BODY, t.text);
     u.hit(&k, row, act(Do::Suggest(i)), Role::Item(found.pick == Some(i)), &p.to_string_lossy());
   }

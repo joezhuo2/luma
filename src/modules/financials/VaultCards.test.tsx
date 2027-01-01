@@ -4,8 +4,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { CardContext } from "@/components/cards/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Transaction } from "@/contexts/AppContext";
-import { arrange, cardLayouts, overlaps, type CardValues } from "@/lib/cardLayout";
-import { periodBefore } from "@/lib/finance";
+import { arrange, cardLayouts, overlaps, type CardValues } from "@/lib/cards/cardLayout";
+import { periodBefore } from "@/lib/finance/finance";
 
 const h = vi.hoisted(() => ({ transactions: [] as unknown[], accounts: [] as unknown[], goals: [] as unknown[] }));
 vi.mock("@/contexts/AppContext", () => ({
@@ -14,7 +14,7 @@ vi.mock("@/contexts/AppContext", () => ({
   useAppLoading: () => false,
   useAppActions: () => ({ addTransaction: vi.fn(), updateTransaction: vi.fn(), deleteTransaction: vi.fn(), reloadData: vi.fn() }),
 }));
-vi.mock("@/lib/fx", async (original) => ({ ...(await original<typeof import("@/lib/fx")>()), useUsdCad: () => 1.4, useBaseTransactions: () => h.transactions }));
+vi.mock("@/lib/finance/fx", async (original) => ({ ...(await original<typeof import("@/lib/finance/fx")>()), useUsdCad: () => 1.4, useBaseTransactions: () => h.transactions }));
 vi.mock("@/components/links/Related", () => ({ RelatedList: () => null, ItemActions: () => null }));
 vi.mock("@/hooks/useItemLinks", () => ({ useLinkActions: () => ({ add: vi.fn() }) }));
 vi.mock("@/hooks/useFinance", () => ({
