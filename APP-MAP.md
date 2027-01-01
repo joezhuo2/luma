@@ -13,7 +13,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Main window | `index.html` -> `src/main.tsx` | `src/App.tsx` -> `src/pages/Index.tsx` |
 | Taskbar (its own program) | `src-taskbar/src/lib.rs` | `src-taskbar/src/run.rs` (`Host`), section 17 |
 | Luna Files (its own program) | `src-taskbar/src/files/mod.rs` | `src-taskbar/src/files/host.rs` (`Host`), section 17a |
-| Converter engine, queue, commands, Explorer menu, drag catch | `src-tauri/src/converter/` (`mod.rs`, `queue.rs`, `commands.rs`, `entry.rs`, `hook.rs`, `dropcatch.rs`, and the engine: `convert.rs`, `formats.rs`, `config.rs`, `tools.rs`, `archive.rs`, `pdfmerge.rs`, `markdown.rs`, `ocr.rs`, `import.rs`, `sys.rs`) |
+| Converter engine, queue, commands, Explorer menu, drag catch | `src-tauri/src/converter/` (`mod.rs`, `queue.rs`, `commands.rs`, `entry.rs`, `hook.rs`, `dropcatch.rs`, and the engine: `convert.rs` with one file per kind in `convert/`, `formats.rs`, `config.rs`, `tools.rs`, `archive.rs`, `pdfmerge.rs`, `markdown.rs`, `ocr.rs`, `import.rs`, `sys.rs`) |
 | Converter hotkeys (Explorer selection, clipboard) | `src-tauri/src/hotkey.rs` |
 | Log or ask box window | `lite.html` -> `src/lite.tsx` (flag `__CRYSTAL_COMMAND_BOX__`) | `src/components/CommandBox.tsx` (`CommandBox`), which shows `src/components/OneBox.tsx` |
 
@@ -624,11 +624,11 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Taskbar start and stop, link to it | `src-tauri/src/taskbar/mod.rs`, `link.rs` |
 | Luna Files kept ready, folders given back | `src-tauri/src/files.rs`, `src-taskbar/src/files/takeover.rs`, `ipc.rs` |
 | Windows taskbar hidden and restored, keys taken over | `src-taskbar/src/guard.rs`, `dock.rs`, `keys.rs` |
-| Claude Code sessions, stock quotes | `src-tauri/src/taskbar/claude.rs`, `quotes.rs` |
+| Claude Code sessions, stock quotes | `src-tauri/src/taskbar/claude.rs`, `claude/` (`hooks.rs`, `sessions.rs`), `quotes.rs` |
 | System stats, warnings, tray icons, sound, network, notifications | `src-taskbar/src/sys/` |
 | Log or ask box window | `src-tauri/src/command_box.rs` |
 | Tray icon and menu | `src-tauri/src/tray.rs` |
-| Portal embedded webviews | `src-tauri/src/portal.rs` |
+| Portal embedded webviews | `src-tauri/src/portal.rs`, `portal/` (`links.rs`, `scripts.rs`, `shortcuts.rs`, `reader.rs`, `webview2.rs`) |
 | Nebula shell PTY, and starting Luna Terminal | `src-tauri/src/terminal.rs` |
 | Luna Terminal PTY and shells | `src-taskbar/src/term/pty.rs`, `src-taskbar/src/term/shells.rs` |
 | Main window chrome | `src-tauri/src/window.rs` |

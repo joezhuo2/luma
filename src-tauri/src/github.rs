@@ -19,11 +19,7 @@ fn gh(args: &[&str]) -> Result<serde_json::Value, String> {
     .env("GH_PROMPT_DISABLED", "1")
     .env("NO_COLOR", "1")
     .stdin(Stdio::null());
-  #[cfg(windows)]
-  {
-    use std::os::windows::process::CommandExt;
-    command.creation_flags(0x0800_0000);
-  }
+  crate::harness::job::no_window(&mut command);
   let out = command.output().map_err(|e| format!("Could not run gh: {e}"))?;
   if !out.status.success() {
     return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());

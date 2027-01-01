@@ -186,7 +186,7 @@ async function replaceNote(vaultRoot: string, abs: string, rel: string, content:
 /**
  * Replace an existing note's whole file, refusing with 409 when its mtime is
  * no longer `expectedMtime`: someone (usually Obsidian) saved it since the
- * editor read it. Mirrors write_note in src-tauri/src/vault.rs, including the
+ * editor read it. Mirrors write_note in src-tauri/src/vault/files.rs, including the
  * write-beside-then-rename so a crash never leaves half a note.
  */
 export async function saveNote(

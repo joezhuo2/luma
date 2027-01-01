@@ -4,6 +4,7 @@ Back to the [README](README.md). To find the file behind something on screen, us
 
 ```
 server/
+├── http.ts                     # Shared by every plugin: JSON replies, errors, body reading, sign-in check, Vite plugin shell
 ├── obsidian/
 │   ├── plugin.ts               # Vite middleware: /api/obsidian/* routes
 │   ├── vault.ts                # Node vault I/O (fast-glob, gray-matter) over src/lib/notes/vaultCore.ts
@@ -280,17 +281,23 @@ src-tauri/
 │   ├── hotkey.rs               # RegisterHotKey bindings (Alt+Space, Alt+Shift+Space, Alt+Shift+H, Alt+Shift+D, Alt+Shift+C)
 │   ├── autostart.rs            # Launch-at-login (--hidden) registration
 │   ├── settings.rs             # settings.json read/write (hotkeys, vaultPath, launchAtLogin, installerSourceDir)
-│   ├── vault.rs                # Native vault I/O: list/read/write/status/watch
+│   ├── vault.rs                # Native vault: commands, picked folder, watcher
+│   ├── vault/                  # paths.rs (path checks, VaultError), files.rs (list, read, write, move, trash)
 │   ├── terminal.rs             # Starts Luna Terminal; ConPTY shells for the Nebula (up to 5)
+│   ├── terminal/env.rs         # Fresh environment from the registry, and which shell to start
 │   ├── chrome.rs               # Opens Chrome with the Claude extension for Claude's chats and The Signal's Run today
 │   ├── claude_talk.rs          # Reads the messages about posts in Claude sessions for The Signal's rules import
 │   ├── portal.rs               # Portal child webviews: show/hide/fade, snapshots, per-app data, sign-out, background memory
+│   ├── portal/links.rs         # App ids, https addresses and which links stay in the app
+│   ├── portal/scripts.rs       # JavaScript run in app pages: fades, icon, share
+│   ├── portal/shortcuts.rs     # Tab shortcuts inside an app page
 │   ├── portal/reader.rs        # Reads the user's own X, LinkedIn and Instagram pages for The Signal (read_x.js, read_linkedin.js, read_instagram.js)
 │   ├── reels.rs                # Lists and reads the videos and covers in The Signal's reels folder
 │   ├── portal/webview2.rs      # WebView2 page capture, tab-shortcut forwarding, memory level for Portal apps
 │   ├── files.rs                # Keeps Luna Files ready while its switch is on, and gives folders back if it fails
-│   ├── taskbar/                # Starts and stops the taskbar, the local link to it, Claude Code hook listener, stock quotes
+│   ├── taskbar/                # Starts and stops the taskbar, the local link to it, Claude Code hook listener (claude.rs; claude/hooks.rs writes the hooks, claude/sessions.rs tracks sessions), stock quotes
 │   ├── converter/              # File converter: job queue, commands, Explorer menu entry, drag catch, and the ffmpeg-based engine (Windows only)
+│   ├── converter/convert/      # One file per kind: args, ffmpeg, join, image, pdf, document, programs (other tools), paths
 │   ├── installer.rs            # GitHub releases, installer download, build:desktop from a checkout
 │   ├── updater.rs              # Check for updates and install in place (tauri-plugin-updater)
 │   └── sidecar.rs              # Starts luna-api on the first /api/* request, kills it on exit
