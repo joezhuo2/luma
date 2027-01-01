@@ -44,7 +44,7 @@ interface SidebarNavProps {
 
 const activePillStyle: Record<SidebarMode, React.CSSProperties> = {
   default: { background: "var(--nav-active-bg, hsl(239 84% 67% / 0.15))", border: "1px solid var(--nav-active-border, hsl(239 84% 67% / 0.25))" },
-  // Colours come from the Portal palette on the page root (index.css).
+  // Colours come from the Portal palette on the page root (src/styles/portal.css).
   portal: {
     background: "color-mix(in srgb, var(--portal-a) 18%, transparent)",
     border: "1px solid color-mix(in srgb, var(--portal-a) 45%, transparent)",
@@ -169,7 +169,7 @@ const SidebarButton = memo(function SidebarButton({
  * itself is positioned over the page, so expanding it never re-lays out
  * <main> or the view. Expanding is a `data-expanded` attribute set straight
  * on the spacer: no React state, so hovering re-renders nothing, and the
- * width, labels and headers follow it in CSS (`.sidebar-shell` in index.css).
+ * width, labels and headers follow it in CSS (`.sidebar-shell` in src/styles/shell.css).
  * The Portal is the exception: its apps are native webviews drawn above the
  * page, which would hide the expanded panel, so there it expands only once
  * the webview has been swapped for a snapshot.

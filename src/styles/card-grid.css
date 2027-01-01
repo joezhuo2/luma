@@ -1,0 +1,29 @@
+/* ------------------------------------------------------------------
+ * Card grid (components/cards/CardGrid.tsx): dragging or resizing a card.
+ * ------------------------------------------------------------------ */
+@layer components {
+  body.home-dragging,
+  body.home-dragging * {
+    cursor: grabbing !important;
+    user-select: none !important;
+  }
+
+  body.card-resizing,
+  body.card-resizing * {
+    user-select: none !important;
+  }
+
+  body.card-resizing * {
+    cursor: inherit !important;
+  }
+
+  /* Horizon view switch (CalendarPage): the outermost glass cards fade
+     themselves, keeping each one its own backdrop root. */
+  .horizon-view {
+    --view-fade: 1;
+  }
+
+  .horizon-view .glass-card:not(.glass-card .glass-card) {
+    opacity: var(--view-fade);
+  }
+}

@@ -1,0 +1,118 @@
+@layer components {
+  :root {
+    --home-void: 240 57.9% 3.7%;
+    --home-surface: 230 54.5% 8.6%;
+    --home-gold: 41 82% 80.4%;
+    --home-ice: 218.8 100% 90.6%;
+    --home-sidebar-top: 230.5 46.3% 16.1%;
+    --home-sidebar-mid: 231.4 63.6% 4.3%;
+    --home-sidebar-bottom: 36 14.3% 13.7%;
+  }
+
+  /* The Pulse (Home): a white-gold black hole in deep navy (home-backdrop.webp)
+     behind the page; the app's default palette and the Home boxes stay. */
+  .home-root {
+    background: hsl(var(--home-void));
+  }
+
+  .sidebar-home {
+    background: linear-gradient(180deg, hsl(var(--home-sidebar-top) / 0.72) 0%, hsl(var(--home-sidebar-mid) / 0.85) 50%, hsl(var(--home-sidebar-bottom) / 0.6) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--home-gold) / 0.3),
+      6px 0 28px hsl(var(--home-ice) / 0.14);
+  }
+
+  .sidebar-home button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--home-gold) / 0.5));
+  }
+
+  .voyage-root,
+  body.voyage-theme {
+    --primary: 41 62% 66%;
+    --primary-foreground: 222 60% 8%;
+    --ring: 42 78% 74%;
+    --accent: 41 45% 33%;
+    --glow-indigo: 41 70% 60%;
+  }
+
+  .signal-root,
+  body.signal-theme {
+    --primary: 152 48% 62%;
+    --primary-foreground: 225 55% 7%;
+    --ring: 152 60% 72%;
+    --accent: 158 45% 28%;
+    --glow-indigo: 152 50% 55%;
+  }
+
+  :root {
+    --settings-void: 240 57.9% 3.7%;
+    --settings-glass-top: 308.6 46.7% 11.8%;
+    --settings-glass-deep: 245.5 64.7% 6.7%;
+    --settings-shadow: 247.5 80% 3.9%;
+    --settings-frost: 11.7 100% 92%;
+    --settings-highlight: 14.4 100% 95.1%;
+    --settings-peach: 14.5 91.9% 80.6%;
+    --settings-coral: 8.3 92.7% 78.6%;
+    --settings-rose: 345.7 76.8% 67.8%;
+    --settings-pink: 328.6 85.5% 70.2%;
+    --settings-sidebar-top: 311.3 44.4% 14.1%;
+    --settings-sidebar-mid: 243.5 63% 5.3%;
+    --settings-sidebar-bottom: 244.6 50% 20.4%;
+  }
+
+  /* Settings: a star torn apart by a rose and indigo black hole
+     (settings-backdrop.jpg), its panels in a frosted glass from that image. */
+  .settings-root {
+    background: hsl(var(--settings-void));
+  }
+
+  /* Settings' palette: the torn star's rose and peach over deep indigo. On
+     <body> as well (Index.tsx) so portalled menus and the search bar follow it. */
+  .settings-root,
+  body.settings-theme {
+    --background: 245 45% 5%;
+    --popover: 280 32% 11%;
+    --card: 280 30% 13%;
+    --secondary: 285 26% 19%;
+    --muted: 285 24% 16%;
+    --border: 330 30% 28%;
+    --input: 330 30% 28%;
+    --primary: 350 85% 72%;
+    --primary-foreground: 280 45% 9%;
+    --ring: 18 90% 74%;
+    --accent: 345 75% 62%;
+    --accent-foreground: 0 0% 100%;
+    --glow-indigo: 345 80% 66%;
+    --glow-emerald: 345 80% 66%;
+    --muted-foreground: 330 22% 80%;
+    --glass-border: 15 100% 92%;
+  }
+
+  .sidebar-settings {
+    background: linear-gradient(180deg, hsl(var(--settings-sidebar-top) / 0.72) 0%, hsl(var(--settings-sidebar-mid) / 0.85) 50%, hsl(var(--settings-sidebar-bottom) / 0.6) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--settings-peach) / 0.3),
+      6px 0 28px hsl(var(--settings-pink) / 0.14);
+  }
+
+  .sidebar-settings button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--settings-peach) / 0.5));
+  }
+
+  /* Panels: dark rose-indigo glass, so text reads over the bright core. Same
+     opacity as the Engine's panels. */
+  .settings-root main {
+    --glass-card-blur: blur(calc(14px * var(--blur-scale, 1))) saturate(1.25);
+    --glass-card-bg: linear-gradient(160deg, hsl(var(--settings-glass-top) / 0.6), hsl(var(--settings-glass-deep) / 0.7));
+    --glass-card-border: hsl(var(--settings-frost) / 0.16);
+    --glass-card-shadow: 0 8px 32px hsl(var(--settings-shadow) / 0.45), inset 0 1px 0 hsl(var(--settings-highlight) / 0.1);
+    --glass-hover-bg: var(--glass-card-bg);
+    --glass-hover-border: var(--glass-card-border);
+    --glass-hover-shadow: var(--glass-card-shadow);
+    --glass-hover-hover-border: hsl(var(--settings-coral) / 0.45);
+    --glass-hover-hover-shadow: 0 8px 32px hsl(var(--settings-shadow) / 0.45), 0 0 30px hsl(var(--settings-rose) / 0.24),
+      inset 0 1px 0 hsl(var(--settings-highlight) / 0.14);
+  }
+}

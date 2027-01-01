@@ -1,0 +1,141 @@
+@layer components {
+  /* ── Charts ── */
+
+  .orbit-chart {
+    overflow: visible;
+  }
+
+  .orbit-ring-track {
+    fill: none;
+    stroke: hsl(var(--orbit-slate) / 0.18);
+    stroke-width: 7;
+  }
+
+  .orbit-ring-done,
+  .orbit-ring-added {
+    fill: none;
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+
+  .orbit-ring-done {
+    stroke: hsl(var(--orbit-ice));
+    filter: drop-shadow(0 0 4px hsl(var(--orbit-cyan) / 0.8));
+  }
+
+  .orbit-ring-added {
+    stroke: hsl(var(--orbit-mauve));
+    filter: drop-shadow(0 0 4px hsl(var(--orbit-mauve) / 0.6));
+  }
+
+  .orbit-pie-legend li[data-dim] {
+    opacity: 0.45;
+  }
+
+  .orbit-pie-legend {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.72rem;
+  }
+
+  .orbit-pie-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.4rem;
+    cursor: default;
+    transition:
+      background-color 160ms ease-out,
+      opacity 160ms ease-out;
+  }
+
+  .orbit-pie-legend li[data-active] {
+    background: hsl(var(--orbit-ice) / 0.07);
+  }
+
+  .orbit-pie-swatch {
+    width: 0.55rem;
+    height: 0.55rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+  }
+
+  .orbit-pie-tip-members {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    max-width: 14rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid hsl(var(--glass-bg) / 0.08);
+  }
+
+  .orbit-pie-tip-members > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-pie-legend li {
+      transition: none;
+    }
+  }
+
+  .orbit-ring-core {
+    fill: hsl(var(--backdrop-black));
+    stroke: hsl(var(--orbit-ice) / 0.55);
+    stroke-width: 1;
+    filter: drop-shadow(0 0 6px hsl(var(--orbit-cyan) / 0.5));
+  }
+
+  /* ── Loading ── */
+
+  .orbit-skeleton-bar {
+    height: 0.75rem;
+    border-radius: 0.4rem;
+    background: linear-gradient(90deg, hsl(var(--orbit-slate) / 0.14), hsl(var(--orbit-ice) / 0.16), hsl(var(--orbit-slate) / 0.14));
+    background-size: 200% 100%;
+    animation: orbit-shimmer 1.6s ease-in-out infinite;
+  }
+
+  @keyframes orbit-shimmer {
+    from { background-position: 100% 0; }
+    to   { background-position: -100% 0; }
+  }
+
+  /* Weekly/Monthly and period fade (OrbitPage.tsx). As on the Engine, each
+     card fades on its own: opacity on an ancestor of a backdrop-filter cuts
+     the blur off, and it snapped back with a flicker when the fade ended.
+     `both` holds the faded-out state while the next review loads. */
+  .orbit-view[data-fade="out"] :is(.orbit-card:not([data-fixed]), [data-fade-unit]),
+  .orbit-view[data-fade="out"][data-fade-unit] {
+    animation: orbit-view-out 200ms ease-out both;
+  }
+
+  .orbit-view[data-fade="in"] :is(.orbit-card:not([data-fixed]), [data-fade-unit]),
+  .orbit-view[data-fade="in"][data-fade-unit] {
+    animation: orbit-view-in 200ms ease-out both;
+  }
+
+  @keyframes orbit-view-out {
+    to { opacity: 0; }
+  }
+
+  @keyframes orbit-view-in {
+    from { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-skeleton-bar {
+      animation: none;
+    }
+
+    .orbit-view[data-fade] :is(.orbit-card:not([data-fixed]), [data-fade-unit]) {
+      animation: none;
+    }
+  }
+}

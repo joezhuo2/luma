@@ -1,0 +1,150 @@
+/* Nobody can see the window (tray, minimised): freeze every CSS animation
+   where it is, so it resumes from the same frame. Set by src/lib/app/appActivity.ts. */
+html.app-hidden *,
+html.app-hidden *::before,
+html.app-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+html.app-resting *:not(:focus, .rest-frame, .rest-keep, .rest-keep *),
+html.app-waking .rest-frame *:not(:focus, .rest-keep, .rest-keep *, .rest-page, .rest-page *, [data-rest], [aria-modal="true"], [aria-modal="true"] *) {
+  visibility: hidden !important;
+}
+
+html:is(.app-resting, .app-waking) :is(.rest-frame, .rest-keep, .rest-page, [data-rest]),
+html.app-waking [aria-modal="true"] {
+  visibility: visible;
+}
+
+html:is(.app-resting, .app-waking) *:not([data-private]) {
+  filter: none !important;
+}
+
+html:is(.app-resting, .app-waking) * {
+  backdrop-filter: none !important;
+  will-change: auto !important;
+  transition: none !important;
+}
+
+html.app-waking [data-rest="line"]:not(:focus) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  background: linear-gradient(hsl(var(--glass-bg) / 0.07) 0 0) 0 50% / min(100%, 240px) 12px no-repeat !important;
+}
+
+/* Privacy mode: money amounts and unopened Archive notes are blurred.
+   Set by src/lib/app/appActivity.ts from src/lib/settings/privacySettings.ts. */
+html.privacy-mode [data-private] {
+  filter: blur(5px);
+  user-select: none;
+}
+
+/* "Reduce transitions": animations jump to their end state and transitions are
+   instant, except in the page backdrops (the "Still backdrops" switch below). Loading indicators (spin, pulse, the Portal's spinners) keep
+   moving so progress stays visible, and so do the small controls marked
+   data-smooth (switches, sliders, collapsing Settings sections) and their
+   direct children, whose short transitions cost next to nothing. */
+html.perf-still *:not(.animate-spin):not(.animate-pulse):not([class*="-spin"]):not([class*="spinner"]):not([data-smooth], [data-smooth] > *):not(.backdrop-slot *),
+html.perf-still *:not(.backdrop-slot *)::before,
+html.perf-still *:not(.backdrop-slot *)::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* The "Still backdrops" switch: the page backdrops' own animations end on
+   their last frame (the JS canvas loops stop through useBackdropStill). */
+html.perf-backdrop-still .backdrop-slot *,
+html.perf-backdrop-still .backdrop-slot *::before,
+html.perf-backdrop-still .backdrop-slot *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html.perf-backdrop-still .backdrop-slot :is(.obsidian-haze, .atmo-ribbon, .atmo-cloud-band, .atmo-fog),
+html.perf-still :is(.home-atmo-aurora, .home-atmo-precip) {
+  will-change: auto;
+}
+
+html.perf-no-blur *,
+html.perf-no-blur *::before,
+html.perf-no-blur *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.perf-reduced-blur {
+  --blur-scale: 0.35;
+  --perf-blur: 0.35;
+}
+
+html.perf-no-blur .obsidian-crystal-reflect {
+  backdrop-filter: brightness(1.9) saturate(1.8) contrast(1.1) !important;
+}
+
+@layer base {
+  body,
+  body > *,
+  main {
+    font-size: 1rem;
+  }
+}
+
+@layer components {
+  :where(html.look-glass) .glass-card {
+    background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  :where(html.look-glass) .glass-card-hover {
+    background: var(--glass-hover-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  html.look-glass :is([class*="home-card-"], .orbit-card):not(.home-card-nebula) {
+    background-color: hsl(var(--background) / var(--glass-solid, 0));
+  }
+
+  html.look-glass :is(.nebula-panel, .home-card-nebula) {
+    background-color: hsl(var(--nebula-glass) / calc(0.55 + 0.4 * var(--glass-solid, 0)));
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"].look-glass :is([class*="home-card-"], .orbit-card, .nebula-panel) {
+    background: linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05)), hsl(var(--background) / var(--glass-solid, 0));
+  }
+}
+
+@layer components {
+  :where(html.perf-no-blur) .glass-card {
+    background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / 0.8);
+  }
+
+  html.perf-no-blur [role="dialog"].glass-card {
+    background: var(--glass-card-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background));
+  }
+
+  :where(html.perf-no-blur) .glass-card-hover {
+    background: var(--glass-hover-bg, linear-gradient(hsl(var(--glass-bg) / 0.05), hsl(var(--glass-bg) / 0.05))), hsl(var(--background) / 0.8);
+  }
+
+  html.perf-no-blur :is(.orbit-card, .home-card-atmosphere, [data-sonner-toast].glass-toast) {
+    background-color: hsl(var(--background) / 0.8);
+  }
+
+  html.perf-no-blur :is(.nebula-panel, .home-card-nebula) {
+    background-color: hsl(var(--nebula-glass) / 0.88);
+  }
+
+  html.perf-no-blur :is(.orbit-hint, .orbit-stepper) {
+    background-color: hsl(var(--orbit-glass-deep) / 0.86);
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"].perf-no-blur :is([class*="home-card-"], .orbit-card, .nebula-panel) {
+    background-color: hsl(var(--card) / 0.9);
+  }
+}

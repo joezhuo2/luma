@@ -1,0 +1,168 @@
+@property --glow-x {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --glow-y {
+  syntax: "*";
+  inherits: false;
+}
+
+@layer components {
+  .default-root {
+    background: hsl(var(--backdrop-black));
+  }
+
+  html[data-theme="default"]:not(.perf-no-card-glow) :is(.glass-card, .glass-card-hover, [class*="home-card-"]):hover {
+    background-image: radial-gradient(320px circle at var(--glow-x, 50%) var(--glow-y, 50%), hsl(var(--glass-bg) / 0.08), transparent 70%);
+  }
+
+  html[data-theme="default"]:not(.perf-no-card-glow) :is(.glass-card, .glass-card-hover, [class*="home-card-"])::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+    --glow-x: inherit;
+    --glow-y: inherit;
+    background: radial-gradient(200px circle at var(--glow-x, 50%) var(--glow-y, 50%), hsl(var(--glass-bg) / 0.65), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  html[data-theme="default"]:not(.perf-no-card-glow) :is(.glass-card, .glass-card-hover, [class*="home-card-"]):hover::after {
+    opacity: 1;
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"] .text-gradient-indigo {
+    background-image: linear-gradient(135deg, hsl(var(--glass-bg)), hsl(var(--mono-400)));
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"] .obsidian-chip:hover {
+    border-color: hsl(var(--glass-bg) / 0.3);
+  }
+
+  html[data-theme="default"] .obsidian-chip[data-active] {
+    color: hsl(var(--mono-50));
+    background: hsl(var(--glass-bg) / 0.16);
+    border-color: hsl(var(--glass-bg) / 0.4);
+    box-shadow: none;
+  }
+
+  html[data-theme="default"] .obsidian-note:hover {
+    background: hsl(var(--glass-bg) / 0.05);
+  }
+
+  html[data-theme="default"] .obsidian-note[data-active] {
+    background: hsl(var(--glass-bg) / 0.1);
+    border-color: hsl(var(--glass-bg) / 0.25);
+    box-shadow: inset 2px 0 0 hsl(var(--mono-300));
+  }
+
+  html[data-theme="default"] .obsidian-tag {
+    color: hsl(var(--mono-200));
+    background: hsl(var(--glass-bg) / 0.1);
+  }
+
+  html[data-theme="default"] .home-space::before,
+  html[data-theme="default"] .home-space::after,
+  html[data-theme="default"] :is(.home-backdrop-scene, .home-atmo-scene) {
+    display: none;
+  }
+
+  html[data-theme="default"] [class*="home-card-"],
+  html[data-theme="default"] [class*="home-card-"]:hover {
+    position: relative;
+    border-radius: 0.75rem;
+    color: hsl(var(--foreground));
+    text-shadow: none;
+    background-color: hsl(var(--glass-bg) / 0.05);
+    border: 1px solid hsl(var(--glass-bg) / 0.1);
+    box-shadow: 0 8px 32px hsl(var(--glass-shadow) / 0.4), inset 0 1px 0 hsl(var(--glass-bg) / 0.06);
+    backdrop-filter: blur(calc(12px * var(--blur-scale, 1)));
+  }
+
+}
+
+@layer utilities {
+  html[data-theme="default"],
+  html[data-theme="default"] :is(.home-space, .orbit-tones, .orbit-dialog) {
+    --orbit-ice: 0 0% 92%;
+    --orbit-cyan: 0 0% 85%;
+    --orbit-slate: 0 0% 55%;
+    --orbit-mauve: 0 0% 75%;
+    --orbit-rust: 0 0% 65%;
+  }
+
+  html[data-theme="default"],
+  html[data-theme="default"] .home-space {
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 6%;
+    --muted-foreground: 0 0% 64%;
+    --accent: 0 0% 82%;
+    --portal-bg: hsl(var(--backdrop-black));
+    --portal-surface: hsl(var(--glass-bg) / 0.05);
+    --portal-a: hsl(var(--mono-200));
+    --portal-b: hsl(var(--mono-400));
+    --portal-cream: hsl(var(--mono-50));
+    --portal-hover-text: hsl(var(--glass-bg));
+  }
+
+  html[data-theme="default"] .orbit-card,
+  html[data-theme="default"] .orbit-card:hover {
+    background: hsl(var(--glass-bg) / 0.05);
+    border-color: hsl(var(--glass-bg) / 0.1);
+    box-shadow: 0 8px 32px hsl(var(--glass-shadow) / 0.4), inset 0 1px 0 hsl(var(--glass-bg) / 0.06);
+    backdrop-filter: blur(calc(12px * var(--blur-scale, 1)));
+  }
+
+  html[data-theme="default"] .orbit-card:hover {
+    border-color: hsl(var(--glass-bg) / 0.3);
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"] .home-card-archive [class*="text-purple-"] {
+    color: hsl(var(--accent));
+  }
+
+  html[data-theme="default"] .home-card-archive [class*="hover:bg-purple-"]:hover {
+    background-color: hsl(var(--glass-bg) / 0.1);
+  }
+}
+
+@layer utilities {
+  html[data-theme="default"] .nebula-panel {
+    background: hsl(var(--glass-bg) / 0.05);
+    box-shadow: inset 0 1px 0 hsl(var(--glass-bg) / 0.04);
+  }
+
+  html[data-theme="default"] .nebula-user-bubble {
+    background: hsl(var(--glass-bg) / 0.12);
+  }
+
+  html[data-theme="default"] .nebula-send {
+    color: hsl(var(--mono-950));
+    background: hsl(var(--mono-50));
+  }
+
+  html[data-theme="default"] .orbit-dialog {
+    background: hsl(var(--mono-surface));
+    border-color: hsl(var(--glass-bg) / 0.12);
+    box-shadow: 0 24px 60px hsl(var(--glass-shadow) / 0.7);
+  }
+
+  html[data-theme="default"] .orbit-button-danger {
+    color: hsl(var(--primary-foreground));
+    background: hsl(var(--primary));
+    box-shadow: none;
+  }
+}

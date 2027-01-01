@@ -1,0 +1,185 @@
+/* ------------------------------------------------------------------ *
+ * The Nebula. Colours come from --nebula-a/b/c, set on the page root in
+ * Index.tsx from the user's theme (src/lib/harness/store.ts).
+ * ------------------------------------------------------------------ */
+@layer components {
+  :root {
+    --nebula-void: 248.6 63.6% 2.2%;
+    --nebula-ink: 250 100% 97.6%;
+    --nebula-glass: 248.6 53.8% 5.1%;
+    --nebula-sidebar: 250.9 64.7% 3.3%;
+    --nebula-bubble: 253.8 48.1% 10.6%;
+    --nebula-warn: 43.3 96.4% 56.3%;
+  }
+
+  .nebula-root {
+    background: hsl(var(--nebula-void));
+    color: hsl(var(--nebula-ink));
+  }
+
+  .nebula-panel {
+    border-radius: 1rem;
+    background: hsl(var(--nebula-glass) / 0.55);
+    border: 1px solid color-mix(in srgb, var(--nebula-a) 22%, hsl(var(--glass-bg) / 0.06));
+    box-shadow:
+      inset 0 1px 0 hsl(var(--glass-bg) / 0.04),
+      0 0 40px color-mix(in srgb, var(--nebula-a) 10%, transparent);
+    backdrop-filter: blur(calc(14px * var(--blur-scale, 1))) saturate(1.2);
+  }
+
+  .sidebar-nebula {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--nebula-a) 16%, hsl(var(--nebula-sidebar) / 0.9)) 0%,
+      hsl(var(--nebula-sidebar) / 0.78) 50%,
+      color-mix(in srgb, var(--nebula-b) 12%, hsl(var(--nebula-sidebar) / 0.9)) 100%
+    );
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 color-mix(in srgb, var(--nebula-c) 40%, transparent),
+      6px 0 28px color-mix(in srgb, var(--nebula-a) 18%, transparent);
+  }
+
+  .sidebar-nebula button svg {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--nebula-c) 55%, transparent));
+  }
+
+  .nebula-segmented {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 0.6rem;
+    background: hsl(var(--glass-bg) / 0.04);
+    border: 1px solid hsl(var(--glass-bg) / 0.08);
+    --cd-glide-bg: hsl(var(--glass-bg) / 0.14);
+    --cd-glide-shadow: inset 0 0 0 1px hsl(var(--glass-bg) / 0.2);
+    --cd-glide-radius: 0.45rem;
+  }
+
+  .nebula-segmented button {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 0.45rem;
+    color: hsl(var(--glass-bg) / 0.55);
+    transition: background-color 150ms, color 150ms, box-shadow 150ms;
+  }
+
+  .nebula-segmented button:hover:not(:disabled) {
+    color: hsl(var(--glass-bg));
+  }
+
+  .nebula-segmented button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .nebula-segmented button[data-active] {
+    color: hsl(var(--glass-bg));
+  }
+
+  .nebula-chip {
+    display: inline-flex;
+    height: 2rem;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0 0.6rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    color: hsl(var(--glass-bg) / 0.75);
+    background: hsl(var(--glass-bg) / 0.04);
+    border: 1px solid hsl(var(--glass-bg) / 0.08);
+    transition: border-color 150ms, color 150ms;
+  }
+
+  .nebula-chip:hover,
+  .nebula-chip[data-state="open"] {
+    color: hsl(var(--glass-bg));
+    border-color: color-mix(in srgb, var(--nebula-c) 50%, transparent);
+  }
+
+  .nebula-active-chat {
+    background: color-mix(in srgb, var(--nebula-a) 22%, transparent);
+    box-shadow: inset 2px 0 0 var(--nebula-c);
+  }
+
+  .nebula-user-bubble {
+    border-radius: 1rem 1rem 0.3rem 1rem;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--nebula-a) 45%, hsl(var(--nebula-bubble))), color-mix(in srgb, var(--nebula-b) 30%, hsl(var(--nebula-bubble))));
+    border: 1px solid hsl(var(--glass-bg) / 0.08);
+  }
+
+  .nebula-model-badge {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    color: hsl(var(--glass-bg));
+    background: color-mix(in srgb, var(--nebula-c) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nebula-c) 40%, transparent);
+  }
+
+  .nebula-block {
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: hsl(var(--glass-shadow) / 0.25);
+    border: 1px solid hsl(var(--glass-bg) / 0.06);
+  }
+
+  .nebula-permission {
+    padding: 0.75rem;
+    border-radius: 0.7rem;
+    background: hsl(var(--nebula-warn) / 0.06);
+    border: 1px solid hsl(var(--nebula-warn) / 0.2);
+  }
+
+  .nebula-permission-pending {
+    animation: nebula-attention 2.4s ease-in-out infinite;
+  }
+
+  .nebula-composer {
+    border-radius: 0.9rem;
+    background: hsl(var(--glass-shadow) / 0.3);
+    border: 1px solid hsl(var(--glass-bg) / 0.08);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+
+  .nebula-composer:focus-within {
+    border-color: color-mix(in srgb, var(--nebula-c) 55%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--nebula-c) 18%, transparent);
+  }
+
+  .nebula-send {
+    background: linear-gradient(135deg, var(--nebula-a), var(--nebula-b));
+    color: hsl(var(--glass-bg));
+  }
+
+  .nebula-fallback {
+    background:
+      radial-gradient(ellipse 60% 50% at 30% 35%, color-mix(in srgb, var(--nebula-a) 55%, transparent), transparent 70%),
+      radial-gradient(ellipse 50% 45% at 70% 60%, color-mix(in srgb, var(--nebula-b) 45%, transparent), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 50% 50%, color-mix(in srgb, var(--nebula-c) 35%, transparent), transparent 70%),
+      hsl(var(--nebula-void));
+    animation: nebula-fallback-swirl 90s linear infinite;
+  }
+
+  @keyframes nebula-attention {
+    0%,
+    100% {
+      box-shadow: 0 0 0 hsl(var(--nebula-warn) / 0);
+    }
+    50% {
+      box-shadow: 0 0 18px hsl(var(--nebula-warn) / 0.25);
+    }
+  }
+
+  @keyframes nebula-fallback-swirl {
+    to {
+      transform: rotate(360deg) scale(1.4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nebula-permission-pending,
+    .nebula-fallback {
+      animation: none;
+    }
+  }
+}

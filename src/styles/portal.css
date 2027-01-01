@@ -1,0 +1,309 @@
+/* ---------- Portal aesthetic ----------
+   Applied while The Portal tab is active: a warm black hole (cream photon
+   ring, peach and dusty-rose disk) behind glass. The image is pre-blurred
+   (imageBackdrop.ts), so no glass here pays for a live blur. The app webview
+   is native and covers `.portal-screen`, so the bezel, navbar and sidebar
+   carry the look. On <body> as well (Index.tsx) so portalled dialogs, menus
+   and toasts follow it; the Home box takes the --portal-* colours. */
+@layer components {
+  :root {
+    --portal-void: 0 20% 2%;
+    --portal-smoke: 351.4 24.1% 5.7%;
+    --portal-peach: 20 80.4% 78%;
+    --portal-rose: 351.4 41.8% 73.7%;
+    --portal-ivory: 26.4 100% 95.1%;
+    --portal-ivory-warm: 28.6 100% 95.9%;
+    --portal-ivory-light: 32 100% 97.1%;
+    --portal-frame-shade: 0 29% 12.2%;
+    --portal-host: 350 27.3% 4.3%;
+    --portal-screen: 345 25% 3.1%;
+    --portal-pill-fill: 352.5 25% 6.3%;
+    --portal-badge: 0 84.2% 60.2%;
+    --portal-ember: 6 33.3% 11.8%;
+    --portal-sidebar-mid: 340 23.1% 2.5%;
+    --portal-sidebar-bottom: 345 28.6% 11%;
+    --portal-box-ink: 27.7 100% 97.5%;
+    --portal-box-deep: 348 33.3% 2.9%;
+    --portal-box-night: 0 42.9% 2.7%;
+    --portal-box-shadow: 0 60% 2%;
+  }
+
+  .portal-root,
+  body.portal-theme,
+  .home-space-portal {
+    --portal-bg: hsl(var(--portal-void));
+    --portal-surface: hsl(var(--portal-smoke) / 0.55);
+    --portal-a: hsl(var(--portal-peach));
+    --portal-b: hsl(var(--portal-rose));
+    --portal-cream: hsl(var(--portal-ivory));
+    --portal-hover-text: hsl(var(--portal-ivory-warm));
+  }
+
+  .portal-root,
+  body.portal-theme {
+    --background: 12 30% 3%;
+    --popover: 12 22% 8%;
+    --card: 12 18% 11%;
+    --secondary: 14 16% 16%;
+    --muted: 14 14% 14%;
+    --border: 18 22% 24%;
+    --input: 18 22% 24%;
+    --primary: 20 82% 78%;
+    --primary-foreground: 12 40% 8%;
+    --ring: 22 90% 84%;
+    --accent: 352 42% 74%;
+    --glow-indigo: 20 85% 72%;
+    --muted-foreground: 20 18% 76%;
+    --glass-border: 28 100% 94%;
+  }
+
+  .portal-root {
+    background: var(--portal-bg);
+  }
+
+  /* Frame: a glass bezel around the app webview. The hairline and highlight
+     are inset shadows, so the 3px padding the webview is measured inside
+     stays exactly as it was. */
+  .portal-frame {
+    position: relative;
+    border-radius: 16px;
+    padding: 3px;
+    background: linear-gradient(160deg, hsl(var(--portal-ivory) / 0.16), hsl(var(--portal-frame-shade) / 0.28) 45%, hsl(var(--portal-peach) / 0.12));
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--portal-ivory) / 0.22),
+      inset 0 1px 0 hsl(var(--portal-ivory-light) / 0.35),
+      0 0 40px color-mix(in srgb, var(--portal-a) 22%, transparent),
+      0 20px 60px hsl(var(--glass-shadow) / 0.55);
+  }
+
+  /* A still, soft halo: peach where the disk is bright, rose on the far side. */
+  .portal-frame::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    z-index: -1;
+    border-radius: 22px;
+    background: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--portal-a) 40%, transparent),
+      transparent 40% 60%,
+      color-mix(in srgb, var(--portal-b) 35%, transparent)
+    );
+    filter: blur(28px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* Ring radius 16px, ring 3px: a square corner clears the inner curve once it
+     is at least 7px in from the frame's edge, so the screen sits 3px + 5px in. */
+  .portal-host {
+    position: relative;
+    border-radius: 13px;
+    padding: 5px;
+    background: hsl(var(--portal-host) / 0.42);
+  }
+
+  .portal-screen {
+    position: relative;
+    border-radius: 4px;
+    background: hsl(var(--portal-screen) / 0.5);
+  }
+
+  /* Placeholder content fades in on each app switch, matching the page fade
+     done inside the webview (src-tauri/src/portal.rs). */
+  .portal-fade {
+    animation: portal-fade-in 400ms ease-out;
+  }
+
+  @keyframes portal-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* Text and icons */
+  .portal-accent {
+    color: var(--portal-a, hsl(var(--primary)));
+  }
+
+  /* Page-loading placeholder (PortalSkeleton.tsx), tinted peach. */
+  .portal-skeleton {
+    background: color-mix(in srgb, var(--portal-a, #6366f1) 9%, transparent);
+  }
+
+  .portal-skeleton::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--portal-b, #818cf8) 16%, transparent) 50%,
+      transparent 100%
+    );
+  }
+
+  .portal-skeleton-badge {
+    background: color-mix(in srgb, var(--portal-surface, #0b0a14) 85%, transparent);
+    border: 1px solid color-mix(in srgb, var(--portal-a, #6366f1) 35%, transparent);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--portal-a, #6366f1) 25%, transparent);
+    backdrop-filter: blur(calc(8px * var(--blur-scale, 1)));
+  }
+
+  .portal-orbit-icon {
+    animation: portal-rotate 14s linear infinite;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--portal-a) 60%, transparent));
+  }
+
+  /* Navbar */
+  .portal-pill {
+    @apply inline-flex h-9 items-center transition-[color,background-color,border-color,box-shadow,text-shadow] duration-200 cursor-pointer select-none;
+    color: hsl(var(--glass-bg) / 0.68);
+    background: hsl(var(--glass-bg) / 0.04);
+    border: 1px solid hsl(var(--glass-bg) / 0.08);
+  }
+
+  .portal-pill {
+    @apply gap-2 rounded-full pl-2.5 pr-3 text-sm font-medium;
+  }
+
+  /* App pill hover: a gradient border in the Portal's peach and rose (an opaque
+     --portal-pill-fill padding-box fill over a border-box gradient, so the gradient shows
+     only as the edge; --portal-surface is translucent), cream glowing text,
+     and a soft outer glow. The active pill keeps its own style. */
+  .portal-pill:not(.portal-pill-active):hover {
+    color: var(--portal-hover-text, hsl(var(--glass-bg)));
+    background:
+      linear-gradient(color-mix(in srgb, var(--portal-a) 14%, hsl(var(--portal-pill-fill))), color-mix(in srgb, var(--portal-b) 8%, hsl(var(--portal-pill-fill)))) padding-box,
+      linear-gradient(90deg, var(--portal-a), var(--portal-b)) border-box;
+    border-color: transparent;
+    text-shadow: 0 0 10px color-mix(in srgb, var(--portal-b) 60%, transparent);
+    box-shadow:
+      0 0 14px color-mix(in srgb, var(--portal-a) 32%, transparent),
+      inset 0 0 10px color-mix(in srgb, var(--portal-b) 12%, transparent);
+  }
+
+  /* App pill tooltip (PortalNavbar.tsx): a small card with a gradient
+     border, the app name in cream text, and the hint below it. The fill is opaque
+     (--portal-pill-fill) so the border gradient shows only as the edge. Scoped
+     under .portal-root so it outranks the default tooltip utilities
+     (bg-popover, text-sm, shadow-md, ...) that TooltipContent also applies. */
+  .portal-root .portal-tooltip {
+    @apply flex flex-col gap-0.5 rounded-lg px-3 py-1.5 text-xs;
+    color: hsl(var(--glass-bg) / 0.72);
+    background:
+      linear-gradient(color-mix(in srgb, var(--portal-a) 16%, hsl(var(--portal-pill-fill))), color-mix(in srgb, var(--portal-b) 10%, hsl(var(--portal-pill-fill)))) padding-box,
+      linear-gradient(90deg, var(--portal-a), var(--portal-b)) border-box;
+    border: 1px solid transparent;
+    box-shadow:
+      0 0 18px color-mix(in srgb, var(--portal-a) 35%, transparent),
+      0 8px 24px hsl(var(--glass-shadow) / 0.5);
+  }
+
+  .portal-tooltip-name {
+    @apply text-sm font-semibold;
+    color: var(--portal-hover-text, hsl(var(--glass-bg)));
+    text-shadow: 0 0 10px color-mix(in srgb, var(--portal-b) 60%, transparent);
+  }
+
+  .portal-pill:not(.portal-pill-active):hover img {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--portal-b) 70%, transparent));
+  }
+
+  .portal-pill-active,
+  .portal-pill-active:hover {
+    color: hsl(var(--glass-bg));
+    background: color-mix(in srgb, var(--portal-a) 20%, transparent);
+    border-color: color-mix(in srgb, var(--portal-a) 65%, transparent);
+    box-shadow:
+      0 0 16px color-mix(in srgb, var(--portal-a) 35%, transparent),
+      inset 0 0 12px color-mix(in srgb, var(--portal-b) 14%, transparent);
+  }
+
+  .portal-pill:focus-visible,
+  .portal-tile:focus-visible {
+    outline: 2px solid var(--portal-b);
+    outline-offset: 2px;
+  }
+
+  .portal-tile {
+    @apply flex flex-col items-center gap-2 rounded-xl px-5 py-4 transition-[color,background-color,border-color,box-shadow,transform] duration-200 cursor-pointer;
+    color: hsl(var(--glass-bg) / 0.8);
+    background: hsl(var(--glass-bg) / 0.03);
+    border: 1px solid hsl(var(--glass-bg) / 0.08);
+  }
+
+  .portal-tile:hover {
+    color: hsl(var(--glass-bg));
+    background: color-mix(in srgb, var(--portal-a) 12%, transparent);
+    border-color: color-mix(in srgb, var(--portal-a) 50%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--portal-a) 25%, transparent);
+    transform: translateY(-2px);
+  }
+
+  /* Unread badges: on app pills and on the sidebar Portal button (any tab). */
+  .portal-badge,
+  .sidebar-badge {
+    @apply inline-flex items-center justify-center rounded-full font-bold leading-none;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 0.3rem;
+    font-size: 10px;
+    color: hsl(var(--glass-bg));
+    background: hsl(var(--portal-badge));
+    box-shadow: 0 0 0 2px hsl(var(--glass-shadow) / 0.55);
+  }
+
+  .sidebar-badge {
+    position: absolute;
+    top: -0.45rem;
+    right: -0.6rem;
+    min-width: 1rem;
+    height: 1rem;
+    font-size: 9px;
+  }
+
+  .portal-badge-dot,
+  .sidebar-badge-dot {
+    min-width: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+  }
+
+  .sidebar-badge-dot {
+    top: -0.15rem;
+    right: -0.2rem;
+  }
+
+  /* Sidebar while The Portal is open: warm dark glass over the black hole,
+     edged with a faint cream line instead of the glass border. */
+  .sidebar-portal {
+    background: linear-gradient(180deg, hsl(var(--portal-ember) / 0.72) 0%, hsl(var(--portal-sidebar-mid) / 0.82) 50%, hsl(var(--portal-sidebar-bottom) / 0.65) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--portal-ivory) / 0.18),
+      6px 0 28px color-mix(in srgb, var(--portal-a) 14%, transparent);
+  }
+
+  .sidebar-portal button svg {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--portal-a) 55%, transparent));
+  }
+
+  @keyframes portal-rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes portal-shimmer {
+    0%, 100% { opacity: 0.55; }
+    50%      { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portal-fade,
+    .portal-orbit-icon {
+      animation: none !important;
+    }
+    .portal-tile:hover {
+      transform: none;
+    }
+  }
+}

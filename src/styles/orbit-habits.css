@@ -1,0 +1,327 @@
+@layer components {
+  /* ── Habits (orbit/HabitsToday.tsx, HabitManager.tsx, the review's Habits card) ── */
+
+  .orbit-habits-count {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    color: hsl(var(--orbit-cyan));
+  }
+
+  .orbit-habit-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    box-shadow: 0 0 6px hsl(var(--glass-bg) / 0.18);
+  }
+
+  .orbit-habit-dot-button {
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 1px solid hsl(var(--glass-bg) / 0.25);
+    transition: transform 150ms, box-shadow 150ms;
+  }
+
+  .orbit-habit-dot-button:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px hsl(var(--orbit-ice) / 0.15);
+  }
+
+  .orbit-habit-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 14rem;
+  }
+
+  .orbit-habit-chip.orbit-chip-on {
+    border-color: color-mix(in srgb, var(--habit) 65%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--habit) 30%, transparent);
+  }
+
+  .orbit-habit-check {
+    flex-shrink: 0;
+    color: var(--habit);
+    filter: drop-shadow(0 0 3px var(--habit));
+  }
+
+  /* The day grid: a row for the week, a calendar for the month. */
+  .orbit-habit-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .orbit-habit-grid-week {
+    width: 100%;
+  }
+
+  .orbit-habit-grid-month {
+    width: 100%;
+    max-width: 15rem;
+  }
+
+  @media (min-width: 768px) {
+    .orbit-habit-grid-week {
+      width: 19rem;
+    }
+
+    .orbit-habit-grid-month {
+      width: 13.5rem;
+    }
+  }
+
+  .orbit-habit-weekdays {
+    margin-bottom: 0.25rem;
+    font-size: 0.6rem;
+    text-align: center;
+    color: hsl(var(--muted-foreground) / 0.75);
+  }
+
+  .orbit-habit-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    border-radius: 0.35rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: hsl(var(--orbit-ice));
+    background: hsl(var(--orbit-slate) / 0.12);
+    border: 1px solid hsl(var(--orbit-ice) / 0.07);
+    transition: border-color 150ms, box-shadow 150ms, transform 150ms;
+  }
+
+  .orbit-habit-cell-week {
+    aspect-ratio: auto;
+    height: 2.4rem;
+    flex-direction: column;
+    gap: 0.05rem;
+    border-radius: 0.5rem;
+  }
+
+  /* Lit by the share of the day's habits done (--share, 0–1). */
+  .orbit-habit-cell[data-done] {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--orbit-cyan) / calc(0.12 + var(--share) * 0.6)),
+      hsl(var(--orbit-mauve) / calc(0.08 + var(--share) * 0.4))
+    );
+    border-color: hsl(var(--orbit-ice) / calc(0.15 + var(--share) * 0.35));
+    box-shadow: 0 0 calc(var(--share) * 12px) hsl(var(--orbit-cyan) / 0.35);
+  }
+
+  .orbit-habit-cell-bright {
+    color: hsl(var(--orbit-ink));
+  }
+
+  .orbit-habit-cell-pad {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .orbit-habit-cell-future {
+    background: transparent;
+    border-style: dashed;
+    border-color: hsl(var(--orbit-ice) / 0.1);
+    color: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  .orbit-habit-cell-today {
+    outline: 1.5px solid hsl(var(--orbit-ice) / 0.8);
+    outline-offset: 1px;
+  }
+
+  .orbit-habit-cell:not(.orbit-habit-cell-pad):hover {
+    border-color: hsl(var(--orbit-ice) / 0.4);
+    transform: translateY(-1px);
+  }
+
+  .orbit-habit-cell-date {
+    font-size: 0.6rem;
+    font-weight: 500;
+    opacity: 0.7;
+  }
+
+  .orbit-habit-cell-count {
+    font-size: 0.72rem;
+  }
+
+  .orbit-habit-cell:not(.orbit-habit-cell-week) .orbit-habit-cell-count {
+    font-size: 0.6rem;
+  }
+
+  /* Inside the tooltip, which renders into <body>: fixed colours from :root,
+     not the --orbit-* page variables. */
+  .orbit-habit-tip-list {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0.15rem 0 0.05rem;
+    max-width: 14rem;
+  }
+
+  .orbit-habit-tip-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: hsl(var(--orbit-tip-text));
+  }
+
+  .orbit-habit-tip-more {
+    color: hsl(var(--orbit-tip-accent));
+  }
+
+  /* The manager. */
+  .orbit-swatch-pick {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--glass-bg) / 0.18);
+    cursor: pointer;
+    transition: transform 150ms, box-shadow 150ms;
+  }
+
+  .orbit-swatch-pick:hover {
+    transform: scale(1.08);
+  }
+
+  .orbit-swatch-pick-on {
+    transform: scale(1.1);
+    box-shadow:
+      0 0 0 2px hsl(var(--orbit-swatch-ring)),
+      0 0 0 3.5px hsl(var(--orbit-ice)),
+      0 0 12px hsl(var(--orbit-cyan) / 0.5);
+  }
+
+  .orbit-habit-row {
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.65rem;
+    background: hsl(var(--orbit-slate) / 0.12);
+    border: 1px solid hsl(var(--orbit-ice) / 0.08);
+    transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
+  }
+
+  .orbit-habit-row:hover {
+    border-color: hsl(var(--orbit-ice) / 0.2);
+  }
+
+  .orbit-habit-row-dragging {
+    background: hsl(var(--orbit-slate) / 0.26);
+    border-color: hsl(var(--orbit-cyan) / 0.5);
+    box-shadow: 0 0 18px hsl(var(--orbit-cyan) / 0.2);
+  }
+
+  .orbit-habit-grip {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .orbit-habit-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
+    background: transparent;
+    border: 1px solid transparent;
+    transition: border-color 150ms, background-color 150ms;
+  }
+
+  .orbit-habit-name:hover {
+    border-color: hsl(var(--orbit-ice) / 0.12);
+  }
+
+  .orbit-habit-name:focus {
+    outline: none;
+    background: hsl(var(--orbit-deep) / 0.55);
+    border-color: hsl(var(--orbit-cyan) / 0.6);
+  }
+
+  .orbit-habit-archive:hover:not(:disabled) {
+    color: hsl(var(--orbit-rust));
+    background: hsl(var(--orbit-rust) / 0.14);
+  }
+
+  /* The review card. */
+  .orbit-stat-sm {
+    font-size: 1.25rem;
+  }
+
+  .orbit-habit-head,
+  .orbit-habit-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 3.5rem minmax(4rem, 2fr) 3.5rem 3.5rem;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .orbit-habit-head {
+    padding-bottom: 0.35rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground) / 0.75);
+  }
+
+  .orbit-habit-line {
+    padding: 0.45rem 0;
+  }
+
+  .orbit-habit-line + .orbit-habit-line {
+    border-top: 1px solid hsl(var(--orbit-ice) / 0.07);
+  }
+
+  .orbit-habit-bar {
+    display: block;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: hsl(var(--orbit-slate) / 0.18);
+    overflow: hidden;
+  }
+
+  .orbit-habit-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .orbit-habit-streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .orbit-habit-streak svg {
+    color: hsl(var(--orbit-rust));
+  }
+
+  .orbit-habit-streak-live {
+    color: hsl(var(--orbit-ice));
+    text-shadow: 0 0 10px hsl(var(--orbit-cyan) / 0.5);
+  }
+
+  .orbit-card [tabindex="0"]:focus-visible,
+  .orbit-dialog input:focus-visible {
+    outline: 2px solid hsl(var(--orbit-cyan));
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .orbit-habit-head,
+    .orbit-habit-line {
+      grid-template-columns: minmax(0, 1fr) 3rem minmax(3rem, 1fr) 2.5rem 2.5rem;
+      gap: 0.5rem;
+    }
+  }
+}

@@ -318,7 +318,7 @@ function Aurora() {
  * - Aurora: ribbons (behind the clouds) over a pine treeline, full strength at
  *   night and faint by day.
  *
- * Colours for each phase live in index.css under `[data-phase]`. Sits behind
+ * Colours for each phase live in src/styles/atmosphere.css under `[data-phase]`. Sits behind
  * the page (the parent must create a stacking context) and never takes
  * pointer events.
  */
