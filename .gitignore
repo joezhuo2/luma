@@ -93,6 +93,7 @@ supabase/seed.sql
 # personal Obsidian vault from disk.
 vault/
 Vault/
+!src-tauri/src/vault/
 *.obsidian/
 notes/
 exports/

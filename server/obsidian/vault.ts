@@ -14,31 +14,6 @@ import {
   type VaultNoteDetail,
 } from "../../src/lib/notes/vaultCore";
 
-// Parsing, search, and quick-add formatting live in src/lib/notes/vaultCore.ts so
-// the desktop app's native vault shares them. Re-exported for existing callers.
-export {
-  VaultError,
-  assertQuickAddTags,
-  assertQuickAddText,
-  collectTags,
-  deriveTitle,
-  hasTrailingDayHeading,
-  mergeTags,
-  normalizeDate,
-  normalizeTags,
-  searchNotes,
-  stripMarkdown,
-  toSummary,
-  upsertFrontmatterTags,
-} from "../../src/lib/notes/vaultCore";
-export type {
-  QuickAddResult,
-  SearchHit,
-  TagUpsert,
-  VaultNote,
-  VaultNoteDetail,
-} from "../../src/lib/notes/vaultCore";
-
 /** Directories inside a vault that are never notes. */
 const IGNORED = [
   "**/.obsidian/**",
@@ -69,7 +44,7 @@ export function resolveVaultPath(vaultRoot: string, relPath: string): string {
 }
 
 /** Vault-relative, forward-slashed form of an absolute path. */
-export function toRelative(vaultRoot: string, absPath: string): string {
+function toRelative(vaultRoot: string, absPath: string): string {
   return path.relative(path.resolve(vaultRoot), absPath).replace(/\\/g, "/");
 }
 
@@ -193,10 +168,25 @@ export async function readRawNote(
   }
 }
 
+async function replaceNote(vaultRoot: string, abs: string, rel: string, content: string): Promise<number> {
+  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
+  await fs.writeFile(tmp, content, { encoding: "utf-8" });
+  try {
+    await fs.rename(tmp, abs);
+  } catch {
+    // Windows refuses the swap while another app holds the note open.
+    await fs.rm(tmp, { force: true });
+    await fs.writeFile(abs, content, { encoding: "utf-8" });
+  }
+
+  noteCache.delete(cacheKey(path.resolve(vaultRoot), rel));
+  return (await fs.stat(abs)).mtimeMs;
+}
+
 /**
  * Replace an existing note's whole file, refusing with 409 when its mtime is
  * no longer `expectedMtime`: someone (usually Obsidian) saved it since the
- * editor read it. Mirrors write_note in src-tauri/src/vault.rs, including the
+ * editor read it. Mirrors write_note in src-tauri/src/vault/files.rs, including the
  * write-beside-then-rename so a crash never leaves half a note.
  */
 export async function saveNote(
@@ -229,19 +219,7 @@ export async function saveNote(
 
   requireText(await fs.readFile(abs), rel);
 
-  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
-  await fs.writeFile(tmp, content, { encoding: "utf-8" });
-  try {
-    await fs.rename(tmp, abs);
-  } catch {
-    // Windows refuses the swap while another app holds the note open.
-    await fs.rm(tmp, { force: true });
-    await fs.writeFile(abs, content, { encoding: "utf-8" });
-  }
-
-  noteCache.delete(cacheKey(path.resolve(vaultRoot), rel));
-  const written = await fs.stat(abs);
-  return { path: rel, mtime: written.mtimeMs };
+  return { path: rel, mtime: await replaceNote(vaultRoot, abs, rel, content) };
 }
 
 /**
@@ -273,18 +251,7 @@ export async function createNote(
   }
 
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.crystal-tmp`);
-  await fs.writeFile(tmp, content, { encoding: "utf-8" });
-  try {
-    await fs.rename(tmp, abs);
-  } catch {
-    await fs.rm(tmp, { force: true });
-    await fs.writeFile(abs, content, { encoding: "utf-8" });
-  }
-
-  noteCache.delete(cacheKey(path.resolve(vaultRoot), rel));
-  const written = await fs.stat(abs);
-  return { path: rel, mtime: written.mtimeMs, created: !exists };
+  return { path: rel, mtime: await replaceNote(vaultRoot, abs, rel, content), created: !exists };
 }
 
 /* ------------------------------------------------------------------ *
@@ -296,7 +263,7 @@ function requireText(bytes: Buffer, rel: string): string {
   return bytes.toString("utf-8");
 }
 
-export interface AppendOptions {
+interface AppendOptions {
   /** Merged into the note's frontmatter tag list. */
   tags?: unknown;
   now?: Date;

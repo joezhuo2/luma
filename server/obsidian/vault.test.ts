@@ -3,23 +3,25 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
-  VaultError,
   appendToNote,
-  assertQuickAddTags,
   cachedNotePaths,
-  deriveTitle,
-  hasTrailingDayHeading,
   listNotes,
-  mergeTags,
-  normalizeTags,
   readNote,
   readRawNote,
   saveNote,
   createNote,
   resolveVaultPath,
+} from "./vault";
+import {
+  VaultError,
+  assertQuickAddTags,
+  deriveTitle,
+  hasTrailingDayHeading,
+  mergeTags,
+  normalizeTags,
   searchNotes,
   upsertFrontmatterTags,
-} from "./vault";
+} from "../../src/lib/notes/vaultCore";
 
 let vault: string;
 

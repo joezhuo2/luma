@@ -467,12 +467,7 @@ async fn build_inner(app: &AppHandle, root: PathBuf) -> Result<String, String> {
       .stdin(Stdio::null())
       .stdout(Stdio::piped())
       .stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-      use std::os::windows::process::CommandExt;
-      const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-      command.creation_flags(CREATE_NO_WINDOW);
-    }
+    crate::harness::job::no_window(&mut command);
 
     let mut child: Child = command.spawn().map_err(|err| format!("Could not start npm: {err}"))?;
     *app.state::<InstallerState>().build.lock().unwrap_or_else(|e| e.into_inner()) = Some(child.id());

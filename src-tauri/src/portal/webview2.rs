@@ -21,7 +21,8 @@ use windows::Win32::System::Com::{IStream, STREAM_SEEK_SET};
 use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_MENU, VK_SHIFT};
 
-use super::{shortcut_for, MAIN, SHORTCUT_EVENT};
+use super::shortcuts::shortcut_for;
+use super::{MAIN, SHORTCUT_EVENT};
 
 pub type Snapshot = Result<Vec<u8>, String>;
 

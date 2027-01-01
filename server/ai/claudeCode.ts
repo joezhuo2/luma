@@ -6,13 +6,13 @@ import path from "node:path";
 import { browserArgs, browserPermissions, browserPrompt, hostPrompts, type BrowserEvent } from "./browser";
 import { AiError } from "./errors";
 
-export interface ClaudeLogin {
+interface ClaudeLogin {
   installed: boolean;
   signedIn: boolean;
   plan?: string;
 }
 
-export interface ClaudeCodeInput {
+interface ClaudeCodeInput {
   model: string;
   effort?: string;
   system?: string;
@@ -40,7 +40,7 @@ export function claudeEnv(env: Env = process.env): Env {
   return { ...Object.fromEntries(kept), CLAUDE_CODE_DISABLE_ATTACHMENTS: "1" };
 }
 
-export function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort" | "browser">, systemFile: string): string[] {
+function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort" | "browser">, systemFile: string): string[] {
   return [
     "-p",
     "--input-format=stream-json",

@@ -15,27 +15,6 @@ pub enum Category {
     Any,
 }
 
-impl Category {
-    pub const ALL: [Category; 5] = [
-        Self::Any,
-        Self::Image,
-        Self::Video,
-        Self::Audio,
-        Self::Document,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Image => "Image",
-            Self::Video => "Video",
-            Self::Audio => "Audio",
-            Self::Document => "Document",
-            Self::Archive => "Archive",
-            Self::Any => "Any",
-        }
-    }
-}
-
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum WheelKind {

@@ -29,6 +29,9 @@
 pub mod reader;
 #[cfg(windows)]
 mod webview2;
+mod links;
+mod scripts;
+pub mod shortcuts;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -43,6 +46,9 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, EventTarget, LogicalPosition, LogicalSize, Manager, Rect, Runtime, Url, Webview, WebviewUrl};
 use tauri_plugin_opener::OpenerExt;
 
+use links::{check_id, icon_url, parse_home, stays_in_app, valid_id};
+use scripts::{FADE_IN, FADE_OUT, ICON_JS, SHARE_HOOK, SHOW_NOW, TAKE_SHARE, share_text};
+
 /// Page titles carry unread counts, e.g. `(3) Discord`; the view turns them
 /// into badges.
 const TITLE_EVENT: &str = "portal://title";
@@ -53,7 +59,6 @@ const ICON_EVENT: &str = "portal://icon";
 const SHORTCUT_EVENT: &str = "portal://shortcut";
 const SHARE_EVENT: &str = "portal://share";
 const GAME_PREFIX: &str = "fun--";
-const MAX_SHARE_TEXT: usize = 2000;
 const LABEL_PREFIX: &str = "portal-";
 const MAIN: &str = "main";
 
@@ -98,21 +103,6 @@ const BACKGROUND: Color = Color(5, 5, 10, 255);
 /// are part of that match.
 const BROWSER_ARGS: &str =
   "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache --disk-cache-size=52428800";
-
-/// Fades the page in from transparent. Run just before a hidden webview is
-/// shown; the fade starts on its first frames once visible.
-const FADE_IN: &str = "(() => { const s = document.documentElement && document.documentElement.style; if (!s) return; \
-  clearTimeout(window.__crystalPortalFade); s.transition = 'none'; s.opacity = '0'; \
-  requestAnimationFrame(() => requestAnimationFrame(() => { s.transition = 'opacity 220ms ease-out'; s.opacity = '1'; \
-  window.__crystalPortalFade = setTimeout(() => { s.transition = ''; s.opacity = ''; }, 260); })); })();";
-
-/// Shows the page at once. Used when the view already shows a snapshot of it.
-const SHOW_NOW: &str = "(() => { const s = document.documentElement && document.documentElement.style; if (!s) return; \
-  clearTimeout(window.__crystalPortalFade); s.transition = ''; s.opacity = ''; })();";
-
-/// Fades the visible page out before the view switches to another app.
-const FADE_OUT: &str = "(() => { const s = document.documentElement && document.documentElement.style; if (!s) return; \
-  clearTimeout(window.__crystalPortalFade); s.transition = 'opacity 140ms ease-in'; s.opacity = '0'; })();";
 
 #[derive(Default)]
 pub struct PortalState {
@@ -159,162 +149,6 @@ struct IconPayload {
 struct SharePayload {
   id: String,
   text: String,
-}
-
-const SHARE_HOOK: &str = "(() => { if (window.top !== window) return; \
-  const send = (text) => { if (typeof text !== 'string' || !text) return; \
-  window.__crystalShare = text.slice(0, 2000); const t = document.title; document.title = t + '\\u200b'; \
-  setTimeout(() => { if (document.title === t + '\\u200b') document.title = t; }, 100); }; \
-  const cb = navigator.clipboard; \
-  if (cb && cb.writeText) { const w = cb.writeText.bind(cb); cb.writeText = (text) => { send(text); return w(text); }; } \
-  if (cb && cb.write) { const w = cb.write.bind(cb); cb.write = (items) => { \
-  try { items[0].getType('text/plain').then((b) => b.text()).then(send, () => {}); } catch (e) {} return w(items); }; } \
-  const exec = document.execCommand.bind(document); document.execCommand = (command, ...rest) => { \
-  try { if (String(command).toLowerCase() === 'copy') { const el = document.activeElement; \
-  send(el && typeof el.value === 'string' ? el.value.substring(el.selectionStart || 0, el.selectionEnd || el.value.length) : String(getSelection())); } } catch (e) {} \
-  return exec(command, ...rest); }; \
-  if (navigator.share) { const s = navigator.share.bind(navigator); \
-  navigator.share = (data) => { send(data && data.text); return s(data); }; } })();";
-
-const TAKE_SHARE: &str = "(() => { const t = window.__crystalShare; window.__crystalShare = null; return typeof t === 'string' ? t : null; })()";
-
-fn share_text(json: &str) -> Option<String> {
-  let text: String = serde_json::from_str::<Option<String>>(json).ok()??;
-  (!text.trim().is_empty() && text.len() <= MAX_SHARE_TEXT * 4).then_some(text)
-}
-
-const MAX_ICON_URL: usize = 2048;
-
-/// Returns the largest icon the page declares as an absolute URL, or null.
-const ICON_JS: &str = "(() => { const size = (l) => { const s = (l.getAttribute('sizes') || '').toLowerCase(); \
-  if (s.split(/\\s+/).includes('any')) return 512; \
-  const n = s.split(/\\s+/).map((v) => parseInt(v, 10)).filter((v) => v > 0); \
-  if (n.length) return Math.max(...n); \
-  return /apple-touch-icon/i.test(l.getAttribute('rel') || '') ? 180 : 16; }; \
-  const links = [...document.querySelectorAll('link[rel~=icon], link[rel=apple-touch-icon], link[rel=apple-touch-icon-precomposed]')] \
-  .filter((l) => l.href).sort((a, b) => size(b) - size(a)); \
-  return links.length ? links[0].href : null; })()";
-
-/* ------------------------------------------------------------------ *
- * Validation
- * ------------------------------------------------------------------ */
-
-/// App ids become directory names, so only lowercase letters, digits and
-/// dashes are allowed.
-fn valid_id(id: &str) -> bool {
-  !id.is_empty() && id.len() <= 40 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-}
-
-fn check_id(id: &str) -> Result<(), String> {
-  if valid_id(id) {
-    Ok(())
-  } else {
-    Err(format!("Invalid Portal app id: {id:?}"))
-  }
-}
-
-/// Only https pages with a host can be connected.
-fn parse_home(url: &str) -> Result<Url, String> {
-  let parsed = Url::parse(url).map_err(|_| format!("Not a valid URL: {url}"))?;
-  if parsed.scheme() != "https" || parsed.host_str().is_none() {
-    return Err("Portal apps must use an https:// address".into());
-  }
-  Ok(parsed)
-}
-
-/// The page controls what its icon script returns, so only a short https URL
-/// gets through.
-fn icon_url(json: &str) -> Option<String> {
-  let url: String = serde_json::from_str::<Option<String>>(json).ok()??;
-  if url.len() > MAX_ICON_URL {
-    return None;
-  }
-  let parsed = Url::parse(&url).ok()?;
-  (parsed.scheme() == "https" && parsed.host_str().is_some()).then_some(url)
-}
-
-/// The last two labels of a host: `mail.google.com` gives `google.com`.
-/// Good enough to keep a site's own popups in-app; a two-part public suffix
-/// such as `co.uk` just means those popups open in the browser instead.
-fn site_of(host: &str) -> &str {
-  let host = host.trim_end_matches('.');
-  match host.rmatch_indices('.').nth(1) {
-    Some((i, _)) => &host[i + 1..],
-    None => host,
-  }
-}
-
-fn same_site(home: &Url, target: &Url) -> bool {
-  match (home.host_str(), target.host_str()) {
-    (Some(a), Some(b)) => site_of(a).eq_ignore_ascii_case(site_of(b)),
-    _ => false,
-  }
-}
-
-/// A link clicked on a page asks for a new tab with no size, even when it goes
-/// through the site's own redirect (`google.com/url?q=`); only `window.open`
-/// with a size is a popup the site needs back.
-fn stays_in_app(home: &Url, target: &Url, sized: bool) -> bool {
-  sized && same_site(home, target)
-}
-
-/* ------------------------------------------------------------------ *
- * Helpers
- * ------------------------------------------------------------------ */
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-enum PortalAction {
-  Next,
-  Previous,
-  Close,
-  Reload,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize)]
-pub struct PortalKey {
-  action: PortalAction,
-  key: u32,
-  ctrl: bool,
-  shift: bool,
-  alt: bool,
-}
-
-static SHORTCUTS: Mutex<Option<Vec<PortalKey>>> = Mutex::new(None);
-
-const DEFAULT_SHORTCUTS: [PortalKey; 4] = [
-  PortalKey { action: PortalAction::Next, key: 0x0F, ctrl: true, shift: false, alt: false },
-  PortalKey { action: PortalAction::Previous, key: 0x0F, ctrl: true, shift: true, alt: false },
-  PortalKey { action: PortalAction::Close, key: 0x11, ctrl: true, shift: false, alt: false },
-  PortalKey { action: PortalAction::Reload, key: 0x13, ctrl: true, shift: false, alt: false },
-];
-
-fn safe_shortcut(k: &PortalKey) -> bool {
-  k.ctrl || k.alt || matches!(k.key, 0x3B..=0x44 | 0x57 | 0x58 | 0x64..=0x6E | 0x76)
-}
-
-/// `key` is a scan code (`0xE000` added for extended keys). Bare keys are refused, so an app page
-/// never loses a typed letter.
-#[tauri::command]
-pub fn portal_set_shortcuts(keys: Vec<PortalKey>) {
-  *SHORTCUTS.lock().unwrap() = Some(keys.into_iter().filter(safe_shortcut).collect());
-}
-
-#[cfg_attr(not(windows), allow(dead_code))]
-fn shortcut_in(keys: &[PortalKey], key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<&'static str> {
-  let hit = keys.iter().find(|k| k.key == key && k.ctrl == ctrl && k.shift == shift && k.alt == alt)?;
-  Some(match hit.action {
-    PortalAction::Next => "next",
-    PortalAction::Previous => "previous",
-    PortalAction::Close => "close",
-    PortalAction::Reload => "reload",
-  })
-}
-
-#[cfg_attr(not(windows), allow(dead_code))]
-fn shortcut_for(key: u32, ctrl: bool, shift: bool, alt: bool) -> Option<&'static str> {
-  let set = SHORTCUTS.lock().unwrap();
-  shortcut_in(set.as_deref().unwrap_or(&DEFAULT_SHORTCUTS), key, ctrl, shift, alt)
 }
 
 fn label_of(id: &str) -> String {
@@ -893,99 +727,5 @@ fn remove_dir(dir: &std::path::Path) -> Result<(), String> {
     Ok(()) => Ok(()),
     Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
     Err(err) => Err(format!("Could not delete {}: {err}", dir.display())),
-  }
-}
-
-#[cfg(test)]
-mod tests {
-  use super::*;
-
-  #[test]
-  fn ids_are_safe_directory_names() {
-    assert!(valid_id("discord"));
-    assert!(valid_id("my-app-2"));
-    assert!(!valid_id(""));
-    assert!(!valid_id("Discord"));
-    assert!(!valid_id("../escape"));
-    assert!(!valid_id("a/b"));
-    assert!(!valid_id("a\\b"));
-    assert!(!valid_id(&"a".repeat(41)));
-  }
-
-  #[test]
-  fn icon_must_be_a_short_https_url() {
-    assert_eq!(icon_url("\"https://a.com/i.png\""), Some("https://a.com/i.png".into()));
-    assert_eq!(icon_url("null"), None);
-    assert_eq!(icon_url("\"data:image/png;base64,AAAA\""), None);
-    assert_eq!(icon_url("\"http://a.com/i.png\""), None);
-    assert_eq!(icon_url("\"javascript:alert(1)\""), None);
-    assert_eq!(icon_url("not json"), None);
-    assert_eq!(icon_url(&format!("\"https://a.com/{}\"", "a".repeat(2048))), None);
-  }
-
-  #[test]
-  fn share_must_be_short_text() {
-    assert_eq!(share_text("\"Wordle 1,234 4/6\""), Some("Wordle 1,234 4/6".into()));
-    assert_eq!(share_text("null"), None);
-    assert_eq!(share_text("\"  \""), None);
-    assert_eq!(share_text("42"), None);
-    assert_eq!(share_text(&format!("\"{}\"", "a".repeat(MAX_SHARE_TEXT * 4 + 1))), None);
-  }
-
-  #[test]
-  fn home_must_be_https_with_host() {
-    assert!(parse_home("https://discord.com/app").is_ok());
-    assert!(parse_home("http://discord.com").is_err());
-    assert!(parse_home("javascript:alert(1)").is_err());
-    assert!(parse_home("file:///C:/Windows").is_err());
-    assert!(parse_home("discord.com").is_err());
-  }
-
-  #[test]
-  fn tab_shortcuts_need_ctrl_without_alt() {
-    assert_eq!(shortcut_for(0x0F, true, false, false), Some("next"));
-    assert_eq!(shortcut_for(0x0F, true, true, false), Some("previous"));
-    assert_eq!(shortcut_for(0x11, true, false, false), Some("close"));
-    assert_eq!(shortcut_for(0x13, true, false, false), Some("reload"));
-    assert_eq!(shortcut_for(0x13, false, false, false), None);
-    assert_eq!(shortcut_for(0x0F, true, false, true), None);
-    assert_eq!(shortcut_for(0x1E, true, false, false), None);
-  }
-
-  #[test]
-  fn chosen_shortcuts_replace_the_defaults_and_never_take_bare_keys() {
-    let next = PortalKey { action: PortalAction::Next, key: 0x31, ctrl: false, shift: false, alt: true };
-    let bare = PortalKey { alt: false, ..next };
-    assert!(safe_shortcut(&next));
-    assert!(!safe_shortcut(&bare));
-    assert_eq!(shortcut_in(&[next], 0x31, false, false, true), Some("next"));
-    assert_eq!(shortcut_in(&[next], 0x0F, true, false, false), None);
-  }
-
-  #[test]
-  fn site_is_last_two_host_labels() {
-    assert_eq!(site_of("mail.google.com"), "google.com");
-    assert_eq!(site_of("discord.com"), "discord.com");
-    assert_eq!(site_of("localhost"), "localhost");
-    assert_eq!(site_of("a.b.c.example.org."), "example.org");
-  }
-
-  #[test]
-  fn popups_on_the_same_site_stay_in_app() {
-    let home = Url::parse("https://discord.com/app").unwrap();
-    assert!(same_site(&home, &Url::parse("https://ptb.discord.com/login").unwrap()));
-    assert!(same_site(&home, &Url::parse("https://DISCORD.com/x").unwrap()));
-    assert!(!same_site(&home, &Url::parse("https://discord.gg/abc").unwrap()));
-    assert!(!same_site(&home, &Url::parse("https://evil-discord.com").unwrap()));
-    assert!(!same_site(&home, &Url::parse("about:blank").unwrap()));
-  }
-
-  #[test]
-  fn only_sized_same_site_popups_stay_in_app() {
-    let home = Url::parse("https://mail.google.com/mail").unwrap();
-    let redirect = Url::parse("https://www.google.com/url?q=https://example.com").unwrap();
-    assert!(stays_in_app(&home, &redirect, true));
-    assert!(!stays_in_app(&home, &redirect, false));
-    assert!(!stays_in_app(&home, &Url::parse("https://example.com").unwrap(), true));
   }
 }

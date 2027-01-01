@@ -26,7 +26,7 @@ export type Db = Partial<Record<Table, Row[]>>;
 type Scalar = string | number | boolean | null;
 const FILTER_OPS = ["eq", "gt", "gte", "lt"] as const;
 
-export interface Filter {
+interface Filter {
   column: string;
   op: (typeof FILTER_OPS)[number];
   value: Scalar;
@@ -46,7 +46,7 @@ export interface Query {
   ignoreDuplicates?: boolean;
 }
 
-export const DUPLICATE = "23505";
+const DUPLICATE = "23505";
 
 const MAX_ROWS = 5000;
 const UNIQUE: Partial<Record<Table, string[]>> = {
@@ -143,7 +143,7 @@ function shape(rows: Row[], q: Query): Row[] {
   return columns ? out.map((r) => Object.fromEntries(columns.map((c) => [c, r[c] ?? null]))) : out;
 }
 
-export interface QueryContext {
+interface QueryContext {
   now(): string;
   newId(): string;
 }

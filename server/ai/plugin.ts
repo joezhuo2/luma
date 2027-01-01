@@ -1,7 +1,7 @@
 import type { ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
 import type { RequireUser } from "../auth/requireUser";
-import { readJsonBody, sendJson } from "../calendar/plugin";
+import { apiPlugin, checkUser, readJsonBody, sendError, sendJson } from "../http";
 import { chat, chatStream, parseChatInput } from "./chat";
 import { MAIN, PLANS, type Plan } from "./accounts";
 import { answerBrowser } from "./browser";
@@ -14,16 +14,6 @@ import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/ai";
 const MAX_CHAT_BYTES = 15 * 1024 * 1024;
-
-function sendError(res: ServerResponse, err: unknown) {
-  if (err instanceof AiError) {
-    sendJson(res, err.status, { error: err.message });
-    return;
-  }
-  const message = errorText(err);
-  console.error("[ai] request failed:", message);
-  sendJson(res, 500, { error: message });
-}
 
 async function stream(res: ServerResponse, work: (write: (e: unknown) => void, signal: AbortSignal) => Promise<unknown>) {
   const stop = new AbortController();
@@ -68,8 +58,7 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
 
     return (async () => {
       try {
-        if (!requireUser) throw new AiError("Auth is not configured on the server", 503);
-        if (!(await requireUser(req))) throw new AiError("Unauthorized", 401);
+        await checkUser(req, requireUser);
         const route = url.pathname.slice(ROUTE_PREFIX.length);
         const method = (req.method ?? "GET").toUpperCase();
 
@@ -148,21 +137,12 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
 
         throw new AiError(`Unknown route: ${url.pathname}`, 404);
       } catch (err) {
-        sendError(res, err);
+        sendError(res, err, "ai");
       }
     })();
   };
 }
 
 export function aiApi(ai: AiConfig, requireUser?: RequireUser): Plugin {
-  const middleware = createAiMiddleware(ai, requireUser);
-  return {
-    name: "luna:ai-api",
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
-  };
+  return apiPlugin("ai", createAiMiddleware(ai, requireUser));
 }

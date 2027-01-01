@@ -102,6 +102,13 @@ mod imp {
 
 pub use imp::Job;
 
+pub(crate) fn no_window(command: &mut std::process::Command) {
+  #[cfg(windows)]
+  std::os::windows::process::CommandExt::creation_flags(command, 0x0800_0000);
+  #[cfg(not(windows))]
+  let _ = command;
+}
+
 /// Last resort for a child that could not be placed in a job.
 pub fn kill_tree(pid: u32) {
   #[cfg(windows)]

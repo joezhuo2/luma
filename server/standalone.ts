@@ -5,6 +5,7 @@ import { createAiConfig, type AiEnv } from "./ai/config";
 import { createAiMiddleware } from "./ai/plugin";
 import { createCalendarMiddleware } from "./calendar/plugin";
 import { createDataMiddleware } from "./data/plugin";
+import { sendJson } from "./http";
 import { createMailMiddleware } from "./mail/plugin";
 import { createObsidianMiddleware } from "./obsidian/plugin";
 import { createPlaidMiddleware } from "./plaid/plugin";
@@ -18,13 +19,13 @@ import { errorText } from "../src/lib/values";
  * Nothing else may call the sidecar cross-origin — a random web page open in
  * the user's browser must not be able to read the vault through it.
  */
-export const DESKTOP_ORIGINS = new Set([
+const DESKTOP_ORIGINS = new Set([
   "http://tauri.localhost",
   "https://tauri.localhost",
   "tauri://localhost",
 ]);
 
-export interface ApiEnv extends AiEnv {
+interface ApiEnv extends AiEnv {
   OBSIDIAN_VAULT_PATH?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -44,7 +45,7 @@ export interface ApiEnv extends AiEnv {
   VITE_SUPABASE_ANON_KEY?: string;
 }
 
-export interface ApiHandlerOptions {
+interface ApiHandlerOptions {
   env: ApiEnv;
   requireUser?: RequireUser;
   /** Where `.env.local` lives, so the calendar refresh token is written back there. */
@@ -52,13 +53,6 @@ export interface ApiHandlerOptions {
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
-
-function sendJson(res: ServerResponse, status: number, payload: unknown) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(payload));
-}
 
 /**
  * The vault and calendar middleware from the Vite plugins, mounted on a bare

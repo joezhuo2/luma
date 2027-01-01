@@ -8,7 +8,7 @@ import { type Db, type Query, type Row, type Table, TABLES, runQuery, tablesFor 
 const DIR = "data";
 const META = "meta.json";
 
-export interface DataMeta {
+interface DataMeta {
   importedAt?: string;
   skippedAt?: string;
 }
@@ -73,5 +73,3 @@ export function createDataStore(rootDir: string) {
     },
   };
 }
-
-export type DataStore = ReturnType<typeof createDataStore>;

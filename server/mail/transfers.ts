@@ -73,7 +73,7 @@ export function toMailItem(account: StoredAccount, m: FetchedMessage): MailItem 
   };
 }
 
-export const SCAN_DAYS = 365;
+const SCAN_DAYS = 365;
 
 export const scanQuery = (now: number) =>
   `after:${Math.floor((now - SCAN_DAYS * DAY_MS) / 1000)} (from:payments.interac.ca OR from:paypal OR subject:(card OR purchase OR transaction OR charged OR activity OR withdrawal))`;

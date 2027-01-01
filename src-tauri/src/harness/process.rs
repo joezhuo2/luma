@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-use super::job::{kill_tree, Job};
+use super::job::{kill_tree, no_window, Job};
 
 const LOG_ROTATE_BYTES: u64 = 5 * 1024 * 1024;
 
@@ -104,12 +104,7 @@ impl Registry {
       .stdin(Stdio::piped())
       .stdout(Stdio::piped())
       .stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-      use std::os::windows::process::CommandExt;
-      const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-      command.creation_flags(CREATE_NO_WINDOW);
-    }
+    no_window(&mut command);
 
     let mut child: Child = command
       .spawn()

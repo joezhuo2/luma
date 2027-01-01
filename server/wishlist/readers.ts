@@ -1,9 +1,9 @@
 import { AMAZON, tidyLink } from "../../src/lib/finance/productLink";
 import { isObject } from "../../src/lib/values";
 
-export type Availability = "in" | "out" | "preorder" | "limited";
+type Availability = "in" | "out" | "preorder" | "limited";
 
-export interface ProductDetails {
+interface ProductDetails {
   url: string;
   name: string | null;
   image: string | null;

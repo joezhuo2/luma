@@ -117,10 +117,6 @@ export interface MailListItem {
   url: string;
 }
 
-export interface MailMessages {
-  items: MailListItem[];
-}
-
 export interface FetchedMessage {
   messageId: string;
   from: string;

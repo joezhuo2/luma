@@ -8,13 +8,13 @@ import { CalendarError } from "./errors";
  * https://developers.google.com/calendar/api/v3/reference
  */
 
-export interface GoogleEventDateTime {
+interface GoogleEventDateTime {
   date?: string | null;
   dateTime?: string | null;
   timeZone?: string | null;
 }
 
-export interface GoogleEvent {
+interface GoogleEvent {
   id?: string | null;
   status?: string | null;
   summary?: string | null;
@@ -47,7 +47,7 @@ interface GoogleList<T> {
  * "YYYY-MM-DD" + "HH:MM" strings the rest of Luna already uses, so the
  * month grid can keep comparing dates as strings.
  */
-export interface AppEvent {
+interface AppEvent {
   id: string;
   calendarId: string;
   summary: string;
@@ -71,7 +71,7 @@ export interface AppEvent {
   color?: string;
 }
 
-export interface AppCalendar {
+interface AppCalendar {
   id: string;
   summary: string;
   primary: boolean;
@@ -202,7 +202,7 @@ export function toGoogleEvent(input: EventInput): GoogleEvent {
   return body;
 }
 
-export type Frequency = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+type Frequency = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
 
 /** Compose the single RRULE line the event form supports. */
 export function buildRecurrence(
@@ -348,7 +348,7 @@ export interface CalendarSource {
   first: boolean;
 }
 
-export interface SourcedCalendar extends AppCalendar {
+interface SourcedCalendar extends AppCalendar {
   account: string;
   googleId: string;
   client: OAuth2Client;
@@ -394,19 +394,6 @@ export async function listAllEvents(
   const loaded = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   if (calendars.length > 0 && loaded.length === 0) throw (settled[0] as PromiseRejectedResult).reason;
   return loaded.flat().sort((a, b) => a.startISO.localeCompare(b.startISO));
-}
-
-export async function getEvent(
-  auth: OAuth2Client,
-  calendarId: string,
-  eventId: string,
-): Promise<AppEvent> {
-  const data = await call<GoogleEvent>(
-    auth,
-    "GET",
-    eventsPath(calendarId, eventId),
-  );
-  return toAppEvent(data, calendarId);
 }
 
 export async function createEvent(

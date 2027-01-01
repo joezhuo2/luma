@@ -50,10 +50,6 @@ pub fn staging_dir() -> PathBuf {
     env::temp_dir().join("crystal-converter-import")
 }
 
-pub fn clear_staging() {
-    let _ = fs::remove_dir_all(staging_dir());
-}
-
 pub fn is_staged(path: &Path) -> bool {
     path.starts_with(staging_dir())
 }

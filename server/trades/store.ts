@@ -4,7 +4,7 @@ import type { Dividend, FxConversion, MissedTrade, TradeEvent, TradeJournal, Tra
 
 const FILE = "trades.json";
 
-export interface TradesState {
+interface TradesState {
   known: Record<string, string[]>;
   events: TradeEvent[];
   fx: FxConversion[];
@@ -72,5 +72,3 @@ export function createTradesStore(rootDir: string) {
 
   return { read, update };
 }
-
-export type TradesStore = ReturnType<typeof createTradesStore>;
