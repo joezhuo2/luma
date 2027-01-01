@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.1] - 2027-01-01 - Screenshots and recordings from the taskbar, and one theme for every colour.
+
 ### Added
 
 - **Screenshots and screen recording in the taskbar** ([#306](https://github.com/joezhuo2/luna/issues/306)). `Win+Shift+S` or Print Screen takes a picture, `Win+Shift+R` records a video with the PC's sound and, if you want, the microphone. Drag an area, click a window or press Enter for the whole screen. Both keys can be changed, or given back to Windows, in **Settings → Taskbar**.
