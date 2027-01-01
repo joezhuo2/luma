@@ -76,7 +76,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Card look | Header, body, list rows with "+N more", small bar chart | `src/components/cards/CardFrame.tsx`, `CardBars.tsx` (row maths in `cardRows.ts`) | `CardFrame`, `CardSections`, `CardLine`, `CardBars` |
 | Section backdrops | The section's picture behind a home card, when switched on in Settings | `src/components/views/HomeCard.tsx` | `HomeCard` |
 | Clock | Time, date, habits, week | `src/components/views/home/Clock.tsx` | `Clock` |
-| Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/home/WeatherWidget.tsx` | `WeatherWidget`, `HomeWeatherIcon` |
+| Weather widget | Current conditions card, or a line asking for a city or saying the weather is unavailable | `src/components/views/home/WeatherWidget.tsx` | `WeatherWidget`, `WeatherIcon` |
 | Vault sticker | Money summary | `src/components/views/home/VaultSticker.tsx` | `VaultSticker` |
 | Today in order | One day across sections: the next thing in one cell, the whole day when larger; also on The Horizon, hidden at first | `src/components/day/card.tsx`, `DayCard.tsx`, `useDay.ts` (rows in `src/lib/calendar/dayTimeline.ts`) | `DAY_CARD`, `DayCard` |
 | Engine widget | Upcoming tasks | `src/components/views/home/EngineWidget.tsx` | `EngineWidget` |

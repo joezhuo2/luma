@@ -132,6 +132,7 @@ src/
 │   ├── weather/                # manifest.ts + the page and its components
 │   │   ├── WeatherPage.tsx     # Detailed weather view
 │   │   ├── WeatherCards.tsx    # The Atmosphere's cards
+│   │   ├── WeatherIcon.tsx     # Icon for a weather code, shared with Home
 │   │   └── AirSunCards.tsx     # Atmosphere cards: air quality (AQHI), UV index, daylight bar
 │   ├── archive/                # manifest.ts + the page and its components
 │   │   ├── ArchivePage.tsx     # Vault browser: search and panes
