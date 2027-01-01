@@ -27,6 +27,7 @@ describe("the folders of The Signal", () => {
     expect(siteNote(folders, "instagram", "studied")).toBe("career/posts/_studied.md");
     expect(postFolders(folders)).toHaveLength(1);
     expect(guideNotes(OLD, folders, "x")).toEqual(["career/x-scoreboard.md"]);
+    expect(guideNotes([...OLD, "career/posts/_chats/study-reels.md", "projects/video-machine.md"], folders, "instagram")).toEqual(["projects/video-machine.md"]);
     expect(signalFolders([])).toMatchObject({ x: "Posts", shared: "Posts" });
   });
 

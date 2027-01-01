@@ -71,5 +71,5 @@ const OLD_GUIDES = { post: /(^|\/)(x-scoreboard|post-performance-rules)\.md$/i, 
 
 export function guideNotes(paths: string[], folders: SignalFolders, site: Site): string[] {
   if (hasOwnFolder(folders, site)) return GUIDES.map((name) => siteNote(folders, site, name)).filter((path) => paths.includes(path));
-  return paths.filter((p) => (site === INSTAGRAM ? OLD_GUIDES.reel.test(p) && !p.startsWith(`${folders.instagram}/`) : OLD_GUIDES.post.test(p))).slice(0, 4);
+  return paths.filter((p) => (site === INSTAGRAM ? OLD_GUIDES.reel.test(p) && !isInside(folders, p) : OLD_GUIDES.post.test(p))).slice(0, 4);
 }
