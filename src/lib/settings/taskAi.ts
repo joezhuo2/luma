@@ -74,7 +74,7 @@ export function claudeFor(id: AiTaskId): { model: string; effort: string } {
   const { any, area } = AI_TASKS.find((t) => t.id === id)!;
   const signal = area === "signal";
   const usual = assistantAi("signal");
-  const model = any ? own.model || undefined : own.model;
+  const model = any ? ((own.provider ?? usual?.provider) === "claude" && own.model) || undefined : own.model;
   return {
     model: model ?? (signal ? (usual?.provider === "claude" && usual.model) || "opus" : savedVoyageModel()),
     effort: own.effort ?? (signal ? "high" : ""),

@@ -384,3 +384,22 @@ it("starts a session for an older chat with what was said before", async () => {
   expect(fake.run.mock.calls[0]![0].text).toContain("The chat so far:\n\nThe user:\nWhich hook?\n\nYou:\nThe first one");
   expect(signalChat.get().chat).toMatchObject({ mode: "chat", session: fake.run.mock.calls[0]![0].session });
 });
+
+it("goes on in a new session when Claude no longer has the old one", async () => {
+  fake.subscription = true;
+  fake.run.mockImplementationOnce(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "The first one" }));
+  render();
+  ask("Which hook?");
+  expect(await screen.findByText("The first one")).toBeInTheDocument();
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
+  fake.run.mockRejectedValueOnce(new Error("This chat can't go on any more. Start a new one."));
+  fake.run.mockImplementationOnce(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Because it is short" }));
+  ask("Why?");
+  expect(await screen.findByText("Because it is short")).toBeInTheDocument();
+  const [first, lost, again] = fake.run.mock.calls.map((c) => c[0] as ClaudeRunInput);
+  expect(lost).toMatchObject({ resume: true, session: first!.session });
+  expect(again).toMatchObject({ resume: false, mode: "chat" });
+  expect(again!.session).not.toBe(first!.session);
+  expect(again!.text).toContain("You:\nThe first one");
+  expect(signalChat.get().chat.session).toBe(again!.session);
+});

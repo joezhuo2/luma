@@ -4,6 +4,7 @@ import { streamEvents, type ClaudeRunEvent } from "@/lib/ai/ai";
 import { ApiError, apiRequest } from "@/lib/data/apiRequest";
 import { patchRows, type RowPatch } from "./tracker";
 import { createListeners } from "@/lib/data/store";
+import { isDesktop } from "@/lib/native/platform";
 import { getVaultStatus } from "@/lib/native/vaultNative";
 import { readStored, writeStored } from "@/lib/data/stored";
 
@@ -39,7 +40,7 @@ export interface SkillFiles {
   resume: boolean;
 }
 
-export const skillPlace = async () => ({ vault: (await getVaultStatus().catch(() => null))?.path ?? "", data: skillChoice.get().data });
+export const skillPlace = async () => ({ vault: isDesktop() ? ((await getVaultStatus()).path ?? "") : "", data: skillChoice.get().data });
 
 const post = async <T>(route: string, body: object) => apiRequest<T>(`/api/ai/skill/${route}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...(await skillPlace()) }) }, "Job folder error");
 

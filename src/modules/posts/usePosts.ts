@@ -77,8 +77,8 @@ export function usePosts() {
 export const readGuides = async (paths: string[]) =>
   (await Promise.all(paths.slice(0, 4).map((path) => fetchRawNote(path).then((r) => ({ path, text: r.content }), () => null)))).filter((n): n is { path: string; text: string } => !!n);
 
-const readEach = async <T,>(folders: SignalFolders, name: "comments" | "replies", read: (raw: string | null) => T[]) =>
-  (await Promise.all(postFolders(folders).map(async ({ sites }) => read((await readNoteOrNull(siteNote(folders, sites[0]!, name)))?.content ?? null)))).flat();
+const readEach = async <T extends { platform: Platform }>(folders: SignalFolders, name: "comments" | "replies", read: (raw: string | null) => T[]) =>
+  (await Promise.all(postFolders(folders).map(async ({ sites }) => read((await readNoteOrNull(siteNote(folders, sites[0]!, name)))?.content ?? null).filter((n) => sites.includes(n.platform))))).flat();
 export const loadComments = async (folders: SignalFolders) => (await readEach(folders, "comments", readComments)).sort((a, b) => b.at.localeCompare(a.at));
 export const loadReplies = async (folders: SignalFolders) => (await readEach(folders, "replies", readReplies)).sort((a, b) => b.at.localeCompare(a.at));
 

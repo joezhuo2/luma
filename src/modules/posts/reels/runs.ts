@@ -18,6 +18,7 @@ export interface RunStep {
   resume?: boolean;
   once?: boolean;
   images?: string[];
+  again?: RunStep;
 }
 
 export type NextStep = (say: (text: string) => void, files: ReadonlySet<string>, signal: AbortSignal) => Promise<RunStep | null>;

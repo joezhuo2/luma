@@ -31,6 +31,14 @@ describe("the folders of The Signal", () => {
     expect(signalFolders([])).toMatchObject({ x: "Posts", shared: "Posts" });
   });
 
+  it("keeps the older notes of a site that has not moved yet", () => {
+    const paths = [...OLD, "career/x/_guide.md"];
+    const folders = signalFolders(paths);
+    expect(hasOwnFolder(folders, "x")).toBe(true);
+    expect(hasOwnFolder(folders, "linkedin")).toBe(false);
+    expect(guideNotes(paths, folders, "linkedin")).toEqual(["career/x-scoreboard.md"]);
+  });
+
   it("is not fooled by a folder with the same name that holds no site notes", () => {
     expect(signalFolders([...OLD, "projects/linkedin/readme.md", "archive/x/old.md"])).toEqual(signalFolders(OLD));
   });

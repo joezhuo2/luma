@@ -33,7 +33,11 @@ const isIn = (root: string, at: string) => {
   return !!from && !path.isAbsolute(from) && from.split(path.sep)[0] !== "..";
 };
 
-const vaultOf = (vault: unknown): string => (typeof vault === "string" && path.isAbsolute(vault) && isFolder(vault) ? path.resolve(vault) : "");
+function vaultOf(vault: unknown): string {
+  if (!vault) return "";
+  if (typeof vault !== "string" || !path.isAbsolute(vault) || !isFolder(vault)) throw new AiError("Your vault folder could not be found. Connect it and try again", 400);
+  return path.resolve(vault);
+}
 
 export function dataFolder(folder: string, vault: string, picked: unknown = ""): string {
   if (typeof picked === "string" && picked.trim()) {
@@ -158,7 +162,7 @@ export const skillRules = (vault: string, browser: BrowserRule = "never", data =
     "Never submit an application, even when a command says to or the user approves one. Fill in the form, leave it open in Chrome, set the row to `prepared`, and tell the user to check it and press submit. Never press a button that sends, applies or finishes, such as Submit, Send, Apply now or Easy Apply, and never press Enter in a form. When the user says they submitted one, set its row to `submitted`.",
     "In the shell only `node tools/fetch-jobs.mjs`, `node tools/cache.mjs`, tectonic, reading GitHub with `gh`, and plain reading such as cat, head, grep, sort and wc work. Python, `node -e`, awk, curl, mkdir, rm and heredocs (`<<`) are refused, and one refused part refuses the whole line. To hand over data, save it in `me/` with Write and pass the file, as in `node tools/cache.mjs filter < me/feed.json > me/new.json`, and use these two names again each time. Change me/tracker.csv with Edit, and count or compare its rows by reading them.",
     "When a tool is refused, first do the same thing in a way that is allowed here, such as the allowed parts of a line on their own. Only when nothing allowed does it, go on without it and say what was left out.",
-    data && `The user keeps their job data in ${data}. Wherever a command, a file or a line here says \`me/\`, use that folder by its whole path, and never the \`me\` folder beside the commands.`,
+    data && `The user keeps their job data in ${data}. Wherever a command, a file or a line here says \`me/\`, use that folder by its whole path, and never the \`me\` folder beside the commands. So that the tools use it too, always add \`--companies "${path.join(data, "companies.json")}"\` to fetch-jobs.mjs and \`--cache "${path.join(data, "cache.json")}"\` to cache.mjs, whatever the command.`,
     browserPrompt(browser),
     "Keep the header line and column order of me/tracker.csv. Luna reads it, and may change `status`, `furthest_round` and `date` in it from the user's mail, so read it again before you change it.",
     "When the user tells you something about themselves, save it as the profile rules say, even when they ask nothing.",

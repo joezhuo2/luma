@@ -114,6 +114,8 @@ You run inside The Signal, a page of the Luna app:
 - ${NOTIFICATIONS}
 - ${CHECK_RULE}
 
+- The routine may still name older places. The log is ${folders.shared}/${LOG_FILE}, the priorities are ${folders.shared}/${PRIORITIES_FILE}, and the notes of each site are the ones named below. Use these, and never make a second one elsewhere.
+
 ${guideRule(folders, PLATFORMS)}
 
 ${keepRule(folders, PLATFORMS)}

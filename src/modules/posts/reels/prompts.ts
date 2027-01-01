@@ -141,7 +141,7 @@ export const todayPrompt = (f: ReelFacts, idOf: (r: Reel) => string, film: boole
     problems.length ? `Luna just synced the numbers, except:\n${problems.map((p) => `- ${p}`).join("\n")}` : "Luna just synced the numbers, so they are fresh.",
     `Do this in order:
 
-1. ${reading(f.folders)}
+1. ${reading(f.folders)} Where the routine names an older place for a note that these steps name, use the one here.
 2. Look back at the reels of the last days: how each did against the median, and why that may be. Update only the "${LEARNED}" section of ${reelLessonsPath(f.folders)}, with its **Works**, **Fails** and **Try next** lists, up to 5 items each with the evidence. Keep what still holds, and never conclude much from one reel.
 3. Decide whether today is a day to post, from the routine, the pace and whether there is something real to show. If not, say why and stop after step 5.
 4. Save exactly one idea as a note with status idea: hook, plan, why, and the hooks of two more openings. ${film ? "It is filmed right after this, without asking the user." : "The user films it later."}

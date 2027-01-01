@@ -11,6 +11,7 @@ type SiteNote = "guide" | "rules" | "lessons" | "findings" | "studied" | "analys
 
 const KEY = "luna-posts-folders";
 const NAMES: Record<FolderName, string> = { linkedin: "linkedin", x: "x", instagram: "reels", shared: "signal" };
+const OLD_POSTS = /(^|\/)posts$/i;
 const OLD_REELS = /^(.*(?:^|\/)posts)\/reels$/i;
 
 const { emit, subscribe } = createListeners();
@@ -51,7 +52,7 @@ export function signalFolders(paths: string[], picked: Partial<SignalFolders> = 
   return { linkedin: at("linkedin", old), x: at("x", old), instagram: at("instagram", `${old}/reels`), shared: at("shared", old) };
 }
 
-export const hasOwnFolder = (folders: SignalFolders, site: Site) => (site === INSTAGRAM ? !OLD_REELS.test(folders.instagram) : folders.x !== folders.linkedin);
+export const hasOwnFolder = (folders: SignalFolders, site: Site) => (site === INSTAGRAM ? !OLD_REELS.test(folders.instagram) : folders.x !== folders.linkedin && !OLD_POSTS.test(folders[site]));
 
 export function siteNote(folders: SignalFolders, site: Site, name: SiteNote): string {
   const old = site === INSTAGRAM ? OLD_REELS.exec(folders.instagram)?.[1] : undefined;

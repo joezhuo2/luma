@@ -29,6 +29,13 @@ describe("the AI of each task", () => {
     expect(taskAi("signal-chat")?.provider).not.toBe("nim");
   });
 
+  it("never hands the model of another provider to Claude", () => {
+    taskChoices.set("signal-chat", { provider: "nim", model: "other/model" });
+    expect(claudeFor("signal-chat").model).toBe("opus");
+    taskChoices.set("signal-chat", { provider: "claude", model: "haiku" });
+    expect(claudeFor("signal-chat").model).toBe("haiku");
+  });
+
   it("ignores saved nonsense", () => {
     localStorage.setItem("luna-task-ai", JSON.stringify({ "signal-chat": { provider: "x", model: 3, effort: "huge" }, other: {} }));
     expect(claudeFor("signal-chat")).toEqual({ model: "opus", effort: "high" });

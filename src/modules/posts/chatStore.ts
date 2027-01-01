@@ -109,10 +109,9 @@ async function askClaude(job: RunJob, task: AiTaskId, before: AskChat, said: str
     for (const next of steps) {
       const ask = await Promise.race([next(say, files, ctl.signal), stopped]);
       if (!ask) break;
-      const { session = chat.session!, resume = before.turns.length > 0, mode, once } = ask;
       let heard = false;
       say("Thinking…");
-      await streamRun(
+      const go = ({ session = chat.session!, resume = before.turns.length > 0, mode, once, ...ask }: RunStep) => streamRun(
         { ...basics, ...(mode === "make" && claudeFor("signal-film")), text: ask.text, session, resume, images: ask.images ?? images, ...(once && { once }), ...(mode && { mode, reels: reelSettings.get().dir }) },
         (e) => {
           if (!heard) {
@@ -133,6 +132,10 @@ async function askClaude(job: RunJob, task: AiTaskId, before: AskChat, said: str
         ctl.signal,
         ...(mode === "chat" ? [chat.id] : []),
       );
+      await go(ask).catch((err: unknown) => {
+        if (heard || !ask.again || !GONE.test(errorText(err))) throw err;
+        return go(ask.again);
+      });
       cancel();
       if (answer.trim() || text.trim()) answers.push(answer.trim() || text.trim());
       [text, answer] = ["", ""];
@@ -207,6 +210,8 @@ const giveBack = (draft: string, quote: string, images: string[]) => {
   if (!get().draft && !get().images.length) set({ draft, quote, images });
 };
 
+const firstStep = (job: RunJob, said: string, platform: Platform, turns: AskTurn[]): RunStep => ({ text: chatPrompt(job.folders, said, platform, new Date(), turns.length ? earlierText(turns) : ""), resume: false });
+
 const withBrowser =
   (chat: AskChat, ask: string, step: () => RunStep): NextStep =>
   async (_say, _files, signal) => {
@@ -215,6 +220,7 @@ const withBrowser =
     return { ...step(), mode: "chat", ...(once && { once }) };
   };
 
+const GONE = /can't go on any more/;
 let checking = false;
 
 async function send(job: ChatJob) {
@@ -230,19 +236,19 @@ async function send(job: ChatJob) {
     set({ draft: "", quote: "", images: [] });
     const restore = () => get().chat.id === before.id && giveBack(typed, quote, images);
     if (platform === INSTAGRAM) await askClaude(job, "signal-reels", before, said, followSteps(job.folders, before, said), restore, images);
-    else await askClaude(job, "signal-chat", before, said, [withBrowser(before, ask, () => ({ text: followUp(job.folders, said, platform) }))], restore, images);
+    else await askClaude(job, "signal-chat", before, said, [withBrowser(before, ask, () => ({ text: followUp(job.folders, said, platform), again: { ...firstStep(job, said, platform, before.turns), mode: "chat", session: crypto.randomUUID() } }))], restore, images);
     return;
   }
   const { ai } = job;
   if (!ai) return;
   checking = true;
+  set({ draft: "", quote: "", images: [] });
   const onCode = await onClaudeCode(ai).finally(() => (checking = false));
-  if (get().live || get().chat.id !== before.id) return;
+  if (get().live || get().chat.id !== before.id) return giveBack(typed, quote, images);
   if (onCode) {
     const said = withQuote(quote, ask);
     const started: AskChat = { ...before, session: crypto.randomUUID(), mode: "chat" };
-    set({ draft: "", quote: "", images: [] });
-    const first = withBrowser(started, ask, () => ({ text: chatPrompt(job.folders, said, platform, new Date(), before.turns.length ? earlierText(before.turns) : ""), resume: false }));
+    const first = withBrowser(started, ask, () => firstStep(job, said, platform, before.turns));
     await askClaude(job, "signal-chat", started, said, [first], () => {
       keep({ ...latest(started), turns: before.turns, session: before.session, mode: before.mode });
       if (get().chat.id === before.id) giveBack(typed, quote, images);
@@ -262,7 +268,6 @@ async function send(job: ChatJob) {
   };
   const { paint, cancel } = paced(live);
   box.begin(chat, ctl);
-  set({ draft: "", quote: "", images: [] });
   live();
   void save(job.folders.shared, chat, job.onSaved);
   try {

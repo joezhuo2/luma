@@ -81,12 +81,14 @@ describe("job skill folder", () => {
     expect(run.data).toBe(data);
     expect(skillSettings(dir, "never", data).permissions.allow.filter((r) => r.startsWith("Edit"))).toEqual([editRule(path.dirname(data), "me", "/**")]);
     expect(skillRules(vault, "never", data)).toContain(`job data in ${data}`);
+    expect(skillRules(vault, "never", data)).toContain(`--companies "${path.join(data, "companies.json")}"`);
   });
 
   it("starts Claude with checked input, never lets it change its own tools and tells it not to submit", () => {
     const input = { dir, text: "/search rust", session, resume: false, model: "haiku", effort: "low", vault: home, images: [] };
     expect(parseSkillRun(input)).toEqual({ ...input, data: path.join(dir, "me") });
-    expect(parseSkillRun({ ...input, vault: "gone", model: "" })).toMatchObject({ vault: "", model: "" });
+    expect(parseSkillRun({ ...input, vault: "", model: "" })).toMatchObject({ vault: "", model: "" });
+    expect(() => parseSkillRun({ ...input, vault: path.join(home, "gone") })).toThrow("vault folder could not be found");
     for (const bad of [{ session: "x" }, { text: " " }, { model: "--help" }, { model: "a b" }, { effort: "huge" }, { dir: home }]) expect(() => parseSkillRun({ ...input, ...bad })).toThrow();
     const { allow, deny } = skillSettings(dir).permissions;
     expect(allow.filter((r) => r.startsWith("Edit"))).toEqual([editRule(dir, "me", "/**")]);
