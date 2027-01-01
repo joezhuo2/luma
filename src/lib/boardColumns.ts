@@ -5,12 +5,13 @@
  */
 import type { Priority, Task, TaskCategory } from "@/contexts/AppContext";
 import { isTaskOverdue } from "@/lib/utils";
+import { GOOD, WARN } from "@/lib/palette";
 
 export const OVERDUE_COLUMN_ID = "__overdue__";
 export const DONE_COLUMN_ID = "__done__";
 
-export const OVERDUE_COLOR = "hsl(38 92% 50%)";
-export const DONE_COLOR = "hsl(160 84% 39%)";
+export const OVERDUE_COLOR = WARN;
+export const DONE_COLOR = GOOD;
 
 /** The Board's rows, top to bottom. */
 export const BOARD_ROWS: readonly Priority[] = ["urgent", "high", "medium", "low"];

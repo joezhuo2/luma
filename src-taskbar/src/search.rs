@@ -119,6 +119,8 @@ fn command(text: &str, luna: bool) -> Option<Hit> {
       plain(format!("{minutes} minute timer"), "Start a focus timer", '\u{E916}', Act::Many(vec![Act::Luna(json!({ "type": "pomodoro-duration", "seconds": minutes * 60 })), Act::Luna(json!({ "type": "pomodoro", "op": "start" }))]))
     }
     _ if text.len() > 4 && "copy text".starts_with(&text.to_lowercase()) => plain("Copy text from the screen", "Drag over the text to copy", '\u{E8C8}', Act::CopyScreen),
+    _ if text.len() > 3 && "screenshot".starts_with(&text.to_lowercase()) => plain("Screenshot", "Take a picture of an area, a window or the screen", '\u{E722}', Act::Capture),
+    _ if text.len() > 3 && "record screen".starts_with(&text.to_lowercase()) => plain("Record screen", "Record an area, a window or the screen", '\u{E7C8}', Act::Record),
     "lock" => plain("Lock", "Lock this PC", '\u{E72E}', Act::Page("lock")),
     "sleep" => plain("Sleep", "Put this PC to sleep", '\u{E708}', Act::Page("sleep")),
     "restart" => plain("Restart", "Restart this PC", '\u{E777}', Act::Page("restart")),

@@ -154,7 +154,7 @@
   }
 
   .terminal-font {
-    font-family: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    font-family: var(--font-mono), "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
   }
 }
 
@@ -2039,7 +2039,7 @@
   }
 
   .orbit-path {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono), "Cascadia Mono", Consolas, monospace;
     font-size: 0.8em;
     padding: 0.05rem 0.35rem;
     border-radius: 0.3rem;

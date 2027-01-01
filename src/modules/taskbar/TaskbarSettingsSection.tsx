@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import KeyDialog from "@/components/KeyDialog";
+import { formatAccelerator } from "@/lib/hotkey";
 import { taskbarApi } from "./api";
 import { Heading, type RowComponent } from "./rows";
-import { TASKBAR_ITEMS, withItem, type TaskbarConfig, type TaskbarItem } from "./settings";
+import { DEFAULT_CONFIG, TASKBAR_ITEMS, withItem, type TaskbarConfig, type TaskbarItem } from "./settings";
 import { changeTaskbar, useTaskbar } from "./store";
 import { QUOTE_RANGES, type Stocks } from "./types";
 
@@ -60,7 +62,33 @@ const KEY_LABELS: Record<keyof TaskbarConfig["takeover"], [string, string]> = {
   clipboard: ["Clipboard history", "Win+V"],
   quick: ["Quick settings", "Win+A"],
   copyText: ["Copy text from the screen", "Win+Shift+T"],
+  capture: ["Screenshots and recording", "Print Screen and the two keys below. Off, Windows keeps them."],
 };
+
+const CAPTURE_KEYS = { captureKey: "Screenshot", recordKey: "Screen recording" } as const;
+
+function CaptureKey({ field, title, description, Row }: { field: keyof typeof CAPTURE_KEYS; title: string; description: string; Row: RowComponent }) {
+  const { config } = useTaskbar();
+  const [open, setOpen] = useState(false);
+  const other = field === "captureKey" ? "recordKey" : "captureKey";
+  return (
+    <Row title={title} description={description}>
+      <Button variant="outline" size="sm" aria-label={`Change the ${title.toLowerCase()} key`} onClick={() => setOpen(true)}>
+        {formatAccelerator(config[field])}
+      </Button>
+      <KeyDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        current={config[field]}
+        fallback={DEFAULT_CONFIG[field]}
+        usedBy={(key) => key === config[other] && CAPTURE_KEYS[other]}
+        save={(key) => changeTaskbar({ [field]: key })}
+      />
+    </Row>
+  );
+}
 
 const PACES = [
   { value: "0.7", label: "Slow" },
@@ -282,6 +310,14 @@ export function TaskbarSettingsSection({ Row }: { Row: RowComponent }) {
           <Heading>Keys it takes over</Heading>
           {(Object.keys(KEY_LABELS) as (keyof typeof KEY_LABELS)[]).map((key) =>
             toggle(KEY_LABELS[key][0], KEY_LABELS[key][1], c.takeover[key], (on) => ({ takeover: { [key]: on } })),
+          )}
+          {c.takeover.capture && (
+            <>
+              <CaptureKey field="captureKey" title="Screenshot" description="Pick an area, a window or the whole screen. It is saved and copied." Row={Row} />
+              <CaptureKey field="recordKey" title="Screen recording" description="The same pick, saved as a video. Press the key again to stop." Row={Row} />
+              {toggle("Record the PC's sound", "", c.recordSound, (recordSound) => ({ recordSound }))}
+              {toggle("Record the microphone", "", c.recordMic, (recordMic) => ({ recordMic }))}
+            </>
           )}
           <Row title="Dictation" description="Hold the key, speak, then let go. The words are typed where you are.">
             <Choice

@@ -5,24 +5,23 @@ import type { ChartData } from "@/components/charts/data";
 import { cumulativePnl, dailyPnl, pnlByTicker, type Position } from "@/lib/tradeLedger";
 import { formatMoney, type TradeCurrency } from "@/lib/trades";
 import { addDays } from "@/lib/utils";
+import { BAD, GOOD } from "@/lib/palette";
 import { LedgerChart } from "./LedgerFrame";
 import { useLedger } from "./ledgerView";
 
-export const GREEN = "hsl(160 84% 39%)";
-export const RED = "hsl(0 72% 51%)";
 const NONE: Position[] = [];
 const NO_TRADES = "No closed trades yet.";
 
 export function cumulativeData(closed: Position[], currency: TradeCurrency): ChartData {
   const rows = cumulativePnl(closed);
-  return { kind: "time", keys: rows.map((r) => r.date), series: [{ id: currency, name: currency, color: GREEN, fill: 0.3, values: rows.map((r) => Number(r[currency] ?? 0)) }] };
+  return { kind: "time", keys: rows.map((r) => r.date), series: [{ id: currency, name: currency, color: GOOD, fill: 0.3, values: rows.map((r) => Number(r[currency] ?? 0)) }] };
 }
 
 export function tickerData(closed: Position[], max: number): ChartData {
   const rows = pnlByTicker(closed)
     .sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl))
     .slice(0, max);
-  return { kind: "category", keys: rows.map((r) => r.symbol), series: [{ id: "pnl", name: "P/L", color: GREEN, values: rows.map((r) => r.pnl) }], colors: rows.map((r) => (r.pnl >= 0 ? GREEN : RED)) };
+  return { kind: "category", keys: rows.map((r) => r.symbol), series: [{ id: "pnl", name: "P/L", color: GOOD, values: rows.map((r) => r.pnl) }], colors: rows.map((r) => (r.pnl >= 0 ? GOOD : BAD)) };
 }
 
 export function dailyData(closed: Position[], currency: TradeCurrency, weeks: number, today: string): ChartData {
@@ -30,7 +29,7 @@ export function dailyData(closed: Position[], currency: TradeCurrency, weeks: nu
   const start = addDays(today, -new Date(`${today}T12:00:00`).getDay() - (weeks - 1) * 7);
   const keys: string[] = [];
   for (let day = start; day <= today; day = addDays(day, 1)) keys.push(day);
-  return { kind: "time", keys, series: [{ id: currency, name: currency, color: GREEN, values: keys.map((day) => daily[day]?.[currency] ?? null) }] };
+  return { kind: "time", keys, series: [{ id: currency, name: currency, color: GOOD, values: keys.map((day) => daily[day]?.[currency] ?? null) }] };
 }
 
 export function CumulativeCard({ settings, ...size }: CardProps) {

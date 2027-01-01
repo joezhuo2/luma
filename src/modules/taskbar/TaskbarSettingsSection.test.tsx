@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ info: vi.fn(), set: vi.fn(), hooksInstalled: vi.
 vi.mock("./api", () => ({ taskbarApi: api, TASKBAR_CHANGED_EVENT: "taskbar://changed" }));
 vi.mock("@/lib/platform", () => ({ isDesktop: () => true }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(() => Promise.resolve(() => undefined)) }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const Row = ({ title, description, children }: { title: string; description: string; children: ReactNode }) => (
   <div role="group" aria-label={title}>
@@ -87,6 +87,21 @@ describe("TaskbarSettingsSection", () => {
     flip("Downloads tidy-up");
     await waitFor(() => expect(api.set).toHaveBeenLastCalledWith({ downloads: false }));
     expect(screen.queryByRole("group", { name: "What it learned" })).toBeNull();
+  });
+
+  it("changes the recording key, refuses the screenshot key, and hides both while Windows keeps them", async () => {
+    await mount();
+    fireEvent.click(screen.getByRole("button", { name: "Change the screen recording key" }));
+    const box = await screen.findByRole("textbox", { name: "Press a new key combination" });
+    fireEvent.keyDown(box, { code: "KeyS", key: "S", metaKey: true, shiftKey: true });
+    expect(screen.getByText("Shift + Win + S is already used by Screenshot.")).toBeInTheDocument();
+    fireEvent.keyDown(box, { code: "F9", key: "F9", ctrlKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.set).toHaveBeenLastCalledWith({ recordKey: "Ctrl+F9" }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Press a new key combination" })).toBeNull());
+    flip("Screenshots and recording");
+    await waitFor(() => expect(api.set).toHaveBeenLastCalledWith({ takeover: { capture: false } }));
+    expect(screen.queryByRole("group", { name: "Screenshot" })).toBeNull();
   });
 
   it("removes a pinned ticker from both places", async () => {

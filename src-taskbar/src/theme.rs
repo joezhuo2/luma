@@ -34,6 +34,35 @@ pub fn contrast(a: Color, b: Color) -> f32 {
   (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Style {
+  pub accent: String,
+  pub good: String,
+  pub warn: String,
+  pub bad: String,
+  pub font: String,
+}
+
+pub fn parse(text: &str) -> Option<Color> {
+  let digits = text.strip_prefix('#').filter(|d| d.len() == 6 && d.bytes().all(|b| b.is_ascii_hexdigit()))?;
+  u32::from_str_radix(digits, 16).ok().map(hex)
+}
+
+fn readable(mut c: Color, ground: Color, ink: Color) -> Color {
+  for _ in 0..24 {
+    if contrast(c, ground) >= 4.5 {
+      break;
+    }
+    c = c.toward(ink, 0.08);
+  }
+  c
+}
+
+fn ink_on(c: Color) -> Color {
+  if contrast(c, BLACK) > contrast(c, WHITE) { hex(0x0d0d10) } else { WHITE }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Theme {
   pub dark: bool,
@@ -59,14 +88,8 @@ impl Theme {
     let ground = if dark { hex(0x1c1c1f) } else { hex(0xf4f4f6) };
     let ink = if dark { WHITE } else { BLACK };
     let text = if high_contrast || dark { ink } else { hex(0x17171b) };
-    let mut accent = if high_contrast { accent } else { text };
-    for _ in 0..24 {
-      if contrast(accent, ground) >= 4.5 {
-        break;
-      }
-      accent = accent.toward(ink, 0.08);
-    }
-    let on_accent = if contrast(accent, BLACK) > contrast(accent, WHITE) { hex(0x0d0d10) } else { WHITE };
+    let accent = readable(if high_contrast { accent } else { text }, ground, ink);
+    let on_accent = ink_on(accent);
     let (soft, quiet) = if high_contrast { (1.0, 1.0) } else if dark { (0.72, 0.54) } else { (0.70, 0.58) };
     Theme {
       dark,
@@ -87,6 +110,18 @@ impl Theme {
       bad: if dark { hex(0xff7a70) } else { hex(0xc22a20) },
     }
   }
+
+  pub fn styled(mut self, style: &Style) -> Theme {
+    if self.high_contrast {
+      return self;
+    }
+    let ground = if self.dark { hex(0x1c1c1f) } else { hex(0xf4f4f6) };
+    let ink = if self.dark { WHITE } else { BLACK };
+    let own = |text: &str, or: Color| parse(text).map_or(or, |c| readable(c, ground, ink));
+    (self.accent, self.good, self.warn, self.bad) = (own(&style.accent, self.accent), own(&style.good, self.good), own(&style.warn, self.warn), own(&style.bad, self.bad));
+    self.on_accent = ink_on(self.accent);
+    self
+  }
 }
 
 #[cfg(test)]
@@ -104,6 +139,21 @@ mod tests {
         assert!(contrast(t.accent, t.on_accent) >= 4.5, "{c:06x} {dark}");
       }
     }
+  }
+
+  #[test]
+  fn a_style_changes_only_what_it_names_and_stays_readable() {
+    let plain = Theme::new(true, false, hex(0x0078d4));
+    assert_eq!(plain.styled(&Style::default()), plain);
+    assert_eq!(plain.styled(&Style { accent: "blue".into(), bad: "#12".into(), ..Style::default() }), plain);
+    for dark in [true, false] {
+      let t = Theme::new(dark, false, hex(0x0078d4)).styled(&Style { accent: "#0000ff".into(), good: "#101010".into(), ..Style::default() });
+      let ground = if dark { hex(0x1c1c1f) } else { hex(0xf4f4f6) };
+      assert!(contrast(t.accent, ground) >= 4.5 && contrast(t.accent, t.on_accent) >= 4.5 && contrast(t.good, ground) >= 4.5);
+      assert_eq!(t.warn, Theme::new(dark, false, hex(0x0078d4)).warn);
+    }
+    let high = Theme::new(true, true, hex(0x1aebff));
+    assert_eq!(high.styled(&Style { accent: "#ff0000".into(), ..Style::default() }), high);
   }
 
   #[test]

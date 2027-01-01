@@ -5,9 +5,10 @@ use crate::data::*;
 use crate::edit::Edit;
 use crate::keys::Pressed;
 use crate::link::{Event, Link};
+use crate::marks::{Mark, Tool};
 use crate::store::{file_name, Saved};
 use crate::sys::audio::Chime;
-use crate::sys::{apps, audio, clip, find, light, load, media, net, notes, ocr, pictures, settings, startup, stats, timing, tray, wallpaper, warnings, windows as win};
+use crate::sys::{apps, audio, capture, clip, film, find, light, load, media, net, notes, ocr, pictures, settings, startup, stats, timing, tray, wallpaper, warnings, windows as win};
 use crate::{search, when};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -20,6 +21,9 @@ use std::time::{Duration, Instant};
 
 pub enum Msg {
   Key(Pressed),
+  Captured(Result<bool, ocr::Problem>),
+  FilmArea(Result<windows::Win32::Foundation::RECT, ocr::Problem>),
+  Film(film::Told),
   Media(media::Told),
   Sound(audio::Told),
   Notes(notes::Told),
@@ -160,7 +164,8 @@ pub struct Moment {
 pub struct Shot {
   pub path: String,
   pub image: Rc<Image>,
-  pub lines: Vec<(Vec<(f32, f32)>, usize)>,
+  pub marks: Vec<Mark>,
+  pub tool: Tool,
   pub drawing: bool,
   pub zoom: f32,
   pub pan: (f32, f32),
@@ -183,7 +188,7 @@ pub struct App {
   pub slots: Vec<Slot>,
   pub recent: Vec<isize>,
   pub same: Option<String>,
-  pub read_soon: bool,
+  pub soon: Option<Pressed>,
 
   pub open: Option<Open>,
   pub over: Option<Open>,
@@ -242,6 +247,8 @@ pub struct App {
   pub networks: bool,
   pub day: when::Day,
   pub shot: Option<Shot>,
+  film: Option<film::Film>,
+  filming: bool,
   pub walls: (Option<String>, Vec<String>),
 
   pub luna_up: bool,
@@ -296,6 +303,7 @@ pub enum Asked {
 pub const RANGES: [&str; 6] = ["1d", "5d", "1m", "ytd", "1y", "all"];
 const SHORT: Duration = Duration::from_secs(5);
 pub const LONG: Duration = Duration::from_secs(9);
+const FOREVER: Duration = Duration::from_secs(30 * 24 * 3600);
 
 const NET_FLOOR: f32 = 256.0 * 1024.0;
 
@@ -305,7 +313,7 @@ impl App {
     let now = when::now();
     let saved = Saved::load(&cache);
     let mut fields: HashMap<Field, Edit> = HashMap::new();
-    for (f, limit) in [(Field::Start, 300), (Field::Clips, 200), (Field::Switcher, 100), (Field::QuickAdd, 500), (Field::ClaudeMessage, 8000), (Field::NoteText, 20_000), (Field::NoteFile, 200), (Field::Minutes, 3), (Field::Ticker, 12), (Field::Process, 80), (Field::Apps, 80), (Field::WifiKey, 63)] {
+    for (f, limit) in [(Field::Start, 300), (Field::Clips, 200), (Field::Switcher, 100), (Field::QuickAdd, 500), (Field::ClaudeMessage, 8000), (Field::NoteText, 20_000), (Field::NoteFile, 200), (Field::Minutes, 3), (Field::Ticker, 12), (Field::Process, 80), (Field::Apps, 80), (Field::WifiKey, 63), (Field::ShotText, 120)] {
       let mut e = Edit::with(saved.drafts.text.get(&format!("{f:?}")).map(String::as_str).unwrap_or(""));
       (e.limit, e.many) = (limit, f == Field::NoteText);
       fields.insert(f, e);
@@ -314,13 +322,13 @@ impl App {
     let clips = clip::History::load(&cache.join("clipboard"));
     let mut a = App {
       cfg, dir, work, wants: vec![], now, today: when::local(now).day,
-      screens: vec![], windows: vec![], front: 0, loud: HashSet::new(), slots: vec![], recent: vec![], same: None, read_soon: false,
+      screens: vec![], windows: vec![], front: 0, loud: HashSet::new(), slots: vec![], recent: vec![], same: None, soon: None,
       open: None, over: None, tab: Tab::Now, fields, menu: vec![], menu_pick: usize::MAX, preview: None, saved,
       installed: vec![], games: vec![], found: Default::default(), hits: vec![], settings: vec![], pick: 0,
       pictures: HashMap::new(), asked: RefCell::default(),
       playing: None, cover: None, wave: [0.0; 5], sound: Default::default(), net: Default::default(), light: Default::default(), notes: vec![], notes_denied: false, tray: vec![],
       load: Default::default(), loads: vec![], stats: None, peek: false, tray_shown: Default::default(), net_peak: NET_FLOOR, processes: vec![], sort: 0, ending: None, unfolded: Default::default(), space: Default::default(), tidy: crate::tidy::Tidy::new(&cache), uninstall: Default::default(), bin: None, startup: None, startup_busy: Default::default(), health: vec![], battery: None, disks: vec![], mic: vec![], camera: vec![],
-      clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, walls: (None, vec![]),
+      clips, clip_filter: 0, clock, month: 0, networks: false, day: when::local(now).day, shot: None, film: None, filming: false, walls: (None, vec![]),
       luna_up: false, nova_up: false, luna: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
       chats: vec![], nova_limits: vec![], own_limits: Ok(vec![]), picked_session: None, answers: HashMap::new(), shown_quiz: false,
@@ -489,11 +497,20 @@ impl App {
     }
     self.recent.retain(|w| list.iter().any(|l| l.id == *w));
     self.loud.retain(|w| *w != front && list.iter().any(|l| l.id == *w));
-    self.windows = list;
+    self.renew_windows(list);
     self.front = front;
     self.time_front();
     self.arrange_slots();
     true
+  }
+
+  pub fn renew_windows(&mut self, list: Vec<win::Win>) {
+    let picked = self.is_open(Panel::Switcher).then(|| self.switcher().get(self.pick).map(|w| w.id)).flatten();
+    self.windows = list;
+    if let Some(id) = picked {
+      let now = self.switcher();
+      self.pick = now.iter().position(|w| w.id == id).unwrap_or(self.pick.min(now.len().saturating_sub(1)));
+    }
   }
 
   pub fn time_front(&mut self) {
@@ -1219,7 +1236,7 @@ impl App {
       }
       Act::CopyScreen => {
         self.shut();
-        self.read_soon = true;
+        self.soon = Some(Pressed::CopyText);
       }
       Act::Clip(id) => {
         if self.copy_clip(id) {
@@ -1296,12 +1313,33 @@ impl App {
       }
       Act::ShotUndo => {
         if let Some(s) = &mut self.shot {
-          s.lines.pop();
+          s.marks.pop();
         }
       }
       Act::ShotPen(i) => {
         if let Some(s) = &mut self.shot {
           s.colour = i;
+        }
+      }
+      Act::ShotTool(t) => {
+        if let Some(s) = &mut self.shot {
+          s.tool = t;
+        }
+      }
+      Act::Capture => {
+        self.shut();
+        self.soon = Some(Pressed::Capture);
+      }
+      Act::Record if self.film.is_some() => self.record(),
+      Act::Record => {
+        self.shut();
+        self.soon = Some(Pressed::Record);
+      }
+      Act::FilmGif(path) => {
+        let preset = json!({ "name": "GIF", "wheel": "convert", "format": "gif", "fps": 15, "max_dim": 960 });
+        self.moments.retain(|m| m.key != "film");
+        if !self.call("converter_start", json!({ "paths": [path], "preset": preset }), Asked::Convert) {
+          self.say('\u{E783}', "Luna is not open", "Open it to make a GIF", Mood::Warn);
         }
       }
       Act::ShotSave => self.wants.push(Want::SaveShot(false)),
@@ -1798,6 +1836,8 @@ impl App {
         self.switch_same(by);
       }
       Pressed::CopyText => self.read_screen(),
+      Pressed::Capture => self.take_picture(),
+      Pressed::Record => self.record(),
       Pressed::Files => {}
       Pressed::Terminal => self.act(Act::TerminalOpen),
       Pressed::SwitchKey(vk, c) if self.is_open(Panel::Switcher) => self.switch_key(vk, c),
@@ -1852,6 +1892,72 @@ impl App {
         post.send(Msg::Read(r));
       }
     });
+  }
+
+  fn take_picture(&self) {
+    let post = self.work.post.clone();
+    crate::sys::worker("capture", move || {
+      if let Some(r) = capture::picture(&shots_dir(), post.wake) {
+        post.send(Msg::Captured(r));
+      }
+    });
+  }
+
+  fn record(&mut self) {
+    if self.film.take().is_some() {
+      self.film_moment('\u{E74E}', "Stopping the recording", "", Act::None, None, Mood::Plain, FOREVER);
+    } else if !self.filming {
+      let post = self.work.post.clone();
+      crate::sys::worker("film", move || {
+        if let Some(r) = capture::area() {
+          post.send(Msg::FilmArea(r));
+        }
+      });
+    }
+  }
+
+  fn start_film(&mut self, area: windows::Win32::Foundation::RECT) {
+    if self.filming {
+      return;
+    }
+    let order = film::Order { area, sound: self.cfg.record_sound, mic: self.cfg.record_mic };
+    match film::start(order, &films_dir(), self.work.post.with(Msg::Film)) {
+      Ok(f) => {
+        (self.film, self.filming) = (Some(f), true);
+        self.film_moment('\u{E7C8}', "Getting ready to record", "", Act::None, Some(("Cancel".into(), Act::Record)), Mood::Plain, FOREVER);
+      }
+      Err(_) => self.say('\u{E783}', "The recording did not start", "Try again", Mood::Bad),
+    }
+  }
+
+  pub fn on_film(&mut self, t: film::Told) {
+    match t {
+      film::Told::Time(s) if self.film.is_some() => {
+        let text = format!("Recording {}", film::clock(s));
+        match self.moments.iter_mut().find(|m| m.key == "film" && m.mood == Mood::Bad) {
+          Some(m) => m.text = text,
+          None => self.film_moment('\u{E7C8}', &text, "", Act::None, Some(("Stop".into(), Act::Record)), Mood::Bad, FOREVER),
+        }
+      }
+      film::Told::Time(_) => {}
+      film::Told::Done(path) => {
+        (self.film, self.filming) = (None, false);
+        let name = file_name(&path);
+        self.film_moment('\u{E714}', "Recording saved", &name, Act::AppReveal(path.clone()), Some(("Make GIF".into(), Act::FilmGif(path))), Mood::Good, Duration::from_secs(20));
+      }
+      film::Told::Failed(why) => {
+        (self.film, self.filming) = (None, false);
+        if why == film::CANCELLED {
+          return self.moments.retain(|m| m.key != "film");
+        }
+        self.film_moment('\u{E783}', "The recording failed", why, Act::None, None, Mood::Bad, LONG);
+      }
+    }
+  }
+
+  #[allow(clippy::too_many_arguments)]
+  fn film_moment(&mut self, icon: char, text: &str, detail: &str, act: Act, button: Option<(String, Act)>, mood: Mood, lasts: Duration) {
+    self.moment(Moment { key: "film".into(), icon, picture: None, text: text.into(), detail: detail.into(), act, button, mood, until: Instant::now() + lasts });
   }
 
   fn on_read(&mut self, r: Result<String, ocr::Problem>) {
@@ -2006,6 +2112,12 @@ impl App {
         self.say('\u{EF3C}', &format!("Copied {c}"), "", Mood::Good);
       }
       Msg::Read(r) => self.on_read(r),
+      Msg::Captured(Err((what, detail))) | Msg::FilmArea(Err((what, detail))) => self.say('\u{E783}', what, detail, Mood::Bad),
+      Msg::Captured(Ok(false)) => self.say('\u{E783}', "Screenshot saved, not copied", "Another app is using the clipboard", Mood::Warn),
+      Msg::Captured(Ok(true)) if self.cfg.screenshots => {}
+      Msg::Captured(Ok(true)) => self.say('\u{E73E}', "Screenshot copied", "", Mood::Good),
+      Msg::FilmArea(Ok(area)) => self.start_film(area),
+      Msg::Film(t) => self.on_film(t),
       Msg::Scene(..) => {}
       Msg::Walls(now, list) => self.walls = (now, list),
       Msg::Startup(done, list, problem) => {
@@ -2145,12 +2257,12 @@ impl App {
   }
 
   pub fn rest(&mut self) {
-    if std::mem::take(&mut self.read_soon) {
-      self.read_screen();
+    if let Some(k) = self.soon.take() {
+      self.key(k);
     }
     let used = self.is_open(Panel::Shot) || self.moments.iter().any(|m| m.key == "shot");
     if let Some(s) = self.shot.as_mut().filter(|s| !used && s.image.w > 1) {
-      s.lines.clear();
+      s.marks.clear();
       s.image = Rc::new(Image::new(1, 1, vec![0; 4]).unwrap());
     }
   }
@@ -2163,7 +2275,7 @@ impl App {
     }
     let Ok(image) = pictures::from_file(&path.to_string_lossy(), 4096) else { return false };
     let path = path.to_string_lossy().into_owned();
-    self.shot = Some(Shot { path, image: Rc::new(image), lines: vec![], drawing: false, zoom: 1.0, pan: (0.0, 0.0), colour: 0 });
+    self.shot = Some(Shot { path, image: Rc::new(image), marks: vec![], tool: Tool::Pen, drawing: false, zoom: 1.0, pan: (0.0, 0.0), colour: 0 });
     self.moment(Moment { key: "shot".into(), icon: '\u{E722}', picture: None, text: "Screenshot".into(), detail: "Drag it out, or click to draw".into(), act: Act::ShotOpen, button: None, mood: Mood::Plain, until: Instant::now() + Duration::from_secs(12) });
     true
   }
@@ -2577,6 +2689,11 @@ pub fn volume_icon(v: f32, muted: bool) -> char {
     ..=0.66 => '\u{E994}',
     _ => '\u{E995}',
   }
+}
+
+fn films_dir() -> PathBuf {
+  use windows::Win32::UI::Shell::{FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+  PathBuf::from(unsafe { SHGetKnownFolderPath(&FOLDERID_Videos, KF_FLAG_DEFAULT, None) }.map(crate::sys::take).unwrap_or_default()).join("Screen Recordings")
 }
 
 pub fn shots_dir() -> PathBuf {

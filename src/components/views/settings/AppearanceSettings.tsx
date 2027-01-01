@@ -2,24 +2,27 @@ import { useState, type CSSProperties } from "react";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ColorSwatchButton } from "@/components/ui/color-picker";
-import { IconButton } from "@/components/ui/icon-button";
+import { GlassTip } from "@/components/ui/glass-tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { FontChoice, LookRow, SAME, SWATCH } from "@/components/views/settings/lookControls";
+import { ProgramLook } from "@/components/views/settings/ProgramLook";
 import { Row } from "@/components/views/settings/rows";
 import { TAB_INFO } from "@/components/layout/Navigation";
-import { HABIT_COLORS } from "@/lib/habits";
 import { useInstalledModules } from "@/lib/installedModules";
 import { DEFAULT_LOOK, GLASS_RANGE, RADIUS_RANGE, TEXT_RANGE, look, lookVars, useLook, type Look, type LookPatch, type MotionSpeed, type Spacing } from "@/lib/look";
+import { COLOUR_THEMES, colourTheme, coloursOf, DEFAULT_PALETTE, DEFAULT_STATUS, FONTS, MONO_FONTS, NO_COLOURS, STATUSES, type Colours, type Status } from "@/lib/palette";
 import { perfSettings, usePerfSettings } from "@/lib/perfSettings";
 import { themeSettings, useThemeSettings, type Theme } from "@/lib/themeSettings";
 import { cn } from "@/lib/utils";
 import { MODULE_IDS, type TabId } from "@/modules/registry";
 
 const WHOLE_APP = "app";
-const SAME = "same";
+const CUSTOM = "custom";
 
 const SPACING_LABELS: Record<Spacing, string> = { compact: "Compact", normal: "Normal", roomy: "Roomy" };
+const STATUS_LABELS: Record<Status, string> = { good: "Good and gains", warn: "Warnings", bad: "Errors and losses", info: "Information" };
 const MOTION_LABELS: Record<MotionSpeed, string> = { off: "Off", slow: "Slow", normal: "Normal", fast: "Fast" };
 
 function Preview({ shown }: { shown: Look }) {
@@ -29,12 +32,23 @@ function Preview({ shown }: { shown: Look }) {
       role="group"
       aria-label="Preview"
       style={lookVars(shown) as CSSProperties}
-      className="look-glass mb-3 rounded-2xl bg-[linear-gradient(120deg,hsl(var(--primary)/0.35),transparent_45%,hsl(var(--glow-emerald)/0.3))] p-4"
+      className="look-glass mb-3 rounded-2xl bg-background bg-[linear-gradient(120deg,hsl(var(--primary)/0.35),transparent_45%,hsl(var(--glow-emerald)/0.3))] p-4"
     >
-      <div className="glass-card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="glass-card flex flex-wrap font-sans items-center justify-between gap-3 p-4">
         <div className="min-w-0 flex-1 space-y-2">
           <p className="truncate text-sm font-semibold">Card title</p>
           <p className="text-xs text-muted-foreground">Text on glass, with an <span className="text-primary">accent</span>.</p>
+          <div className="flex h-8 items-end gap-1" aria-hidden>
+            {[60, 90, 45, 75, 55, 100, 70, 85].map((height, i) => (
+              <span key={i} className="w-3 rounded-t" style={{ height: `${height}%`, background: `hsl(var(--chart-${i + 1}))` }} />
+            ))}
+          </div>
+          <p className="flex flex-wrap gap-x-3 font-mono text-xs">
+            <span className="text-emerald-400">+12.4%</span>
+            <span className="text-amber-400">Due soon</span>
+            <span className="text-red-400">-3.1%</span>
+            <span className="text-sky-400">New</span>
+          </p>
           <div className="h-1 w-32 overflow-hidden rounded-full bg-white/10">
             <div
               key={shown.motion}
@@ -48,21 +62,6 @@ function Preview({ shown }: { shown: Look }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function LookRow({ title, changed, scoped, onReset, children }: { title: string; changed: boolean; scoped: boolean; onReset: () => void; children: React.ReactNode }) {
-  return (
-    <Row title={title} description={scoped && !changed ? "Same as the app" : ""}>
-      {children}
-      <IconButton
-        icon={RotateCcw}
-        variant="ghost"
-        label={scoped ? `${title}: same as the app` : `${title}: back to default`}
-        onClick={onReset}
-        className={changed ? "" : "invisible"}
-      />
-    </Row>
   );
 }
 
@@ -88,6 +87,14 @@ function Choice<T extends string>({ value, labels, label, scoped, onPick }: { va
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+function ThemeDots({ colours }: { colours: Colours }) {
+  return (
+    <span className="flex gap-1" aria-hidden>
+      {(colours.palette ?? DEFAULT_PALETTE).slice(0, 4).map((c) => <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />)}
+    </span>
   );
 }
 
@@ -119,6 +126,14 @@ function LookSettings() {
     if (!id && (!field || field === "motion")) perfSettings.setSwitch("reduceTransitions", false);
   };
   const row = (field: keyof Look) => ({ changed: changed(field), scoped: id !== null, onReset: () => reset(field) });
+  const group = (fields: (keyof Look)[]) => ({ changed: fields.some(changed), scoped: id !== null, onReset: () => fields.forEach((f) => reset(f)) });
+  const palette = shown.palette ?? DEFAULT_PALETTE;
+  const ownColours = coloursOf({ ...NO_COLOURS, ...own });
+  const theme = id && colourTheme(ownColours) === COLOUR_THEMES[0].id ? SAME : colourTheme(id ? ownColours : coloursOf(shown));
+  const pickTheme = (next: string) => {
+    setDraft({});
+    look.setColours(id, COLOUR_THEMES.find((t) => t.id === next)?.colours ?? NO_COLOURS);
+  };
   const sections = MODULE_IDS.filter((m) => m !== "terminal" && !uninstalled.includes(m));
 
   return (
@@ -144,14 +159,57 @@ function LookSettings() {
       <div className="pt-3">
         <Preview shown={shown} />
       </div>
+      <LookRow title="Colour theme" {...group(Object.keys(NO_COLOURS) as (keyof Colours)[])}>
+        <Select value={theme} onValueChange={pickTheme}>
+          <SelectTrigger className="h-8 w-52" aria-label="Colour theme">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {id && <SelectItem value={SAME}>Same as the app</SelectItem>}
+            {COLOUR_THEMES.slice(id ? 1 : 0).map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                <span className="flex items-center gap-2"><ThemeDots colours={t.colours} />{t.label}</span>
+              </SelectItem>
+            ))}
+            {theme === CUSTOM && <SelectItem value={CUSTOM} disabled>Custom</SelectItem>}
+          </SelectContent>
+        </Select>
+      </LookRow>
       <LookRow title="Accent colour" {...row("accent")}>
         <ColorSwatchButton
           value={shown.accent ?? "hsl(var(--primary))"}
           onChange={(accent) => commit({ accent })}
           label="Accent colour"
-          swatches={HABIT_COLORS}
-          className="h-7 w-7 rounded-full ring-1 ring-white/20 transition-transform hover:scale-110 active:scale-95 motion-reduce:transition-none"
+          swatches={palette}
+          className={SWATCH}
         />
+      </LookRow>
+      <LookRow title="Background" {...row("surface")}>
+        <ColorSwatchButton value={shown.surface ?? "hsl(var(--background))"} onChange={(surface) => commit({ surface })} label="Background" className={SWATCH} />
+      </LookRow>
+      <LookRow title="Chart and suggested colours" {...row("palette")}>
+        <div className="flex flex-wrap gap-2">
+          {palette.map((c, i) => (
+            <ColorSwatchButton key={i} value={c} onChange={(next) => commit({ palette: palette.map((old, n) => (n === i ? next : old)) })} label={`Chart colour ${i + 1}`} className={SWATCH} />
+          ))}
+        </div>
+      </LookRow>
+      <LookRow title="Status colours" {...group(STATUSES)}>
+        <div className="flex gap-2">
+          {STATUSES.map((s) => (
+            <GlassTip key={s} label={STATUS_LABELS[s]}>
+              <span className="flex">
+                <ColorSwatchButton value={shown[s] ?? DEFAULT_STATUS[s]} onChange={(next) => commit({ [s]: next })} label={STATUS_LABELS[s]} className={SWATCH} />
+              </span>
+            </GlassTip>
+          ))}
+        </div>
+      </LookRow>
+      <LookRow title="Font" {...row("font")}>
+        <FontChoice key={`font-${scope}`} value={id ? (own.font ?? null) : shown.font} fonts={FONTS} label="Font" scoped={id !== null} onPick={(font) => (font ? commit({ font }) : reset("font"))} />
+      </LookRow>
+      <LookRow title="Code font" {...row("mono")}>
+        <FontChoice key={`mono-${scope}`} value={id ? (own.mono ?? null) : shown.mono} fonts={MONO_FONTS} label="Code font" scoped={id !== null} onPick={(mono) => (mono ? commit({ mono }) : reset("mono"))} />
       </LookRow>
       <LookRow title="Card corners" {...row("radius")}>
         <RangeSlider value={shown.radius} range={RADIUS_RANGE} unit=" px" label="Card corners" onDraft={(radius) => setDraft({ radius })} onCommit={(radius) => commit({ radius })} />
@@ -193,6 +251,7 @@ export function AppearanceSettings() {
         </Row>
       )}
       <LookSettings />
+      <ProgramLook />
     </>
   );
 }

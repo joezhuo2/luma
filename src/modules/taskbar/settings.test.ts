@@ -13,6 +13,7 @@ function fields(of: string): Record<string, string> {
 const value = (text: string): unknown => {
   if (text.startsWith("[")) return [...text.matchAll(/"(\w+)"/g)].map((m) => m[1]);
   if (text.includes("::new()")) return "";
+  if (text.endsWith(".into()")) return JSON.parse(text.slice(0, -7)) as unknown;
   if (/^\w+::\w+$/.test(text)) return text.split("::")[1].toLowerCase();
   return JSON.parse(text) as unknown;
 };
@@ -20,7 +21,7 @@ const value = (text: string): unknown => {
 describe("the taskbar's settings", () => {
   it("match the defaults the taskbar itself uses", () => {
     expect([...rust.split("pub const ITEMS")[1].split(";\n")[0].matchAll(/"(\w+)"/g)].map((m) => m[1])).toEqual([...TASKBAR_ITEMS]);
-    const { takeover, pill, pins: _pins, trayHidden: _hidden, ...rest } = fields("Config");
+    const { takeover, pill, pins: _pins, trayHidden: _hidden, style: _style, ...rest } = fields("Config");
     expect([takeover, pill]).toEqual(["Takeover::default()", "Pill::default()"]);
     const read = (of: string) => Object.fromEntries(Object.entries(fields(of)).map(([k, v]) => [k, value(v)]));
     expect({ ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, value(v)])), takeover: read("Takeover"), pill: read("Pill") }).toEqual(DEFAULT_CONFIG);

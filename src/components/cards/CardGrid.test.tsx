@@ -92,6 +92,7 @@ describe("CardGrid", () => {
 
   it("moves a card dragged by its box, pushes what it lands on down, and does not open it", () => {
     view();
+    edit();
     pointer("pointerdown", screen.getByText(/Box a/), 10);
     pointer("pointermove", window, 310);
     expect(document.querySelector("[data-card-ghost]")).not.toBeNull();
@@ -104,6 +105,7 @@ describe("CardGrid", () => {
 
   it("puts a card back when Escape is pressed", () => {
     view();
+    edit();
     pointer("pointerdown", screen.getByText(/Box a/), 10);
     pointer("pointermove", window, 310);
     fireEvent.keyDown(window, { key: "Escape" });
@@ -113,6 +115,7 @@ describe("CardGrid", () => {
 
   it("does not open the card when the button comes up after Escape, but opens on the next click", async () => {
     view();
+    edit();
     const box = screen.getByText(/Box a/);
     pointer("pointerdown", box, 10);
     pointer("pointermove", window, 30);
@@ -128,6 +131,7 @@ describe("CardGrid", () => {
 
   it("gives up a drag when the window loses focus, or the button came up elsewhere", () => {
     view();
+    edit();
     const box = screen.getByText(/Box a/);
     pointer("pointerdown", box, 10);
     pointer("pointermove", window, 310);
@@ -146,6 +150,7 @@ describe("CardGrid", () => {
   it("opens no menu during a drag, and the drag goes on", () => {
     vi.stubGlobal("DOMRect", { fromRect: (rect: object) => ({ ...rect, top: 0, left: 0, right: 0, bottom: 0 }) });
     view();
+    edit();
     const box = screen.getByText(/Box a/);
     pointer("pointerdown", box, 10);
     pointer("pointermove", window, 310);
@@ -192,16 +197,18 @@ describe("CardGrid", () => {
     expect(screen.getByRole("switch", { name: "Chart" })).toBeInTheDocument();
   });
 
-  it("does not drag from a control, but does from the card's own link", () => {
+  it("drags only in the edit view, and never from a control", () => {
+    const drag = (from: Element) => {
+      pointer("pointerdown", from, 10);
+      pointer("pointermove", window, 310);
+      expect(document.querySelector("[data-card-ghost]")).toBeNull();
+      pointer("pointerup", window, 310);
+    };
     view();
-    pointer("pointerdown", screen.getByRole("button", { name: "Action a" }), 10);
-    pointer("pointermove", window, 310);
-    pointer("pointerup", window, 310);
+    for (const from of [screen.getByText(/Box a/), screen.getByRole("button", { name: "Open Card A" }), tile("a")]) drag(from);
+    edit();
+    drag(screen.getByRole("button", { name: "Card A settings" }));
     expect(saved()).toBeNull();
-    pointer("pointerdown", screen.getByRole("button", { name: "Open Card A" }), 10);
-    pointer("pointermove", window, 310);
-    pointer("pointerup", window, 310);
-    expect(saved().cards.a.x).toBe(1);
   });
 
   it("opens from a plain press on the box or its link", () => {
@@ -223,6 +230,54 @@ describe("CardGrid", () => {
     pointer("pointerup", window, 560, 450);
     expect(saved().cards.a).toEqual({ x: 0, y: 0, w: 2, h: 2 });
     expect(screen.getByText(/Box a 2x2/)).toBeInTheDocument();
+  });
+
+  it("previews a resize at the size it will get, never at the pointer", async () => {
+    view();
+    edit();
+    pointer("pointerdown", tile("a").querySelector('[data-resize="se"]')!, 290, 230);
+    const ghost = () => document.querySelector<HTMLElement>("[data-card-ghost]")!;
+    pointer("pointermove", window, 350, 300);
+    expect(ghost()).toHaveTextContent("1 × 1");
+    pointer("pointermove", window, 5000, 400);
+    await waitFor(() => expect(ghost()).toHaveTextContent("3 × 2"));
+    expect(ghost().style.gridColumn).toBe("1 / span 3");
+    expect(tile("a").style.transform).toBe("");
+    pointer("pointerup", window, 5000, 400);
+    expect(saved().cards.a).toEqual({ x: 0, y: 0, w: 3, h: 2 });
+  });
+
+  it("scrolls at the edge only after a pause, slowly, and not past the cards", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const scroller = document.scrollingElement ?? document.documentElement;
+    Object.defineProperty(document, "scrollingElement", { value: scroller, configurable: true });
+    scroller.scrollTop = 0;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const [top, height] = this === scroller ? [0, 700] : [-scroller.scrollTop, 900];
+      return { left: 0, top, width: 884, height, right: 884, bottom: top + height } as DOMRect;
+    });
+    const run = (at: number) => act(() => frames.splice(0).forEach((f) => f(at)));
+    vi.stubGlobal("innerHeight", 700);
+    try {
+      view();
+      edit();
+      pointer("pointerdown", screen.getByText(/Box a/), 10);
+      pointer("pointermove", window, 10, 699);
+      for (let at = 1000; at <= 1280; at += 16) run(at);
+      expect(scroller.scrollTop).toBe(0);
+      for (let at = 1290; at <= 1390; at += 10) run(at);
+      expect(scroller.scrollTop).toBeGreaterThan(0);
+      expect(scroller.scrollTop).toBeLessThan(60);
+      for (let at = 1400; at <= 9000; at += 16) run(at);
+      expect(scroller.scrollTop).toBe(256);
+      expect(frames).toHaveLength(0);
+      pointer("pointerup", window, 10, 699);
+    } finally {
+      scroller.scrollTop = 0;
+      Reflect.deleteProperty(document, "scrollingElement");
+    }
   });
 
   it("glides a card into its new size, and the card it pushes, with transforms only", () => {
@@ -286,7 +341,7 @@ describe("CardGrid", () => {
     fireEvent.click(screen.getAllByRole("radio", { name: /^hsl/ })[0]);
     expect(screen.getByText("Mine")).toBeInTheDocument();
     expect(screen.getByText(/Box a 1x1 4 line/)).toBeInTheDocument();
-    expect(tile("a").style.getPropertyValue("--primary")).toBe("190 95% 82%");
+    expect(tile("a").style.getPropertyValue("--primary")).toBe("238 79% 72%");
   });
 
   it("ignores saved settings that no longer fit the card", () => {

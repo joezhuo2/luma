@@ -286,6 +286,40 @@ pub async fn taskbar_set(app: AppHandle, changes: Map<String, Value>) -> Result<
   info(&app)
 }
 
+const STYLED: [(&str, &str); 3] = [("taskbar", FILE), ("files", "files.json"), ("terminal", "terminal.json")];
+
+fn style_in(dir: &Path, file: &str) -> Value {
+  load_from(&dir.join(file), "look").ok().and_then(|mut c| c.remove("style")).filter(Value::is_object).unwrap_or_else(|| json!({}))
+}
+
+fn fits_style(style: &Map<String, Value>) -> bool {
+  style.iter().all(|(key, value)| {
+    let Some(text) = value.as_str() else { return false };
+    match key.as_str() {
+      "accent" | "good" | "warn" | "bad" => text.is_empty() || text.len() == 7 && text.starts_with('#') && text[1..].bytes().all(|b| b.is_ascii_hexdigit()),
+      "font" => text.chars().count() <= 60 && !text.chars().any(char::is_control),
+      _ => false,
+    }
+  })
+}
+
+#[tauri::command]
+pub async fn program_styles(app: AppHandle) -> Result<Value, String> {
+  let dir = dir(&app)?;
+  Ok(Value::Object(STYLED.iter().map(|(name, file)| (name.to_string(), style_in(&dir, file))).collect()))
+}
+
+#[tauri::command]
+pub async fn program_style_set(app: AppHandle, program: String, style: Map<String, Value>) -> Result<Value, String> {
+  let (_, file) = STYLED.iter().find(|(name, _)| *name == program).ok_or("That program has no look settings.")?;
+  if !fits_style(&style) {
+    return Err("That colour or font cannot be used.".into());
+  }
+  let dir = dir(&app)?;
+  change_in(&dir.join(file), "look", Map::from_iter([("style".to_string(), Value::Object(style))]))?;
+  Ok(style_in(&dir, file))
+}
+
 #[tauri::command]
 pub async fn taskbar_times(app: AppHandle) -> Result<Value, String> {
   let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("taskbar");
@@ -317,6 +351,23 @@ mod tests {
 
   fn map(v: Value) -> Map<String, Value> {
     serde_json::from_value(v).unwrap()
+  }
+
+  #[test]
+  fn a_program_style_takes_only_colours_and_a_font_and_keeps_the_rest() {
+    let style = |v: Value| fits_style(&map(v));
+    assert!(style(json!({ "accent": "#12abEF", "good": "", "font": "Consolas" })));
+    for bad in [json!({ "accent": "red" }), json!({ "accent": "#\u{e9}1234" }), json!({ "font": 4 }), json!({ "font": "a".repeat(61) }), json!({ "tone": "dark" })] {
+      assert!(!style(bad));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("terminal.json");
+    std::fs::write(&file, r#"{"size":16}"#).unwrap();
+    change_in(&file, "look", map(json!({ "style": { "accent": "#ff0000", "font": "Consolas" } }))).unwrap();
+    change_in(&file, "look", map(json!({ "style": { "accent": "" } }))).unwrap();
+    assert_eq!(style_in(dir.path(), "terminal.json"), json!({ "accent": "", "font": "Consolas" }));
+    assert_eq!(load_from(&file, "look").unwrap()["size"], json!(16));
+    assert_eq!(style_in(dir.path(), "files.json"), json!({}));
   }
 
   #[test]

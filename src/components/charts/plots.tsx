@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from
 import { useTween } from "@/hooks/useTween";
 import { arcPath, areaPath, barPath, linear, monotonePath, niceTicks, pieAngles, type Point } from "@/lib/chartGeometry";
 import { toLocalDateStr } from "@/lib/utils";
+import { BAD } from "@/lib/palette";
 import { AXIS_FONT, axisLabels, daysBetween, fitText, fullKey, isDay, nearestPoint, pointXs, textWidth, tickLabels, type AxisLabel } from "./axis";
 import { foldRows, type ChartData, type ChartSeries, type ChartStyle } from "./data";
 import { PlotBox } from "./PlotBox";
@@ -23,7 +24,7 @@ export interface PlotProps {
 const AXIS_TEXT = "hsl(var(--muted-foreground))";
 const RULE = "hsl(var(--border))";
 const TRACK = "hsl(var(--secondary) / 0.5)";
-const LOSS = "hsl(var(--destructive))";
+const LOSS = BAD;
 const GLIDE = "180ms cubic-bezier(0.22, 1, 0.36, 1)";
 
 const X_AXIS_HEIGHT = 22;

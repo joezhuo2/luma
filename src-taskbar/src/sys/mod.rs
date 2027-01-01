@@ -1,6 +1,7 @@
 pub mod apps;
 pub mod audio;
 pub mod caches;
+pub mod capture;
 pub mod clean;
 pub mod clip;
 pub mod colour;
@@ -8,6 +9,7 @@ pub mod downloads;
 pub mod drops;
 pub mod elevated;
 pub mod files;
+pub mod film;
 pub mod find;
 pub mod installed;
 pub mod journal;

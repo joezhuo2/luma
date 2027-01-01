@@ -52,22 +52,6 @@ export const HABIT_NAME_MAX = 40;
 /** Names listed in a grid cell's tooltip before "+N more". */
 export const TIP_NAMES_SHOWN = 3;
 
-/**
- * Presets for the habit manager, from the Orbit's palette (ice, cyan, slate,
- * lavender-mauve, rust) plus a few that sit with it.
- */
-export const HABIT_COLORS = [
-  "hsl(190 95% 82%)", // ice
-  "hsl(192 88% 66%)", // cyan
-  "hsl(222 38% 58%)", // slate
-  "hsl(285 34% 74%)", // mauve
-  "hsl(12 60% 56%)", // rust
-  "hsl(255 60% 76%)", // lavender
-  "hsl(165 55% 62%)", // teal
-  "hsl(38 80% 66%)", // amber
-  "hsl(330 50% 70%)", // rose
-] as const;
-
 const dayOf = (iso: string) => toLocalDateStr(new Date(iso));
 const parseDay = (day: string) => new Date(`${day}T12:00:00`);
 

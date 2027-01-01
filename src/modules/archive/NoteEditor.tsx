@@ -64,7 +64,7 @@ const editorTheme = EditorView.theme(
     "&": { backgroundColor: "transparent", color: "hsl(var(--foreground))", fontSize: "0.875rem" },
     "&.cm-focused": { outline: "none" },
     ".cm-content": {
-      fontFamily: '"Cascadia Mono", ui-monospace, monospace',
+      fontFamily: 'var(--font-mono), "Cascadia Mono", monospace',
       caretColor: "hsl(var(--primary))",
       padding: "0.75rem 0",
     },

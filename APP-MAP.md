@@ -69,7 +69,7 @@ Tab names in the UI differ from ids: Pulse=home, Orbit=orbit, Engine=tasks, Hori
 | Page + card list | Registers every card (clock, weather, vault, engine, horizon, mail, ledger, voyage, signal, observatory, archive, nebula, portal, arcade) and adds the pinned ones | `src/components/views/HomePage.tsx` | `HomePage`, `HOME_CARDS`, `useHomeCards` |
 | Edit layout, reset, show hidden | Icon buttons at the top right | `src/components/cards/CardControls.tsx` | `CardControls` |
 | Layout presets | Icon menu at the far right: switch, Update or Go back after a change, save, manage | `src/components/cards/PresetMenu.tsx`, `SavePresetDialog.tsx` | `PresetMenu`, `SavePresetDialog` |
-| Card grid | Free placement, drag, resize, drop preview, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
+| Card grid | Free placement, drag, resize, outline of the size or place a card gets, edit toolbar on each card | `src/components/cards/CardGrid.tsx` (layout in `src/lib/cardLayout.ts`) | `CardGrid` |
 | Card that failed | "This card could not be shown." with Try again, in place of that card only | `src/components/cards/CardBoundary.tsx` (late loading in `lazyCard.tsx`) | `CardBoundary`, `CardFailed` |
 | Card settings | Popover: title, accent, the card's own fields that do something at its size | `src/components/cards/CardSettings.tsx` | `CardSettings` |
 | Card right-click menu | Settings, pin, hide, edit layout | `src/components/cards/CardMenu.tsx` (pins in `src/lib/cardPins.ts`) | `CardMenu`, `PinMenu` |
@@ -474,7 +474,8 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | The Pulse | Section backdrops switch | `src/components/views/SettingsPage.tsx` (section `home`) | `HomeBackdropsSwitch` |
 | Layout presets | In The Pulse: name, order, duplicate, delete, look, days and hours, shortcut | `src/components/views/settings/PresetSettings.tsx` | `PresetSettings` |
 | Navigation / Packages | Tab order, install/uninstall | `src/components/views/SettingsPage.tsx` | `NavigationSettings`, `ModuleSettings` |
-| Appearance | Theme, Flux Lines, preview, look of the app or one section | `src/components/views/settings/AppearanceSettings.tsx` | `AppearanceSettings`, `LookSettings`, `Preview` |
+| Appearance | Theme, Flux Lines, preview, colour theme, chart and status colours, fonts, look of the app or one section | `src/components/views/settings/AppearanceSettings.tsx`, `lookControls.tsx` | `AppearanceSettings`, `LookSettings`, `Preview` |
+| Look of the native programs | Accent, status colours and font of the taskbar, Luna Files or Luna Terminal | `src/components/views/settings/ProgramLook.tsx` | `ProgramLook` |
 | Backgrounds | Image, blur, opacity | `src/components/views/SettingsPage.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
 | In-app shortcuts | Keymap editor, asks when a key is taken | `src/components/views/settings/KeymapSettings.tsx` | `KeymapSettings` |
 | Data | Export, import with a list of changes, undo | `src/components/views/settings/DataSettings.tsx` | `DataSettings` |
@@ -484,12 +485,12 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | Notifications | Reminders, DND | `src/components/views/SettingsPage.tsx` | `EventLeadInput`, `TestNotificationButton` |
 | Install & update | Updater, Reinstall, installers | `src/components/views/InstallerSection.tsx` | file |
 | Category editor | Finance categories; row and new-category colour open the themed picker popover | `src/components/views/CategoryManager.tsx`, `src/components/ui/color-picker.tsx` | `FinancialRow`, `ColorSwatchButton` |
-| Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
+| Taskbar settings | Master switch, hiding, a switch per ring and item, look, keys, screenshot and recording keys, dictation key, pill, stocks, Claude hooks | `src/modules/taskbar/TaskbarSettingsSection.tsx` | `TaskbarSettingsSection` |
 | Files settings | Master switch, Open Files, theme, motion, hidden files, extensions | `src/modules/files/FilesSettingsSection.tsx` | `FilesSettingsSection` |
 | Right-click menu of Luna Files | Actions on or off, order, letters, reset | `src/modules/files/MenuSettings.tsx` | `MenuSettings` |
 | Converter settings | Converter block: output, options, tools, presets | `src/modules/converter/ConverterSettingsSection.tsx`, `src/modules/converter/PresetEditor.tsx` | `ConverterSettingsSection`, `PresetEditor` |
 | Observatory / Nebula blocks | Own settings | `src/modules/observatory/ObservatorySettingsSection.tsx`, `src/components/nebula/NebulaSettingsSection.tsx` | files |
-| Global shortcut dialog | Open-search hotkey | `src/components/HotkeySettingsDialog.tsx` | file |
+| Shortcut dialog | Records a global hotkey, or a screenshot or recording key | `src/components/KeyDialog.tsx`, `src/components/HotkeySettingsDialog.tsx` | file |
 | API keys dialog | Key entry | `src/components/SetupKeysDialog.tsx` | file |
 
 ## 17. Taskbar (separate program, Rust, `src-taskbar/`)
@@ -527,7 +528,9 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Quick settings | Wi-Fi, Bluetooth, sound, brightness, power, night light, colour picker | `src-taskbar/src/views/quick.rs` | `draw` |
 | Small panels | Weather, calendar with quick add, GitHub, screen time, AI limits, wallpaper | `src-taskbar/src/views/small.rs` | `weather`, `calendar`, `github`, `time`, `limits`, `wallpaper` |
 | Alt+Tab, the same for one app, window previews, menus, hidden tray icons, screenshot card | Over the bar | `src-taskbar/src/views/over.rs` | `switcher`, `preview`, `menu`, `overflow`, `shot` |
-| Copy text from the screen | All screens dim, the part you drag over stays bright in a white line | `src-taskbar/src/sys/ocr.rs` | `choose`, `paint` |
+| Copy text, screenshot and recording picker | All screens dim, the part you drag over or the window under the mouse stays bright in a white line; a hint at the top | `src-taskbar/src/sys/ocr.rs`, `capture.rs` | `choose`, `paint`, `Hint` |
+| Frame around a recording | Red line, not in the video | `src-taskbar/src/sys/film.rs` | `Ring` |
+| Screenshot tools | Pen, arrow, box, text, blur, crop in the screenshot card | `src-taskbar/src/marks.rs`, `src-taskbar/src/views/over.rs` | `draw`, `shot` |
 | Buttons, fields, lists, tooltips | Shared parts | `src-taskbar/src/ui.rs`, `src-taskbar/src/theme.rs` | `Ui` |
 | Liquid glass | The bent, frosted wallpaper | `src-taskbar/src/lens.rs` | file |
 | Data from Luna | Snapshot, today, actions | `src/modules/taskbar/bridge.tsx`, `src/modules/taskbar/useToday.ts` | `Bridge`, `useToday` |
@@ -591,7 +594,8 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Page enter fade | `src/lib/viewFade.ts` |
 | Global CSS, Tailwind layers, per-page roots (`home-root`, `orbit-root`, ...) | `src/index.css`, `src/lite.css` |
 | Theme tokens and themes | `src/theme.css`, `tailwind.config.ts`, `src/lib/themeSettings.ts` |
-| Look (accent, corners, glass, spacing, text, animation), whole app and per section | `src/lib/look.ts`, `src/lib/lookMotion.ts` (framer-motion), `postcss-look.js` (adds the scale variables to the CSS); `data-app-look` marks what keeps the app's look, such as the sidebar; fixed heights use `calc(<size> * var(--card-scale, 1))` |
+| Colour themes, chart and status colours, font lists | `src/lib/palette.ts` (defaults in `theme.css`, colour names in `tailwind.config.ts`) |
+| Look (accent, colours, fonts, corners, glass, spacing, text, animation), whole app and per section | `src/lib/look.ts`, `src/lib/lookMotion.ts` (framer-motion), `postcss-look.js` (adds the scale variables to the CSS); `data-app-look` marks what keeps the app's look, such as the sidebar; fixed heights use `calc(<size> * var(--card-scale, 1))` |
 | Header action choice per section | `src/lib/headerActions.ts` |
 | Settings file: the list of what is a setting (a new `luna-` key goes there, or on the not-a-setting list in its test), export, import, undo | `src/lib/settingsFile.ts` |
 | Shared UI primitives (shadcn + custom) | `src/components/ui/` (`button`, `icon-button` (`IconButton`: every secondary button outside dialogs, icon only with a themed tooltip, press animation, busy and result icon; `IconLink`: the same look for a link; `NebulaIconButton` in `src/components/nebula/NebulaTip.tsx` gives it the Nebula tooltip colours), `dialog`, `alert-dialog`, `dropdown-menu`, `popover`, `select`, `switch`, `slider`, `input`, `tooltip`, `glass-tooltip`, `native-tips` (shows any `title` as the themed tooltip), `toast`/`toaster`/`sonner`, `command`, `calendar`, `color-picker` (`ColorPicker`, `ColorSwatchButton`: themed HSV popover, conversions in `src/lib/hsv.ts`), `field-controls`, `number-input`, `animated-number`, `dashboard-skeletons`, `modal-dialog`). Home cards open their page through `CardLink` (`src/components/views/CardLink.tsx`) |

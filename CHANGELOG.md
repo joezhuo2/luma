@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.1] - 2027-01-01 - Screenshots and recordings from the taskbar, and one theme for every colour.
+
+### Added
+
+- **Screenshots and screen recording in the taskbar** ([#306](https://github.com/joezhuo2/luna/issues/306)). `Win+Shift+S` or Print Screen takes a picture, `Win+Shift+R` records a video with the PC's sound and, if you want, the microphone. Drag an area, click a window or press Enter for the whole screen. Both keys can be changed, or given back to Windows, in **Settings → Taskbar**.
+- **More tools on a screenshot:** arrow, box, text, blur and crop, next to the pen. A finished recording can become a GIF.
+- **Colour themes and fonts** ([#304](https://github.com/joezhuo2/luna/issues/304)). One choice in **Settings → Appearance** colours every chart, suggested colour and status, with five themes or your own colours, a font and a code font. One theme is safe for colour-blind eyes.
+- **The taskbar, Luna Files and Luna Terminal have their own colours and font**, in the same settings.
+- **A close button on every window in Alt+Tab** ([#305](https://github.com/joezhuo2/luna/issues/305)).
+
+### Changed
+
+- **Cards move only in Edit layout**, so a drag on a page no longer shifts them by accident.
+- **Resizing a card shows the size it will get**, in whole steps of the grid.
+- **Dragging a card to the edge scrolls slowly**, and leaves at most one empty row under the last card.
+
 ## [v0.24.0] - 2026-12-31 - Arrange every page yourself, and sections that work together.
 
 ### Added

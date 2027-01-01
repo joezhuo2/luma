@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useAppActivity } from "@/lib/appActivity";
 import { appUi, useAppUi } from "@/lib/appUi";
-import { HABIT_COLORS } from "@/lib/habits";
+import { currentPalette } from "@/lib/look";
 import { isDesktop } from "@/lib/platform";
 import { revealVaultPath } from "@/lib/vaultNative";
 import { ALL_TOPICS } from "./askChats";
@@ -150,7 +150,10 @@ export default function ObservatoryPage() {
   useLayoutEffect(() => restoreScroll(root.current!), [visit]);
 
   const used = new Set(courses.map((e) => e.course.color));
-  const nextColor = () => HABIT_COLORS.find((c) => !used.has(c)) ?? HABIT_COLORS[0];
+  const nextColor = () => {
+    const palette = currentPalette();
+    return palette.find((c) => !used.has(c)) ?? palette[0];
+  };
   const openNewCourse = () => setDialog({ initial: { color: nextColor() } });
   useShortcut("observatory.newCourse", openNewCourse, !dialog && !reviewing);
   useShortcut("observatory.review", () => openView("review"), !dialog && !merge && !reviewing);

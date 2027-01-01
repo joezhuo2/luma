@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_LOOK, LOOK_KEY, contrast, installLook, look, lookCss, lookFor, lookVars, motionRate, parseLook, readableAccent, transitionsOff } from "./look";
+import { toHsv } from "./hsv";
+import { COLOUR_THEMES, NO_COLOURS, colourTheme, coloursOf } from "./palette";
+import { DEFAULT_LOOK, LOOK_KEY, contrast, currentPalette, hslToken, installLook, look, lookCss, lookFor, lookVars, motionRate, parseLook, readableAccent, transitionsOff } from "./look";
 import { scaleValue } from "../../postcss-look.js";
 
 const styles = () => document.getElementById("luna-look")?.textContent ?? "";
@@ -134,5 +136,39 @@ describe("the CSS step", () => {
     );
     expect(scaleValue("animation", "spin 4s linear infinite")).toBe("spin 4s linear infinite");
     expect(scaleValue("transition-duration", "0.01ms")).toBe("0.01ms");
+  });
+
+  it("gives charts, swatches, status colours and fonts from one theme", () => {
+    const ember = COLOUR_THEMES.find((t) => t.id === "ember")!.colours;
+    look.setColours(null, ember);
+    look.set(null, { font: "Georgia", mono: "Consolas" });
+    expect(colourTheme(coloursOf(look.getState().app))).toBe("ember");
+    const vars = lookVars(look.getState().app);
+    expect(vars["--chart-1"]).toBe(hslToken([226, 102, 47]));
+    expect(vars["--destructive"]).toBe(vars["--bad"]);
+    expect(vars["--bad-400"]).toBeDefined();
+    expect(vars["--high"]).toBeDefined();
+    expect(vars["--font-sans"]).toBe('"Georgia"');
+    expect(parseFloat(vars["--background"].split(" ")[2])).toBeLessThanOrEqual(14);
+    expect(currentPalette()).toHaveLength(8);
+    expect(currentPalette().every((c) => toHsv(c))).toBe(true);
+    look._reset();
+    expect(colourTheme(coloursOf(look.getState().app))).toBe("ember");
+    look.setColours(null, NO_COLOURS);
+    expect(lookVars(look.getState().app)["--chart-1"]).toBeUndefined();
+  });
+
+  it("lets a section have its own colour theme and drop it again", () => {
+    look.set("tasks", { radius: 4 });
+    look.setColours("tasks", COLOUR_THEMES.find((t) => t.id === "clear")!.colours);
+    expect(look.getState().sections.tasks).toMatchObject({ radius: 4, good: "#3a95e8" });
+    expect("accent" in look.getState().sections.tasks).toBe(false);
+    look.setColours("tasks", NO_COLOURS);
+    expect(look.getState().sections.tasks).toEqual({ radius: 4 });
+  });
+
+  it("refuses saved colours and fonts that could break the page", () => {
+    const { app } = parseLook(JSON.stringify({ app: { palette: ["#ffffff"], good: "green", surface: "#12", font: 'x"; } body { display: none', mono: 5 } }));
+    expect(app).toMatchObject({ palette: null, good: null, surface: null, font: null, mono: null });
   });
 });

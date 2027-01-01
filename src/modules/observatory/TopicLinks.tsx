@@ -6,6 +6,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
+import { currentPalette } from "@/lib/look";
 import { errorText } from "./errorText";
 import { topicPath, type Topic } from "./model";
 import { deadlineFor } from "./queue";
@@ -89,7 +90,7 @@ export function TopicLinks({ topic, due }: { topic: Topic; due: number }) {
       const end = deadline && dayBefore(deadline) >= today ? dayBefore(deadline) : today;
       const categoryId =
         categories.find((c) => c.name.toLowerCase() === topic.course.toLowerCase())?.id ??
-        (await addTaskCategory({ name: topic.course, color: course?.color ?? "#818cf8" }));
+        (await addTaskCategory({ name: topic.course, color: course?.color || currentPalette()[0] }));
       if (!categoryId) return;
       const id = await addTask({
         name: `Review: ${topic.title} (${topic.course})`,

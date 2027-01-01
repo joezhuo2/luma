@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -9,6 +9,11 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub const OURS: usize = 0x4c55_4e41;
 const LEFT_OF_ONE: u16 = 0x100;
 const MASK: u16 = 0xE8;
+const PRINT: u16 = VK_SNAPSHOT.0;
+const SHIFT: u32 = 1 << 16;
+const CTRL: u32 = 1 << 17;
+const MENU: u32 = 1 << 18;
+const WIN: u32 = 1 << 19;
 const HOLD: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Debug, PartialEq)]
@@ -28,6 +33,8 @@ pub enum Pressed {
   CopyText,
   Files,
   Terminal,
+  Capture,
+  Record,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -42,16 +49,68 @@ pub struct Taken {
   pub copy_text: bool,
   pub files: bool,
   pub terminal: bool,
+  pub print: bool,
+  pub shot: u32,
+  pub film: u32,
+}
+
+pub fn chord(text: &str) -> u32 {
+  let mut out = 0;
+  for part in text.split('+') {
+    let one = |rest: &str| rest.bytes().next().filter(|b| rest.len() == 1 && b.is_ascii_alphanumeric()).map_or(0, |b| b.to_ascii_uppercase() as u32);
+    let number = |rest: &str| rest.parse().ok().filter(|n| (1..=24).contains(n)).map_or(0, |n: u32| 0x6F + n);
+    let key = match part {
+      "Shift" => SHIFT,
+      "Ctrl" => CTRL,
+      "Alt" => MENU,
+      "Super" => WIN,
+      "Space" => 0x20,
+      "Enter" => 0x0D,
+      "Tab" => 0x09,
+      "Backspace" => 0x08,
+      "Delete" => 0x2E,
+      "Insert" => 0x2D,
+      "Home" => 0x24,
+      "End" => 0x23,
+      "PageUp" => 0x21,
+      "PageDown" => 0x22,
+      "ArrowUp" => 0x26,
+      "ArrowDown" => 0x28,
+      "ArrowLeft" => 0x25,
+      "ArrowRight" => 0x27,
+      "Backquote" => LEFT_OF_ONE as u32,
+      "Backslash" => 0xDC,
+      "BracketLeft" => 0xDB,
+      "BracketRight" => 0xDD,
+      "Comma" => 0xBC,
+      "Equal" => 0xBB,
+      "Minus" => 0xBD,
+      "Period" => 0xBE,
+      "Quote" => 0xDE,
+      "Semicolon" => 0xBA,
+      "Slash" => 0xBF,
+      _ => part.strip_prefix("Key").or(part.strip_prefix("Digit")).map(one).or(part.strip_prefix('F').map(number)).unwrap_or(0),
+    };
+    if key == 0 {
+      return 0;
+    }
+    out |= key;
+  }
+  if out & 0xffff == 0 { 0 } else { out }
 }
 
 impl Taken {
   fn bits(self) -> u32 {
-    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text, self.files, self.terminal].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
+    [self.start, self.slots, self.clipboard, self.quick, self.switcher, self.same_app, self.copy_text, self.files, self.terminal, self.print].iter().enumerate().map(|(i, b)| (*b as u32) << i).sum::<u32>() | (self.talk as u32) << 16
   }
 
-  fn from_bits(b: u32) -> Taken {
+  fn chords(self) -> u64 {
+    self.shot as u64 | (self.film as u64) << 32
+  }
+
+  fn from_bits(b: u32, c: u64) -> Taken {
     let on = |i: u32| b >> i & 1 == 1;
-    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), files: on(7), terminal: on(8), talk: (b >> 16) as u16 }
+    Taken { start: on(0), slots: on(1), clipboard: on(2), quick: on(3), switcher: on(4), same_app: on(5), copy_text: on(6), files: on(7), terminal: on(8), print: on(9), talk: (b >> 16) as u16, shot: c as u32, film: (c >> 32) as u32 }
   }
 }
 
@@ -210,6 +269,19 @@ impl Machine {
       hold(self);
       return eat(Some(Pressed::SwitchKey(vk, letter())));
     }
+    let mods = [(self.shift, SHIFT), (self.ctrl, CTRL), (self.alt, MENU), (self.win != 0, WIN)].iter().filter(|(on, _)| *on).map(|(_, m)| m).sum::<u32>();
+    let pressed = vk as u32 | mods;
+    let event = if pressed == taken.shot || taken.print && pressed == PRINT as u32 {
+      Some(Pressed::Capture)
+    } else {
+      (pressed == taken.film).then_some(Pressed::Record)
+    };
+    if event.is_some() {
+      self.win_used |= self.win != 0;
+      let again = self.held.contains(&vk);
+      hold(self);
+      return Verdict { swallow: true, mask: self.win != 0 || self.alt, event: event.filter(|_| !again), ..Default::default() };
+    }
     if self.win != 0 {
       self.win_used = true;
       if self.alt || self.ctrl {
@@ -262,11 +334,12 @@ struct Hook {
 
 static HOOK: Mutex<Option<Hook>> = Mutex::new(None);
 static TAKEN: AtomicU32 = AtomicU32::new(0);
+static CHORDS: AtomicU64 = AtomicU64::new(0);
 static THREAD: OnceLock<u32> = OnceLock::new();
 
 pub fn take(taken: Taken) {
-  let before = TAKEN.swap(taken.bits(), Ordering::SeqCst);
-  if let Some(t) = THREAD.get().filter(|_| (before == 0) != (taken.bits() == 0)) {
+  let before = CHORDS.swap(taken.chords(), Ordering::SeqCst) | TAKEN.swap(taken.bits(), Ordering::SeqCst) as u64;
+  if let Some(t) = THREAD.get().filter(|_| (before == 0) != (taken == Taken::default())) {
     let _ = unsafe { PostThreadMessageW(*t, WM_APP, WPARAM(0), LPARAM(0)) };
   }
 }
@@ -319,7 +392,7 @@ unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
           if missed {
             (h.send)(Pressed::SwitchDone);
           }
-          let taken = Taken::from_bits(TAKEN.load(Ordering::Relaxed));
+          let taken = Taken::from_bits(TAKEN.load(Ordering::Relaxed), CHORDS.load(Ordering::Relaxed));
           let v = h.machine.key(vk, down, taken, || typed(k.vkCode as u16, k.scanCode));
           if matches!(h.machine.talk, Talk::Held(..)) && k.vkCode as u16 == taken.talk {
             SetTimer(None, 0, HOLD.as_millis() as u32, None);
@@ -353,7 +426,7 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
     let _ = tx.send(());
     let mut on: Option<HHOOK> = None;
     loop {
-      let want = TAKEN.load(Ordering::SeqCst) != 0;
+      let want = TAKEN.load(Ordering::SeqCst) != 0 || CHORDS.load(Ordering::SeqCst) != 0;
       match (want, on) {
         (true, None) => on = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), None, 0).ok(),
         (false, Some(h)) => {
@@ -378,7 +451,7 @@ pub fn start(send: impl Fn(Pressed) + Send + 'static) {
 mod tests {
   use super::*;
 
-  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, files: false, terminal: true, talk: RCTRL };
+  const ALL: Taken = Taken { start: true, slots: true, clipboard: true, quick: true, switcher: true, same_app: true, copy_text: true, files: false, terminal: true, talk: RCTRL, print: true, shot: WIN | SHIFT | 0x53, film: WIN | SHIFT | 0x52 };
   const RCTRL: u16 = VK_RCONTROL.0;
   const ALT: u16 = VK_LMENU.0;
   const TAB: u16 = VK_TAB.0;
@@ -408,8 +481,8 @@ mod tests {
     assert_eq!(events(&run(&mut Machine::default(), ALL, &keys)), [Pressed::Terminal]);
     let v = run(&mut Machine::default(), Taken { terminal: false, ..ALL }, &keys);
     assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
-    let all = Taken { files: true, terminal: true, talk: RCTRL, ..Default::default() };
-    assert_eq!(Taken::from_bits(all.bits()), all);
+    let all = Taken { files: true, terminal: true, talk: RCTRL, print: true, shot: WIN | SHIFT | 0x53, film: MENU | 0x70, ..Default::default() };
+    assert_eq!(Taken::from_bits(all.bits(), all.chords()), all);
   }
 
   #[test]
@@ -426,6 +499,33 @@ mod tests {
     bar.used_elsewhere();
     v.extend(run(&mut bar, ALL, &[(LWIN, false)]));
     assert!(events(&v).is_empty());
+  }
+
+  #[test]
+  fn capture_keys_open_the_picker_once_and_leave_other_keys_alone() {
+    let (shift, s, r) = (VK_LSHIFT.0, 0x53, 0x52);
+    let mut m = Machine::default();
+    let v = run(&mut m, ALL, &[(LWIN, true), (shift, true), (s, true), (s, true), (s, false), (r, true), (r, false), (shift, false), (LWIN, false)]);
+    assert_eq!(events(&v), [Pressed::Capture, Pressed::Record]);
+    assert!(v[2].mask && v[2].swallow && v[4].swallow && !v[8].mask);
+    let v = run(&mut m, ALL, &[(PRINT, true), (PRINT, false), (ALT, true), (PRINT, true), (PRINT, false), (ALT, false)]);
+    assert_eq!(events(&v), [Pressed::Capture]);
+    assert_eq!(v.iter().map(|v| v.swallow).collect::<Vec<_>>(), [true, true, false, false, false, false]);
+    let v = run(&mut m, ALL, &[(s, true), (s, false), (LWIN, true), (s, true), (s, false), (LWIN, false)]);
+    assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
+    let off = Taken { print: false, shot: 0, film: 0, ..ALL };
+    let v = run(&mut m, off, &[(LWIN, true), (shift, true), (s, true), (s, false), (shift, false), (LWIN, false), (PRINT, true), (PRINT, false)]);
+    assert!(events(&v).is_empty() && v.iter().all(|v| !v.swallow));
+  }
+
+  #[test]
+  fn saved_keys_are_read_and_odd_ones_turn_the_key_off() {
+    assert_eq!(chord("Super+Shift+KeyS"), WIN | SHIFT | 0x53);
+    assert_eq!(chord("Ctrl+Alt+Digit4"), CTRL | MENU | 0x34);
+    assert_eq!(chord("F12"), 0x7B);
+    for odd in ["", "Shift", "Super+", "Key", "KeySS", "F0", "F25", "Ctrl+Nope", "Ctrl+é"] {
+      assert_eq!(chord(odd), 0, "{odd}");
+    }
   }
 
   #[test]
@@ -538,6 +638,6 @@ mod tests {
   #[test]
   fn bits_round_trip() {
     let t = Taken { start: true, clipboard: true, copy_text: true, talk: VK_RMENU.0, ..Default::default() };
-    assert_eq!(Taken::from_bits(t.bits()), t);
+    assert_eq!(Taken::from_bits(t.bits(), t.chords()), t);
   }
 }

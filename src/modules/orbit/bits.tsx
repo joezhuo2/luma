@@ -4,8 +4,9 @@ import { resolveStyle, type ChartData, type ChartStyle } from "@/components/char
 import { fitRows } from "@/components/cards/cardRows";
 import type { CardValues } from "@/lib/cardLayout";
 import { GlassTip } from "@/components/ui/glass-tooltip";
+import { MAIN } from "@/lib/palette";
 
-export const ICE = "hsl(var(--primary))";
+export const ICE = MAIN;
 export const MAUVE = "hsl(var(--orbit-mauve))";
 export const SLATE = "hsl(var(--orbit-slate))";
 

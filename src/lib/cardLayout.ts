@@ -126,8 +126,9 @@ export function arrange(layout: CardLayout, specs: readonly CardSpec[]): Placed 
 }
 
 export const moveCard = (cards: Placed, id: string, x: number, y: number): Placed => {
-  const card = cards[id];
-  return settle({ ...cards, [id]: { ...card, x: clamp(x, 0, COLS - card.w), y: Math.max(0, y) } }, id);
+  const { [id]: card, ...others } = cards;
+  const lowest = Math.max(bottomOf(others) + 1, card.y);
+  return settle({ ...cards, [id]: { ...card, x: clamp(x, 0, COLS - card.w), y: clamp(y, 0, lowest) } }, id);
 };
 
 export function resizeRect(card: CardRect, edge: Edge, dx: number, dy: number, min: CardSize = ONE): CardRect {

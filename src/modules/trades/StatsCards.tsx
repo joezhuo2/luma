@@ -13,10 +13,10 @@ import { dailyPnl, type TradeStats } from "@/lib/tradeLedger";
 import { formatMoney, formatPct, type TradeCurrency } from "@/lib/trades";
 import { drawdown, excursions, rStats, riskPerTrade, slippage } from "@/lib/tradeStats";
 import { cn } from "@/lib/utils";
+import { GOOD } from "@/lib/palette";
 import { LedgerFrame } from "./LedgerFrame";
 import { useLedger, type LedgerView } from "./ledgerView";
 import { Bars, Empty, Note } from "./shared";
-import { GREEN } from "./TradesCharts";
 import { pnlClass, rLabel } from "./format";
 
 const EXTRA_CHART_PX = 200;
@@ -115,7 +115,7 @@ export function monthlyData(closed: LedgerView["counted"], currency: TradeCurren
   const months = new Map<string, number>();
   for (const [day, totals] of Object.entries(dailyPnl(closed))) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + totals[currency]);
   const keys = [...months.keys()].sort();
-  return { kind: "time", keys, series: [{ id: currency, name: currency, color: GREEN, values: keys.map((m) => Math.round(months.get(m)! * 100) / 100) }] };
+  return { kind: "time", keys, series: [{ id: currency, name: currency, color: GOOD, values: keys.map((m) => Math.round(months.get(m)! * 100) / 100) }] };
 }
 
 function Months({ view }: { view: LedgerView }) {

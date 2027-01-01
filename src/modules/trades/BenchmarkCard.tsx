@@ -16,13 +16,13 @@ import { formatMoney } from "@/lib/trades";
 import { benchmarkCapital, benchmarkLine, benchmarkWindow, type StatRow } from "@/lib/tradeStats";
 import { taskbarApi } from "@/modules/taskbar/api";
 import { cn } from "@/lib/utils";
+import { chartColor, GOOD } from "@/lib/palette";
 import { LedgerFrame } from "./LedgerFrame";
 import { useLedger } from "./ledgerView";
 import { Note } from "./shared";
-import { GREEN } from "./TradesCharts";
 import { shortDate } from "./format";
 
-const BENCH = "hsl(239 84% 67%)";
+const BENCH = chartColor(0);
 const NONE: StatRow[] = [];
 const FORM_PX = 88;
 
@@ -55,7 +55,7 @@ export default function BenchmarkCard({ settings, ...size }: CardProps) {
       kind: "time",
       keys: line.map((p) => p.date),
       series: [
-        { id: "pnl", name: "Your P/L", color: GREEN, fill: 0.25, values: line.map((p) => p.pnl) },
+        { id: "pnl", name: "Your P/L", color: GOOD, fill: 0.25, values: line.map((p) => p.pnl) },
         { id: "bench", name: benchmark, color: BENCH, dashed: true, fill: 0, values: line.map((p) => p.bench) },
       ],
     }),

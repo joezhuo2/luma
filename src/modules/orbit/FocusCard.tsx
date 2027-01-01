@@ -6,22 +6,13 @@ import { GlassTip } from "@/components/ui/glass-tooltip";
 import { formatMinutes, type FocusSlice } from "@/lib/orbitReview";
 import { ICE, itemsOf, MoreRows, Plot, rowsIn, Stat, STATS_PX } from "@/modules/orbit/bits";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
+import { chartColor } from "@/lib/palette";
 
-const SLICE_COLORS = [
-  ICE,
-  "hsl(var(--orbit-mauve))",
-  "hsl(var(--orbit-ice))",
-  "hsl(var(--orbit-rust))",
-  "hsl(var(--orbit-slate))",
-  "hsl(255 60% 78%)",
-  "hsl(172 55% 62%)",
-  "hsl(36 80% 68%)",
-];
 const MEMBERS_SHOWN = 8;
 const PIE_PX = 112;
 
 const sliceColor = (slice: FocusSlice, i: number) =>
-  slice.kind === "none" ? "hsl(var(--muted-foreground) / 0.35)" : slice.kind === "other" ? "hsl(var(--orbit-slate) / 0.55)" : SLICE_COLORS[i % SLICE_COLORS.length];
+  slice.kind === "none" ? "hsl(var(--muted-foreground) / 0.35)" : slice.kind === "other" ? "hsl(var(--muted-foreground) / 0.6)" : chartColor(i);
 
 const detail = (s: FocusSlice) => `${s.share > 0 && s.share < 0.01 ? "<1" : Math.round(s.share * 100)}% of focus, ${s.sessions} session${s.sessions === 1 ? "" : "s"}`;
 

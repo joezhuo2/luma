@@ -5,9 +5,10 @@ use crate::config::{self, Edge, Hide, Tone};
 use crate::edit::{Edit, Move};
 use crate::keys::{self, Taken};
 use crate::link::Link;
+use crate::marks::{self, Mark, Tool};
 use crate::pane::{no_region, Pane, TALL};
 use crate::sys::{self, audio, clip, drops, find, light, load, media, net, notes, pictures, tray, wallpaper, watch, windows as win};
-use crate::theme::{hex, Theme};
+use crate::theme::{hex, Style, Theme};
 use crate::ui::*;
 use crate::views::{self, BAR};
 use crate::{dock, geom::rect, guard, uia};
@@ -197,7 +198,7 @@ pub fn accent() -> crate::theme::Color {
   hex(v.map(|c| (c & 0xff) << 16 | c & 0xff00 | c >> 16 & 0xff).unwrap_or(0x0078d4))
 }
 
-pub fn look(tone: Tone, which: &str) -> (Theme, bool) {
+pub fn look(tone: Tone, which: &str, style: &Style) -> (Theme, bool) {
   let light: Option<u32> = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize").ok().and_then(|k| k.get_value(which).ok());
   let dark = match tone {
     Tone::System => light != Some(1),
@@ -212,7 +213,7 @@ pub fn look(tone: Tone, which: &str) -> (Theme, bool) {
   }
   let contrast = h.dwFlags.contains(HCF_HIGHCONTRASTON);
   let dark = if contrast { let c = unsafe { windows::Win32::Graphics::Gdi::GetSysColor(windows::Win32::Graphics::Gdi::COLOR_WINDOW) }; c & 0xff < 128 } else { dark };
-  (Theme::new(dark, contrast, accent()), !moves.as_bool())
+  (Theme::new(dark, contrast, accent()).styled(style), !moves.as_bool())
 }
 
 pub struct Host {
@@ -364,7 +365,8 @@ impl Host {
       a.cfg.takeover = Default::default();
       a.cfg.enabled = true;
     }
-    let (theme, reduced) = look(a.cfg.tone, BAR_TONE);
+    crate::canvas::use_fonts(&a.cfg.style.font, "");
+    let (theme, reduced) = look(a.cfg.tone, BAR_TONE, &a.cfg.style);
     let p = post.clone();
     load::watch_privacy(move |m, c| p.send(Msg::Private(m, c)));
     let p = post.clone();
@@ -404,7 +406,8 @@ impl Host {
     } else if self.took {
       guard::show_desktop_bin();
     }
-    keys::take(Taken { start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, terminal: self.a.cfg.terminal, talk: self.a.cfg.dictation.key() });
+    let chord = |key: &str| if t.capture { keys::chord(key) } else { 0 };
+    keys::take(Taken { print: t.capture, shot: chord(&self.a.cfg.capture_key), film: chord(&self.a.cfg.record_key), start: t.start, slots: self.took, clipboard: t.clipboard, quick: t.quick, switcher: t.switcher, same_app: t.same_app, copy_text: t.copy_text, files: false, terminal: self.a.cfg.terminal, talk: self.a.cfg.dictation.key() });
   }
 
   fn watch_explorer(&mut self) {
@@ -590,8 +593,8 @@ impl Host {
     }
     if self.drawing {
       let to = self.on_shot(i, at);
-      if let Some(l) = self.a.shot.as_mut().and_then(|s| s.lines.last_mut()) {
-        l.0.push(to);
+      if let Some(l) = self.a.shot.as_mut().and_then(|s| s.marks.last_mut()) {
+        l.drag(to);
         self.panes[i].dirty = true;
       }
       return;
@@ -839,8 +842,11 @@ impl Host {
     } else if h.key == "Shot/canvas" && self.a.shot.as_ref().is_some_and(|s| s.drawing) {
       let from = self.on_shot(i, at);
       if let Some(s) = &mut self.a.shot {
-        s.lines.push((vec![from], s.colour));
-        self.drawing = true;
+        let text = self.a.fields.get(&Field::ShotText).map(|e| e.text.trim().to_string()).unwrap_or_default();
+        if s.tool != Tool::Text || !text.is_empty() {
+          s.marks.push(Mark::new(s.tool, from, s.colour, &text));
+          self.drawing = true;
+        }
       }
     }
   }
@@ -849,7 +855,16 @@ impl Host {
     let p = &mut self.panes[i];
     p.memory.down = None;
     p.dirty = true;
-    self.drawing = false;
+    if std::mem::take(&mut self.drawing) {
+      if let Some(s) = &mut self.a.shot {
+        if s.marks.last_mut().is_some_and(|m| !m.done(&s.image)) {
+          s.marks.pop();
+        }
+        if s.marks.last().is_some_and(Mark::is_text) {
+          self.a.set_text(Field::ShotText, "");
+        }
+      }
+    }
     let pressed = self.pressed.take();
     if let Some(s) = self.sliding.take() {
       return self.slid(s);
@@ -1061,7 +1076,8 @@ impl Host {
       return;
     }
     if self.field().is_none() {
-      if self.a.over.is_some() || c == ' ' || !matches!(self.a.open.as_ref().map(|o| o.panel), Some(Panel::Start | Panel::Clips)) {
+      let words = self.a.is_open(Panel::Shot) && self.a.shot.as_ref().is_some_and(|s| s.drawing && s.tool == Tool::Text);
+      if self.a.over.is_some() || c == ' ' || !words && !matches!(self.a.open.as_ref().map(|o| o.panel), Some(Panel::Start | Panel::Clips)) {
         return;
       }
       if let Some(i) = self.open_pane() {
@@ -1203,7 +1219,7 @@ impl Host {
         });
       }
       Ev::Look => {
-        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE, &self.a.cfg.style);
         self.repaper = true;
         self.screens_at = Some(Instant::now() + Duration::from_millis(400));
         self.all_dirty();
@@ -1316,7 +1332,9 @@ impl Host {
           self.quit = true;
           return;
         }
-        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE);
+        crate::canvas::use_fonts(&self.a.cfg.style.font, "");
+        self.gpu.dress();
+        (self.theme, self.reduced) = look(self.a.cfg.tone, BAR_TONE, &self.a.cfg.style);
         self.take_over();
         self.arrange();
       }
@@ -1328,13 +1346,15 @@ impl Host {
 
   fn save_shot(&mut self, copy: bool) {
     let Some(s) = &self.a.shot else { return };
-    let (w, h) = (s.image.w, s.image.h);
-    let path = if s.lines.is_empty() {
+    let part = marks::kept(&s.marks, &s.image);
+    let (w, h) = (part.right - part.left, part.bottom - part.top);
+    let path = if s.marks.is_empty() {
       s.path.clone()
     } else {
       let drawn = self.gpu.picture(w, h, 1.0, |c| {
-        c.image(&s.image, rect(0.0, 0.0, w as f32, h as f32), 0.0, 1.0, false);
-        views::over::strokes(c, s, (0.0, 0.0), 1.0);
+        let at = (-(part.left as f32), -(part.top as f32));
+        c.image(&s.image, rect(at.0, at.1, s.image.w as f32, s.image.h as f32), 0.0, 1.0, false);
+        marks::draw(c, &s.marks, &s.image, at, 1.0, false);
       });
       let base = s.path.strip_suffix(".png").unwrap_or(&s.path).trim_end_matches(" (drawn)").to_string();
       let mut to = format!("{base} (drawn).png");
@@ -1350,7 +1370,7 @@ impl Host {
         return self.a.say('\u{E783}', "The drawing was not saved", "Check that your disk is not full", app::Mood::Bad);
       }
       if let Some(s) = &mut self.a.shot {
-        (s.path, s.image, s.lines) = (to.clone(), Rc::new(i), vec![]);
+        (s.path, s.image, s.marks) = (to.clone(), Rc::new(i), vec![]);
       }
       to
     };

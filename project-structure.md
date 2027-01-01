@@ -153,6 +153,7 @@ src/
 │   ├── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
 │   └── use-toast.ts            # Toast notifications (Sonner)
 ├── lib/
+│   ├── palette.ts              # Colour themes, chart and status colours, font lists
 │   ├── look.ts                 # Accent, corners, glass, spacing, text and animation speed as CSS variables, per app or section
 │   ├── lookMotion.ts           # Applies the animation speed to framer-motion
 │   ├── headerActions.ts        # Which header buttons are hidden, per section
@@ -239,7 +240,8 @@ src-taskbar/                    # Three native programs from one crate, Windows 
 │   ├── app.rs                  # Taskbar: all state and what each action does
 │   ├── uninstall.rs            # Taskbar: the uninstall flow: list, question, run, leftovers, Undo (Windows side in sys/)
 │   ├── views/                  # Taskbar: what each panel draws
-│   ├── sys/                    # Windows itself: apps, tray, sound, network, clipboard, stats, notifications
+│   ├── sys/                    # Windows itself: apps, tray, sound, network, clipboard, stats, notifications, screenshots and screen recording (film.rs, in its own process)
+│   ├── marks.rs                # What can be drawn on a screenshot
 │   ├── lens.rs                 # The liquid glass
 │   ├── looks.rs                # Test pictures of every look
 │   ├── ui.rs, canvas.rs, theme.rs, anim.rs, edit.rs, uia.rs  # Drawing, controls, text fields and screen reader names, shared by all three

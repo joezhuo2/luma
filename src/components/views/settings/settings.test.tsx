@@ -80,6 +80,27 @@ describe("Appearance", () => {
     expect(look.getState().app.radius).toBe(12);
   });
 
+  it("changes one chart colour and resets the whole colour theme", () => {
+    show(<AppearanceSettings />);
+    expect(screen.getByRole("combobox", { name: "Colour theme" })).toHaveTextContent("Luna");
+    act(() => look.set(null, { palette: ["#111111", "#222222", "#333333", "#444444", "#555555", "#666666", "#777777", "#888888"] }));
+    expect(screen.getByRole("combobox", { name: "Colour theme" })).toHaveTextContent("Custom");
+    fireEvent.click(screen.getByRole("button", { name: "Colour theme: back to default" }));
+    expect(look.getState().app.palette).toBeNull();
+  });
+
+  it("says so when a font is not installed, and keeps the old one", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ font: "", measureText: () => ({ width: 10 }) } as unknown as RenderingContext);
+    act(() => look.set(null, { font: "Aptos" }));
+    show(<AppearanceSettings />);
+    const field = screen.getByRole("textbox", { name: "Font name" });
+    expect(field).toHaveValue("Aptos");
+    fireEvent.change(field, { target: { value: "Nope Sans" } });
+    fireEvent.blur(field);
+    expect(screen.getByRole("alert")).toHaveTextContent("Nope Sans is not installed");
+    expect(look.getState().app.font).toBe("Aptos");
+  });
+
   it("shows the reduced transitions switch as animation off", () => {
     act(() => perfSettings.setSwitch("reduceTransitions", true));
     show(<AppearanceSettings />);

@@ -9,6 +9,7 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { isDesktop, openExternal } from "@/lib/platform";
+import { BAD, GOOD } from "@/lib/palette";
 
 export function EmailLink({ url }: { url?: string }) {
   if (!url) return <span className="text-muted-foreground">-</span>;
@@ -98,7 +99,7 @@ export function Bars({ items, fmt, label }: { items: { name: string; value: numb
         <li key={i.name} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-2 text-xs">
           <span className="truncate font-medium">{i.name}</span>
           <div className="h-2 rounded-full bg-secondary/40 overflow-hidden" aria-hidden>
-            <div className="graph-glide h-full rounded-full" style={{ width: `${(Math.abs(i.value) / max) * 100}%`, background: i.value >= 0 ? "hsl(160 84% 39%)" : "hsl(0 72% 51%)" }} />
+            <div className="graph-glide h-full rounded-full" style={{ width: `${(Math.abs(i.value) / max) * 100}%`, background: i.value >= 0 ? GOOD : BAD }} />
           </div>
           <span data-private className="text-right tabular-nums">
             {fmt(i.value)}

@@ -356,7 +356,8 @@ impl Host {
     a.know(super::drives::known(), super::drives::clouds(), super::drives::linux());
     work::places(&post);
     crate::sys::worker("sweep", || archive::sweep(archive::OLD, true));
-    let (theme, reduced) = look(a.set.tone, APPS_TONE);
+    crate::canvas::use_fonts(&a.set.style.font, "");
+    let (theme, reduced) = look(a.set.tone, APPS_TONE, &a.set.style);
     let mut h = Host { a, rx, gpu: None, sheets: vec![], theme, reduced, blink: Instant::now(), pressed: None, hover_tab: None, carried: None, drag_out: None, luna: None, took: false, quit: false, rested: false, waiting: Some(Instant::now() + FIRST_WINDOW) };
     if luna.is_some() {
       h.gpu = Gpu::new().ok();
@@ -392,7 +393,11 @@ impl Host {
       }
       self.win_e(want);
     }
-    let (theme, reduced) = look(self.a.set.tone, APPS_TONE);
+    crate::canvas::use_fonts(&self.a.set.style.font, "");
+    if let Some(g) = &mut self.gpu {
+      g.dress();
+    }
+    let (theme, reduced) = look(self.a.set.tone, APPS_TONE, &self.a.set.style);
     (self.theme, self.reduced) = (theme, reduced);
     self.sheets.iter_mut().for_each(|s| {
       s.dirty = true;

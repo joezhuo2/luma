@@ -1,14 +1,15 @@
 import type { Priority, Task } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { taskFallsOnDate } from "@/lib/utils";
+import { BAD, HIGH, WARN } from "@/lib/palette";
 
 export type HorizonDot = { key: string; time: string; color: string };
 
 export const TASK_DOT_COLORS: Record<Priority, string> = {
-  urgent: "#f87171",
-  high: "#fb923c",
-  medium: "#facc15",
-  low: "#94a3b8",
+  urgent: BAD,
+  high: HIGH,
+  medium: WARN,
+  low: "hsl(var(--muted-foreground))",
 };
 
 export function taskColor(task: Task): string {

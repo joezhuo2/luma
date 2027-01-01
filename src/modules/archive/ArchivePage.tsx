@@ -521,7 +521,7 @@ const NoteReader = memo(function NoteReader({
           {note.status && (
             <span
               className="px-2 py-0.5 rounded-full text-[11px]"
-              style={{ background: "hsl(160 84% 39% / 0.12)", color: "hsl(160 84% 55%)" }}
+              style={{ background: "hsl(var(--good) / 0.12)", color: "hsl(var(--good-300, 160 84% 55%))" }}
             >
               {note.status}
             </span>

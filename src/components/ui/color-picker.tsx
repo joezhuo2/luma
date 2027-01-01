@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import { HABIT_COLORS } from "@/lib/habits";
+import { usePalette } from "@/lib/look";
 import { HEX_COLOR, hsvToHex, toHsv, type Hsv } from "@/lib/hsv";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -161,10 +161,11 @@ export function ColorSwatchButton({
 
 export function ColorPicker({ value, onChange, label }: { value: string; onChange: (color: string) => void; label: string }) {
   const [hex, setHex] = useState(HEX_COLOR.test(value) ? value : "");
+  const palette = usePalette();
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
-        {HABIT_COLORS.map((c) => (
+        {palette.map((c) => (
           <button
             key={c}
             type="button"
@@ -196,7 +197,7 @@ export function ColorPicker({ value, onChange, label }: { value: string; onChang
             setHex(e.target.value);
             if (HEX_COLOR.test(e.target.value)) onChange(e.target.value);
           }}
-          placeholder="#a5e9fb"
+          placeholder="#7d80f0"
           aria-label="Hex colour"
           className="orbit-textarea py-1.5 font-mono text-xs"
         />

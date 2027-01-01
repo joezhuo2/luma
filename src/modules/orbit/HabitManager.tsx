@@ -19,8 +19,9 @@ import { AutoPicker } from "@/modules/orbit/AutoPicker";
 import { autoHabits, autoHint, useAutoHabits } from "@/lib/autoHabits";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { NumberInput } from "@/components/ui/number-input";
-import { HABIT_COLORS, HABIT_NAME_MAX, HABIT_UNIT_MAX, type Habit } from "@/lib/habits";
+import { HABIT_NAME_MAX, HABIT_UNIT_MAX, type Habit } from "@/lib/habits";
 import { MAX_HABIT_REMINDERS_PER_DAY, habitReminders, useHabitReminders } from "@/lib/habitReminders";
+import { currentPalette } from "@/lib/look";
 
 const WEEKDAY_BUTTONS = [
   { day: 1, label: "Mo" },
@@ -327,7 +328,7 @@ export function HabitManager({ open, onOpenChange }: { open: boolean; onOpenChan
   const active = (data?.habits ?? []).filter((h) => !h.archivedAt);
 
   const [name, setName] = useState("");
-  const [color, setColor] = useState<string>(HABIT_COLORS[0]);
+  const [color, setColor] = useState(() => currentPalette()[0]);
   const [adding, setAdding] = useState(false);
   const [archiving, setArchiving] = useState<Habit | null>(null);
 

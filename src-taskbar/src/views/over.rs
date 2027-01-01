@@ -1,12 +1,10 @@
 use super::*;
 use crate::act::Field;
 use crate::app::Shot;
-use crate::theme::{hex, Color};
+use crate::marks::{self, PENS, TOOLS, Tool};
 
 const CARD: f32 = 240.0;
 const LIVE: f32 = 135.0;
-pub const PENS: [Color; 5] = [hex(0xff453a), hex(0xffcc00), hex(0x32d74b), hex(0x0a84ff), hex(0xffffff)];
-
 fn preview_windows(a: &App) -> Vec<isize> {
   let id = a.preview.as_deref().unwrap_or("");
   a.slots.iter().find(|s| s.id == id).map(|s| s.windows.clone()).unwrap_or_default()
@@ -77,12 +75,13 @@ pub fn switcher(u: &mut Ui, a: &App, r: Rect) -> f32 {
       }
       u.feel(&k, at, ROUND, true);
       u.picture_or(a.picture(&format!("app:{}", w.app)).or(a.picture(&format!("win:{}", w.id))), rect(at.x + S8, at.y + 8.0, 16.0, 16.0), 0.0, '\u{E71D}');
-      u.text(&w.title, rect(at.x + 32.0, at.y, at.w - 32.0 - S24, 32.0), SMALL, u.t.text);
+      u.text(&w.title, rect(at.x + 32.0, at.y, at.w - 32.0 - S16 - BUTTON, 32.0), SMALL, u.t.text);
       if i < 9 {
-        u.text(&(i + 1).to_string(), rect(at.x, at.y, at.w - S8, 32.0), SMALL.end(), u.t.quiet);
+        u.text(&(i + 1).to_string(), rect(at.x, at.y, at.w - BUTTON - S4, 32.0), SMALL.end(), u.t.quiet);
       }
       live(u, w.id, rect(at.x + S8, at.y + 32.0, at.w - S16, LIVE));
       u.hit(&k, at, Act::SwitchTo(i), Role::Item(i == a.pick), &w.title);
+      u.button(&format!("x{}", w.id), rect(at.r() - BUTTON, at.y, BUTTON, BUTTON), b('\u{E711}', "Close"), Act::CloseWindow(w.id));
     }
     list.len().div_ceil(across) as f32 * (h + S8) - S8
   });
@@ -153,55 +152,53 @@ pub fn shot(u: &mut Ui, a: &App, r: Rect) -> f32 {
     u.empty(rect(r.x, r.y, r.w, 160.0), '\u{E722}', "No screenshot", "Take one with Win+Shift+S or Print Screen.");
     return 160.0 + PAD * 2.0;
   };
-  let area = rect(r.x, r.y, r.w, (r.h - BUTTON - S16).max(60.0));
+  let tools = if s.drawing { BUTTON + S8 } else { 0.0 };
+  let area = rect(r.x, r.y, r.w, (r.h - BUTTON - S16 - tools).max(60.0));
   let at = fit(s, area);
   u.c.fill(area, ROUND, u.t.tile);
   u.c.clipped(area, ROUND, 1.0, |c| {
     c.image(&s.image, at, 0.0, 1.0, false);
     let k = at.w / s.image.w as f32;
-    strokes(c, s, (at.x, at.y), k);
+    marks::draw(c, &s.marks, &s.image, (at.x, at.y), k, true);
   });
   let name = if s.drawing { "Draw on the screenshot" } else { "Drag the screenshot out" };
   let hit = u.hit("canvas", area, Act::None, Role::Still, name);
   if !s.drawing {
     hit.drag = Some(Drag::Files(vec![s.path.clone()]));
   }
-  let foot = rect(r.x, area.b() + S16, r.w, BUTTON);
-  u.button("draw", foot.left(BUTTON), b('\u{E70F}', "Draw").kind(if s.drawing { Kind::Main } else { Kind::Soft }), Act::ShotDraw);
-  let mut x = foot.x + BUTTON + S8;
   if s.drawing {
-    for (i, pen) in PENS.iter().enumerate() {
-      let at = rect(x, foot.y, 28.0, BUTTON);
-      let k = format!("pen{i}");
-      u.feel(&k, at, 14.0, true);
-      u.c.dot(at.mid(), 7.0, *pen);
-      if s.colour == i {
-        u.c.outline(at.boxed(22.0, 22.0), 11.0, 2.0, u.t.accent);
-      }
-      let name = ["Red", "Yellow", "Green", "Blue", "White"][i];
-      u.hit(&k, at, Act::ShotPen(i), Role::Toggle(s.colour == i), name).tip = true;
-      x += 28.0;
+    let row = rect(r.x, area.b() + S16, r.w, BUTTON);
+    let mut x = row.x;
+    for (tool, icon, name) in TOOLS {
+      u.button(&format!("tool{name}"), rect(x, row.y, BUTTON, BUTTON), b(icon, name).kind(if s.tool == tool { Kind::Main } else { Kind::Soft }), Act::ShotTool(tool));
+      x += BUTTON + S4;
     }
-    x += S8;
-    u.button("undo", rect(x, foot.y, BUTTON, BUTTON), b('\u{E7A7}', "Undo").when(!s.lines.is_empty()), Act::ShotUndo);
+    x += S4;
+    u.button("undo", rect(x, row.y, BUTTON, BUTTON), b('\u{E7A7}', "Undo").when(!s.marks.is_empty()), Act::ShotUndo);
     x += BUTTON + S8;
+    if s.tool.coloured() {
+      for (i, pen) in PENS.iter().enumerate() {
+        let at = rect(x, row.y, 28.0, BUTTON);
+        let k = format!("pen{i}");
+        u.feel(&k, at, 14.0, true);
+        u.c.dot(at.mid(), 7.0, *pen);
+        if s.colour == i {
+          u.c.outline(at.boxed(22.0, 22.0), 11.0, 2.0, u.t.accent);
+        }
+        let name = ["Red", "Yellow", "Green", "Blue", "White"][i];
+        u.hit(&k, at, Act::ShotPen(i), Role::Toggle(s.colour == i), name).tip = true;
+        x += 28.0;
+      }
+      x += S8;
+    }
+    if s.tool == Tool::Text {
+      u.field(Field::ShotText, rect(x, row.y, row.r() - x, BUTTON), "Type, then click the picture", None);
+    }
   }
-  u.slider("zoom", rect(x, foot.y, 110.0, BUTTON), (s.zoom - 1.0) / 4.0, "Zoom", Slide::Zoom);
-  u.line_of_buttons("end", foot, true, vec![(words("Throw away").kind(Kind::Plain), Act::ShotGo), (words("Save").when(!s.lines.is_empty()), Act::ShotSave), (words("Copy").kind(Kind::Main), Act::ShotCopy)]);
+  let foot = rect(r.x, area.b() + S16 + tools, r.w, BUTTON);
+  u.button("draw", foot.left(BUTTON), b('\u{E70F}', "Draw").kind(if s.drawing { Kind::Main } else { Kind::Soft }), Act::ShotDraw);
+  u.slider("zoom", rect(foot.x + BUTTON + S8, foot.y, 110.0, BUTTON), (s.zoom - 1.0) / 4.0, "Zoom", Slide::Zoom);
+  u.line_of_buttons("end", foot, true, vec![(words("Throw away").kind(Kind::Plain), Act::ShotGo), (words("Save").when(!s.marks.is_empty()), Act::ShotSave), (words("Copy").kind(Kind::Main), Act::ShotCopy)]);
   let tall = (s.image.h as f32 * (r.w / s.image.w as f32).min(1.0)).clamp(160.0, 520.0);
-  tall + BUTTON + S16 + PAD * 2.0
-}
-
-pub fn strokes(c: &crate::canvas::Canvas, s: &Shot, at: (f32, f32), k: f32) {
-  let w = (s.image.w as f32 / 320.0).max(2.5) * k;
-  for (points, pen) in &s.lines {
-    let ink = PENS[*pen % PENS.len()];
-    if let [one] = points.as_slice() {
-      c.dot((at.0 + one.0 * k, at.1 + one.1 * k), w / 2.0, ink);
-    }
-    for p in points.windows(2) {
-      let to = |v: (f32, f32)| (at.0 + v.0 * k, at.1 + v.1 * k);
-      c.line(to(p[0]), to(p[1]), w, ink);
-    }
-  }
+  tall + BUTTON + S16 + tools + PAD * 2.0
 }

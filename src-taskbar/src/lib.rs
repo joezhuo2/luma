@@ -14,6 +14,7 @@ mod lens;
 #[cfg(test)]
 mod looks;
 mod link;
+mod marks;
 mod pane;
 mod pill;
 mod run;
@@ -54,6 +55,7 @@ pub fn luna_bar() {
       }
     }
     "--quit" => quit(),
+    sys::film::FLAG => std::process::exit(sys::film::main(&args[1..])),
     sys::elevated::REMOVE | sys::elevated::UNDO => std::process::exit(sys::elevated::main(first == sys::elevated::UNDO, &args[1..])),
     _ => bar(first == "--try"),
   }

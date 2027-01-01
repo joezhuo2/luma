@@ -10,6 +10,7 @@ import { useObservatorySettings } from "@/modules/observatory/settings";
 import { TopicNavigateContext, useObservatoryLinksEnabled, useTopicLinkIndex } from "@/modules/observatory/topicLinkIndex";
 import PomodoroTask from "./PomodoroTask";
 import { IconButton } from "@/components/ui/icon-button";
+import { GOOD, MAIN } from "@/lib/palette";
 import { AmbientSoundSelect } from "./AmbientSound";
 
 export default function PomodoroTimer() {
@@ -50,7 +51,7 @@ export default function PomodoroTimer() {
 
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
-  const strokeColor = isBreak ? "hsl(160 84% 39%)" : "hsl(var(--primary))";
+  const strokeColor = isBreak ? GOOD : MAIN;
 
   const shownMinutes = String(mins);
   const handleTimeClick = () => {
