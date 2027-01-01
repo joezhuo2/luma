@@ -29,14 +29,13 @@ import { dueLabel } from "@/lib/mail";
 import { upcomingBills } from "@/lib/mailPurchases";
 import { openExternal } from "@/lib/platform";
 import { addDays, cn, toLocalDateStr } from "@/lib/utils";
+import { BAD, GOOD, WARN } from "@/lib/palette";
 import { BankLinks } from "./BankLinks";
 import { FIELD, useAccountOptions, useKnownSources, useMailItems } from "./shared";
 import { NetWorthChart } from "./VaultCharts";
 import { Figure, VaultFrame } from "./VaultFrame";
 import { useKept, useOpenVault, VaultContext } from "./vaultView";
 
-const AMBER = "hsl(38 92% 50%)";
-const RED = "hsl(0 72% 51%)";
 const EMPTY = "text-xs text-muted-foreground";
 
 function Meter({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
@@ -100,7 +99,7 @@ export function BudgetsCard({ w, h, settings }: CardProps) {
                     {money(l.spent)} of {money(l.budget)}
                   </span>
                 </div>
-                <Meter label={`${l.name} budget used`} value={l.spent} max={l.budget} color={l.ratio >= 1 ? RED : l.ratio >= 0.8 ? AMBER : l.color} />
+                <Meter label={`${l.name} budget used`} value={l.spent} max={l.budget} color={l.ratio >= 1 ? BAD : l.ratio >= 0.8 ? WARN : l.color} />
               </div>
             ))}
           </div>
@@ -459,7 +458,7 @@ export function GoalsCard({ w, h, settings }: CardProps) {
                   />
                   <IconButton icon={Trash2} label="Delete" aria-label={`Delete ${g.name}`} variant="ghost" small danger onClick={() => void remove("goals", g.id)} />
                 </div>
-                <Meter label={`${g.name} progress`} value={p.ratio} max={1} color="hsl(160 84% 39%)" />
+                <Meter label={`${g.name} progress`} value={p.ratio} max={1} color={GOOD} />
                 {(g.deadline || p.perMonth !== null) && (
                   <p className="text-[11px] text-muted-foreground">
                     {g.deadline && `By ${g.deadline}`}

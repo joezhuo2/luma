@@ -11,6 +11,7 @@ import { useDebouncedValue } from "@/lib/utils";
 import { AnimatePresence } from "framer-motion";
 import { X, Plus, Trash2, Settings } from "lucide-react";
 import { useShortcut } from "@/hooks/useShortcut";
+import { usePalette } from "@/lib/look";
 
 type Mode = "task" | "financial";
 
@@ -18,12 +19,6 @@ interface CategoryManagerProps {
   mode: Mode;
   onClose: () => void;
 }
-
-const presetColors = [
-  "hsl(239 84% 67%)", "hsl(160 84% 39%)", "hsl(340 82% 52%)",
-  "hsl(45 93% 47%)", "hsl(25 95% 53%)", "hsl(200 80% 50%)",
-  "hsl(280 70% 60%)", "hsl(30 60% 40%)", "hsl(10 80% 55%)",
-];
 
 const budgetText = (budget: number | null | undefined) => (budget == null ? "" : String(budget));
 
@@ -33,6 +28,7 @@ function FinancialRow({ cat, onRemove }: { cat: FinancialCategory; onRemove: () 
   const [budgetDraft, setBudgetDraft] = useState(budgetText(cat.budget));
   useEffect(() => setNameDraft(cat.name), [cat.name]);
   useEffect(() => setBudgetDraft(budgetText(cat.budget)), [cat.budget]);
+  const palette = usePalette();
   const [colorDraft, setColorDraft] = useState(cat.color);
   const settledColor = useDebouncedValue(colorDraft, 300);
   useEffect(() => {
@@ -59,7 +55,7 @@ function FinancialRow({ cat, onRemove }: { cat: FinancialCategory; onRemove: () 
         value={colorDraft}
         onChange={setColorDraft}
         label={`Colour for ${cat.name}`}
-        swatches={presetColors}
+        swatches={palette}
         className="w-3 h-3 rounded-full"
       />
       <input
@@ -105,7 +101,8 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
 
   const categories = mode === "task" ? taskCategories : financialCategories;
   const [name, setName] = useState("");
-  const [color, setColor] = useState(presetColors[0]);
+  const palette = usePalette();
+  const [color, setColor] = useState(palette[0]);
   const [hexInput, setHexInput] = useState("");
 
   const add = () => {
@@ -182,7 +179,7 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
           <div>
             <p className="text-xs text-muted-foreground mb-2">Color</p>
             <div className="flex flex-wrap gap-2 mb-3">
-              {presetColors.map((c) => (
+              {palette.map((c) => (
                 <button
                   key={c}
                   onClick={() => { setColor(c); setHexInput(""); }}
@@ -207,7 +204,7 @@ export default function CategoryManager({ mode, onClose }: CategoryManagerProps)
                   setHexInput(v);
                   if (/^#[0-9a-fA-F]{6}$/.test(v)) setColor(v);
                 }}
-                placeholder="#6366f1"
+                placeholder="#7d80f0"
                 className="flex-1 bg-secondary/50 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-1 focus:ring-primary/50 font-mono"
               />
               <span className="text-[11px] text-muted-foreground shrink-0">Hex</span>

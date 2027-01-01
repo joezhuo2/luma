@@ -2,6 +2,7 @@ import type { CardField } from "@/components/cards/card";
 import { bodyPx, LINE_PX, NUMBER_PX } from "@/components/cards/cardRows";
 import { CHART_STYLES, fittingStyles, type ChartData } from "@/components/charts/data";
 import { addDays } from "@/lib/utils";
+import { MAIN } from "@/lib/palette";
 
 export const chartPx = (h: number) => Math.min(Math.max(96, bodyPx(h) - NUMBER_PX - 12 - (h > 1 ? 5 * LINE_PX : 0)), 320);
 
@@ -16,7 +17,7 @@ export function weekData(points: { day: string; value: number }[], weeks: number
     const week = weekStart(day);
     if (sums.has(week)) sums.set(week, sums.get(week)! + value);
   }
-  return { kind: "time", keys: [...sums.keys()], series: [{ id: "value", name, color: "hsl(var(--primary))", values: [...sums.values()] }] };
+  return { kind: "time", keys: [...sums.keys()], series: [{ id: "value", name, color: MAIN, values: [...sums.values()] }] };
 }
 
 const fits = fittingStyles(weekData([], Math.max(...PERIODS), "2026-01-05", ""));

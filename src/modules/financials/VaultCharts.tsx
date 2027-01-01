@@ -9,10 +9,10 @@ import { useFinancialCategories, useTransactions, type Transaction } from "@/con
 import { chartHeight } from "@/lib/chartHeight";
 import { cashFlow, money, netTrend, netWorthTrend, since, spendingSlices } from "@/lib/finance";
 import { inView, useUsdCad } from "@/lib/fx";
+import { BAD, GOOD, MAIN } from "@/lib/palette";
 import { VaultFrame } from "./VaultFrame";
 import { useVault } from "./vaultView";
 
-const ACCENT = "hsl(var(--accent))";
 const NO_TRANSACTIONS = "No transactions in this period";
 
 function VaultChart({ id, icon, size, data, fallback, empty = NO_TRANSACTIONS }: { id: string; icon: LucideIcon; size: { w: number; h: number }; data: ChartData; fallback: ChartStyle; empty?: string }) {
@@ -36,9 +36,9 @@ export function CashFlowChart({ settings, ...size }: CardProps) {
       kind: "time",
       keys: rows.map((r) => r.key),
       series: [
-        { id: "income", name: "Income", color: ACCENT, stack: 1, values: rows.map((r) => r.income) },
-        { id: "expense", name: "Expenses", color: "hsl(var(--destructive))", stack: -1, values: rows.map((r) => r.expense) },
-        ...(settings.net ? [{ id: "net", name: "Net", color: "hsl(var(--primary))", dashed: true, values: rows.map((r) => r.net) }] : []),
+        { id: "income", name: "Income", color: GOOD, stack: 1, values: rows.map((r) => r.income) },
+        { id: "expense", name: "Expenses", color: BAD, stack: -1, values: rows.map((r) => r.expense) },
+        ...(settings.net ? [{ id: "net", name: "Net", color: MAIN, dashed: true, values: rows.map((r) => r.net) }] : []),
       ],
     };
   }, [flow, settings.net]);
@@ -58,7 +58,7 @@ export function CategoryChart({ settings, ...size }: CardProps) {
     return {
       kind: "category",
       keys: slices.map((s) => s.name),
-      series: [{ id: "spent", name: "Spent", color: ACCENT, values: slices.map((s) => s.value) }],
+      series: [{ id: "spent", name: "Spent", color: MAIN, values: slices.map((s) => s.value) }],
       colors: slices.map((s) => s.color),
     };
   }, [all, max]);
@@ -71,7 +71,7 @@ export function SavingsTrend({ settings, ...size }: CardProps) {
   const select = useCallback((txs: Transaction[]) => netTrend(since(inView(txs, view, rate), start)), [start, view, rate]);
   const trend = useTransactions(select);
   const data = useMemo<ChartData>(
-    () => ({ kind: "time", keys: trend.map((r) => r.date), series: [{ id: "savings", name: "Savings", color: ACCENT, values: trend.map((r) => r.savings) }] }),
+    () => ({ kind: "time", keys: trend.map((r) => r.date), series: [{ id: "savings", name: "Savings", color: MAIN, values: trend.map((r) => r.savings) }] }),
     [trend],
   );
   return <VaultChart id="vault-savings" icon={PiggyBank} size={size} data={data} fallback="line" />;
@@ -79,7 +79,7 @@ export function SavingsTrend({ settings, ...size }: CardProps) {
 
 export function NetWorthChart({ trend, height, heading }: { trend: ReturnType<typeof netWorthTrend>; height: number; heading: ReactNode }) {
   const data = useMemo<ChartData>(
-    () => ({ kind: "time", keys: trend.map((r) => r.month), series: [{ id: "worth", name: "Net worth", color: ACCENT, values: trend.map((r) => r.worth) }] }),
+    () => ({ kind: "time", keys: trend.map((r) => r.month), series: [{ id: "worth", name: "Net worth", color: MAIN, values: trend.map((r) => r.worth) }] }),
     [trend],
   );
   const [style, setStyle] = useChartStyle("vault-net-worth", data, "area");

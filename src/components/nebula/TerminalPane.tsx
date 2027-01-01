@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { pressed } from "@/lib/keymap";
 import { TerminalHub, TerminalStream, attachTerminal, resizeTerminal, restartTerminal, writeTerminal } from "@/lib/terminalNative";
+import { look } from "@/lib/look";
 
 const DIM = "\x1b[2m";
 const RED = "\x1b[31m";
@@ -19,7 +20,7 @@ const PANE_KEYS: [string, TabShortcut][] = [
 ];
 
 /** Windows Terminal's defaults: Cascadia Mono at 12pt (16px). */
-const FONT_FAMILY = '"Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace';
+const fontFamily = () => `${look.getState().app.mono ? `"${look.getState().app.mono}", ` : ""}"Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace`;
 const FONT_SIZE = 16;
 
 /**
@@ -39,7 +40,7 @@ function loadTerminalFont(): Promise<unknown> {
   if (!fontReady) {
     const fonts = typeof document === "undefined" ? undefined : document.fonts;
     fontReady = fonts
-      ? Promise.all([fonts.load(`${FONT_SIZE}px ${FONT_FAMILY}`), fonts.load(`bold ${FONT_SIZE}px ${FONT_FAMILY}`)]).catch(() => undefined)
+      ? Promise.all([fonts.load(`${FONT_SIZE}px ${fontFamily()}`), fonts.load(`bold ${FONT_SIZE}px ${fontFamily()}`)]).catch(() => undefined)
       : Promise.resolve(undefined);
   }
   return fontReady;
@@ -112,7 +113,7 @@ export function TerminalPane({ tab, focused, hub, onChange, onShortcut, register
       const term = new Terminal({
         allowTransparency: true,
         cursorBlink: true,
-        fontFamily: FONT_FAMILY,
+        fontFamily: fontFamily(),
         fontSize: FONT_SIZE,
         fontWeight: "normal",
         scrollback: 5000,

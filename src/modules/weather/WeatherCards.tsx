@@ -30,8 +30,9 @@ import { degrees, getMoonPhase, precipitationNext, type DayForecast, type Hourly
 import { cn } from "@/lib/utils";
 import { DaylightBar } from "@/modules/weather/AirSunCards";
 import { formatHour, HourChart, weatherCard, type WeatherCardProps } from "@/modules/weather/weatherCard";
+import { INFO } from "@/lib/palette";
 
-const RAIN = "hsl(213 94% 68%)";
+const RAIN = INFO;
 const LINE = 28;
 const HOUR_TILE_PX = 150;
 const DAY_PX = 40;
@@ -329,7 +330,7 @@ function WindDetails({ w, h, settings, data }: WeatherCardProps) {
           style={settings.style as ChartStyle}
           height={small ? bodyPx(h) : Math.min(320, bodyPx(h) - 224)}
           name="Wind speed"
-          color="hsl(213 97% 78%)"
+          color={INFO}
           format={(n) => `${Math.round(n)} km/h`}
         />
       )}

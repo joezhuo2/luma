@@ -9,15 +9,16 @@ import { useSeenNow } from "@/hooks/useSeenNow";
 import { AQHI_MAX_KM, aqhiRisk, formatAqhi, uvOutlook, uvRisk, type RiskLevel } from "@/lib/airQuality";
 import { dayLengthChangeSeconds, daylightState, formatDayLengthChange, formatDuration } from "@/lib/daylight";
 import { HourChart, weatherCard, type WeatherCardProps } from "@/modules/weather/weatherCard";
+import { BAD, chartColor, GOOD, HIGH, WARN } from "@/lib/palette";
 
 const READING_PX = 176;
 
 const RISK_COLOR: Record<RiskLevel, string> = {
-  low: "hsl(142 65% 52%)",
-  moderate: "hsl(45 93% 56%)",
-  high: "hsl(25 95% 58%)",
-  "very-high": "hsl(0 84% 62%)",
-  extreme: "hsl(285 70% 68%)",
+  low: GOOD,
+  moderate: WARN,
+  high: HIGH,
+  "very-high": BAD,
+  extreme: chartColor(4),
 };
 
 function clock(iso: string): string {

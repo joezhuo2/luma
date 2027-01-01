@@ -1,6 +1,20 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 import typography from "@tailwindcss/typography";
+import palette from "tailwindcss/colors";
+
+function hsl(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const l = max - d / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return `${(h * 60).toFixed(1)} ${(s * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%`;
+}
+
+const status = (name: string, shades: Record<string, string>) =>
+  Object.fromEntries(Object.entries(shades).map(([step, hex]) => [step, `hsl(var(--${name}-${step}, ${hsl(hex)}) / <alpha-value>)`]));
 
 const scaledSpacing = ({ theme }: { theme: (path: string) => Record<string, string> }) =>
   Object.fromEntries(
@@ -29,7 +43,8 @@ export default {
         ]),
       ),
       fontFamily: {
-        sans: ["Inter Variable", "Inter", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["var(--font-sans)", "Inter Variable", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "Cascadia Code", "Consolas", "ui-monospace", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -71,10 +86,19 @@ export default {
           dark: "hsl(239 84% 55%)",
         },
         emerald: {
-          DEFAULT: "hsl(160 84% 39%)",
-          light: "hsl(160 84% 55%)",
-          dark: "hsl(160 84% 30%)",
+          ...status("good", palette.emerald),
+          DEFAULT: "hsl(var(--good) / <alpha-value>)",
+          light: "hsl(var(--good-300, 160 84% 55%) / <alpha-value>)",
+          dark: "hsl(var(--good-600, 160 84% 30%) / <alpha-value>)",
         },
+        green: status("good", palette.green),
+        amber: status("warn", palette.amber),
+        yellow: status("warn", palette.yellow),
+        orange: status("high", palette.orange),
+        red: status("bad", palette.red),
+        rose: status("bad", palette.rose),
+        sky: status("info", palette.sky),
+        blue: status("info", palette.blue),
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

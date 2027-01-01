@@ -333,7 +333,7 @@ describe("CardGrid", () => {
     fireEvent.click(screen.getAllByRole("radio", { name: /^hsl/ })[0]);
     expect(screen.getByText("Mine")).toBeInTheDocument();
     expect(screen.getByText(/Box a 1x1 4 line/)).toBeInTheDocument();
-    expect(tile("a").style.getPropertyValue("--primary")).toBe("190 95% 82%");
+    expect(tile("a").style.getPropertyValue("--primary")).toBe("238 79% 72%");
   });
 
   it("ignores saved settings that no longer fit the card", () => {

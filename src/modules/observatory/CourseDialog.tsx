@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { Switch } from "@/components/ui/switch";
-import { HABIT_COLORS } from "@/lib/habits";
+import { currentPalette } from "@/lib/look";
 import { isDesktop } from "@/lib/platform";
 import { isCourse, normalizeCode, plural, topicName, type Course, type Graded, type GradedAssessment, type GradedExam, type Topic } from "./model";
 import { useObservatorySettings } from "./settings";
@@ -24,7 +24,7 @@ const BLANK: Course = {
   code: "",
   name: "",
   term: "",
-  color: HABIT_COLORS[0],
+  color: "",
   keywords: [],
   outcomes: [],
   exams: [],
@@ -58,7 +58,7 @@ export function CourseDialog({ initial, topics, onClose }: { initial?: Partial<C
   const [code, setCode] = useState(base.code);
   const [name, setName] = useState(base.name);
   const [term, setTerm] = useState(base.term);
-  const [color, setColor] = useState(base.color);
+  const [color, setColor] = useState(() => base.color || currentPalette()[0]);
   const [learnUrl, setLearnUrl] = useState(base.learn_url ?? "");
   const [keywords, setKeywords] = useState(base.keywords.join(", "));
   const [exams, setExams] = useState<GradedExam[]>(base.exams);
