@@ -20,7 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cards move only in Edit layout**, so a drag on a page no longer shifts them by accident.
 - **Resizing a card shows the size it will get**, in whole steps of the grid.
 - **Dragging a card to the edge scrolls slowly**, and leaves at most one empty row under the last card.
-- **The code is reorganised** into smaller files grouped by subject, with duplicates merged and unused code removed. Nothing looks or works differently.
+- **The code is reorganised** into smaller files grouped by subject, with duplicates merged and unused code removed. Apart from the fixes below, nothing looks or works differently.
+
+### Fixed
+
+- **Renaming a chat in The Signal while its drafts finish** keeps the new name.
+- **Fog, hail and drifting snow have the right icon** on The Pulse and in The Atmosphere.
+- **Today in order opens at the next item**, also when some of the day loads later.
+- **Every section in Settings and in search has its own icon.** Some showed a gear.
+- **Privacy mode blurs the quote above the chat box in The Signal**, as it did in The Voyage.
 
 ## [v0.24.0] - 2026-12-31 - Arrange every page yourself, and sections that work together.
 
