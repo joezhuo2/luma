@@ -187,14 +187,14 @@ export function Popup({
 
 /* ── select ── */
 
-export interface SelectOption {
+interface SelectOption {
   value: string;
   label: string;
   /** Optional swatch, e.g. a category colour. */
   color?: string;
 }
 
-export interface ThemedSelectProps {
+interface ThemedSelectProps {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
@@ -373,7 +373,7 @@ export interface ComboboxOption {
   hint?: string;
 }
 
-export interface ThemedComboboxProps {
+interface ThemedComboboxProps {
   value: string;
   /** Trigger text when the current value is not among `options` (e.g. while they load). */
   valueLabel?: string;
@@ -603,7 +603,7 @@ const DATE_LABEL = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 });
 
-export interface DateFieldProps {
+interface DateFieldProps {
   /** "YYYY-MM-DD", or "" when unset. */
   value: string;
   onChange: (value: string) => void;
@@ -716,7 +716,7 @@ function formatTime(value: string): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : TIME_LABEL.format(date);
 }
 
-export interface TimeFieldProps {
+interface TimeFieldProps {
   /** "HH:mm" (24-hour), or "" when unset. */
   value: string;
   onChange: (value: string) => void;

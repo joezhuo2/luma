@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpToLine, LogIn, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -10,7 +10,6 @@ import { Switch } from "@/components/ui/switch";
 import { AI_PLANS, useAccountAction, useAiPlans, type AiPlan, type PlanAccount } from "@/lib/ai/ai";
 import { isDesktop, openExternal } from "@/lib/native/platform";
 import { openPlanLogin } from "@/lib/native/planLogin";
-import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { errorText } from "@/lib/values";
 
 type RowType = (props: { title: string; description: string; children: ReactNode }) => ReactNode;
@@ -27,7 +26,6 @@ function PlanRow({ Row, plan, children }: { Row: RowType; plan: AiPlan; children
   const { title, program, get, about, many } = PLANS[plan];
   const plans = useAiPlans();
   const act = useAccountAction();
-  const navigate = useContext(NoteNavigateContext);
   const [name, setName] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<PlanAccount | null>(null);
   const [opening, setOpening] = useState(false);

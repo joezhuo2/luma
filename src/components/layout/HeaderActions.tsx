@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { IconButton } from "@/components/ui/icon-button";
 import { headerActions, useHiddenHeaderActions } from "@/lib/settings/headerActions";
 
-export interface HeaderAction {
+interface HeaderAction {
   id: string;
   icon: LucideIcon;
   label: string;
