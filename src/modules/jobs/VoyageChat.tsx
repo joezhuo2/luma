@@ -76,7 +76,6 @@ export function VoyageChat({ w, h, settings, folder, ready, setup, onRan, onOpen
         className: "max-h-60",
       }}
       stopLabel="Stop"
-      privateQuote
       caretToEnd
       commands={
         settings.commands !== false && (

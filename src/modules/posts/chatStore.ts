@@ -184,10 +184,8 @@ async function draft(job: RunJob, said: string, doing: string, work: (signal: Ab
   try {
     const sources = await Promise.race([work(ctl.signal), aborted(ctl.signal)]);
     const text = `${sources.length} ${sources.length === 1 ? "draft is" : "drafts are"} ready.`;
-    const next: AskChat = { ...latest(chat), turns: [...chat.turns, { role: "assistant", text, sources }], used: Date.now() };
     await job.onRan().catch(() => undefined);
-    keep(next);
-    void save(job.folder, next, job.onSaved);
+    box.answer(job, chat, { role: "assistant", text, sources });
     return true;
   } catch (err) {
     keep({ ...latest(chat), turns: before.turns });
@@ -293,7 +291,7 @@ async function send(job: ChatJob) {
     if (ctl.signal.aborted && partial) await finish({ role: "assistant", text: partial, ...(thinking && { thinking }), truncated: true });
     else {
       keep({ ...latest(chat), turns: before.turns });
-      if (before.turns.length) void save(job.folder, { ...chat, turns: before.turns }, job.onSaved);
+      if (before.turns.length) void save(job.folder, latest(chat), job.onSaved);
       if (get().chat.id === chat.id) giveBack(typed, quote, images);
       if (!ctl.signal.aborted) toast.error("Could not ask the AI", { description: errorText(err) });
     }

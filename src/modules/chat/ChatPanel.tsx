@@ -46,13 +46,12 @@ interface Props<Live> extends CardSize {
   stopLabel: string;
   /** A row of buttons under the box. */
   commands?: ReactNode;
-  privateQuote?: boolean;
   /** Where the cursor goes when the page sends something to the box. */
   caretToEnd?: boolean;
   children?: ReactNode;
 }
 
-export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, scope, store, state, canAsk, onSend, renderTurn, renderLive, box, stopLabel, commands, privateQuote, caretToEnd, children }: Props<Live>) {
+export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, scope, store, state, canAsk, onSend, renderTurn, renderLive, box, stopLabel, commands, caretToEnd, children }: Props<Live>) {
   const client = useQueryClient();
   const { chat, live, draft, quote, images, focus } = state;
   const [past, setPast] = useState(false);
@@ -177,7 +176,7 @@ export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, 
           )}
           {quote && (
             <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs text-muted-foreground">
-              <p data-private={privateQuote} className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">
+              <p data-private className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words">
                 {quote}
               </p>
               <IconButton icon={X} label="Do not ask about this" variant="ghost" small onClick={store.detach} />

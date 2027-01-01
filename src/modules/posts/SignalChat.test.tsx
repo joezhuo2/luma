@@ -119,6 +119,25 @@ it("gives the question back when the AI fails, and sends once for two quick pres
   expect(fake.stream).toHaveBeenCalledTimes(1);
 });
 
+it("keeps a new name given while the drafts finish", async () => {
+  const job = {
+    folder: "Posts",
+    onSaved: () => undefined,
+    onRan: async () => void signalChat.patch("Posts", signalChat.get().chat, { title: "My name" }, () => undefined),
+  };
+  await act(async () => void (await signalChat.draft(job, "Draft X posts", "Drafting X posts…", async () => [])));
+  const { chat } = signalChat.get();
+  expect(chat.turns).toHaveLength(2);
+  expect(chat.title).toBe("My name");
+  expect(fake.saved.get(chat.id)).toMatchObject({ title: "My name" });
+});
+
+it("hides the attached quote in privacy mode", () => {
+  render();
+  act(() => signalChat.attach("A private line"));
+  expect(screen.getByText("A private line")).toHaveAttribute("data-private");
+});
+
 it("lists past chats and opens one", async () => {
   fake.saved.set("old", { id: "old", scope: "_signal", title: "Old chat", turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "Old answer" }], side: [], files: [], ai: null, usage: { input: 0, output: 0 }, context: 0, pinned: false, created: 1, used: 1 });
   render();
