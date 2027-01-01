@@ -316,7 +316,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Job search settings | The job folder's preferences and companies | `src/modules/jobs/SkillSettings.tsx` (`preferences.ts`) | file |
 | Application | Contact, log, prep, after-call box | `src/modules/jobs/JobDetail.tsx`, `Prep.tsx`, `Debrief.tsx` | file |
 | Dialogs | Add or edit, CSV import | `src/modules/jobs/JobDialog.tsx`, `ImportDialog.tsx` | file |
-| Settings | Job folder, Claude model | `src/components/views/settings/VoyageSettings.tsx` | `skill.ts` |
+| Settings | Job folder, job notes folder, job data folder, AI for each task | `src/components/views/settings/VoyageSettings.tsx`, `src/components/views/settings/VaultFolderInput.tsx`, `src/components/views/settings/TaskAis.tsx` | `skill.ts`, `src/lib/settings/taskAi.ts` |
 
 ## 8b. The Signal (posts)
 
@@ -340,7 +340,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Studied tab | On all three platforms: a box to paste links, then a card for each post or reel by someone else, with Lasting, Trend, Older or Not studied yet, why it worked, what it means for you and what to try | `src/modules/posts/StudiedPanel.tsx` (note and rules: `studied.ts`, loading: `useStudied.ts`, what Claude is told: `studyPrompt.ts`, Study button: `PostsPage.tsx`, watching the reels: `reels/watch.ts`) | `StudiedPanel`, `StudiedCard` |
 | Instagram: comments | Who commented, who wants the link, drafted answers | `src/modules/posts/reels/ReelComments.tsx` | `ReelCommentCard`, `DraftAnswers` |
 | Instagram: results | Every reel with its numbers, medians by project, length and style | `src/modules/posts/reels/ReelResults.tsx` | file |
-| Settings | Drafts at a time, project folders Run today may read, skills Claude follows, reels folder, Instagram name, Let Claude film and render | `src/components/views/settings/SignalSettings.tsx`, `src/components/views/settings/SkillUpdates.tsx` (server: `server/ai/skills.ts`), `src/modules/posts/ProjectFolders.tsx`, `src/modules/posts/reels/ReelSetup.tsx` | `ProjectFolders`, `ReelsFolder`, `InstagramName` |
+| Settings | Drafts at a time, posts per study, a vault folder for LinkedIn, X, reel notes and shared notes, AI for each task, project folders Claude may read, skills Claude follows, reels folder, Instagram name, Let Claude film and render | `src/components/views/settings/SignalSettings.tsx`, `src/components/views/settings/VaultFolderInput.tsx`, `src/components/views/settings/TaskAis.tsx`, `src/components/views/settings/SkillUpdates.tsx` (server: `server/ai/skills.ts`), `src/modules/posts/ProjectFolders.tsx`, `src/modules/posts/reels/ReelSetup.tsx` | `ProjectFolders`, `ReelsFolder`, `InstagramName` |
 
 ## 9. The Atmosphere (weather)
 

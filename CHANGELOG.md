@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Study watches the reels.** On Instagram, Claude now sees frames of each reel it studies, most closely the first seconds, and reads what is said in it. Before, it only had the text of the page. The words are written down on your computer, and the first time downloads the speech model, about 80 MB.
 - **Choose how many posts or reels Study looks for** under **Settings → The Signal → Posts per study**, from 1 to 20.
+- **A vault folder for each site.** LinkedIn, X and reels can each have one folder in your vault with everything about them, plus a shared one for the routine, priorities, log and chats. Luna uses `career/linkedin`, `career/x`, `career/reels` and `career/signal` once they exist, or the folders you pick in **Settings → The Signal**. The older single folder keeps working.
+- **Your job data can live in the vault.** The Voyage reads and writes your tracker, profile, preferences and resumes in the folder you pick in **Settings → The Voyage**, or in `career/jobs/me`.
+- **Choose the AI for each task.** The Signal and The Voyage each have a list in their settings with the provider, the model and the effort for the chat, drafts, Study, Run today, job searches, applying and more.
+
+### Changed
+
+- **The Signal writes the way your notes say.** Claude reads the guide of the site first, then the rules and findings it names, and your notes win over Luna's own ideas. It writes with Opus and high effort unless you pick something else.
+- **The Signal's chat remembers.** On your Claude plan it is now one conversation instead of a fresh start with every message. It can show you hooks and ask, and it saves drafts, corrections and lessons straight into your notes.
+- **Claude may read the code in your project folders,** not only the Markdown files. Files that may hold keys or passwords stay closed.
+- **Posts you sent but did not confirm** are remembered in the note itself, so other tools can see it too.
 
 ### Fixed
 
