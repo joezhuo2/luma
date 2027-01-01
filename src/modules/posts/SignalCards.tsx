@@ -23,9 +23,11 @@ import { firstLine, PLATFORM_LABEL, type Platform, type Post } from "./model";
 import { reelLessonsPath, MIN_REELS, ratedReels } from "./reels/lessons";
 import { INSTAGRAM, reelTitle, tabOf, type Reel, type Site } from "./reels/model";
 import { ReelResults } from "./reels/ReelResults";
-import { useInspiration, useReelComments, useReelLessons, useReels } from "./reels/useReels";
+import { useReelComments, useReelLessons, useReels } from "./reels/useReels";
 import { LastRun, Priorities } from "./RoutineCards";
-import { countedTabs, REEL_TABS, SignalPage, SITE_KEY, TABS, type Info, type ReelTab, type Tab } from "./tabs";
+import { countedTabs, REEL_TABS, reelTabOf, SignalPage, SITE_KEY, TABS, type Info, type ReelTab, type Tab } from "./tabs";
+import { bareLink, type Studied } from "./studied";
+import { useStudied } from "./useStudied";
 import { lessonsPath, useComments, useLessons, usePosts, useReplies } from "./usePosts";
 
 type Metric = "views" | "likes" | "comments";
@@ -240,7 +242,9 @@ const openTab = (site: Site, tab: Tab | ReelTab) => openItem({ kind: "post", id:
 
 const itemRow = (item: Item) => <Line key={item.path} onClick={() => openPost(item)} title={item.title} text={item.counts.views !== null && `${DIGITS.format(item.counts.views)} views`} at={item.at} />;
 
-const PROBLEM: Record<string, string> = { comments: "Your comments note", replies: "Your replies note", inspiration: "Your inspiration note" };
+const studiedRow = (s: Studied, site: Site) => <Line key={s.key} onClick={() => openTab(site, "studied")} title={s.about || s.title || s.from || bareLink(s.url)} text={s.works} at={s.studied} />;
+
+const PROBLEM: Record<string, string> = { comments: "Your comments note", replies: "Your replies note", studied: "Your studied note" };
 
 function InfoTab({ tab, site }: { tab: Info; site: Site }) {
   const openNote = useOpenNote();
@@ -271,47 +275,50 @@ function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) 
   const { posts, answers, folder } = usePosts();
   const comments = useComments(folder, true);
   const replies = useReplies(folder, true);
+  const studied = useStudied(folder, site, true);
   const mine = comments.comments.filter((c) => c.platform === site);
   const waiting = replies.replies.filter((r) => r.platform === site && r.state === "open");
   const inTab = (t: Tab) => [...posts, ...answers].filter((p) => p.platform === site && (p.kind === "post" ? p.status === t : p.status === "dropped" && t === "dropped"));
-  const count = (t: Tab) => (t === "comments" ? mine.length : t === "replies" ? waiting.length : inTab(t).length);
+  const count = (t: Tab) => (t === "comments" ? mine.length : t === "replies" ? waiting.length : t === "studied" ? studied.list.length : inTab(t).length);
   const rows =
     tab === "comments"
       ? mine.map((c) => <Line key={`${c.url} ${c.at}`} onClick={() => openTab(site, "comments")} title={firstLine(c.text)} text={c.to && `to ${c.to}`} at={c.at} />)
       : tab === "replies"
         ? waiting.map((r) => <Line key={r.url} onClick={() => openTab(site, "replies")} title={r.from} text={firstLine(r.text)} at={r.at} />)
-        : inTab(tab)
+        : tab === "studied"
+          ? studied.list.map((s) => studiedRow(s, site))
+          : inTab(tab)
             .sort((a, b) => (tab === "queued" ? a.scheduled.localeCompare(b.scheduled) : b.date.localeCompare(a.date)))
             .map((p) => itemRow({ ...ofPost(p), at: tab === "queued" ? p.scheduled : p.posted_at || p.date }));
   return (
     <TabbedList<Tab> label={`${PLATFORM_LABEL[site]} posts`} value={tab} onChange={setTab} tabs={countedTabs(TABS, settings, tab, count)}>
-      <TabBody tab={tab} site={site} note={tab === "comments" ? comments : tab === "replies" ? replies : undefined} rows={rows} empty={TABS.find((t) => t.id === tab)?.empty} />
+      <TabBody tab={tab} site={site} note={tab === "comments" ? comments : tab === "replies" ? replies : tab === "studied" ? studied : undefined} rows={rows} empty={TABS.find((t) => t.id === tab)?.empty} />
     </TabbedList>
   );
 }
 
 function ReelTabs({ settings }: { settings: CardValues }) {
-  const [tab, setTab] = useStored<ReelTab>("luna-posts-reel-tab", "idea");
+  const [saved, setTab] = useStored<string>("luna-posts-reel-tab", "idea");
+  const tab = reelTabOf(saved);
   const { folder } = usePosts();
   const { reels } = useReels();
   const commentsNote = useReelComments(folder, true);
-  const linksNote = useInspiration(folder, true);
+  const studiedNote = useStudied(folder, INSTAGRAM, true);
   const comments = commentsNote.value.filter((c) => c.state === "open");
-  const links = linksNote.value;
   const inTab = (t: ReelTab) => reels.filter((r) => tabOf(r) === t);
-  const count = (t: ReelTab) => (t === "comments" ? comments.length : t === "inspiration" ? links.length : inTab(t).length);
+  const count = (t: ReelTab) => (t === "comments" ? comments.length : t === "studied" ? studiedNote.list.length : inTab(t).length);
   const rows =
     tab === "comments"
       ? comments.map((c) => <Line key={c.id} onClick={() => openTab(INSTAGRAM, "comments")} title={c.from} text={firstLine(c.text)} at={c.at} />)
-      : tab === "inspiration"
-        ? links.map((l) => <Line key={l.url} onClick={() => openTab(INSTAGRAM, "inspiration")} title={l.finding || l.url} />)
+      : tab === "studied"
+        ? studiedNote.list.map((s) => studiedRow(s, INSTAGRAM))
         : inTab(tab)
             .map(ofReel)
             .sort((a, b) => b.at.localeCompare(a.at))
             .map(itemRow);
   return (
     <TabbedList<ReelTab> label="Reels" value={tab} onChange={setTab} tabs={countedTabs(REEL_TABS, settings, tab, count)}>
-      <TabBody tab={tab} site={INSTAGRAM} note={tab === "comments" ? commentsNote : tab === "inspiration" ? linksNote : undefined} rows={rows} empty={REEL_TABS.find((t) => t.id === tab)?.empty ?? "No links yet."} />
+      <TabBody tab={tab} site={INSTAGRAM} note={tab === "comments" ? commentsNote : tab === "studied" ? studiedNote : undefined} rows={rows} empty={REEL_TABS.find((t) => t.id === tab)?.empty} />
     </TabbedList>
   );
 }

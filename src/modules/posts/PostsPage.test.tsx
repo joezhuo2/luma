@@ -10,6 +10,8 @@ import { EMPTY_POST, postNote, type Post } from "./model";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false, saving: null as Promise<void> | null }));
 
+const desktop = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/native/platform", async (original) => ({ ...(await original<object>()), isDesktop: () => desktop.on }));
 const linkAdd = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/useItemLinks", async (original) => ({ ...(await original<typeof import("@/hooks/useItemLinks")>()), useLinkActions: () => ({ add: linkAdd, remove: vi.fn() }) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
@@ -78,7 +80,52 @@ beforeEach(() => {
   vault.error = null;
   vault.loading = false;
   vault.saving = null;
+  desktop.on = false;
   vi.restoreAllMocks();
+});
+
+describe("Studied", () => {
+  const STUDIED = "---\ntype: post-studied\n---\nIntro\n\n## https://x.com/a/status/2000000000000000001\n- from: Someone (2K)\n- works: The hook\n- use: Halo\n- next: A test\n\n## https://www.instagram.com/reel/DhMH-8_ic_4/\n- works: A race\n";
+  const openTab = async () => fireEvent.click(await screen.findByRole("tab", { name: /^Studied/ }));
+
+  it("lists what was studied on each platform, and removes one without forgetting it", async () => {
+    vault.files.set("Posts/_studied.md", STUDIED);
+    render();
+    await openTab();
+    expect(await screen.findByText("Why it worked: The hook")).toBeInTheDocument();
+    expect(screen.getByText("Try next: A test")).toBeInTheDocument();
+    expect(screen.queryByText("Why it worked: A race")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByText("Why it worked: The hook")).toBeNull());
+    expect(vault.files.get("Posts/_studied.md")).toContain("## https://x.com/a/status/2000000000000000001\n- site: x\n- lasts: dropped");
+    fireEvent.click(screen.getByRole("radio", { name: /Instagram/ }));
+    await openTab();
+    expect(await screen.findByText("Why it worked: A race")).toBeInTheDocument();
+  });
+
+  it("starts one study of the open platform, names what to skip, and shows the list when it is done", async () => {
+    desktop.on = true;
+    vault.files.set("Posts/_studied.md", STUDIED);
+    const posts = vi.spyOn(signalChat, "posts").mockResolvedValue(true);
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "Study X posts that do very well" }));
+    await waitFor(() => expect(posts).toHaveBeenCalledTimes(1));
+    expect(posts.mock.calls[0][1]).toBe("Study X posts that do very well");
+    expect(await screen.findByText("Why it worked: The hook")).toBeInTheDocument();
+  });
+
+  it("saves pasted links of this platform and points out the others", async () => {
+    render();
+    await openTab();
+    const box = await screen.findByRole("textbox", { name: "Links to X posts" });
+    fireEvent.change(box, { target: { value: "https://www.linkedin.com/feed/update/urn:li:activity:7411111111111111111/" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Only links to X posts");
+    expect(screen.getByRole("button", { name: "Study" })).toBeDisabled();
+    fireEvent.change(box, { target: { value: "https://x.com/b/status/2000000000000000002?s=20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Study" }));
+    expect(await screen.findByText("Not studied yet")).toBeInTheDocument();
+    expect(vault.files.get("Posts/_studied.md")).toContain("## https://x.com/b/status/2000000000000000002\n");
+  });
 });
 
 describe("The Signal, opened from elsewhere", () => {
@@ -170,7 +217,7 @@ describe("The Signal", () => {
     render();
     const tabs = await screen.findAllByRole("tab");
     await waitFor(() => expect(tabs[3]).toHaveTextContent("Comments1"));
-    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Replies", "Dropped", "Last run", "Priorities", "Results", "Lessons"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Drafts", "Queue", "Posted", "Comments1", "Replies", "Dropped", "Studied", "Last run", "Priorities", "Results", "Lessons"]);
     fireEvent.click(tabs[3]);
     expect(await screen.findByText("Nice kernel")).toBeInTheDocument();
     expect(screen.getByText("9 views, 1 like")).toBeInTheDocument();

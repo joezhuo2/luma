@@ -13,11 +13,13 @@ import { readyAnalysis } from "./analysis";
 import { withoutCardText } from "./answerCards";
 import { applyActions, cardKeys, chatInput, chatPictures, chatRunPrompt, draftRefs, parseActions, readCards, readStudio, recentWork, settled, splitReply, type Applied } from "./chatAi";
 import { showChrome } from "./chrome";
-import type { Post } from "./model";
+import { PLATFORMS, type Post } from "./model";
 import { INSTAGRAM, type Site } from "./reels/model";
 import { followSteps, type NextStep } from "./reels/runs";
 import { reelSettings } from "./reels/settings";
 import { followUp, readyRoutine, runPrompt, vaultFolder } from "./routine";
+import { studiedFor } from "./studied";
+import { lessonsOfOthers } from "./studyPrompt";
 import { projectFolders } from "./settings";
 import type { SyncResult } from "./syncPosts";
 import { askInVault, onClaudeCode } from "./viaClaude";
@@ -160,15 +162,16 @@ async function run(job: TodayJob) {
     step("Syncing your posts and comments…");
     const [work, result] = await Promise.all([recentWork(), job.sync().catch(() => null), showChrome()]);
     step("Looking for what is new…");
-    return { text: runPrompt(job.folder, work, now, { result, items: await readyAnalysis(job.folder) }) };
+    const [items, ...studied] = await Promise.all([readyAnalysis(job.folder), ...PLATFORMS.map(async (site) => ({ site, text: await studiedFor(job.folder, site) }))]);
+    return { text: runPrompt(job.folder, work, now, { result, items }, lessonsOfOthers(studied)) };
   };
   const done = await askClaude(job, chat, "Run today", [prompt], () => get().chat.id === chat.id && signalChat.start());
   if (done) toast.success("Today's run is ready in The Signal");
 }
 
-async function reels(job: RunJob, said: string, steps: NextStep[]) {
+async function inNewChat(job: RunJob, said: string, steps: NextStep[], site?: typeof INSTAGRAM) {
   if (get().live) return false;
-  const chat: AskChat = { ...fresh(), site: INSTAGRAM, session: crypto.randomUUID() };
+  const chat: AskChat = { ...fresh(), ...(site && { site }), session: crypto.randomUUID() };
   set({ chat, focus: get().focus + 1 });
   return askClaude(job, chat, said, steps, () => get().chat.id === chat.id && signalChat.start());
 }
@@ -305,7 +308,8 @@ export const signalChat = {
   ...box.actions,
   send,
   run,
-  reels,
+  reels: (job: RunJob, said: string, steps: NextStep[]) => inNewChat(job, said, steps, INSTAGRAM),
+  posts: (job: RunJob, said: string, steps: NextStep[]) => inNewChat(job, said, steps),
   draft,
   running: () => (get().live ? (get().live.step ? "run" : "chat") : null),
   /** Shows a saved chat. A question that never got its answer goes back into the box. */

@@ -3,14 +3,16 @@ import { PLATFORM_LABEL, PLATFORMS, type PostStatus } from "./model";
 import { INSTAGRAM, type ReelStatus, type Site } from "./reels/model";
 
 export type Info = "last-run" | "priorities" | "results" | "lessons";
-export type Tab = PostStatus | "comments" | "replies" | Info;
-export type ReelTab = ReelStatus | "posts" | "comments" | "inspiration" | Exclude<Info, "priorities">;
+export type Tab = PostStatus | "comments" | "replies" | "studied" | Info;
+export type ReelTab = ReelStatus | "posts" | "comments" | "studied" | Exclude<Info, "priorities">;
 
 interface TabInfo<T> {
   id: T;
   label: string;
   empty?: string;
 }
+
+const NOT_STUDIED = "Nothing studied yet. Press Study above, or paste links to posts that did well.";
 
 export const TABS: TabInfo<Tab>[] = [
   { id: "draft", label: "Drafts", empty: "No drafts. Ask for some in the chat, press Draft above, or write one yourself." },
@@ -19,6 +21,7 @@ export const TABS: TabInfo<Tab>[] = [
   { id: "comments", label: "Comments", empty: "No comments yet. Sync brings in the ones you posted, and the chat can draft new ones." },
   { id: "replies", label: "Replies", empty: "Nobody is waiting for an answer. Sync looks for new replies to your posts." },
   { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
+  { id: "studied", label: "Studied", empty: NOT_STUDIED },
   { id: "last-run", label: "Last run" },
   { id: "priorities", label: "Priorities" },
   { id: "results", label: "Results" },
@@ -32,11 +35,13 @@ export const REEL_TABS: TabInfo<ReelTab>[] = [
   { id: "posts", label: "Posts", empty: "No picture or carousel posts yet. Sync brings in the ones on your account." },
   { id: "comments", label: "Comments", empty: "No comments yet. Sync looks for new ones on your reels." },
   { id: "dropped", label: "Dropped", empty: "Nothing dropped." },
-  { id: "inspiration", label: "Inspiration" },
+  { id: "studied", label: "Studied", empty: NOT_STUDIED },
   { id: "last-run", label: "Last run" },
   { id: "results", label: "Results" },
   { id: "lessons", label: "Lessons" },
 ];
+
+export const reelTabOf = (saved: string): ReelTab => REEL_TABS.find((t) => t.id === saved)?.id ?? (saved === "inspiration" ? "studied" : "idea");
 
 const INFO: string[] = ["last-run", "priorities", "results", "lessons"];
 

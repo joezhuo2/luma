@@ -22,6 +22,8 @@ vi.mock("@/lib/ai/ai", async (orig) => ({
   useAiPlans: () => ({ data: undefined }),
   useAccountAction: () => ({ mutate: () => undefined, isPending: false }),
   useSaveAiConfig: () => ({ mutate: () => {}, isPending: false }),
+  useAgentSkills: () => ({ data: undefined }),
+  useUpdateSkills: () => ({ mutate: () => {}, isPending: false }),
 }));
 
 const { default: SettingsPage } = await import("./SettingsPage");

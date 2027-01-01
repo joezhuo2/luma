@@ -100,6 +100,7 @@ describe("The Signal's cards", () => {
     ["x", "luna-posts-tab", "replies", "_replies.md"],
     ["instagram", "luna-posts-reel-tab", "comments", ".md"],
     ["instagram", "luna-posts-reel-tab", "inspiration", ".md"],
+    ["x", "luna-posts-tab", "studied", "_studied.md"],
   ])("says so when a note cannot be read: %s %s %s", async (site, key, tab, file) => {
     localStorage.setItem(key, JSON.stringify(tab));
     state.broken = file;

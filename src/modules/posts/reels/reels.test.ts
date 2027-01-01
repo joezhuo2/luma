@@ -4,7 +4,6 @@ import { repairNote, postFrom } from "../model";
 import { parseReelAnswers } from "./answers";
 import { asksFor, editReelComments, mergeReelComments, readReelComments, reelCommentsNote } from "./comments";
 import { filesOf, newFiles, reelOf, type Found } from "./files";
-import { addInspiration, dropInspiration, linksIn, readInspiration } from "./inspiration";
 import { reelLessonsNote, reelNumbers } from "./lessons";
 import { planReels, type SeenReel } from "./match";
 import { codeIn, editReel, EMPTY_REEL, idIn, reelFrom, reelNote, watched, type Reel, type ReelFields, isPost } from "./model";
@@ -140,16 +139,6 @@ describe("comments", () => {
   it("takes only answers to comments that were asked about", () => {
     const list = readReelComments(reelCommentsNote(null, mergeReelComments([], [{ reel: "abc", said }]).list));
     expect([...parseReelAnswers('[{"id": 1, "text": "Sure"}, {"id": "9", "text": "No"}]', list)]).toEqual([["1", { answer: "Sure" }]]);
-  });
-});
-
-describe("inspiration", () => {
-  it("adds clean links once and keeps the findings", () => {
-    const [url] = linksIn("look https://www.instagram.com/reel/DEAbc_-1234/?igsh=abc== now");
-    expect(url).toBe("https://www.instagram.com/reel/DEAbc_-1234/");
-    const raw = addInspiration(addInspiration(null, [url]), [url, "https://example.com/v"]).replace(url, `${url}: Hook: a question`);
-    expect(readInspiration(raw)).toEqual([{ url, finding: "Hook: a question" }, { url: "https://example.com/v", finding: "" }]);
-    expect(readInspiration(dropInspiration(raw, url))).toHaveLength(1);
   });
 });
 

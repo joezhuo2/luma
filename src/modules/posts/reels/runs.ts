@@ -2,7 +2,8 @@ import { toast } from "sonner";
 import type { AskChat } from "@/modules/observatory/askChats";
 import { recentWork } from "../chatAi";
 import { showChrome } from "../chrome";
-import { reelsHome, idIn, type Reel } from "./model";
+import { studiedFor } from "../studied";
+import { INSTAGRAM, reelsHome, idIn, type Reel } from "./model";
 import { followUpPrompt, makePrompt, readyReelRoutine, todayPrompt, type ReelFacts } from "./prompts";
 import { canFilm, reelSettings } from "./settings";
 import { allReels, readReel } from "./useReels";
@@ -23,8 +24,8 @@ const newSession = (mode: ReelMode, text: string): RunStep => ({ text, mode, ses
 async function readFacts(folder: string): Promise<ReelFacts> {
   const made = await readyReelRoutine(folder);
   if (made) toast("The steps are in a note you can change", { description: made });
-  const [reels, work] = await Promise.all([allReels(), recentWork()]);
-  return { folder, reels, work, now: new Date() };
+  const [reels, work, studied] = await Promise.all([allReels(), recentWork(), studiedFor(folder, INSTAGRAM)]);
+  return { folder, reels, work, now: new Date(), studied };
 }
 
 export const lookSteps = (folder: string, prompt: (facts: ReelFacts) => string, chrome = true): NextStep[] => [

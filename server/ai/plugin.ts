@@ -10,6 +10,7 @@ import { parseRunInput, runClaude } from "./claudeRun";
 import { AiError, type AiConfig } from "./config";
 import { importResume, parseSkillRun, readSkill, runSkill, writeSkill } from "./jobSkill";
 import { planLogin } from "./planCli";
+import { listSkills, updateSkills } from "./skills";
 import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/ai";
@@ -119,6 +120,12 @@ export function createAiMiddleware(ai: AiConfig, requireUser?: RequireUser): Con
           if (method !== "POST") throw new AiError("Use POST", 405);
           const input = parseRunInput(await readJsonBody(req, MAX_CHAT_BYTES));
           await stream(res, (write, signal) => runClaude(input, write, signal, undefined, ai.get("claude").browser, ai.rootDir));
+          return;
+        }
+
+        if (route === "/skills") {
+          if (method !== "GET" && method !== "POST") throw new AiError("Use GET or POST", 405);
+          sendJson(res, 200, { skills: method === "GET" ? await listSkills() : await updateSkills(await readJsonBody(req)) });
           return;
         }
 

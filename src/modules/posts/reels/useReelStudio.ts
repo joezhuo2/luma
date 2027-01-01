@@ -20,13 +20,12 @@ import { draftCount } from "../settings";
 import { parseReelAnswers, reelAnswersInput } from "./answers";
 import { editReelComments, reelCommentsPath, type ReelComment } from "./comments";
 import { addNewFiles, FILES_KEY, newFiles, showFile, useReelFiles } from "./files";
-import { addInspiration, dropInspiration, inspirationPath } from "./inspiration";
 import { MIN_REELS, ratedReels } from "./lessons";
 import { editReel, reelLabel, reelTitle, type Reel, type ReelFields } from "./model";
-import { ideasPrompt, missingPrompt, releasePrompt, remixPrompt, reusePrompt, studyPrompt } from "./prompts";
+import { ideasPrompt, missingPrompt, releasePrompt, remixPrompt, reusePrompt } from "./prompts";
 import { lookSteps, makeSteps, todaySteps, type NextStep } from "./runs";
 import { canFilm, reelSettings, useReelSettings } from "./settings";
-import { useInspiration, useReelComments, useReelLearning, useReelLessons, useReels } from "./useReels";
+import { useReelComments, useReelLearning, useReelLessons, useReels } from "./useReels";
 
 const RELEASE_DAYS = 7;
 
@@ -48,7 +47,6 @@ export function useReelStudio({ folder, ready, active, notes, sync }: { folder: 
   const on = ready && active;
   const files = useReelFiles(settings.dir, on);
   const comments = useReelComments(folder, on);
-  const inspiration = useInspiration(folder, on);
   const lessons = useReelLessons(folder, on);
   const learning = useReelLearning({ reels, folder, guides, ready: ready && !loading, onLearned: () => void refresh() });
   const running = useSignalRunning();
@@ -158,7 +156,6 @@ const saved = await changeNote(reelCommentsPath(folder), (raw) => editReelCommen
     settings,
     files,
     comments,
-    inspiration,
     lessons,
     learning,
     rated,
@@ -184,12 +181,6 @@ const saved = await changeNote(reelCommentsPath(folder), (raw) => editReelCommen
       });
     },
     fromRelease: (release: string) => void start(`Reel ideas for ${release}`, lookSteps(folder, (f) => releasePrompt(f, release), false)),
-    study: async (urls: string[]) => {
-      const saved = await run("Could not save the links", () => changeNote(inspirationPath(folder), (raw) => addInspiration(raw, urls)));
-      if (saved && !running) void start(`Study ${urls.length === 1 ? "this reel" : `${urls.length} reels`}: ${urls.join(" ")}`, lookSteps(folder, (f) => studyPrompt(f, urls)));
-      return !!saved;
-    },
-    forget: (url: string) => void change(inspirationPath(folder), (raw) => dropInspiration(raw, url), "Link removed"),
     setComment: (c: ReelComment, edit: Partial<Pick<ReelComment, "state" | "answer">>, done?: string) => change(reelCommentsPath(folder), (raw) => editReelComments(raw, new Map([[c.id, edit]])), done),
     draftAnswers: { run: (open: ReelComment[]) => ai && !draftAnswers.isPending && draftAnswers.mutate(open), busy: draftAnswers.isPending, can: !!ai },
   };

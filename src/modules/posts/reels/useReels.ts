@@ -11,11 +11,11 @@ import { errorText } from "@/modules/observatory/errorText";
 import { readLessons, type Lessons } from "../lessons";
 import { REEL_TYPE, repairNote } from "../model";
 import { parseLessons } from "../postsAi";
+import { studiedFor } from "../studied";
 import { readGuides, useLearner } from "../usePosts";
 import { readReelComments, reelCommentsPath, type ReelComment } from "./comments";
-import { inspirationPath, readInspiration, type Inspiration } from "./inspiration";
 import { MIN_REELS, ratedReels, reelLearnInput, reelLessonsNote, reelLessonsPath } from "./lessons";
-import { insideFolder, reelFrom, type Reel } from "./model";
+import { INSTAGRAM, insideFolder, reelFrom, type Reel } from "./model";
 import { reelSettings } from "./settings";
 
 type Listed = Pick<VaultNote, "path" | "mtime" | "frontmatter">;
@@ -48,7 +48,6 @@ export const allReels = async () => loadReels(await fetchVaultNotes());
 
 const NO_REELS: Reel[] = [];
 const NO_COMMENTS: ReelComment[] = [];
-const NO_LINKS: Inspiration[] = [];
 
 export function useReels() {
   const listing = useVaultNotes(EVERY_NOTE);
@@ -78,7 +77,6 @@ function useNote<T>(name: string, path: string, read: (raw: string | null) => T,
 }
 
 export const useReelComments = (folder: string, enabled: boolean) => useNote("reel-comments", reelCommentsPath(folder), readReelComments, NO_COMMENTS, enabled);
-export const useInspiration = (folder: string, enabled: boolean) => useNote("reel-inspiration", inspirationPath(folder), readInspiration, NO_LINKS, enabled);
 
 const NO_LESSONS = { learned: "", updated: "" };
 export const useReelLessons = (folder: string, enabled: boolean) => useNote("reel-lessons", reelLessonsPath(folder), readLessons, NO_LESSONS, enabled);
@@ -93,9 +91,8 @@ export function useReelLearning({ reels, folder, guides, ready, onLearned }: { r
       if (ai && ratedReels(reels).length >= MIN_REELS) {
         try {
           const read = async (at: string) => (await readNoteOrNull(at))?.content ?? null;
-          const [before, links, notes] = await Promise.all([read(path), read(inspirationPath(folder)), readGuides(guides)]);
-          const inspiration = readInspiration(links).filter((i) => i.finding).map((i) => `- ${i.url}: ${i.finding}`).join("\n");
-          learned = parseLessons(await askAi(reelLearnInput(ai, { reels, lessons: readLessons(before).learned, inspiration, notes })));
+          const [before, studied, notes] = await Promise.all([read(path), studiedFor(folder, INSTAGRAM), readGuides(guides)]);
+          learned = parseLessons(await askAi(reelLearnInput(ai, { reels, lessons: readLessons(before).learned, studied, notes })));
         } catch (err) {
           error = errorText(err);
         }
