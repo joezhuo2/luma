@@ -10,32 +10,22 @@ import { appUi } from "@/lib/app/appUi";
 import type { TabId } from "@/components/layout/Navigation";
 import { CommandItem } from "@/components/ui/command";
 import {
-  AppWindow,
   ArrowRight,
-  Bell,
   BellOff,
-  Bug,
   CandlestickChart,
-  CloudSun,
-  Download,
   EyeOff,
-  FolderOpen,
   Gamepad2,
-  Gauge,
   Keyboard,
   LayoutTemplate,
-  ListTodo,
   Mail,
   Orbit,
-  Package,
   Palette,
-  PanelLeft,
-  Power,
   Settings,
   Sparkles,
   SquareTerminal,
   Telescope,
 } from "lucide-react";
+import { SECTION_ICONS } from "@/components/views/settings/sectionIcons";
 import { isDesktop } from "@/lib/native/platform";
 import { matchKeymapGroupSections, SETTINGS_SECTIONS, settingsSectionValue } from "@/lib/settings/settingsSections";
 import { ITEM, ItemIcon, LineItem, ResultGroup } from "@/components/palette/parts";
@@ -62,26 +52,6 @@ const NAMED_PAGES: { id: TabId; value: string; icon: ElementType; title: string;
   { id: "observatory", value: "observatory-study-topics-courses-flashcards-spaced-repetition-fsrs", icon: Telescope, title: "Open The Observatory", hint: "topics, study" },
   { id: "terminal", value: "terminal-powershell-shell-command-line-console", icon: SquareTerminal, title: "Open Luna Terminal", hint: "PowerShell", desktopOnly: true },
 ];
-
-/** Icons for the Settings sections, matching their headers on the Settings page. */
-const SECTION_ICONS: Record<string, ElementType> = {
-  shortcuts: Keyboard,
-  keymap: Keyboard,
-  modules: Package,
-  navbar: PanelLeft,
-  startup: Power,
-  vault: FolderOpen,
-  nebula: Sparkles,
-  engine: ListTodo,
-  notifications: Bell,
-  orbit: Orbit,
-  portal: AppWindow,
-  atmosphere: CloudSun,
-  mail: Mail,
-  performance: Gauge,
-  install: Download,
-  diagnostics: Bug,
-};
 
 const shortcutLabel = (a: (typeof KEYMAP)[number]) => `${a.title} ${KEYMAP_CATEGORY_LABELS[a.category]}`;
 

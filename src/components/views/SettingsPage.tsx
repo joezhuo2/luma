@@ -81,41 +81,11 @@ import { AtmosphereSettings } from "@/components/views/settings/AtmosphereSettin
 import { BackgroundsSettings } from "@/components/views/settings/BackgroundsSettings";
 import { PerformanceSettings } from "@/components/views/settings/PerformanceSettings";
 import { DiagnosticsSettings } from "@/components/views/settings/DiagnosticsSettings";
+import { SECTION_ICONS } from "@/components/views/settings/sectionIcons";
 
 const SECTION_KEY = "luna-settings-section";
 const NAV_OPEN_KEY = "luna-settings-nav-open";
 const FLASH_MS = 1600;
-
-const SECTION_ICONS: Record<string, React.ElementType> = {
-  signal: RadioTower,
-  voyage: Compass,
-  shortcuts: Keyboard,
-  home: Home,
-  keymap: Keyboard,
-  modules: Package,
-  navbar: PanelLeft,
-  startup: Power,
-  taskbar: PanelBottom,
-  files: Folders,
-  converter: ArrowLeftRight,
-  ai: Bot,
-  vault: FolderOpen,
-  nebula: Sparkles,
-  engine: ListTodo,
-  notifications: Bell,
-  orbit: Orbit,
-  ledger: CandlestickChart,
-  observatory: Telescope,
-  mail: Mail,
-  atmosphere: CloudSun,
-  theme: Palette,
-  backgrounds: Images,
-  privacy: EyeOff,
-  performance: Gauge,
-  install: Download,
-  data: Database,
-  diagnostics: Bug,
-};
 
 function readNavOpen(): string[] {
   try {
