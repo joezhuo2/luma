@@ -77,12 +77,13 @@ pub fn switcher(u: &mut Ui, a: &App, r: Rect) -> f32 {
       }
       u.feel(&k, at, ROUND, true);
       u.picture_or(a.picture(&format!("app:{}", w.app)).or(a.picture(&format!("win:{}", w.id))), rect(at.x + S8, at.y + 8.0, 16.0, 16.0), 0.0, '\u{E71D}');
-      u.text(&w.title, rect(at.x + 32.0, at.y, at.w - 32.0 - S24, 32.0), SMALL, u.t.text);
+      u.text(&w.title, rect(at.x + 32.0, at.y, at.w - 32.0 - S16 - BUTTON, 32.0), SMALL, u.t.text);
       if i < 9 {
-        u.text(&(i + 1).to_string(), rect(at.x, at.y, at.w - S8, 32.0), SMALL.end(), u.t.quiet);
+        u.text(&(i + 1).to_string(), rect(at.x, at.y, at.w - BUTTON - S4, 32.0), SMALL.end(), u.t.quiet);
       }
       live(u, w.id, rect(at.x + S8, at.y + 32.0, at.w - S16, LIVE));
       u.hit(&k, at, Act::SwitchTo(i), Role::Item(i == a.pick), &w.title);
+      u.button(&format!("x{}", w.id), rect(at.r() - BUTTON, at.y, BUTTON, BUTTON), b('\u{E711}', "Close"), Act::CloseWindow(w.id));
     }
     list.len().div_ceil(across) as f32 * (h + S8) - S8
   });

@@ -489,11 +489,20 @@ impl App {
     }
     self.recent.retain(|w| list.iter().any(|l| l.id == *w));
     self.loud.retain(|w| *w != front && list.iter().any(|l| l.id == *w));
-    self.windows = list;
+    self.renew_windows(list);
     self.front = front;
     self.time_front();
     self.arrange_slots();
     true
+  }
+
+  pub fn renew_windows(&mut self, list: Vec<win::Win>) {
+    let picked = self.is_open(Panel::Switcher).then(|| self.switcher().get(self.pick).map(|w| w.id)).flatten();
+    self.windows = list;
+    if let Some(id) = picked {
+      let now = self.switcher();
+      self.pick = now.iter().position(|w| w.id == id).unwrap_or(self.pick.min(now.len().saturating_sub(1)));
+    }
   }
 
   pub fn time_front(&mut self) {

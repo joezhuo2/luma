@@ -1081,6 +1081,28 @@ fn the_window_switcher_is_one_card_wide_for_one_window() {
 }
 
 #[test]
+fn a_window_closes_from_the_switcher_and_the_pick_stays_on_its_window() {
+  let dir = tempfile::tempdir().unwrap();
+  let gpu = Gpu::new().unwrap();
+  let mut a = demo(dir.path(), false);
+  a.show(Panel::Switcher, 1, "pill", None);
+  let ids: Vec<isize> = a.switcher().iter().map(|w| w.id).collect();
+  let (p, _) = picture(&gpu, &a, Theme::new(true, false, hex(0x4f8cff)), (1920, 1080), 1.0, false, |_| {});
+  for id in &ids {
+    let x = p.memory.hits.iter().find(|h| h.key == format!("Switcher/x{id}")).unwrap();
+    assert!(x.act == crate::act::Act::CloseWindow(*id) && x.name == "Close");
+  }
+  a.pick = 2;
+  let left = |a: &App, gone: isize| a.windows.iter().filter(|w| w.id != gone).cloned().collect::<Vec<_>>();
+  a.renew_windows(left(&a, ids[0]));
+  assert_eq!((a.pick, a.switcher()[a.pick].id), (1, ids[2]));
+  a.renew_windows(left(&a, ids[2]));
+  assert!(a.pick < a.switcher().len());
+  a.renew_windows(Vec::new());
+  assert_eq!(a.pick, 0);
+}
+
+#[test]
 fn the_same_app_switcher_shows_only_the_windows_of_the_app_in_front() {
   let dir = tempfile::tempdir().unwrap();
   let mut a = demo(dir.path(), false);
