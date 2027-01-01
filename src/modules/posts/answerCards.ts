@@ -82,7 +82,7 @@ export const cardLabel = (p: Pick<Post, "kind" | "platform" | "to" | "about" | "
 
 type Card = Pick<Post, "path" | "kind" | "status" | "to" | "target" | "text" | "options" | "first_comment" | "hold_back" | "hold_until" | "media" | "about" | "why" | "warning" | "best_time">;
 
-export function textsOn(c: Card): string[] {
+function textsOn(c: Card): string[] {
   if (c.kind === "comment") return [c.text, ...c.options, c.about, c.why, ...(c.status === "posted" ? [] : [c.warning])];
   const open = c.status === "draft" || c.status === "queued";
   return [

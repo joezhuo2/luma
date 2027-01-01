@@ -25,6 +25,7 @@ import type { Region } from "./resources/types";
 import { useObservatoryAi, useObservatorySettings } from "./settings";
 import { saveQuestion } from "./store";
 import { errorText } from "@/lib/values";
+import { plural } from "./model";
 
 const UNSORTED = "__unsorted";
 
@@ -195,7 +196,7 @@ export const PoolView = memo(function PoolView({ path, code, topics, doc, type =
   const rejectAll = async () => {
     const ids = new Set(open.map((i) => i.id));
     const ok = await setState(ids, "rejected");
-    if (ok) undoToast(`Rejected ${ids.size} ${ids.size === 1 ? "question" : "questions"}`, () => void setState(ids, "pool"));
+    if (ok) undoToast(`Rejected ${plural(ids.size, "question")}`, () => void setState(ids, "pool"));
     return ok;
   };
   const acceptAllHint = ready.length

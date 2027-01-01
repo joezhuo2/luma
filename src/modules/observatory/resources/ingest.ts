@@ -22,7 +22,7 @@ const MAX_NAMES = 100;
 const isType = (v: unknown): v is ResourceType => typeof v === "string" && v in RESOURCE_DIRS;
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-export const pdfFor = (sidecar: string) => (sidecar.endsWith("/_book.md") ? sidecar.replace(/_book\.md$/, "book.pdf") : sidecar.replace(/\.md$/, ".pdf"));
+const pdfFor = (sidecar: string) => (sidecar.endsWith("/_book.md") ? sidecar.replace(/_book\.md$/, "book.pdf") : sidecar.replace(/\.md$/, ".pdf"));
 
 export const filedTitle = (name: string, { code, type }: Pick<Filed, "code" | "type">) =>
   `Filed ${name} to ${code ? `${code} / ${RESOURCE_DIRS[type]}` : INBOX}`;

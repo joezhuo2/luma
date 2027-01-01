@@ -125,7 +125,7 @@ export async function readOutlineWithAi(text: string, today: Date = new Date()):
   return toOutline(parseJsonReply(reply), today);
 }
 
-export const outlineMarkdown = (o: ParsedOutline) => ["```json", JSON.stringify(o, null, 2), "```"].join("\n");
+const outlineMarkdown = (o: ParsedOutline) => ["```json", JSON.stringify(o, null, 2), "```"].join("\n");
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

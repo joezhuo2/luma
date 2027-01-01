@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { streamEvents, type ClaudeRunEvent } from "@/lib/ai/ai";
 import { ApiError, apiRequest } from "@/lib/data/apiRequest";
 import { patchRows, type RowPatch } from "./tracker";
+import { createListeners } from "@/lib/data/store";
 import { readStored, writeStored } from "@/lib/data/stored";
 
 export const SKILL_MODELS = [
@@ -20,7 +21,7 @@ export interface SkillChoice {
 
 const KEY = "luna-jobs-skill";
 const NONE: SkillChoice = { dir: "", model: "" };
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 let choice: SkillChoice | null = null;
 
 export const skillChoice = {
@@ -28,12 +29,9 @@ export const skillChoice = {
   set(patch: Partial<SkillChoice>) {
     choice = { ...skillChoice.get(), ...patch };
     writeStored(KEY, choice);
-    listeners.forEach((l) => l());
+    emit();
   },
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  subscribe,
   _reset: () => (choice = null),
 };
 export const useSkillChoice = () => useSyncExternalStore(skillChoice.subscribe, skillChoice.get);

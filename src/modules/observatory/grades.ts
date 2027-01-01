@@ -1,7 +1,7 @@
 import type { Course, Graded, Score } from "./model";
 
 export const TARGETS = [50, 60, 70, 80, 90];
-export const GPA_TABLE: [percent: number, gpa: number][] = [
+const GPA_TABLE: [percent: number, gpa: number][] = [
   [90, 4.0], [85, 3.9], [80, 3.7], [77, 3.3], [73, 3.0], [70, 2.7], [67, 2.3], [63, 2.0], [60, 1.7], [57, 1.3], [53, 1.0], [50, 0.7],
 ];
 

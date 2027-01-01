@@ -8,6 +8,7 @@ import { editJob, EMPTY_JOB, jobSlug, type Job } from "./model";
 import { createNote } from "./noteBody";
 import { changeTracker } from "./skill";
 import { cardKey, isEmptyPlan, jobStatusOf, planSync, readTracker, type Row, type RowPatch } from "./tracker";
+import { plural } from "@/modules/observatory/model";
 
 const noteOf = (row: Row, today: string) => {
   const status = jobStatusOf(row);
@@ -57,7 +58,7 @@ export function useTrackerSync({ dir, rows, jobs, folder, paths, ready, refresh 
           const { fields, content } = noteOf(row, today);
           used.push(await createNote(folder, jobSlug(fields), content, used));
         }
-        if (plan.create.length) toast.success(`${plan.create.length} ${plan.create.length === 1 ? "application" : "applications"} added to your notes`, { description: "From the job folder's tracker." });
+        if (plan.create.length) toast.success(`${plural(plan.create.length, "application")} added to your notes`, { description: "From the job folder's tracker." });
       } catch (err) {
         toast.error("Your notes and the tracker could not be matched", { description: errorText(err) });
       }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { isDesktop } from "@/lib/native/platform";
+import { createListeners } from "@/lib/data/store";
 import { readStored, writeStored } from "@/lib/data/stored";
 
 export interface ReelSettings {
@@ -9,7 +10,7 @@ export interface ReelSettings {
 }
 
 const KEY = "luna-posts-reels";
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 let now: ReelSettings | null = null;
 
@@ -21,9 +22,11 @@ const read = (): ReelSettings => {
 export const cleanDir = (value: string) => value.trim().replace(/^"|"$/g, "").replace(/[\\/]+$/, "");
 export const cleanName = (value: string) => value.trim().replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "").toLowerCase();
 
+export const NOT_A_PATH = "Paste the full path of a folder";
+
 export function dirProblem(dir: string): string | null {
   if (!dir) return null;
-  if (!/^(?:[a-z]:[\\/]|\\\\[^\\]+\\[^\\]+\\|\/)[^\\/]/i.test(dir)) return "Paste the full path of a folder";
+  if (!/^(?:[a-z]:[\\/]|\\\\[^\\]+\\[^\\]+\\|\/)[^\\/]/i.test(dir)) return NOT_A_PATH;
   return /[()[\]{}*?!]/.test(dir) ? "Folder names with ( ) [ ] { } * ? ! can't be used" : null;
 }
 
@@ -34,12 +37,9 @@ export const reelSettings = {
   set(patch: Partial<ReelSettings>) {
     now = { ...reelSettings.get(), ...patch };
     writeStored(KEY, now);
-    listeners.forEach((l) => l());
+    emit();
   },
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  subscribe,
   _reset: () => (now = null),
 };
 

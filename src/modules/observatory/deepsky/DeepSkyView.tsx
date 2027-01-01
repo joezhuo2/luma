@@ -41,6 +41,7 @@ import {
   type Suggestion,
 } from "./deepsky";
 import { useDeepSkyQueue, useDeepSkyTopics, useNotInterested } from "./hooks";
+import { plural } from "../model";
 
 const ALL = { limit: 10000 };
 const EXPAND = { duration: 0.2, ease: "easeOut" } as const;
@@ -243,7 +244,7 @@ export function DeepSkyView({ courses }: { courses: Course[] }) {
         </p>
         {canProjects && <IconButton icon={FolderSearch} label="Suggest from my projects" hint="Ideas drawn from your project notes" disabled={busy} action={() => suggest("projects")} />}
         {canRandom && <IconButton icon={Dices} label="Random ideas" hint="Topics worth exploring" disabled={busy} action={() => suggest("random")} />}
-        <IconButton icon={GraduationCap} label="Review" hint={queue.due ? `${queue.due} card${queue.due === 1 ? "" : "s"} due` : "Nothing due"} disabled={!queue.due} action={() => setReviewing(true)} />
+        <IconButton icon={GraduationCap} label="Review" hint={queue.due ? `${plural(queue.due, "card")} due` : "Nothing due"} disabled={!queue.due} action={() => setReviewing(true)} />
         <Button size="sm" disabled={adding} onClick={() => setAdding(true)}>
           <Plus aria-hidden="true" /> Add topic
         </Button>

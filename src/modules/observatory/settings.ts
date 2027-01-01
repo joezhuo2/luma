@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { createListeners } from "@/lib/data/store";
 import { AI_CHOICES, type AiChoice, type AiProvider } from "@/lib/ai/ai";
 
 export type ChatStore = "auto" | "vault" | "app";
@@ -98,7 +99,7 @@ function load(): ObservatorySettings {
 }
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 export const readObservatorySettings = () => state;
 
@@ -109,7 +110,7 @@ function update(patch: Partial<ObservatorySettings>) {
   } catch {
     // Storage blocked: the change still applies for this session.
   }
-  listeners.forEach((l) => l());
+  emit();
 }
 
 export const setObservatoryFolder = (folder: string) => update({ folder: cleanFolder(folder) });
@@ -133,13 +134,6 @@ const toAi = (aiProvider: AiChoice, model: string): { provider: AiProvider; mode
   aiProvider === "none" ? null : { provider: aiProvider, model };
 
 export const observatoryAi = () => toAi(state.aiProvider, state.aiModel);
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
 
 export function useObservatorySettings(): ObservatorySettings {
   return useSyncExternalStore(subscribe, readObservatorySettings);

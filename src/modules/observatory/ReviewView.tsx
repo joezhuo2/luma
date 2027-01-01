@@ -12,6 +12,7 @@ import { useShortcut } from "@/hooks/useShortcut";
 import { useAppActivity } from "@/lib/app/appActivity";
 import { emptyProgress, type Course } from "./model";
 import { CardSource } from "./CardSource";
+import { PROSE } from "./QuestionEditor";
 import { questionSource, toQuestion, type Question } from "./questions";
 import { buildObservations, buildQueue, type Observation, type QueueItem } from "./queue";
 import { CheckWork, SolutionDetails, SolutionStrip } from "./ReviewAi";
@@ -21,7 +22,6 @@ import { gradeBug, gradeMc, gradeOutput, recordObservation, recordReview, type G
 import { useCoursesTopics, useProgress, useTopicBodies } from "./useObservatory";
 import { errorText } from "@/lib/values";
 
-const PROSE = "prose prose-invert prose-sm max-w-none prose-headings:tracking-tight prose-a:text-primary";
 const GRADES: { grade: Grade; label: string }[] = [
   { grade: 1, label: "Again" },
   { grade: 2, label: "Hard" },
@@ -31,6 +31,7 @@ const GRADES: { grade: Grade; label: string }[] = [
 const FIRST_FENCE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1[^\n]*/;
 
 const firstStep = (o: Observation | undefined) => (o?.summary ? -1 : 0);
+
 function Prose({ children }: { children: string }) {
   return children.trim() ? (
     <div className={PROSE}>

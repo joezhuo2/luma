@@ -87,4 +87,3 @@ export function TopicChips(props: { kind: LinkKind; id: string }) {
 export function TopicLinkControl(props: { kind: LinkKind; id: string }) {
   return useObservatoryLinksEnabled() ? <Control {...props} /> : null;
 }
-export { TopicNavigateContext } from "./topicLinkIndex";

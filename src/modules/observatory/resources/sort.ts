@@ -1,6 +1,6 @@
 import type { Course } from "../model";
 
-export interface SortCandidate { code: string; score: number; reasons: string[] }
+interface SortCandidate { code: string; score: number; reasons: string[] }
 export interface SortResult { match: string | null; candidates: SortCandidate[] }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

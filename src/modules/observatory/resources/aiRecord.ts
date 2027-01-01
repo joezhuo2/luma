@@ -10,7 +10,7 @@ export type AiRecord = Omit<AiOutput, "folder" | "provider" | "model" | "code"> 
 
 const warn = (title: string, err: unknown) => toast.warning(title, { description: errorText(err) });
 
-export function courseOf(folder: string, path = ""): string {
+function courseOf(folder: string, path = ""): string {
   const rest = path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : "";
   const code = rest.includes("/") ? rest.slice(0, rest.indexOf("/")) : "";
   return code || INBOX;

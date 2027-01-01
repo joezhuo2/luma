@@ -31,7 +31,7 @@ import { FileSearch } from "./FileSearch";
 import { checkIdle, releaseFocus, startFocusLogging, studyActivity } from "./focus";
 import { FindAllQuestionsButton } from "./FindQuestions";
 import { InboxView } from "./InboxView";
-import { outlineToCourse, type Course, type Topic } from "./model";
+import { outlineToCourse, plural, type Course, type Topic } from "./model";
 import type { ParsedOutline } from "./outline";
 import { OutlineButton } from "./OutlineButton";
 import { OutlineMergeDialog } from "./OutlineMergeDialog";
@@ -89,7 +89,7 @@ function StudyHeader({ codes }: { codes: string[] }) {
   return (
     <div className="flex items-center gap-4 text-muted-foreground">
       <GoalRing today={stats.today} goal={stats.goal} />
-      <span className="flex items-center gap-1 text-sm" aria-label={`Streak: ${stats.streak} day${stats.streak === 1 ? "" : "s"}`}>
+      <span className="flex items-center gap-1 text-sm" aria-label={`Streak: ${plural(stats.streak, "day")}`}>
         <Flame className={`h-4 w-4 ${stats.streak ? "text-primary" : ""}`} aria-hidden="true" />
         {stats.streak}
       </span>

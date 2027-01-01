@@ -13,6 +13,7 @@ import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, reword
 import { CHECK_RULE, SKILL_RULE } from "./postsAi";
 import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
 import { askInVault, onClaudeCode } from "./viaClaude";
+import { plural } from "@/modules/observatory/model";
 
 const ANSWERING = ["posts", "answers"];
 export const MAX_AT_ONCE = 20;
@@ -49,7 +50,7 @@ export function useAnswers({ folder, paths, guides, notes, onSent, onOpen }: { f
     onSuccess: (done) => {
       if (!done) return;
       if (done.problems.length) toast.error("Not every response was saved", { description: done.problems.join(" ") });
-      if (done.changes.length) undoable(done.changes, `${done.changes.length} ${done.changes.length === 1 ? "response" : "responses"} drafted`);
+      if (done.changes.length) undoable(done.changes, `${plural(done.changes.length, "response")} drafted`);
     },
   });
 

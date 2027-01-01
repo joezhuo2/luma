@@ -3,7 +3,7 @@ import { localNow, timeOf } from "@/modules/jobs/noteBody";
 import { PLATFORM_LABEL, PLATFORMS, type Platform } from "./model";
 import { seenAt, type SeenPost } from "./syncPlan";
 
-export const COMMENTS_FILE = "_comments.md";
+const COMMENTS_FILE = "_comments.md";
 export const commentsPath = (folder: string) => `${folder}/${COMMENTS_FILE}`;
 
 export interface SeenComment extends SeenPost {
@@ -24,7 +24,7 @@ export interface Comment {
 
 const INTRO = "Comments you posted on X and LinkedIn, newest first. Luna adds to this list when it syncs.";
 const COUNTS = ["views", "likes", "replies"] as const;
-const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export function commentUrl(platform: Platform, { id, parent }: SeenComment): string {
   if (platform === "x") return `https://x.com/i/status/${id}`;

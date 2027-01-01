@@ -4,10 +4,10 @@ import { UNCLEAR_BELOW } from "./types";
 import { textConfidence } from "./confidence";
 
 export interface Line { raw: string; text: string; x: number; y: number; w: number; h: number; items: TextItem[] }
-export interface SlidePoint { text: string; level: number; code?: boolean }
-export interface Slide { numbers: number[]; title: string; points: SlidePoint[]; regions: Region[] }
-export interface DraftCard { front: string; back: string; slide: number; region: Region; confidence: number }
-export interface OcrFlag { page: number; region: Region; text: string; confidence: number; unclear: boolean; ai?: boolean }
+interface SlidePoint { text: string; level: number; code?: boolean }
+interface Slide { numbers: number[]; title: string; points: SlidePoint[]; regions: Region[] }
+interface DraftCard { front: string; back: string; slide: number; region: Region; confidence: number }
+interface OcrFlag { page: number; region: Region; text: string; confidence: number; unclear: boolean; ai?: boolean }
 export interface LectureNote { title: string; handout: boolean; goals: string[]; slides: Slide[]; cards: DraftCard[]; ocr: OcrFlag[] }
 
 export const BULLET = /^(?:[\uE000-\uF8FF\uFFFD\u2022\u25AA\u25E6\u2023\u25CF\u25CB\u25A0\u25A1\u27A2\u25BA\u2013*-]\s*|\d{1,2}[.)]\s+)/;

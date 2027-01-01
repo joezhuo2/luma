@@ -3,7 +3,7 @@ import { parseQuestions, topicSummary, type Question } from "./questions";
 import { cardKey, logEntries, NEW_STATE, readCard, type StoredCard } from "./srs";
 import { dayKey } from "./stats";
 
-export const DEFAULT_NEW_PER_DAY = 10;
+const DEFAULT_NEW_PER_DAY = 10;
 const BASE: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
 
 export interface CourseStudy { course: Course; topics: Topic[]; progress: Progress; overrides?: Record<string, number> }
@@ -14,7 +14,7 @@ export const priorityScore = (t: Topic, override?: number): number =>
   override ?? BASE[t.priority] * (1 + (t.objective ? 0.5 : 0) + (t.tutorial != null ? 0.25 : 0));
 
 const DAY = 86_400_000;
-export const examStart = (date: string) => new Date(`${date}T00:00:00`);
+const examStart = (date: string) => new Date(`${date}T00:00:00`);
 
 export function deadlineFor(course: Course, topic: Topic, now: Date): string | null {
   const upcoming = course.exams
@@ -23,7 +23,7 @@ export function deadlineFor(course: Course, topic: Topic, now: Date): string | n
   return (upcoming.find((e) => e.event_id && topic.events.includes(e.event_id)) ?? upcoming[0])?.date ?? null;
 }
 
-export function examUrgency(deadline: string | null, now: Date): number {
+function examUrgency(deadline: string | null, now: Date): number {
   if (!deadline) return 1;
   const days = (examStart(deadline).getTime() - now.getTime()) / DAY;
   if (days < 0 || days > 21) return 1;

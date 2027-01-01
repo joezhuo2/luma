@@ -79,6 +79,7 @@ src/
 │   ├── registry.ts             # Every module in default sidebar order; the source of TabId
 │   ├── types.ts                # ModuleManifest: label, icon, description, page loader, flags
 │   ├── home/, settings/        # Manifests for the two built-in pages (their views stay in components/views)
+│   ├── chat/                   # Shared by The Signal and The Voyage: ChatPanel.tsx (the chat card), chatBox.ts (its state)
 │   ├── orbit/                  # manifest.ts + the page and its components
 │   │   ├── OrbitPage.tsx       # The Orbit: weekly/monthly/yearly review cards, reflection and vault export
 │   │   ├── specs.tsx           # Every Orbit card: name, size, settings

@@ -9,12 +9,12 @@ import { inspirationPath } from "./inspiration";
 import { reelLine, reelLessonsPath } from "./lessons";
 import { reelsHome, type Reel } from "./model";
 
-export const reelRoutinePath = (folder: string) => `${folder}/_reel-routine.md`;
-export const reelLogPath = (folder: string) => `${folder}/_reel-log.md`;
+const reelRoutinePath = (folder: string) => `${folder}/_reel-routine.md`;
+const reelLogPath = (folder: string) => `${folder}/_reel-log.md`;
 
 const INSTALL = "claude plugin marketplace add joezhuo2/skills, then claude plugin install video-machine@joezhuo2";
 
-export const reelRoutineNote = (folder: string) => `---
+const reelRoutineNote = (folder: string) => `---
 type: reel-routine
 ---
 Claude follows this note when you press Run today or make a reel on the Instagram side of The Signal. Change anything here.

@@ -3,16 +3,17 @@ import type { Progress } from "./model";
 import type { Question } from "./questions";
 import { capDue } from "./queue";
 import { updateProgress } from "./store";
+import { plural } from "./model";
 
 export type Grade = 1 | 2 | 3 | 4;
 export type Scheduler = DefaultScheduler;
 type Card = DefaultSchedulerCard;
 export type StoredCard = Omit<Card, "dueAt" | "lastReviewAt"> & { dueAt: string; lastReviewAt: string | null };
 export interface ReviewEntry { kind: "review"; card: string; grade: Grade; at: string; state: number }
-export interface ObservationEntry { kind: "observation"; topic: string; at: string }
+interface ObservationEntry { kind: "observation"; topic: string; at: string }
 export type LogEntry = ReviewEntry | ObservationEntry;
 
-export const DEFAULT_RETENTION = 0.9;
+const DEFAULT_RETENTION = 0.9;
 export const NEW_STATE = 0;
 
 const schedulers = new Map<number, Promise<Scheduler>>();
@@ -29,7 +30,7 @@ export function getScheduler(retention = DEFAULT_RETENTION): Promise<Scheduler> 
 
 export const cardKey = (topic: string, questionId: string) => `${topic}/${questionId}`;
 
-export const toStored = (c: Card): StoredCard => JSON.parse(JSON.stringify(c));
+const toStored = (c: Card): StoredCard => JSON.parse(JSON.stringify(c));
 
 export const fromStored = (s: StoredCard): Card =>
   ({ ...s, dueAt: new Date(s.dueAt), lastReviewAt: s.lastReviewAt ? new Date(s.lastReviewAt) : null }) as Card;
@@ -66,7 +67,7 @@ export const gradeBug = (q: Extract<Question, { type: "bug" }>, line: number): G
 
 export function progressSummary(p: Progress): string {
   const reviews = logEntries(p).filter((e) => e.kind === "review").length;
-  return reviews ? `${reviews} review${reviews === 1 ? "" : "s"} logged.` : "No reviews yet.";
+  return reviews ? `${plural(reviews, "review")} logged.` : "No reviews yet.";
 }
 
 export async function recordReview(

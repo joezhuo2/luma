@@ -4,6 +4,7 @@ import type { Course, Topic } from "./model";
 import { parseQuestions, type Question } from "./questions";
 import { observatoryAi } from "./settings";
 import type { Grade } from "./srs";
+import { plural } from "./model";
 
 export interface Work { text: string; images: AiImage[]; docs: { name: string; text: string }[] }
 export interface WorkCheck { feedback: string; grade: Grade | null }
@@ -58,7 +59,7 @@ const cardText =(q: Pick<Question, "prompt" | "answer">) => `Question:\n${q.prom
 
 function workText(w: Work) {
   const parts = [w.text.trim() && `Typed work:\n${w.text.trim()}`, ...w.docs.map((d) => `File ${d.name}:\n${d.text.trim()}`)];
-  const images = w.images.length ? `\n\n${w.images.length} image${w.images.length === 1 ? "" : "s"} of the work attached.` : "";
+  const images = w.images.length ? `\n\n${plural(w.images.length, "image")} of the work attached.` : "";
   return `${parts.filter(Boolean).join("\n\n").slice(0, MAX_WORK)}${images}`;
 }
 

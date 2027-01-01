@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { planImport, type CsvJob, type ImportPlan } from "./importCsv";
 import { JOB_LABEL, JOB_STATUSES, type Job } from "./model";
+import { plural } from "@/modules/observatory/model";
 
 export interface CsvFile {
   name: string;
@@ -14,7 +15,6 @@ export interface CsvFile {
   repeated: number;
 }
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function ImportDialog({ file, jobs, onImport, onClose }: { file: CsvFile; jobs: Job[]; onImport: (plan: Pick<ImportPlan, "create" | "update">, progress: (done: number) => void) => Promise<boolean>; onClose: () => void }) {
   const id = useId();
@@ -33,11 +33,11 @@ export function ImportDialog({ file, jobs, onImport, onClose }: { file: CsvFile;
   };
 
   const lines = [
-    `${count(create.length, "new application")}${byStatus.length ? `: ${byStatus.map(([s, n]) => `${n} ${JOB_LABEL[s].toLowerCase()}`).join(", ")}` : ""}`,
-    plan.update.length > 0 && `${count(plan.update.length, "tracked application")} with something new in the file. Statuses you changed by hand stay as they are.`,
-    plan.same > 0 && `${count(plan.same, "application")} already tracked, left alone`,
-    file.repeated > 0 && `${count(file.repeated, "repeated row")} joined with the same company and role`,
-    file.unreadable > 0 && `${count(file.unreadable, "row")} without a company, left out`,
+    `${plural(create.length, "new application")}${byStatus.length ? `: ${byStatus.map(([s, n]) => `${n} ${JOB_LABEL[s].toLowerCase()}`).join(", ")}` : ""}`,
+    plan.update.length > 0 && `${plural(plan.update.length, "tracked application")} with something new in the file. Statuses you changed by hand stay as they are.`,
+    plan.same > 0 && `${plural(plan.same, "application")} already tracked, left alone`,
+    file.repeated > 0 && `${plural(file.repeated, "repeated row")} joined with the same company and role`,
+    file.unreadable > 0 && `${plural(file.unreadable, "row")} without a company, left out`,
   ].filter(Boolean);
 
   return (
@@ -55,7 +55,7 @@ export function ImportDialog({ file, jobs, onImport, onClose }: { file: CsvFile;
       </ul>
       {plan.skipped.length > 0 && (
         <div className="flex items-center justify-between gap-3 text-sm">
-          <label htmlFor={`${id}-skipped`}>Also bring in {count(plan.skipped.length, "job")} you skipped, as closed</label>
+          <label htmlFor={`${id}-skipped`}>Also bring in {plural(plan.skipped.length, "job")} you skipped, as closed</label>
           <Switch id={`${id}-skipped`} checked={withSkipped} disabled={done !== null} onCheckedChange={setWithSkipped} />
         </div>
       )}
@@ -72,7 +72,7 @@ export function ImportDialog({ file, jobs, onImport, onClose }: { file: CsvFile;
           Cancel
         </Button>
         <Button size="sm" onClick={() => void start()} disabled={done !== null || total === 0}>
-          {total === 0 ? "Nothing new to import" : `Import ${count(total, "application")}`}
+          {total === 0 ? "Nothing new to import" : `Import ${plural(total, "application")}`}
         </Button>
       </div>
     </ModalDialog>

@@ -10,11 +10,11 @@ import { repliesPath } from "./replies";
 import { CHECK_RULE, LINKEDIN_RULE, SKILL_RULE } from "./postsAi";
 import type { SyncResult } from "./syncPosts";
 
-export const ROUTINE_FILE = "_routine.md";
+const ROUTINE_FILE = "_routine.md";
 export const PRIORITIES_FILE = "_priorities.md";
 export const LOG_FILE = "_log.md";
 
-export const PRIORITIES_NOTE = `---
+const PRIORITIES_NOTE = `---
 type: post-priorities
 ---
 - Goal: what posting should bring you

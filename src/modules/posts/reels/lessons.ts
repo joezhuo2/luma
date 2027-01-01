@@ -6,6 +6,7 @@ import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";
 import { LEARN_REPLY } from "../postsAi";
 import { reelTitle, watched, type Reel, isPost } from "./model";
+import { plural } from "@/modules/observatory/model";
 
 export const reelLessonsPath = (folder: string) => `${folder}/_reel-lessons.md`;
 export const MIN_REELS = 3;
@@ -63,11 +64,11 @@ export const reelLine = (r: Reel) =>
     .filter(Boolean)
     .join("\n");
 
-export function reelNumbersText(n: ReelNumbers): string {
+function reelNumbersText(n: ReelNumbers): string {
   if (!n.rated.length) return "No reels with views yet.";
-  const group = (title: string, rows: Group[]) => (rows.length ? [`**${title}**`, "", ...rows.map((g) => `- ${g.label}: median ${Math.round(g.median)} views over ${g.count} ${g.count === 1 ? "reel" : "reels"}`), ""] : []);
+  const group = (title: string, rows: Group[]) => (rows.length ? [`**${title}**`, "", ...rows.map((g) => `- ${g.label}: median ${Math.round(g.median)} views over ${plural(g.count, "reel")}`), ""] : []);
   return [
-    `${n.rated.length} ${n.rated.length === 1 ? "reel" : "reels"} with views, median ${Math.round(median(n.rated.map((r) => r.views)))}.`,
+    `${plural(n.rated.length, "reel")} with views, median ${Math.round(median(n.rated.map((r) => r.views)))}.`,
     "",
     ...group("By project", n.projects),
     ...group("By length", n.lengths),
@@ -80,7 +81,7 @@ export function reelNumbersText(n: ReelNumbers): string {
 
 const newest = (reels: Reel[]) => reels.slice().sort((a, b) => b.date.localeCompare(a.date));
 
-export const droppedReels = (reels: Reel[]) =>
+const droppedReels = (reels: Reel[]) =>
   newest(reels.filter((r) => r.status === "dropped"))
     .slice(0, 15)
     .map((r) => `- Dropped${r.project ? `, ${r.project}` : ""}: ${reelTitle(r)}`)
