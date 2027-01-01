@@ -60,6 +60,14 @@ export async function changeDay(day: string, change: (entry: TodayEntry) => Toda
 }
 
 /** An existing folder with this name (the one nearest the top), or `fallback` when there is none. */
+export const cleanVaultFolder = (text: string) => text.trim().replace(/^"|"$/g, "").replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^\/|\/$/g, "");
+
+export function vaultFolderProblem(folder: string, paths: string[] | undefined): string | null {
+  if (!folder) return null;
+  if (/:/.test(folder) || folder.split("/").some((part) => part.startsWith("."))) return "Enter a folder inside your vault, such as career/x";
+  return !paths || paths.some((path) => path.startsWith(`${folder}/`)) ? null : "Your vault has no notes in this folder";
+}
+
 export function findFolder(paths: string[], name: string, fallback: string): string {
   const found = new Set<string>();
   for (const path of paths) {

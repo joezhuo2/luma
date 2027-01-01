@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { fetchRawNote, useVaultNotes } from "@/hooks/useVault";
 import { streamAi } from "@/lib/ai/ai";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { jobCompany, type MailItem } from "@/lib/mail/mail";
 import { errorText } from "@/modules/observatory/errorText";
 import { prepInput } from "./jobsAi";
@@ -24,7 +24,7 @@ const mentions = (text: string, company: string) => new RegExp(`(?<![\\p{L}\\p{N
 
 export function Prep({ job, log, prep, mail, onSave }: { job: Job; log: string; prep: string; mail: MailItem[]; onSave: (edit: JobEdit) => Promise<boolean> }) {
   const id = useId();
-  const ai = useAssistantAi("voyage");
+  const ai = useTaskAi("voyage-calls");
   const hits = useVaultNotes({ q: job.company, limit: 20 }, !!ai);
   const [live, setLive] = useState<string | null>(null);
   const ctl = useRef<AbortController | null>(null);

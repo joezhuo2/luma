@@ -7,7 +7,7 @@ import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { askAi } from "@/lib/ai/ai";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { toLocalDateStr } from "@/lib/utils";
 import { errorText } from "@/modules/observatory/errorText";
 import { WAITING_OPTIONS } from "./JobDialog";
@@ -21,7 +21,7 @@ const EMPTY = { text: "", notes: null as Notes | null };
 
 export function Debrief({ job, onSave }: { job: Job; onSave: (edit: JobEdit) => Promise<boolean> }) {
   const id = useId();
-  const ai = useAssistantAi("voyage");
+  const ai = useTaskAi("voyage-calls");
   const [draft, setDraft] = useStored(`luna-jobs-debrief:${job.path}`, EMPTY);
   const [busy, setBusy] = useState<"" | "sorting" | "saving">("");
   const { text, notes } = draft;
