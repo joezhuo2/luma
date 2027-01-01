@@ -4,23 +4,26 @@ import { readStored, writeStored } from "@/lib/data/stored";
 import { cleanDir, dirProblem, NOT_A_PATH } from "./reels/settings";
 
 export const MAX_DRAFTS = 10;
-const DEFAULT_DRAFTS = 5;
-const KEY = "luna-posts-draft-count";
+export const MAX_STUDY = 20;
 
-const clean = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(MAX_DRAFTS, Math.max(1, Math.round(v))) : DEFAULT_DRAFTS);
+function countSetting(key: string, max: number, usual: number) {
+  const clean = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(1, Math.round(v))) : usual);
+  const { emit, subscribe } = createListeners();
+  return {
+    get: () => clean(readStored<unknown>(key, usual)),
+    set(count: string) {
+      if (!count.trim()) return;
+      writeStored(key, clean(Number(count)));
+      emit();
+    },
+    subscribe,
+  };
+}
 
-const drafts = createListeners();
+export const draftCount = countSetting("luna-posts-draft-count", MAX_DRAFTS, 5);
+export const studyCount = countSetting("luna-posts-study-count", MAX_STUDY, 6);
 
-export const draftCount = {
-  get: () => clean(readStored<unknown>(KEY, DEFAULT_DRAFTS)),
-  set(count: string) {
-    if (!count.trim()) return;
-    writeStored(KEY, clean(Number(count)));
-    drafts.emit();
-  },
-  subscribe: drafts.subscribe,
-};
-
+export const useStudyCount = () => useSyncExternalStore(studyCount.subscribe, studyCount.get);
 export const useDraftCount = () => useSyncExternalStore(draftCount.subscribe, draftCount.get);
 
 const FOLDERS_KEY = "luna-posts-project-folders";

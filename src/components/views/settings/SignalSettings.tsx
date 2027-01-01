@@ -4,16 +4,20 @@ import { Row } from "@/components/views/settings/rows";
 import { ProjectFolders } from "@/modules/posts/ProjectFolders";
 import { InstagramName, ReelsFolder } from "@/modules/posts/reels/ReelSetup";
 import { reelSettings, useReelSettings } from "@/modules/posts/reels/settings";
-import { draftCount, MAX_DRAFTS, useDraftCount } from "@/modules/posts/settings";
+import { draftCount, MAX_DRAFTS, MAX_STUDY, studyCount, useDraftCount, useStudyCount } from "@/modules/posts/settings";
 import { NumberInput } from "@/components/views/settings/inputs";
 
 export function SignalSettings() {
   const drafts = useDraftCount();
+  const studies = useStudyCount();
   const reels = useReelSettings();
   return (
     <>
       <Row title="Drafts at a time" description="How many posts or reel ideas the Draft button writes, up to 10.">
         <NumberInput value={drafts} min={1} max={MAX_DRAFTS} unit="posts" label="Drafts at a time" onCommit={draftCount.set} />
+      </Row>
+      <Row title="Posts per study" description="How many posts or reels the Study button looks for, up to 20. More take longer and use more of your plan.">
+        <NumberInput value={studies} min={1} max={MAX_STUDY} unit="posts" label="Posts per study" onCommit={studyCount.set} />
       </Row>
       <Row title="Project folders" description="Run today may read the Markdown files in them, such as a changelog or results, and change nothing. For WSL, paste the \\wsl.localhost path.">
         <ProjectFolders />
