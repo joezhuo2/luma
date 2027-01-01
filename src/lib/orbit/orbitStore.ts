@@ -5,7 +5,8 @@
  * nothing is remembered past this session.
  */
 
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { REVIEW_KINDS, type ReviewKind } from "@/lib/orbit/orbitReview";
 import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS, type MoodWord } from "@/lib/notes/dailyNote";
 
@@ -24,9 +25,9 @@ type ByKind = Partial<Record<ReviewKind, string>>;
  * Where the next visit to The Orbit should open, set by the Home card just
  * before it navigates: this week so far, or the Today card. Not persisted.
  */
-export type OrbitLanding = "current" | "today" | "finished" | null;
+type OrbitLanding = "current" | "today" | "finished" | null;
 
-export interface OrbitState {
+interface OrbitState {
   autoExport: boolean;
   /** Newest period key opened on The Orbit, per kind. */
   seen: ByKind;
@@ -43,25 +44,9 @@ export interface OrbitState {
   autoSaveDaily: boolean;
 }
 
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-}
-
 function readByKind(key: string): ByKind {
   try {
-    const parsed = JSON.parse(read(key) ?? "{}");
+    const parsed = JSON.parse(readText(key) ?? "{}");
     const out: ByKind = {};
     for (const kind of REVIEW_KINDS) if (typeof parsed?.[kind] === "string") out[kind] = parsed[kind];
     return out;
@@ -72,7 +57,7 @@ function readByKind(key: string): ByKind {
 
 function readMoodLabels(): Record<MoodWord, string> {
   try {
-    const parsed = JSON.parse(read(MOOD_LABELS_KEY) ?? "{}");
+    const parsed = JSON.parse(readText(MOOD_LABELS_KEY) ?? "{}");
     const out = { ...DEFAULT_MOOD_LABELS };
     for (const mood of MOOD_WORDS) if (typeof parsed?.[mood] === "string" && parsed[mood].trim()) out[mood] = parsed[mood];
     return out;
@@ -83,7 +68,7 @@ function readMoodLabels(): Record<MoodWord, string> {
 
 function readMoodTags(): string[] {
   try {
-    const parsed = JSON.parse(read(MOOD_TAGS_KEY) ?? "null");
+    const parsed = JSON.parse(readText(MOOD_TAGS_KEY) ?? "null");
     return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [...MOOD_TAGS];
   } catch {
     return [...MOOD_TAGS];
@@ -92,51 +77,46 @@ function readMoodTags(): string[] {
 
 function load(): OrbitState {
   return {
-    autoExport: read(AUTO_EXPORT_KEY) === "1",
+    autoExport: readText(AUTO_EXPORT_KEY) === "1",
     seen: readByKind(SEEN_KEY),
     autoExported: readByKind(EXPORTED_KEY),
     notified: readByKind(NOTIFIED_KEY),
-    view: REVIEW_KINDS.find((kind) => kind === read(VIEW_KEY)) ?? "weekly",
+    view: REVIEW_KINDS.find((kind) => kind === readText(VIEW_KEY)) ?? "weekly",
     landing: null,
     moodLabels: readMoodLabels(),
     moodTags: readMoodTags(),
-    autoSaveDaily: read(AUTO_SAVE_KEY) === "1",
+    autoSaveDaily: readText(AUTO_SAVE_KEY) === "1",
   };
 }
 
 let state: OrbitState = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: OrbitState) {
   state = next;
-  listeners.forEach((l) => l());
+  emit();
 }
 
 export const orbitStore = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setAutoExport(on: boolean) {
-    write(AUTO_EXPORT_KEY, on ? "1" : "0");
+    writeText(AUTO_EXPORT_KEY, on ? "1" : "0");
     set({ ...state, autoExport: on });
   },
 
   markSeen(kind: ReviewKind, key: string) {
     if (state.seen[kind] === key) return;
     const seen = { ...state.seen, [kind]: key };
-    write(SEEN_KEY, JSON.stringify(seen));
+    writeText(SEEN_KEY, JSON.stringify(seen));
     set({ ...state, seen });
   },
 
   markAutoExported(kind: ReviewKind, key: string) {
     const autoExported = { ...state.autoExported, [kind]: key };
-    write(EXPORTED_KEY, JSON.stringify(autoExported));
+    writeText(EXPORTED_KEY, JSON.stringify(autoExported));
     set({ ...state, autoExported });
   },
 
@@ -145,27 +125,27 @@ export const orbitStore = {
     if (periods.length === 0) return;
     const notified = { ...state.notified };
     for (const { kind, key } of periods) notified[kind] = key;
-    write(NOTIFIED_KEY, JSON.stringify(notified));
+    writeText(NOTIFIED_KEY, JSON.stringify(notified));
     set({ ...state, notified });
   },
 
   setView(view: ReviewKind) {
-    write(VIEW_KEY, view);
+    writeText(VIEW_KEY, view);
     set({ ...state, view });
   },
 
   setMoodLabels(moodLabels: Record<MoodWord, string>) {
-    write(MOOD_LABELS_KEY, JSON.stringify(moodLabels));
+    writeText(MOOD_LABELS_KEY, JSON.stringify(moodLabels));
     set({ ...state, moodLabels });
   },
 
   setMoodTags(moodTags: string[]) {
-    write(MOOD_TAGS_KEY, JSON.stringify(moodTags));
+    writeText(MOOD_TAGS_KEY, JSON.stringify(moodTags));
     set({ ...state, moodTags });
   },
 
   setAutoSaveDaily(on: boolean) {
-    write(AUTO_SAVE_KEY, on ? "1" : "0");
+    writeText(AUTO_SAVE_KEY, on ? "1" : "0");
     set({ ...state, autoSaveDaily: on });
   },
 
@@ -181,5 +161,5 @@ export const orbitStore = {
 };
 
 export function useOrbitStore(): OrbitState {
-  return useSyncExternalStore(orbitStore.subscribe, orbitStore.getState);
+  return useStore(orbitStore);
 }

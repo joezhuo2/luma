@@ -38,7 +38,7 @@ export async function loadImage(path: string): Promise<AiImage> {
   return { name: path, mediaType: path.endsWith(".png") ? "image/png" : "image/jpeg", data: btoa(binary) };
 }
 
-export interface ImageStore {
+interface ImageStore {
   get: () => { images: string[] };
   setImages: (images: string[]) => void;
 }

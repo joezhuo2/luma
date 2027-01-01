@@ -11,9 +11,9 @@
  */
 import { isDesktop } from "@/lib/native/platform";
 
-export type DiagnosticKind = "rejection" | "error" | "data";
+type DiagnosticKind = "rejection" | "error" | "data";
 
-export interface DiagnosticEntry {
+interface DiagnosticEntry {
   at: string;
   kind: DiagnosticKind;
   message: string;
@@ -29,7 +29,7 @@ const entries: DiagnosticEntry[] = [];
 let pending: string[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function formatEntry(entry: DiagnosticEntry): string {
+function formatEntry(entry: DiagnosticEntry): string {
   return `${entry.at} [${entry.kind}] ${entry.message}`;
 }
 

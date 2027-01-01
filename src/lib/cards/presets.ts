@@ -1,3 +1,5 @@
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { cardLayouts, layoutKey, readLayout, type CardLayout } from "@/lib/cards/cardLayout";
@@ -8,7 +10,7 @@ import { look, LOOK_KEY, parseLook, type LookState } from "@/lib/settings/look";
 import { perfSettings } from "@/lib/settings/perfSettings";
 import { cardLists, layoutOf, pagesOf, print, sameCards, type Arrangement } from "@/lib/cards/presetCompare";
 import { undoToast } from "@/lib/app/undo";
-import { isObject } from "@/lib/values";
+import { isObject, parseJson } from "@/lib/values";
 
 export const PRESETS_KEY = "luna-presets";
 export const UNSAVED_KEY = "luna-presets-unsaved";
@@ -28,7 +30,7 @@ export interface PresetSchedule {
   since: number;
 }
 
-export type PresetLook = LookState & { still: boolean };
+type PresetLook = LookState & { still: boolean };
 
 export interface Preset extends Arrangement {
   id: string;
@@ -83,12 +85,7 @@ function readPreset(raw: unknown): Preset[] {
 }
 
 export function readPresets(text: string | null, now = Date.now()): PresetState {
-  let raw: unknown = null;
-  try {
-    raw = JSON.parse(text ?? "null");
-  } catch {
-    raw = null;
-  }
+  const raw = parseJson(text);
   if (!isObject(raw)) return { presets: [], active: null, handled: now };
   const found = Array.isArray(raw.presets) ? raw.presets.flatMap(readPreset) : [];
   const presets = found.filter((p, i) => found.findIndex((o) => o.id === p.id) === i).slice(0, MAX_PRESETS);
@@ -96,11 +93,7 @@ export function readPresets(text: string | null, now = Date.now()): PresetState 
 }
 
 function stored(): string | null {
-  try {
-    return localStorage.getItem(PRESETS_KEY);
-  } catch {
-    return null;
-  }
+  return readText(PRESETS_KEY);
 }
 
 function savedPages(): string[] {
@@ -125,8 +118,7 @@ const matches = (preset: Preset, now: Arrangement) => sameCards(preset, now) && 
 let text = stored();
 let state = readPresets(text);
 setPresetKeys(state.presets);
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+const { emit, subscribe } = createListeners();
 
 function write(patch: Partial<PresetState>, quiet = false): boolean {
   state = { ...state, ...patch };
@@ -184,12 +176,7 @@ function readUnsaved(): Unsaved[] {
 }
 
 function writeUnsaved(list: Unsaved[]) {
-  try {
-    if (list.length) localStorage.setItem(UNSAVED_KEY, JSON.stringify(list.slice(-MAX_UNSAVED)));
-    else localStorage.removeItem(UNSAVED_KEY);
-  } catch {
-    return;
-  }
+  writeText(UNSAVED_KEY, list.length ? JSON.stringify(list.slice(-MAX_UNSAVED)) : null);
 }
 
 let undos = 0;
@@ -264,12 +251,7 @@ function adopt() {
 
 export const presets = {
   getState: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   sync(): boolean {
     const next = stored();
@@ -402,7 +384,7 @@ export const presets = {
   },
 };
 
-export const usePresets = () => useSyncExternalStore(presets.subscribe, presets.getState);
+export const usePresets = () => useStore(presets);
 
 function subscribeAll(listener: () => void) {
   const stops = [presets, cardLayouts, cardPins, look, perfSettings, cardLists].map((store) => store.subscribe(listener));

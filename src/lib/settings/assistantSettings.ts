@@ -1,5 +1,7 @@
-import { useMemo, useSyncExternalStore } from "react";
-import { AI_CHOICES, type AiChoice, type AiProvider } from "../ai/ai";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
+import { useMemo } from "react";
+import { cleanAiChoice, cleanAiModel, type AiChoice, type AiProvider } from "../ai/ai";
 
 export const ASSISTANT_KEY = "luna-assistant";
 
@@ -10,14 +12,14 @@ export const AI_FEATURES = [
   { id: "signal", label: "The Signal", hint: "The chat, drafts, responses, lessons and rules." },
   { id: "downloads", label: "Downloads", hint: "Picks a folder when your own rules do not match. Sends the file name, its website and your folder names." },
 ] as const;
-export type AiFeature = (typeof AI_FEATURES)[number]["id"];
+type AiFeature = (typeof AI_FEATURES)[number]["id"];
 
-export interface FeatureAi {
+interface FeatureAi {
   aiProvider: AiChoice;
   aiModel: string;
 }
 
-export interface AssistantSettings extends FeatureAi {
+interface AssistantSettings extends FeatureAi {
   features: Partial<Record<AiFeature, FeatureAi>>;
 }
 
@@ -26,8 +28,8 @@ const OFF_BY_DEFAULT: readonly AiFeature[] = ["downloads"];
 const DEFAULTS: AssistantSettings = { aiProvider: "none", aiModel: "", features: {} };
 
 const one = (v: Partial<FeatureAi> | null | undefined): FeatureAi => ({
-  aiProvider: AI_CHOICES.includes(v?.aiProvider as AiChoice) ? (v!.aiProvider as AiChoice) : "none",
-  aiModel: typeof v?.aiModel === "string" && /^[\w.:/-]{0,120}$/.test(v.aiModel.trim()) ? v.aiModel.trim() : "",
+  aiProvider: cleanAiChoice(v?.aiProvider),
+  aiModel: cleanAiModel(v?.aiModel),
 });
 
 export function parseAssistant(raw: string | null): AssistantSettings {
@@ -40,31 +42,18 @@ export function parseAssistant(raw: string | null): AssistantSettings {
   }
 }
 
-function load(): AssistantSettings {
-  try {
-    return parseAssistant(localStorage.getItem(ASSISTANT_KEY));
-  } catch {
-    return DEFAULTS;
-  }
-}
+const load = (): AssistantSettings => parseAssistant(readText(ASSISTANT_KEY));
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 export const assistantSettings = {
   getState: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  subscribe,
   set(patch: Partial<AssistantSettings>) {
     state = parseAssistant(JSON.stringify({ ...state, ...patch }));
-    try {
-      localStorage.setItem(ASSISTANT_KEY, JSON.stringify(state));
-    } catch {
-      // Storage blocked: the change still applies for this session.
-    }
-    listeners.forEach((l) => l());
+    writeText(ASSISTANT_KEY, JSON.stringify(state));
+    emit();
   },
   setFeature(feature: AiFeature, own: Partial<FeatureAi> | null) {
     const { [feature]: old, ...features } = state.features;
@@ -72,7 +61,7 @@ export const assistantSettings = {
   },
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
@@ -89,7 +78,7 @@ const toAi = (settings: AssistantSettings, feature: AiFeature): AssistantAi | nu
 /** The AI picked for a feature, or null when none is picked in Settings. */
 export const assistantAi = (feature: AiFeature) => toAi(state, feature);
 
-export const useAssistantSettings = () => useSyncExternalStore(assistantSettings.subscribe, assistantSettings.getState);
+export const useAssistantSettings = () => useStore(assistantSettings);
 
 export function useAssistantAi(feature: AiFeature): AssistantAi | null {
   const settings = useAssistantSettings();

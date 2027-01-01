@@ -4,7 +4,8 @@
  * off by default.
  */
 
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export const SHOW_CHANGELOG_KEY = "luna-show-changelog";
 
@@ -13,45 +14,30 @@ export function parseShowChangelog(raw: string | null): boolean {
   return raw === "true";
 }
 
-function load(): boolean {
-  try {
-    return parseShowChangelog(localStorage.getItem(SHOW_CHANGELOG_KEY));
-  } catch {
-    return false;
-  }
-}
+const load = (): boolean => parseShowChangelog(readText(SHOW_CHANGELOG_KEY));
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 export const changelogSettings = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setEnabled(on: boolean) {
     if (on === state) return;
     state = on;
-    try {
-      localStorage.setItem(SHOW_CHANGELOG_KEY, String(on));
-    } catch {
-      // Storage blocked: the change still applies for this session.
-    }
-    listeners.forEach((l) => l());
+    writeText(SHOW_CHANGELOG_KEY, String(on));
+    emit();
   },
 
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useShowChangelog() {
-  return useSyncExternalStore(changelogSettings.subscribe, changelogSettings.getState);
+  return useStore(changelogSettings);
 }

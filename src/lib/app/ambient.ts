@@ -1,17 +1,16 @@
-import { useSyncExternalStore } from "react";
+import { writeText } from "@/lib/data/stored";
+import { createListeners, useStore } from "@/lib/data/store";
 import { idbRequest, idbStore } from "@/lib/data/idb";
 import { pomodoro, type PomodoroState } from "@/lib/tasks/pomodoro";
 
 export const BUILT_IN = { brown: "Brown noise", pink: "Pink noise", white: "White noise", rain: "Rain" } as const;
-export type BuiltIn = keyof typeof BUILT_IN;
+type BuiltIn = keyof typeof BUILT_IN;
 
 const KEY = "luna-ambient";
 const DB = "luna-sounds";
 const FILE = "file:";
 const VOLUME = 0.25;
-export const MAX_SOUND_BYTES = 20 * 1024 * 1024;
-
-export const soundLabel = (id: string) => (id.startsWith(FILE) ? id.slice(FILE.length) : (BUILT_IN[id as BuiltIn] ?? "Off"));
+const MAX_SOUND_BYTES = 20 * 1024 * 1024;
 
 export function fillNoise(kind: BuiltIn, out: Float32Array, random: () => number = Math.random) {
   let brown = 0;
@@ -44,10 +43,10 @@ interface AmbientState {
 }
 
 let state: AmbientState = { sound: "off", custom: [] };
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 const set = (next: AmbientState) => {
   state = next;
-  listeners.forEach((l) => l());
+  emit();
   void sync();
 };
 
@@ -115,12 +114,7 @@ async function customNames(): Promise<string[]> {
 export const ambient = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   init() {
     try {
@@ -133,11 +127,7 @@ export const ambient = {
   },
 
   setSound(sound: string) {
-    try {
-      localStorage.setItem(KEY, sound);
-    } catch {
-      /* ignore localStorage errors */
-    }
+    writeText(KEY, sound);
     set({ ...state, sound });
   },
 
@@ -160,5 +150,5 @@ export const ambient = {
 export const customSoundId = (name: string) => FILE + name;
 
 export function useAmbient() {
-  return useSyncExternalStore(ambient.subscribe, ambient.getState);
+  return useStore(ambient);
 }

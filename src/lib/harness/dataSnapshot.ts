@@ -1,9 +1,10 @@
+import { addDays } from "@/lib/utils";
 import type { FinancialCategory, Task, TaskCategory, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { amountLabel } from "@/lib/finance/finance";
 
 export const SNAPSHOT_EVENT_DAYS = 14;
-export const SNAPSHOT_TRANSACTION_DAYS = 60;
+const SNAPSHOT_TRANSACTION_DAYS = 60;
 export const SNAPSHOT_PREAMBLE =
   "Snapshot of the user's Luna data, read-only. Answer the question from it; do not edit files or run commands for this. If the snapshot does not hold the answer, say so.";
 
@@ -12,7 +13,7 @@ const MAX_EVENTS = 60;
 const MAX_TRANSACTIONS = 80;
 const MAX_NOTES = 5;
 
-export interface SnapshotNote {
+interface SnapshotNote {
   path: string;
   title: string;
   matchContext?: string;
@@ -34,12 +35,6 @@ export interface SnapshotInput {
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 const more = (total: number, shown: number) => (total > shown ? [`- (${total - shown} more not shown)`] : []);
 
-function dateOffset(today: string, days: number): string {
-  const d = new Date(`${today}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 export function buildDataSnapshot(input: SnapshotInput): string {
   const { today } = input;
   const name = (categories: { id: string; name: string }[], id: string) => categories.find((c) => c.id === id)?.name ?? "Uncategorized";
@@ -58,7 +53,7 @@ export function buildDataSnapshot(input: SnapshotInput): string {
     return `- ${oneLine(t.name)} (${parts.join(", ")})`;
   });
 
-  const until = dateOffset(today, SNAPSHOT_EVENT_DAYS);
+  const until = addDays(today, SNAPSHOT_EVENT_DAYS);
   const upcoming = (input.events ?? [])
     .filter((e) => e.endDate >= today && e.startDate <= until)
     .sort((a, b) => a.startISO.localeCompare(b.startISO));
@@ -67,7 +62,7 @@ export function buildDataSnapshot(input: SnapshotInput): string {
     return `- ${when}: ${oneLine(e.summary) || "(No title)"}${e.location ? ` @ ${oneLine(e.location)}` : ""}`;
   });
 
-  const since = dateOffset(today, -SNAPSHOT_TRANSACTION_DAYS);
+  const since = addDays(today, -SNAPSHOT_TRANSACTION_DAYS);
   const recent = input.transactions.filter((t) => t.date >= since).sort((a, b) => b.date.localeCompare(a.date));
   const sum = (type: Transaction["type"]) => recent.filter((t) => t.type === type).reduce((total, t) => total + t.amount, 0);
   const moneyLines = recent

@@ -4,13 +4,14 @@
  * one JSON object, per device; every change applies at once.
  */
 
+import { parseJson, toRecord } from "@/lib/values";
 import { createStore, useStore } from "@/lib/data/store";
 import { readText, writeText } from "@/lib/data/stored";
 import { timeToMinutes, type CapacityWindow } from "@/lib/tasks/capacity";
 
 export const CAPACITY_SETTINGS_KEY = "luna-capacity";
 
-export interface CapacitySettings {
+interface CapacitySettings {
   /** "HH:MM", when the work window opens. */
   dayStart: string;
   /** "HH:MM", when it closes. Always after dayStart. */
@@ -25,13 +26,7 @@ export const DEFAULT_CAPACITY_SETTINGS: CapacitySettings = { dayStart: "09:00", 
  * not end after it starts, falls back to the default window as a whole.
  */
 export function parseCapacitySettings(raw: string | null): CapacitySettings {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
-  const stored = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const stored = toRecord(parseJson(raw));
   const dayStart = typeof stored.dayStart === "string" ? stored.dayStart : "";
   const dayEnd = typeof stored.dayEnd === "string" ? stored.dayEnd : "";
   const start = timeToMinutes(dayStart);

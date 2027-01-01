@@ -1,7 +1,9 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { readText, writeText } from "@/lib/data/stored";
+import { createListeners, useStore } from "@/lib/data/store";
+import { useMemo } from "react";
 import { HEX_COLOR } from "@/lib/settings/hsv";
 import { DEFAULT_PALETTE, DEFAULT_STATUS, FONT_NAME, NO_COLOURS, PALETTE_SIZE, STATUSES, type Colours } from "@/lib/settings/palette";
-import { isObject } from "@/lib/values";
+import { isObject, parseJson } from "@/lib/values";
 
 export const LOOK_KEY = "luna-look";
 
@@ -30,8 +32,8 @@ export const DEFAULT_LOOK: Look = { ...NO_COLOURS, font: null, mono: null, radiu
 export const RADIUS_RANGE = { min: 0, max: 20, step: 1 } as const;
 export const GLASS_RANGE = { min: 0, max: 150, step: 5 } as const;
 export const TEXT_RANGE = { min: 90, max: 125, step: 5 } as const;
-export const SPACING_SCALE: Record<Spacing, number> = { compact: 0.85, normal: 1, roomy: 1.2 };
-export const MOTION_SCALE: Record<MotionSpeed, number> = { off: 1, slow: 1.6, normal: 1, fast: 0.6 };
+const SPACING_SCALE: Record<Spacing, number> = { compact: 0.85, normal: 1, roomy: 1.2 };
+const MOTION_SCALE: Record<MotionSpeed, number> = { off: 1, slow: 1.6, normal: 1, fast: 0.6 };
 
 const inRange = (value: unknown, { min, max }: { min: number; max: number }) =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
@@ -49,7 +51,7 @@ function paletteOf(value: unknown): string[] | undefined {
   return colours.every((c) => c !== undefined) ? (colours as string[]) : undefined;
 }
 
-export function parseLookPatch(raw: unknown): LookPatch {
+function parseLookPatch(raw: unknown): LookPatch {
   if (!isObject(raw)) return {};
   const patch: LookPatch = {
     accent: colour(raw.accent),
@@ -68,12 +70,7 @@ export function parseLookPatch(raw: unknown): LookPatch {
 }
 
 export function parseLook(raw: string | null): LookState {
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(raw ?? "null");
-  } catch {
-    parsed = null;
-  }
+  const parsed = parseJson(raw);
   if (!isObject(parsed)) return { app: DEFAULT_LOOK, sections: {} };
   const app = parseLookPatch(parsed.app);
   const sections = isObject(parsed.sections) ? parsed.sections : {};
@@ -88,44 +85,29 @@ export function parseLook(raw: string | null): LookState {
 }
 
 function read(): LookState {
-  try {
-    return parseLook(localStorage.getItem(LOOK_KEY));
-  } catch {
-    return parseLook(null);
-  }
+  return parseLook(readText(LOOK_KEY));
 }
 
 let state = read();
 let section: string | null = null;
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((l) => l());
+const { emit, subscribe } = createListeners();
 
 function save(next: LookState) {
   state = next;
-  try {
-    localStorage.setItem(LOOK_KEY, JSON.stringify(next));
-  } catch {
-    notify();
-    return;
-  }
-  notify();
+  writeText(LOOK_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const look = {
   getState: () => state,
   getSection: () => section,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setSection(id: string | null) {
     if (id === section) return;
     section = id;
-    notify();
+    emit();
   },
 
   set(id: string | null, patch: LookPatch) {
@@ -157,12 +139,12 @@ export const look = {
   _reset() {
     state = read();
     section = null;
-    notify();
+    emit();
   },
 };
 
 export function useLook(): LookState {
-  return useSyncExternalStore(look.subscribe, look.getState);
+  return useStore(look);
 }
 
 export function lookFor(id: string | null, from: LookState = state): Look {
@@ -254,7 +236,7 @@ function surfaceVars(hex: string): Record<string, string> {
   return Object.fromEntries(Object.entries(SURFACE_STEPS).map(([name, step]) => [name, `${h} ${Math.round(Math.min(s, 60) * (1 - step / 40))}% ${(base + step).toFixed(1)}%`]));
 }
 
-export const paletteFor = (l: Look): string[] => (l.palette ?? DEFAULT_PALETTE).map((hex) => `hsl(${hslToken(rgbOf(hex))})`);
+const paletteFor = (l: Look): string[] => (l.palette ?? DEFAULT_PALETTE).map((hex) => `hsl(${hslToken(rgbOf(hex))})`);
 
 export const currentPalette = (): string[] => paletteFor(lookFor(section));
 
@@ -319,7 +301,7 @@ export function lookCss(id: string | null, from: LookState = state): string {
   return `${rule(APP_ROOT, from.app)}\n${rule(PAGE_ROOT, page)}`;
 }
 
-export function applyLook() {
+function applyLook() {
   const css = lookCss(section);
   let style = document.getElementById("luna-look") as HTMLStyleElement | null;
   if (!style && !css) return;
@@ -345,6 +327,6 @@ export function installLook() {
   window.addEventListener("storage", (e) => {
     if (e.key !== LOOK_KEY) return;
     state = read();
-    notify();
+    emit();
   });
 }

@@ -3,10 +3,11 @@
  * stream-json` prints, and building what it reads on stdin. Shapes were
  * captured in the ADR 0003 spike.
  */
+import { toRecord } from "@/lib/values";
 import type { Mode } from "./types";
 import { claudeContextUsed, type ClaudeModelUsage, type ClaudeStepUsage } from "./tokenLedger";
 
-export type ClaudeEvent =
+type ClaudeEvent =
   | { type: "init"; sessionId: string; model: string }
   | { type: "usage"; model?: string; used: number }
   | { type: "text"; text: string; model?: string }
@@ -30,14 +31,13 @@ function contentToText(content: unknown): string {
 }
 
 type Obj = Record<string, unknown>;
-const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
-const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(toRecord) : []);
 
 export function parseClaudeLine(line: string): ClaudeEvent[] {
   let msg: Obj;
   try {
-    msg = obj(JSON.parse(line));
+    msg = toRecord(JSON.parse(line));
   } catch {
     return [];
   }
@@ -47,7 +47,7 @@ export function parseClaudeLine(line: string): ClaudeEvent[] {
       if (msg.subtype === "permission_denied") return [{ type: "permission_denied", toolUseId: str(msg.tool_use_id), message: str(msg.message) ?? "Permission denied" }];
       return [];
     case "assistant": {
-      const message = obj(msg.message);
+      const message = toRecord(msg.message);
       const model = str(message.model);
       // Subagent steps run in their own context, so only the main thread's
       // usage describes this chat's window.
@@ -63,11 +63,11 @@ export function parseClaudeLine(line: string): ClaudeEvent[] {
       }));
     }
     case "user":
-      return list(obj(msg.message).content)
+      return list(toRecord(msg.message).content)
         .filter((block) => block.type === "tool_result")
         .map((block) => ({ type: "tool_result" as const, toolUseId: str(block.tool_use_id) ?? "", content: contentToText(block.content), isError: Boolean(block.is_error) }));
     case "control_request": {
-      const request = obj(msg.request);
+      const request = toRecord(msg.request);
       if (request.subtype !== "can_use_tool") return [];
       return [
         {
@@ -81,7 +81,7 @@ export function parseClaudeLine(line: string): ClaudeEvent[] {
       ];
     }
     case "control_response": {
-      const response = obj(msg.response);
+      const response = toRecord(msg.response);
       return [{ type: "control_response", requestId: str(response.request_id) ?? "", error: response.subtype === "error" ? String(response.error ?? "error") : undefined }];
     }
     case "result":
@@ -91,7 +91,7 @@ export function parseClaudeLine(line: string): ClaudeEvent[] {
           isError: Boolean(msg.is_error),
           text: str(msg.result) ?? "",
           sessionId: str(msg.session_id),
-          modelUsage: obj(msg.modelUsage) as Record<string, ClaudeModelUsage>,
+          modelUsage: toRecord(msg.modelUsage) as Record<string, ClaudeModelUsage>,
         },
       ];
     default:
@@ -103,7 +103,7 @@ export function userMessage(text: string): string {
   return JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text }] } });
 }
 
-export function controlRequest(requestId: string, request: Record<string, unknown>): string {
+function controlRequest(requestId: string, request: Record<string, unknown>): string {
   return JSON.stringify({ type: "control_request", request_id: requestId, request });
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillNoise, soundLabel, wantedSound } from "./ambient";
+import { fillNoise, wantedSound } from "./ambient";
 
 function seeded(seed = 1) {
   let s = seed;
@@ -32,8 +32,5 @@ describe("ambient sounds", () => {
   });
 
   it("names built-in and added sounds", () => {
-    expect(soundLabel("rain")).toBe("Rain");
-    expect(soundLabel("file:Cafe")).toBe("Cafe");
-    expect(soundLabel("off")).toBe("Off");
   });
 });

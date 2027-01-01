@@ -1,5 +1,7 @@
-import { useSyncExternalStore } from "react";
-import { AI_CHOICES, type AiChoice, type AiProvider } from "../ai/ai";
+import { parseJson, toRecord } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
+import { cleanAiChoice, cleanAiModel, type AiChoice, type AiProvider } from "../ai/ai";
 
 export const VAULT_SETTINGS_KEY = "luna-vault";
 
@@ -11,61 +13,42 @@ export const CARD_PERIODS = [
 ] as const;
 export type CardPeriod = (typeof CARD_PERIODS)[number]["value"];
 
-export interface VaultSettings {
+interface VaultSettings {
   cardPeriod: CardPeriod;
   aiProvider: AiChoice;
   aiModel: string;
 }
 
 
-export function parseVaultSettings(raw: string | null): VaultSettings {
-  let s: Record<string, unknown> = {};
-  try {
-    const data: unknown = raw ? JSON.parse(raw) : null;
-    if (data && typeof data === "object") s = data as Record<string, unknown>;
-  } catch {
-    s = {};
-  }
+function parseVaultSettings(raw: string | null): VaultSettings {
+  const s = toRecord(parseJson(raw));
   return {
     cardPeriod: CARD_PERIODS.find((p) => p.value === s.cardPeriod)?.value ?? "7d",
-    aiProvider: AI_CHOICES.includes(s.aiProvider as AiChoice) ? (s.aiProvider as AiChoice) : "none",
-    aiModel: typeof s.aiModel === "string" && /^[\w.:/-]{0,120}$/.test(s.aiModel.trim()) ? s.aiModel.trim() : "",
+    aiProvider: cleanAiChoice(s.aiProvider),
+    aiModel: cleanAiModel(s.aiModel),
   };
 }
 
-const load = () => {
-  try {
-    return parseVaultSettings(localStorage.getItem(VAULT_SETTINGS_KEY));
-  } catch {
-    return parseVaultSettings(null);
-  }
-};
+const load = () => parseVaultSettings(readText(VAULT_SETTINGS_KEY));
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(patch: Partial<VaultSettings>) {
   state = parseVaultSettings(JSON.stringify({ ...state, ...patch }));
-  try {
-    localStorage.setItem(VAULT_SETTINGS_KEY, JSON.stringify(state));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(VAULT_SETTINGS_KEY, JSON.stringify(state));
+  emit();
 }
 
 export const vaultSettings = {
   getState: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  subscribe,
   setCardPeriod: (cardPeriod: CardPeriod) => set({ cardPeriod }),
   setAiProvider: (aiProvider: AiChoice) => set(aiProvider === state.aiProvider ? {} : { aiProvider, aiModel: "" }),
   setAiModel: (aiModel: string) => set({ aiModel }),
 };
 
-export const useVaultSettings = () => useSyncExternalStore(vaultSettings.subscribe, vaultSettings.getState);
+export const useVaultSettings = () => useStore(vaultSettings);
 
 export const vaultAi = (): { provider: AiProvider; model: string } | null =>
   state.aiProvider === "none" ? null : { provider: state.aiProvider, model: state.aiModel };

@@ -7,7 +7,7 @@ const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const RAD = Math.PI / 180;
 
-export interface DaylightState {
+interface DaylightState {
   /** "day" between sunrise and sunset, "night" otherwise. */
   phase: "day" | "night";
   /** 0–1 through the current day (sunrise to sunset) or night (sunset to sunrise). */

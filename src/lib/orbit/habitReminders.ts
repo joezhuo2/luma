@@ -4,7 +4,9 @@
  * notification switches: a reminder is a desktop toast, not habit data.
  */
 
-import { useSyncExternalStore } from "react";
+import { parseJson } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export const HABIT_REMINDERS_KEY = "luna-habit-reminders";
 
@@ -20,7 +22,7 @@ export interface HabitReminder {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function clampPerDay(value: unknown): number {
+function clampPerDay(value: unknown): number {
   const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
   if (!Number.isFinite(n)) return 1;
   return Math.min(MAX_HABIT_REMINDERS_PER_DAY, Math.max(0, Math.round(n)));
@@ -28,12 +30,7 @@ export function clampPerDay(value: unknown): number {
 
 /** Stored reminders by habit id; entries that are malformed are dropped. */
 export function parseHabitReminders(raw: string | null): Record<string, HabitReminder> {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
+  const data = parseJson(raw);
   const out: Record<string, HabitReminder> = {};
   if (!data || typeof data !== "object") return out;
   for (const [id, value] of Object.entries(data as Record<string, unknown>)) {
@@ -43,36 +40,21 @@ export function parseHabitReminders(raw: string | null): Record<string, HabitRem
   return out;
 }
 
-function load(): Record<string, HabitReminder> {
-  try {
-    return parseHabitReminders(localStorage.getItem(HABIT_REMINDERS_KEY));
-  } catch {
-    return {};
-  }
-}
+const load = (): Record<string, HabitReminder> => parseHabitReminders(readText(HABIT_REMINDERS_KEY));
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: Record<string, HabitReminder>) {
   state = next;
-  try {
-    localStorage.setItem(HABIT_REMINDERS_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(HABIT_REMINDERS_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const habitReminders = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   /** Sets a habit's reminder time, or clears its reminder with null. */
   setTime(habitId: string, time: string | null) {
@@ -95,10 +77,10 @@ export const habitReminders = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useHabitReminders() {
-  return useSyncExternalStore(habitReminders.subscribe, habitReminders.getState);
+  return useStore(habitReminders);
 }

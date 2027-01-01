@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { readText, writeText } from "@/lib/data/stored";
+import { useStore, createListeners } from "@/lib/data/store";
 
 const PROMPTS = [
   "What would make today a good day?",
@@ -22,7 +23,7 @@ export function journalPrompt(date: Date): string {
   return PROMPTS[dayOfYear % PROMPTS.length];
 }
 
-export const SECOND_ZONE_KEY = "luna-home-second-zone";
+const SECOND_ZONE_KEY = "luna-home-second-zone";
 
 export function isTimeZone(zone: string): boolean {
   if (!zone) return false;
@@ -43,38 +44,24 @@ export function zoneClock(date: Date, zone: string): { city: string; time: strin
 }
 
 function loadZone(): string {
-  try {
-    return localStorage.getItem(SECOND_ZONE_KEY) ?? "";
-  } catch {
-    return "";
-  }
+  return readText(SECOND_ZONE_KEY) ?? "";
 }
 
 let zone = loadZone();
-const listeners = new Set<() => void>();
+const zoneListeners = createListeners();
 
 export const secondZone = {
   getState: () => zone,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe: zoneListeners.subscribe,
   set(next: string) {
     zone = next;
-    try {
-      if (next) localStorage.setItem(SECOND_ZONE_KEY, next);
-      else localStorage.removeItem(SECOND_ZONE_KEY);
-    } catch {
-      /* storage blocked: the choice still applies for this session */
-    }
-    listeners.forEach((l) => l());
+    writeText(SECOND_ZONE_KEY, next ? next : null);
+    zoneListeners.emit();
   },
 };
 
 export function useSecondZone(): string {
-  return useSyncExternalStore(secondZone.subscribe, secondZone.getState);
+  return useStore(secondZone);
 }
 
 export function sparklinePath(values: readonly number[], width: number, height: number): string {
@@ -92,36 +79,23 @@ export function runningTotal(values: readonly number[]): number[] {
 }
 
 
-export const HOME_BACKDROPS_KEY = "luna-home-backdrops";
+const HOME_BACKDROPS_KEY = "luna-home-backdrops";
 
 function loadBackdrops(): boolean {
-  try {
-    return localStorage.getItem(HOME_BACKDROPS_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readText(HOME_BACKDROPS_KEY) === "1";
 }
 
 let backdrops = loadBackdrops();
-const backdropListeners = new Set<() => void>();
+const backdropListeners = createListeners();
 
 export const homeBackdrops = {
   getState: () => backdrops,
-  subscribe(listener: () => void) {
-    backdropListeners.add(listener);
-    return () => {
-      backdropListeners.delete(listener);
-    };
-  },
+  subscribe: backdropListeners.subscribe,
   set(on: boolean) {
     backdrops = on;
-    try {
-      localStorage.setItem(HOME_BACKDROPS_KEY, on ? "1" : "0");
-    } catch {
-      /* storage blocked: the choice still applies for this session */
-    }
-    backdropListeners.forEach((l) => l());
+    writeText(HOME_BACKDROPS_KEY, on ? "1" : "0");
+    backdropListeners.emit();
   },
 };
 
-export const useHomeBackdrops = () => useSyncExternalStore(homeBackdrops.subscribe, homeBackdrops.getState);
+export const useHomeBackdrops = () => useStore(homeBackdrops);

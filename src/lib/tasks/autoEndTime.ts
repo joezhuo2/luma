@@ -6,7 +6,7 @@
 import { fromMinutes, MINUTES_PER_DAY, toMinutes } from "@/lib/calendar/timeGrid";
 import { addDays } from "@/lib/utils";
 
-export const DEFAULT_DURATION_MINUTES = 60;
+const DEFAULT_DURATION_MINUTES = 60;
 
 const TIME_RE = /^\d{1,2}:\d{2}/;
 

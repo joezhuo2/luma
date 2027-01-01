@@ -28,7 +28,7 @@ export interface Captured {
 
 const clock = (now: Date) => `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-export function appendLog(raw: string, text: string, now: Date): string {
+function appendLog(raw: string, text: string, now: Date): string {
   const base = raw.replace(/\s*$/, "");
   const last = base.slice(base.lastIndexOf("\n") + 1);
   return `${base}${/^\s*- \*\*\d\d:\d\d\*\* /.test(last) ? "\n" : "\n\n"}- **${clock(now)}** ${text.replace(/\r?\n/g, "\n  ")}\n`;

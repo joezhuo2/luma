@@ -1,64 +1,42 @@
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export type Theme = "default" | "orbit";
 
 export const THEME_KEY = "luna-theme";
 export const FLUX_LINES_KEY = "luna-flux-lines";
 
-export interface ThemeSettings {
+interface ThemeSettings {
   theme: Theme;
   fluxLines: boolean;
 }
 
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+export const readTheme = (): Theme => (readText(THEME_KEY) === "orbit" ? "orbit" : "default");
 
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-}
-
-export const readTheme = (): Theme => (read(THEME_KEY) === "orbit" ? "orbit" : "default");
-
-function load(): ThemeSettings {
-  return { theme: readTheme(), fluxLines: read(FLUX_LINES_KEY) !== "0" };
-}
+const load = (): ThemeSettings => ({ theme: readTheme(), fluxLines: readText(FLUX_LINES_KEY) !== "0" });
 
 let state: ThemeSettings = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: ThemeSettings) {
   state = next;
-  listeners.forEach((l) => l());
+  emit();
 }
 
 export const themeSettings = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setTheme(theme: Theme) {
     if (theme === state.theme) return;
-    write(THEME_KEY, theme);
+    writeText(THEME_KEY, theme);
     set({ ...state, theme });
   },
 
   setFluxLines(on: boolean) {
     if (on === state.fluxLines) return;
-    write(FLUX_LINES_KEY, on ? "1" : "0");
+    writeText(FLUX_LINES_KEY, on ? "1" : "0");
     set({ ...state, fluxLines: on });
   },
 
@@ -68,5 +46,5 @@ export const themeSettings = {
 };
 
 export function useThemeSettings() {
-  return useSyncExternalStore(themeSettings.subscribe, themeSettings.getState);
+  return useStore(themeSettings);
 }

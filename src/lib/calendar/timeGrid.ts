@@ -27,7 +27,7 @@ export function weekDates(date: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
 }
 
-export interface PlacedEvent {
+interface PlacedEvent {
   event: CalendarEvent;
   /** Clipped to this day: an event that started yesterday starts at 0 here. */
   startMin: number;
@@ -38,7 +38,7 @@ export interface PlacedEvent {
 }
 
 /** Shortest block drawn, so a five-minute event is still clickable. */
-export const MIN_BLOCK_MINUTES = 20;
+const MIN_BLOCK_MINUTES = 20;
 
 /**
  * A day's events split into all-day ones (shown in the strip above the grid)
@@ -100,7 +100,7 @@ export function snapMinutes(minutes: number, step = 30): number {
 }
 
 /** Minutes a dragged block snaps to. */
-export const DRAG_STEP_MINUTES = 10;
+const DRAG_STEP_MINUTES = 10;
 
 /**
  * Where a block that started at `startMin` and lasts `durationMin` lands after
@@ -148,7 +148,7 @@ export function shiftedSpan(
   return { startDate: start.date, startTime: start.time, endDate: end.date, endTime: end.time };
 }
 
-export const DEFAULT_TASK_BLOCK_MINUTES = 30;
+const DEFAULT_TASK_BLOCK_MINUTES = 30;
 
 export function taskBlockMinutes(estimateMinutes?: number | null): number {
   return estimateMinutes && estimateMinutes > 0

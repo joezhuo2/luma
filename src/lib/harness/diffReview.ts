@@ -8,7 +8,7 @@ export interface ChangedFile {
   origPath: string | null;
 }
 
-export type ChangeKind = "added" | "deleted" | "renamed" | "modified";
+type ChangeKind = "added" | "deleted" | "renamed" | "modified";
 
 export const isUntracked = (f: Pick<ChangedFile, "status">) => f.status === "??";
 

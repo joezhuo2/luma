@@ -1,3 +1,4 @@
+import { pad2 } from "@/lib/values";
 import type { Task, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { cardPayments, money, recurringSourceId, type Account, type Recurring } from "@/lib/finance/finance";
@@ -67,8 +68,7 @@ export interface DayInput {
 
 export const NO_DAY: DayInput = { events: [], tasks: [], recurring: [], transactions: [], accounts: [], mail: [], subscriptions: [], trades: [], posts: [], jobs: [], needs: [], habits: [], checks: [], focus: [] };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-export const clockOf = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+export const clockOf = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
 type Loose = Partial<DayRow> & Pick<DayRow, "key" | "title">;
 const row = (section: DaySection, r: Loose): DayRow => ({ section, time: "", end: "", detail: "", ref: null, done: false, ...r, key: `${section}:${r.key}` });

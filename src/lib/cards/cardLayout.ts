@@ -1,5 +1,7 @@
+import { createListeners } from "@/lib/data/store";
+import { readStored, writeText } from "@/lib/data/stored";
 import { useSyncExternalStore } from "react";
-import { isObject } from "@/lib/values";
+import { isObject, clamp } from "@/lib/values";
 
 export const COLS = 3;
 export const MAX_H = 6;
@@ -44,7 +46,6 @@ const ONE: CardSize = { w: 1, h: 1 };
 
 export const layoutKey = (page: string) => `luna-cards-${page}`;
 
-const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), high);
 
 export const overlaps = (a: CardRect, b: CardRect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -132,7 +133,7 @@ export const moveCard = (cards: Placed, id: string, x: number, y: number): Place
   return settle({ ...cards, [id]: { ...card, x: clamp(x, 0, COLS - card.w), y: clamp(y, 0, lowest) } }, id);
 };
 
-export function resizeRect(card: CardRect, edge: Edge, dx: number, dy: number, min: CardSize = ONE): CardRect {
+function resizeRect(card: CardRect, edge: Edge, dx: number, dy: number, min: CardSize = ONE): CardRect {
   const next = { ...card };
   if (edge.includes("e")) next.w = clamp(card.w + dx, min.w, COLS - card.x);
   if (edge.includes("s")) next.h = clamp(card.h + dy, min.h, Math.max(MAX_H, min.h));
@@ -180,32 +181,18 @@ export function migrateHome(raw: unknown): CardLayout {
   return { ...EMPTY, hidden, waiting: order.map((id) => ({ id, w: width(id), h: 1 })) };
 }
 
-function readKey(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
 function load(page: string): CardLayout {
-  const saved = readKey(layoutKey(page));
-  return page === "home" && !isObject(saved) ? migrateHome(readKey(LEGACY_HOME_KEY)) : readLayout(saved);
+  const saved = readStored<unknown>(layoutKey(page), null);
+  return page === "home" && !isObject(saved) ? migrateHome(readStored<unknown>(LEGACY_HOME_KEY, null)) : readLayout(saved);
 }
 
 const layouts = new Map<string, CardLayout>();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 let editing: string | null = null;
 
-const emit = () => listeners.forEach((l) => l());
 
 export const cardLayouts = {
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
   get(page: string): CardLayout {
     let layout = layouts.get(page);
     if (!layout) layouts.set(page, (layout = load(page)));
@@ -213,11 +200,7 @@ export const cardLayouts = {
   },
   set(page: string, layout: CardLayout) {
     layouts.set(page, layout);
-    try {
-      localStorage.setItem(layoutKey(page), JSON.stringify(layout));
-    } catch {
-      /* storage full or blocked: the layout just won't persist */
-    }
+    writeText(layoutKey(page), JSON.stringify(layout));
     emit();
   },
   place(page: string, placed: Placed) {

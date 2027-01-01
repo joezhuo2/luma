@@ -1,3 +1,4 @@
+import { round2 } from "@/lib/values";
 import type { FxConversion, MissedKind, MissedTrade, TradeCurrency, TradeEvent, TradeEventDay, TradeJournal } from "./trades";
 import { ledgerFills, type Position } from "./tradeLedger";
 import type { ResultUnit } from "../settings/ledgerSettings";
@@ -25,7 +26,6 @@ export interface Summary {
 }
 
 const DAY_MS = 86_400_000;
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const mean = (values: number[]) => (values.length ? sum(values) / values.length : null);
 const ms = (iso: string) => Date.parse(iso);
@@ -65,7 +65,7 @@ export function statRows(positions: Position[], journal: Record<string, TradeJou
     });
 }
 
-export const rowValue = (row: StatRow, unit: ResultUnit): number | null => (unit === "r" ? row.r : row.pnl);
+const rowValue = (row: StatRow, unit: ResultUnit): number | null => (unit === "r" ? row.r : row.pnl);
 
 const values = (rows: StatRow[], unit: ResultUnit) => rows.map((r) => rowValue(r, unit)).filter((v): v is number => v !== null);
 
@@ -89,7 +89,7 @@ export function weekStart(day: string): string {
   return toLocalDateStr(d);
 }
 
-export interface AdherencePeriod {
+interface AdherencePeriod {
   period: string;
   trades: number;
   rated: number;
@@ -116,7 +116,7 @@ export function adherence(rows: StatRow[], by: "day" | "week", unit: ResultUnit)
     .sort((a, b) => b.period.localeCompare(a.period));
 }
 
-export const R_BUCKETS: { label: string; from: number; to: number }[] = [
+const R_BUCKETS: { label: string; from: number; to: number }[] = [
   { label: "< -2R", from: -Infinity, to: -2 },
   { label: "-2R to -1R", from: -2, to: -1 },
   { label: "-1R to 0R", from: -1, to: 0 },
@@ -126,7 +126,7 @@ export const R_BUCKETS: { label: string; from: number; to: number }[] = [
   { label: "3R or more", from: 3, to: Infinity },
 ];
 
-export interface RStats {
+interface RStats {
   withStop: number;
   noStop: number;
   totalR: number;
@@ -156,7 +156,7 @@ export function riskPerTrade(rows: StatRow[], accountSize: number | null): { cou
 
 const byClose = (rows: StatRow[]) => [...rows].sort((a, b) => ms(a.closedAt) - ms(b.closedAt));
 
-export interface Drawdown {
+interface Drawdown {
   equity: number;
   peak: number;
   maxDrawdown: number;
@@ -203,7 +203,7 @@ export function afterLoss(rows: StatRow[], unit: ResultUnit): { afterLoss: Summa
   return { afterLoss: summarize(after), others: summarize(others) };
 }
 
-export interface Slippage {
+interface Slippage {
   count: number;
   totalDollars: number;
   avgDollars: number | null;
@@ -230,7 +230,7 @@ export function slippage(rows: StatRow[]): Slippage {
   };
 }
 
-export interface Excursion {
+interface Excursion {
   count: number;
   avgDollars: number | null;
   avgR: number | null;
@@ -294,7 +294,7 @@ export function missedPnl(m: MissedTrade): number | null {
   return round2((m.side === "buy" ? m.exitPrice - m.entryPrice : m.entryPrice - m.exitPrice) * m.quantity);
 }
 
-export function missedRisk(m: MissedTrade): number | null {
+function missedRisk(m: MissedTrade): number | null {
   if (m.journal.stop === undefined) return null;
   const risk = Math.abs(m.entryPrice - m.journal.stop) * m.quantity;
   return risk > 0 ? risk : null;
@@ -306,7 +306,7 @@ export function missedR(m: MissedTrade): number | null {
   return pnl === null || risk === null ? null : pnl / risk;
 }
 
-export interface MissedGroup {
+interface MissedGroup {
   count: number;
   resolved: number;
   pnl: number;
@@ -381,7 +381,7 @@ export function impliedFees(events: TradeEvent[]): { currency: TradeCurrency; to
   return [...totals.entries()].map(([currency, t]) => ({ currency, ...t }));
 }
 
-export interface FxLeg {
+interface FxLeg {
   count: number;
   sent: number;
   received: number;
@@ -433,7 +433,7 @@ export function openExposure(
   };
 }
 
-export type BenchmarkRange = "1m" | "ytd" | "1y";
+type BenchmarkRange = "1m" | "ytd" | "1y";
 
 export function benchmarkWindow(firstDay: string | undefined, today: string): { range: BenchmarkRange; start: string } {
   const back = (months: number) => {

@@ -599,7 +599,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Header action choice per section | `src/lib/settings/headerActions.ts` |
 | Settings file: the list of what is a setting (a new `luna-` key goes there, or on the not-a-setting list in its test), export, import, undo | `src/lib/settings/settingsFile.ts` |
 | Shared UI primitives (shadcn + custom) | `src/components/ui/` (`button`, `icon-button` (`IconButton`: every secondary button outside dialogs, icon only with a themed tooltip, press animation, busy and result icon; `IconLink`: the same look for a link; `NebulaIconButton` in `src/components/nebula/NebulaTip.tsx` gives it the Nebula tooltip colours), `dialog`, `alert-dialog`, `dropdown-menu`, `popover`, `select`, `switch`, `slider`, `input`, `tooltip`, `glass-tooltip`, `native-tips` (shows any `title` as the themed tooltip), `toast`/`toaster`/`sonner`, `command`, `calendar`, `color-picker` (`ColorPicker`, `ColorSwatchButton`: themed HSV popover, conversions in `src/lib/settings/hsv.ts`), `field-controls`, `number-input`, `animated-number`, `dashboard-skeletons`, `modal-dialog`). Home cards open their page through `CardLink` (`src/components/views/CardLink.tsx`) |
-| App data context (tasks, transactions, categories) | `src/contexts/AppContext.tsx` |
+| App data context (tasks, transactions, categories) | `src/contexts/AppContext.tsx` (types and read hooks in `appData.ts`, offline writes in `offlineWrites.ts`) |
 | Auth context | `src/contexts/AuthContext.tsx` |
 | UI state store (quick add open etc.) | `src/lib/app/appUi.ts` |
 | Links between items: kinds, store, item lookup | `src/lib/items/items.ts`, `src/hooks/useItemLinks.ts`, `src/lib/items/itemSources.ts`, `src/hooks/useItems.ts` |

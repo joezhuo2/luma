@@ -92,8 +92,8 @@ export function colourTheme(colours: Colours): string {
   return COLOUR_THEMES.find((t) => print(t.colours) === print(colours))?.id ?? "custom";
 }
 
-export const DEFAULT_FONT = "Inter Variable";
-export const DEFAULT_MONO = "Cascadia Mono";
+const DEFAULT_FONT = "Inter Variable";
+const DEFAULT_MONO = "Cascadia Mono";
 export const FONTS: readonly string[] = [DEFAULT_FONT, "Segoe UI", "Bahnschrift", "Calibri", "Verdana", "Trebuchet MS", "Georgia", "Cambria"];
 export const MONO_FONTS: readonly string[] = [DEFAULT_MONO, "Consolas", "Courier New", "Lucida Console"];
 export const FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,59}$/u;

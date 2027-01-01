@@ -1,17 +1,13 @@
+import { createListeners } from "@/lib/data/store";
 import { useSyncExternalStore } from "react";
 
 let ids: ReadonlySet<string> = new Set();
 let anchor: string | null = null;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 const set = (next: ReadonlySet<string>) => {
   ids = next;
-  for (const listener of listeners) listener();
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
+  emit();
 };
 
 export const taskSelection = {

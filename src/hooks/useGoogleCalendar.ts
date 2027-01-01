@@ -1,3 +1,4 @@
+import { readText, writeText } from "@/lib/data/stored";
 import { useCallback, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -38,7 +39,7 @@ export interface CalendarEvent {
   color?: string;
 }
 
-export interface CalendarSummary {
+interface CalendarSummary {
   id: string;
   summary: string;
   primary: boolean;
@@ -148,19 +149,11 @@ const CONNECTED_KEY = "luna:calendar-connected";
  * (src-tauri/src/sidecar.rs).
  */
 export function calendarWasConnected(): boolean {
-  try {
-    return localStorage.getItem(CONNECTED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readText(CONNECTED_KEY) === "1";
 }
 
 export function calendarEverConnected(): boolean {
-  try {
-    return localStorage.getItem(CONNECTED_KEY) !== null;
-  } catch {
-    return false;
-  }
+  return readText(CONNECTED_KEY) !== null;
 }
 
 function rememberConnected(connected: boolean, expired = false) {
@@ -195,7 +188,7 @@ function loadEventsCache(): EventsCache {
 const cacheKey = (p: EventsQuery) => `${p.calendarId}|${p.timeMin}|${p.timeMax}`;
 
 /** The last events fetched for this range, kept on disk so the calendar shows at once on launch. */
-export function cachedCalendarEvents(params: EventsQuery) {
+function cachedCalendarEvents(params: EventsQuery) {
   if (!perfSettings.getState().cacheCalendar) return undefined;
   const hit = loadEventsCache()[cacheKey(params)];
   return hit && Array.isArray(hit.data?.events) && typeof hit.at === "number" ? hit : undefined;
@@ -215,20 +208,12 @@ function saveCalendarEvents(params: EventsQuery, data: { events: CalendarEvent[]
     .sort((a, b) => b[1].at - a[1].at)
     .slice(0, EVENTS_CACHE_LIMIT);
   eventsCache = Object.fromEntries(next);
-  try {
-    localStorage.setItem(EVENTS_CACHE_KEY, JSON.stringify(eventsCache));
-  } catch {
-    /* storage full or blocked: the in-memory copy still serves this session */
-  }
+  writeText(EVENTS_CACHE_KEY, JSON.stringify(eventsCache));
 }
 
 export function clearCalendarCache() {
   eventsCache = {};
-  try {
-    localStorage.removeItem(EVENTS_CACHE_KEY);
-  } catch {
-    /* storage blocked: nothing was saved */
-  }
+  writeText(EVENTS_CACHE_KEY, null);
 }
 
 const STATUS_KEY = ["gcal", "status"] as const;
@@ -354,7 +339,7 @@ export function usePrefetchCalendarEvents(ranges: EventsQuery[], enabled: boolea
 
 /* ── Mutations ── */
 
-export interface CreateEventVars {
+interface CreateEventVars {
   calendarId: string;
   input: EventInput;
 }
@@ -374,7 +359,7 @@ export function useCreateEvent() {
   });
 }
 
-export interface UpdateEventVars extends CreateEventVars {
+interface UpdateEventVars extends CreateEventVars {
   eventId: string;
   scope: EventScope;
   /** Required for scope "all" on an instance — the series master's id. */

@@ -6,7 +6,9 @@
  * IndexedDB (atmosphereImage.ts); every change applies at once.
  */
 
-import { useSyncExternalStore } from "react";
+import { clampPercent, parseJson, toRecord } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { checkImage, deleteImage, loadImage, prepareImage, saveImage } from "@/lib/weather/atmosphereImage";
 
 export type BackdropImage = "home" | "settings" | "horizon" | "engine" | "orbit" | "portal" | "archive" | "observatory";
@@ -20,7 +22,7 @@ export const CARD_BACKDROP_BLUR = 25;
 /** Default image opacity, 0–100. */
 export const DEFAULT_BACKDROP_OPACITY = 100;
 
-export interface BackdropConfig {
+interface BackdropConfig {
   /** Object URL of the user's own image, or null for the bundled one. */
   customUrl: string | null;
   /** Blur behind the page, 0–100. */
@@ -31,7 +33,7 @@ export interface BackdropConfig {
   opacity: number;
 }
 
-export type BackdropSettings = Record<BackdropImage, BackdropConfig>;
+type BackdropSettings = Record<BackdropImage, BackdropConfig>;
 
 type Amount = "pageBlur" | "cardBlur" | "opacity";
 
@@ -44,59 +46,28 @@ const DEFAULTS: Record<Amount, number> = {
 export const settingsKey = (image: BackdropImage) => `luna-backdrop-${image}`;
 const imageKey = (image: BackdropImage) => `backdrop-${image}`;
 
-/** Whole number 0–100. Anything unreadable falls back to `fallback`. */
-export function clampAmount(value: unknown, fallback: number): number {
-  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(100, Math.max(0, Math.round(n)));
-}
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-}
-
 function loadOne(image: BackdropImage): BackdropConfig {
-  let saved: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(read(settingsKey(image)) ?? "{}");
-    if (parsed && typeof parsed === "object") saved = parsed as Record<string, unknown>;
-  } catch {
-    // Unreadable: defaults.
-  }
+  const saved = toRecord(parseJson(readText(settingsKey(image))));
   return {
     customUrl: null,
-    pageBlur: clampAmount(saved.pageBlur, DEFAULTS.pageBlur),
-    cardBlur: clampAmount(saved.cardBlur, DEFAULTS.cardBlur),
-    opacity: clampAmount(saved.opacity, DEFAULTS.opacity),
+    pageBlur: clampPercent(saved.pageBlur, DEFAULTS.pageBlur),
+    cardBlur: clampPercent(saved.cardBlur, DEFAULTS.cardBlur),
+    opacity: clampPercent(saved.opacity, DEFAULTS.opacity),
   };
 }
 
-function load(): BackdropSettings {
-  return Object.fromEntries(BACKDROP_IMAGES.map((i) => [i, loadOne(i)])) as BackdropSettings;
-}
+const load = (): BackdropSettings => Object.fromEntries(BACKDROP_IMAGES.map((i) => [i, loadOne(i)])) as BackdropSettings;
 
 let state: BackdropSettings = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(image: BackdropImage, next: BackdropConfig) {
   state = { ...state, [image]: next };
-  listeners.forEach((l) => l());
+  emit();
 }
 
 function persist(image: BackdropImage, c: BackdropConfig) {
-  write(settingsKey(image), JSON.stringify({ pageBlur: c.pageBlur, cardBlur: c.cardBlur, opacity: c.opacity }));
+  writeText(settingsKey(image), JSON.stringify({ pageBlur: c.pageBlur, cardBlur: c.cardBlur, opacity: c.opacity }));
 }
 
 // Bumped by every set or clear, so a slow startup read never overwrites a newer choice.
@@ -127,15 +98,10 @@ restoreImages();
 export const backdropSettings = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setAmount(image: BackdropImage, key: Amount, value: unknown) {
-    const n = clampAmount(value, DEFAULTS[key]);
+    const n = clampPercent(value, DEFAULTS[key]);
     if (n === state[image][key]) return;
     const next = { ...state[image], [key]: n };
     persist(image, next);
@@ -177,10 +143,10 @@ export const backdropSettings = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useBackdropSettings() {
-  return useSyncExternalStore(backdropSettings.subscribe, backdropSettings.getState);
+  return useStore(backdropSettings);
 }

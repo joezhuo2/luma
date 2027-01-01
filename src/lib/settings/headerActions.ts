@@ -1,3 +1,4 @@
+import { createListeners } from "@/lib/data/store";
 import { useSyncExternalStore } from "react";
 
 export const HEADER_ACTIONS_KEY = "luna-header-actions";
@@ -19,14 +20,14 @@ function read(): Hidden {
 }
 
 let state = read();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: Hidden) {
   state = next;
   try {
     localStorage.setItem(HEADER_ACTIONS_KEY, JSON.stringify(next));
   } finally {
-    listeners.forEach((l) => l());
+    emit();
   }
 }
 
@@ -48,16 +49,9 @@ export const headerActions = {
 
   _reset() {
     state = read();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
 
 export function useHiddenHeaderActions(section: string): string[] {
   return useSyncExternalStore(subscribe, () => headerActions.hidden(section));

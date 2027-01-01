@@ -1,3 +1,4 @@
+import { readText, writeText } from "@/lib/data/stored";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { AiChoice } from "@/lib/ai/ai";
 import { apiRequest } from "@/lib/data/apiRequest";
@@ -84,7 +85,7 @@ export type MailListItem = Pick<MailItem, "id" | "accountId" | "account" | "prov
 
 export const PROVIDER_LABEL: Record<MailProvider, string> = { google: "Gmail", microsoft: "Outlook" };
 
-export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
+const JOB_STATUS_LABEL: Record<JobStatus, string> = {
   applied: "Applied",
   interview: "Interview",
   offer: "Offer",
@@ -99,21 +100,12 @@ const request = <T,>(url: string, init?: RequestInit) => apiRequest<T>(url, init
 const CONNECTED_KEY = "luna:mail-connected";
 
 export function mailWasConnected(): boolean {
-  try {
-    return localStorage.getItem(CONNECTED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readText(CONNECTED_KEY) === "1";
 }
 
 export async function fetchMailStatus(): Promise<MailStatus> {
   const status = await request<MailStatus>("/api/mail/status");
-  try {
-    if (status.accounts.length) localStorage.setItem(CONNECTED_KEY, "1");
-    else localStorage.removeItem(CONNECTED_KEY);
-  } catch {
-    // Storage blocked: the Home card just keeps checking.
-  }
+  writeText(CONNECTED_KEY, status.accounts.length ? "1" : null);
   return status;
 }
 
@@ -194,8 +186,8 @@ export function deliveryEvents(items: MailItem[]): CalendarEvent[] {
   }));
 }
 
-export const JOB_STAGES =["applied", "interview", "offer", "rejected"] as const;
-export type JobStage = (typeof JOB_STAGES)[number];
+const JOB_STAGES =["applied", "interview", "offer", "rejected"] as const;
+type JobStage = (typeof JOB_STAGES)[number];
 export const FOLLOW_UP_DAYS = 7;
 
 export function jobPipeline(items: MailItem[]): Record<JobStage, MailItem[]> {
@@ -257,19 +249,4 @@ export function relativeDate(iso: string, now: Date): string {
   if (mins < 24 * 60) return `${Math.floor(mins / 60)}h ago`;
   if (mins < 7 * 24 * 60) return `${Math.floor(mins / (24 * 60))}d ago`;
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-export function mailRecap(items: MailItem[], day: string): string[] | null {
-  const onDay = (category: MailCategory) => items.filter((i) => i.category === category && toLocalDateStr(new Date(i.receivedAt)) === day);
-  const bills = sortBills(items).filter((i) => dueWithin(i, day, 7));
-  const jobs = latestJobs(onDay("job"));
-  const orders = onDay("order").length;
-  const security = onDay("security").length;
-  const lines = [
-    ...bills.map((b) => `- **Bill** ${b.from}${b.amount ? ` ${b.amount}` : ""}, due ${formatDay(b.dueDate!)}`),
-    ...jobs.map((j) => `- **Job** ${jobCompany(j)}: ${JOB_STATUS_LABEL[j.jobStatus ?? "update"]}`),
-    ...(orders ? [`- **Orders** ${orders} ${orders === 1 ? "email" : "emails"}`] : []),
-    ...(security ? [`- **Security alerts** ${security}`] : []),
-  ];
-  return lines.length ? ["## Mail", "", ...lines] : null;
 }

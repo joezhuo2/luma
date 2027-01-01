@@ -5,6 +5,8 @@
  * here is called.
  */
 
+import { invoke } from "@/lib/native/tauri";
+
 /** Mirrors `TerminalInfo` in src-tauri/src/terminal.rs. */
 export interface TerminalInfo {
   id: number;
@@ -20,20 +22,8 @@ export type TerminalEvent =
   | { type: "output"; id: number; data: string; end: number }
   | { type: "exit"; id: number; code: number | null };
 
-export const TERMINAL_OUTPUT_EVENT = "terminal://output";
-export const TERMINAL_EXIT_EVENT = "terminal://exit";
-
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw err instanceof Error ? err : new Error(String(err));
-  }
-}
+const TERMINAL_OUTPUT_EVENT = "terminal://output";
+const TERMINAL_EXIT_EVENT = "terminal://exit";
 
 /** Mirrors `TerminalSummary` in src-tauri/src/terminal.rs. */
 export interface TerminalSummary {
@@ -52,7 +42,7 @@ export function openTerminal(cols: number, rows: number, cwd?: string) {
   return invoke<TerminalInfo>("terminal_open", { cols, rows, cwd: cwd ?? null, shell: "default" });
 }
 
-export type WindowShell = "powershell" | "cmd" | "bash" | "wsl";
+type WindowShell = "powershell" | "cmd" | "bash" | "wsl";
 
 export function openTerminalWindow({ shell, dir, run }: { shell?: WindowShell; dir?: string; run?: string } = {}) {
   return invoke<void>("terminal_window", { shell: shell ?? null, dir: dir ?? null, run: run ?? null });

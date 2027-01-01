@@ -11,7 +11,6 @@ import {
   splitByParent,
   subtaskProgress,
   tickAll,
-  topLevelTasks,
   untickAll,
   MAX_NOTES,
   type ChecklistItem,
@@ -97,7 +96,7 @@ describe("nesting", () => {
   });
 
   it("treats an orphaned child as top-level", () => {
-    expect(topLevelTasks([t("c", { parentId: "gone" })]).map((x) => x.id)).toEqual(["c"]);
+    expect(splitByParent([t("c", { parentId: "gone" })]).top.map((x) => x.id)).toEqual(["c"]);
   });
 
   it("allows nesting a plain task under a top-level task", () => {

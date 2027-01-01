@@ -1,3 +1,4 @@
+import { pad2 } from "@/lib/values";
 import { sleepBefore, type PcTimes, type Sleep } from "@/lib/orbit/activity";
 import { addDays } from "@/lib/utils";
 
@@ -14,7 +15,6 @@ const LINE = /^([01]\d|2[0-3]):([0-5]\d) to ([01]\d|2[0-3]):([0-5]\d)(?:\s*\((\d
 /** Coming back to the PC before this hour is still the evening before, not a wake-up. */
 const EARLIEST_WAKE = 4;
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
 const seconds = (day: string, time: string) => new Date(`${day}T${time}:00`).getTime() / 1000;
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const tenth = (n: number) => Math.round(n * 10) / 10;
@@ -44,7 +44,7 @@ export function parseSlept(text: string): Slept | null {
 }
 
 /** The longest break ending on `day` by `latest` (Unix seconds), when it ended at `earliest` or later. */
-export function wakeBetween(times: PcTimes, day: string, earliest: number, latest: number): Sleep | null {
+function wakeBetween(times: PcTimes, day: string, earliest: number, latest: number): Sleep | null {
   const active = Object.fromEntries([addDays(day, -1), day].map((d) => [d, (times.active[d] ?? []).filter(([start]) => start <= latest)]));
   const sleep = sleepBefore({ apps: {}, active }, day);
   return sleep && sleep.to >= earliest ? sleep : null;
@@ -67,7 +67,7 @@ export function wokeBy(times: PcTimes, day: string, time: string, grace: number)
   return wake && clockOf(wake.to);
 }
 
-export interface SleepStats {
+interface SleepStats {
   nights: number;
   hours: number;
   bedtime: string;

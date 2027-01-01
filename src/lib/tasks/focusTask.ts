@@ -11,9 +11,9 @@ import { awakeTasks, type SnoozeLike } from "@/lib/tasks/snooze";
 import type { Priority } from "@/contexts/AppContext";
 
 /** The fields these helpers read off a task. */
-export type FocusTaskLike = SnoozeLike & { name: string; startDate: string; priority: Priority };
+type FocusTaskLike = SnoozeLike & { name: string; startDate: string; priority: Priority };
 
-export type FocusTaskChange = { action: "keep" } | { action: "unlink" } | { action: "rename"; title: string };
+type FocusTaskChange = { action: "keep" } | { action: "unlink" } | { action: "rename"; title: string };
 
 /** What the linked task's link should do now that the task list changed. */
 export function reconcileFocusTask(linked: FocusTask | null, tasks: readonly FocusTaskLike[]): FocusTaskChange {

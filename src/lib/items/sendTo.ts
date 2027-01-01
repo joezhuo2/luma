@@ -6,7 +6,7 @@ import { leaveForm, openTask, openTransaction } from "@/lib/items/openItem";
 import { toLocalDateStr } from "@/lib/utils";
 import type { TabId } from "@/modules/registry";
 
-export interface DraftFields {
+interface DraftFields {
   task: { name: string; notes: string; startDate: string; endDate: string; startTime?: string; endTime?: string };
   event: { summary: string; description: string; date: string; start?: string; end?: string };
   note: { text: string; path: string };
@@ -16,7 +16,7 @@ export interface DraftFields {
 }
 
 export type DraftTarget = keyof DraftFields;
-export type SendTarget = DraftTarget | "ask";
+type SendTarget = DraftTarget | "ask";
 export type SendDraft = { [T in DraftTarget]: { target: T; source: ItemRef; fields: DraftFields[T] } }[DraftTarget];
 export type DraftFor<T extends DraftTarget> = Extract<SendDraft, { target: T }>;
 

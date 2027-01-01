@@ -117,7 +117,7 @@ export function captureInput(ai: AssistantAi, text: string, ctx: CaptureContext)
 }
 
 const str = (v: unknown, max = MAX_CAPTURE) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
+export const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
 
 /** Keeps only what the app can really do; anything malformed or made up is dropped. */
 export function checkPlan(raw: unknown, ctx: CaptureContext): CapturePlan {

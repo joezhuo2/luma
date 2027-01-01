@@ -33,7 +33,7 @@ export function engineFor(tier: Tier): Engine {
 }
 
 export type ToolStatus = "pending" | "in_progress" | "completed" | "failed";
-export type PermissionStatus = "pending" | "allowed" | "denied" | "cancelled";
+type PermissionStatus = "pending" | "allowed" | "denied" | "cancelled";
 
 export type Block =
   | { kind: "text"; text: string }

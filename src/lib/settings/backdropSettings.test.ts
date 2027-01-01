@@ -1,10 +1,10 @@
+import { clampPercent } from "@/lib/values";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   CARD_BACKDROP_BLUR,
   DEFAULT_BACKDROP_OPACITY,
   PAGE_BACKDROP_BLUR,
   backdropSettings,
-  clampAmount,
   settingsKey,
 } from "./backdropSettings";
 
@@ -37,8 +37,8 @@ describe("backdrop settings", () => {
     localStorage.setItem(settingsKey("portal"), "not json");
     backdropSettings._reset();
     expect(backdropSettings.getState().portal.opacity).toBe(DEFAULT_BACKDROP_OPACITY);
-    expect(clampAmount("x", 7)).toBe(7);
-    expect(clampAmount(-3, 7)).toBe(0);
+    expect(clampPercent("x", 7)).toBe(7);
+    expect(clampPercent(-3, 7)).toBe(0);
   });
 
   it("resets amounts to the defaults", () => {

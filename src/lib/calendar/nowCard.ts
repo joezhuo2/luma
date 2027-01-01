@@ -1,13 +1,13 @@
 import { isTaskOverdue, type RepeatRule } from "../utils";
 
-export interface NowEvent {
+interface NowEvent {
   summary: string;
   location: string;
   allDay: boolean;
   startISO: string;
 }
 
-export interface NowTask {
+interface NowTask {
   name: string;
   endDate: string;
   completed: boolean;
@@ -29,9 +29,9 @@ export interface NowPick {
   tab: "calendar" | "tasks" | "observatory" | "orbit";
 }
 
-export const SOON_MINUTES = 60;
-export const LEAVE_MINUTES = 30;
-export const HABIT_REMINDER_HOUR = 18;
+const SOON_MINUTES = 60;
+const LEAVE_MINUTES = 30;
+const HABIT_REMINDER_HOUR = 18;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const andMore = (first: string, count: number) => (count > 1 ? `${first} and ${count - 1} more` : first);

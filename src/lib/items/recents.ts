@@ -8,6 +8,9 @@
  * the event's edit form in The Horizon, from wherever it was opened.
  */
 
+import { parseJson } from "@/lib/values";
+import { readText, writeText } from "@/lib/data/stored";
+
 export const RECENTS_KEY_PREFIX = "luna-recents:";
 export const MAX_RECENTS = 8;
 
@@ -24,10 +27,10 @@ export type RecentItem =
   | (RecentBase & { kind: "note" })
   | (RecentBase & { kind: "event"; calendarId: string; date: string });
 
-export type RecentKind = RecentItem["kind"];
+type RecentKind = RecentItem["kind"];
 
 /** A recent item before it is stamped with `at`. */
-export type RecentInput = RecentItem extends infer T ? (T extends RecentItem ? Omit<T, "at"> : never) : never;
+type RecentInput = RecentItem extends infer T ? (T extends RecentItem ? Omit<T, "at"> : never) : never;
 
 const KINDS: ReadonlySet<string> = new Set(["task", "note", "event"]);
 
@@ -42,12 +45,7 @@ function isRecent(value: unknown): value is RecentItem {
 
 /** Reads a stored list, dropping malformed entries and anything past the cap. */
 export function parseRecents(raw: string | null): RecentItem[] {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
+  const data = parseJson(raw);
   if (!Array.isArray(data)) return [];
   return data.filter(isRecent).slice(0, MAX_RECENTS);
 }
@@ -72,21 +70,13 @@ function key() {
 export function readRecents(): RecentItem[] {
   const k = key();
   if (!k) return [];
-  try {
-    return parseRecents(localStorage.getItem(k));
-  } catch {
-    return [];
-  }
+  return parseRecents(readText(k));
 }
 
 function write(list: RecentItem[]) {
   const k = key();
   if (!k) return;
-  try {
-    localStorage.setItem(k, JSON.stringify(list));
-  } catch {
-    /* ignore localStorage errors */
-  }
+  writeText(k, JSON.stringify(list));
 }
 
 /** Records an open. Untitled items are skipped: the palette has nothing to show for them. */

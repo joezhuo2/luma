@@ -92,7 +92,7 @@ function isSupportedCode(code: string): boolean {
   return /^Key[A-Z]$/.test(code) || /^Digit[0-9]$/.test(code) || FUNCTION_KEY.test(code) || NAMED_CODES.has(code);
 }
 
-export type CaptureResult =
+type CaptureResult =
   | { kind: "pending" }
   | { kind: "invalid"; reason: string }
   | { kind: "ok"; accelerator: string };

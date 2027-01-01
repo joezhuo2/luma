@@ -1,7 +1,7 @@
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 
-export interface CachedData<T> {
+interface CachedData<T> {
   key: QueryKey;
   data: T;
   at: number;

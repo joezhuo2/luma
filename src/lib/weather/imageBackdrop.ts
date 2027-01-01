@@ -22,7 +22,7 @@ import { backdropSettings, useBackdropSettings, type BackdropImage } from "@/lib
 export type { BackdropImage };
 
 /** Where an image is shown: behind its page, or behind its box on the Home tab. */
-export type BackdropPlace = "page" | "card";
+type BackdropPlace = "page" | "card";
 
 const IMAGES: Record<BackdropImage, string> = {
   // Behind the whole Home tab, a white-gold black hole edge-on in deep navy.

@@ -145,7 +145,7 @@ export function useVaultNote(notePath: string | null) {
   });
 }
 
-export interface QuickAddInput {
+interface QuickAddInput {
   text: string;
   /** Defaults to Inbox.md at the vault root when omitted. */
   notePath?: string;
@@ -210,7 +210,7 @@ export function useRawNotes(paths: string[]) {
   });
 }
 
-export interface SaveNoteInput {
+interface SaveNoteInput {
   path: string;
   content: string;
   /** The mtime the edit started from; a newer file on disk fails with `conflict`. */
@@ -240,7 +240,7 @@ export function useSaveNote() {
   });
 }
 
-export interface CreateNoteInput {
+interface CreateNoteInput {
   path: string;
   content: string;
   /** Replace the note if it exists. When false an existing note fails with `conflict`. */

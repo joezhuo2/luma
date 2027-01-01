@@ -1,3 +1,5 @@
+import { readStored } from "@/lib/data/stored";
+import { createListeners } from "@/lib/data/store";
 import { useSyncExternalStore } from "react";
 import { HINT_KINDS, NO_HINTS, type HintIndex, type HintKind } from "@/lib/items/hints";
 
@@ -10,29 +12,21 @@ export interface HintSettings {
   off: HintKind[];
 }
 
-function parse(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
 function readSettings(): HintSettings {
-  const saved = parse(SETTINGS_KEY) as Partial<HintSettings> | null;
+  const saved = readStored<Partial<HintSettings> | null>(SETTINGS_KEY, null);
   const off = saved && Array.isArray(saved.off) ? HINT_KINDS.filter((k) => saved.off!.includes(k)) : [];
   return { on: saved?.on !== false, off };
 }
 
 function readDismissed(): ReadonlySet<string> {
-  const saved = parse(DISMISSED_KEY);
+  const saved = readStored<unknown>(DISMISSED_KEY, null);
   return new Set(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []);
 }
 
 let settings = readSettings();
 let dismissed = readDismissed();
 let index: HintIndex = NO_HINTS;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function save(key: string, value: unknown) {
   try {
@@ -40,14 +34,7 @@ function save(key: string, value: unknown) {
   } catch (err) {
     console.warn("[hints] the choice lasts for this session only:", err);
   }
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  emit();
 }
 
 export const hintStore = {
@@ -78,14 +65,14 @@ export const hintStore = {
   publish(next: HintIndex) {
     if (next === index) return;
     index = next;
-    listeners.forEach((l) => l());
+    emit();
   },
 
   _reset() {
     settings = readSettings();
     dismissed = readDismissed();
     index = NO_HINTS;
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 

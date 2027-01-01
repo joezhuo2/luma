@@ -9,7 +9,7 @@ export interface Embedded {
   mtime: number;
   vector: number[];
 }
-export type SemanticIndex = Record<string, Embedded>;
+type SemanticIndex = Record<string, Embedded>;
 
 interface Indexable {
   path: string;
@@ -22,7 +22,7 @@ interface Indexable {
 
 const BODY_CHARS = 1500;
 const BATCH = 16;
-export const MIN_SCORE = 0.2;
+const MIN_SCORE = 0.2;
 
 export function noteText(note: Indexable): string {
   const body = note.content === undefined ? note.excerpt : stripMarkdown(note.content);
@@ -105,7 +105,7 @@ async function buildIndex(notes: Indexable[], onProgress: (done: number, total: 
   return kept;
 }
 
-export type SemanticState = { status: "off" } | { status: "indexing"; done: number; total: number } | { status: "ready" } | { status: "error"; message: string };
+type SemanticState = { status: "off" } | { status: "indexing"; done: number; total: number } | { status: "ready" } | { status: "error"; message: string };
 
 export function useSemanticSearch(enabled: boolean, query: string, notes: Indexable[]) {
   const [state, setState] = useState<SemanticState>({ status: "off" });

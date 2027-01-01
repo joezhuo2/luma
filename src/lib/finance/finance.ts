@@ -1,3 +1,4 @@
+import { round2, pad2 } from "@/lib/values";
 import type { FinancialCategory, Transaction } from "@/contexts/AppContext";
 import { daysBetween } from "@/lib/calendar/timeGrid";
 import { addDays, toLocalDateStr } from "@/lib/utils";
@@ -59,8 +60,6 @@ export interface SavingsGoal {
   saved: number;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export const money = (n: number) => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`;
 
@@ -111,7 +110,7 @@ export function cashFlow(transactions: Transaction[], start: string | null, toda
     for (let d = first; d <= today; d = addDays(d, 1)) keys.push(d);
   } else {
     let [y, m] = first.split("-").map(Number);
-    for (let key = first.slice(0, 7); key <= today.slice(0, 7); key = `${y}-${pad(m)}`) {
+    for (let key = first.slice(0, 7); key <= today.slice(0, 7); key = `${y}-${pad2(m)}`) {
       keys.push(key);
       if (++m > 12) [y, m] = [y + 1, 1];
     }
@@ -214,7 +213,7 @@ export function stepDate(date: string, interval: Interval, anchorDay = Number(da
   const year = Math.floor(index / 12);
   const month = index % 12;
   const last = new Date(year, month + 1, 0).getDate();
-  return `${year}-${pad(month + 1)}-${pad(Math.min(anchorDay, last))}`;
+  return `${year}-${pad2(month + 1)}-${pad2(Math.min(anchorDay, last))}`;
 }
 
 export const recurringSourceId = (id: string, date: string) => `rec:${id}:${date}`;
@@ -265,7 +264,7 @@ export function netWorthTrend(accounts: Account[], transactions: Transaction[], 
 
 export function nextDueDate(dueDay: number, today: string): string {
   const [y, m] = today.split("-").map(Number);
-  const on = (year: number, month: number) => `${year}-${pad(month)}-${pad(Math.min(dueDay, new Date(year, month, 0).getDate()))}`;
+  const on = (year: number, month: number) => `${year}-${pad2(month)}-${pad2(Math.min(dueDay, new Date(year, month, 0).getDate()))}`;
   const date = on(y, m);
   if (date >= today) return date;
   return m === 12 ? on(y + 1, 1) : on(y, m + 1);

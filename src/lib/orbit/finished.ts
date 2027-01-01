@@ -2,7 +2,7 @@ import type { GithubActivity } from "@/lib/orbit/activity";
 import type { Application } from "@/lib/orbit/autoHabits";
 import { addDays } from "@/lib/utils";
 
-export type FinishedId = "releases" | "merged" | "closed" | "tasks" | "exams" | "applications";
+type FinishedId = "releases" | "merged" | "closed" | "tasks" | "exams" | "applications";
 
 export interface FinishedItem {
   title: string;
@@ -22,7 +22,7 @@ interface ExamCourse {
   exams: { name: string; date: string | null; done?: boolean }[];
 }
 
-export interface FinishedInput {
+interface FinishedInput {
   period: { start: string; end: string };
   github?: GithubActivity;
   tasks: string[];

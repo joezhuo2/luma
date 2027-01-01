@@ -19,6 +19,10 @@ export const AI_PROVIDER_LABELS: Record<AiChoice, string> = {
 
 export const AI_CHOICES = Object.keys(AI_PROVIDER_LABELS) as readonly AiChoice[];
 
+export const cleanAiChoice = (v: unknown): AiChoice => (AI_CHOICES.includes(v as AiChoice) ? (v as AiChoice) : "none");
+
+export const cleanAiModel = (v: unknown) => (typeof v === "string" && /^[\w.:/-]{0,120}$/.test(v.trim()) ? v.trim() : "");
+
 export const CLAUDE_MODELS = [
   { id: "claude-fable-5-2", label: "Fable 5.2" },
   { id: "claude-opus-5-6", label: "Opus 5.6" },
@@ -93,7 +97,7 @@ export interface PlanAccount {
   plan?: string;
 }
 
-export type AiPlansState = { next: boolean } & Record<AiPlan, { installed: boolean; accounts: PlanAccount[] }>;
+type AiPlansState = { next: boolean } & Record<AiPlan, { installed: boolean; accounts: PlanAccount[] }>;
 type AccountAction = { action: "add"; plan: AiPlan; name: string } | { action: "first" | "remove"; plan: AiPlan; id: string } | { action: "next"; on: boolean };
 
 const PLANS_KEY = ["ai", "plans"];

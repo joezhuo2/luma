@@ -9,8 +9,11 @@
  * rather than duplicated.
  */
 
+import { readStored, writeText } from "@/lib/data/stored";
+import { createListeners } from "@/lib/data/store";
+
 export type QueueTable = "tasks" | "transactions" | "task_completions";
-export type QueueRow = Record<string, unknown>;
+type QueueRow = Record<string, unknown>;
 
 export type QueuedWrite =
   | { op: "insert"; table: QueueTable; id: string; row: QueueRow; queuedAt: string }
@@ -93,7 +96,7 @@ export function pendingInserts(queue: QueuedWrite[], table: QueueTable): Array<Q
     .map((w) => ({ created_at: w.queuedAt, ...w.row, id: w.id }));
 }
 
-export type FlushResult = {
+type FlushResult = {
   /** Writes the server accepted. */
   sent: QueuedWrite[];
   /** Writes the server rejected; they are dropped from the queue. */
@@ -136,22 +139,12 @@ export async function flushWrites(
 const KEY_PREFIX = "luna-offline-queue:";
 
 function readQueue(userId: string): QueuedWrite[] {
-  try {
-    const raw = localStorage.getItem(KEY_PREFIX + userId);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as QueuedWrite[]) : [];
-  } catch {
-    return [];
-  }
+  const parsed = readStored<unknown>(KEY_PREFIX + userId, null);
+  return Array.isArray(parsed) ? (parsed as QueuedWrite[]) : [];
 }
 
 function saveQueue(userId: string, queue: QueuedWrite[]) {
-  try {
-    if (queue.length) localStorage.setItem(KEY_PREFIX + userId, JSON.stringify(queue));
-    else localStorage.removeItem(KEY_PREFIX + userId);
-  } catch {
-    // Storage blocked: the queue still lives for this session.
-  }
+  writeText(KEY_PREFIX + userId, queue.length ? JSON.stringify(queue) : null);
 }
 
 /**
@@ -164,12 +157,12 @@ export function createOfflineQueue() {
   // The first `sending` entries are being flushed; new writes do not fold into them.
   let sending = 0;
   let flushing: Promise<FlushResult | null> | null = null;
-  const listeners = new Set<() => void>();
+  const { emit, subscribe } = createListeners();
 
   const set = (next: QueuedWrite[]) => {
     queue = next;
     if (userId) saveQueue(userId, queue);
-    listeners.forEach((l) => l());
+    emit();
   };
 
   return {
@@ -180,7 +173,7 @@ export function createOfflineQueue() {
       queue = id ? readQueue(id) : [];
       sending = 0;
       flushing = null;
-      listeners.forEach((l) => l());
+      emit();
     },
     get: () => queue,
     size: () => queue.length,
@@ -212,10 +205,7 @@ export function createOfflineQueue() {
       });
       return flushing;
     },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
   };
 }
 

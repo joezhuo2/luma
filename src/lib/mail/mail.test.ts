@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryEvents, dueLabel, jobFollowUpAlerts, jobPipeline, latestJobs, mailRecap, mailSummary, newestFirst, relativeDate, sortBills, type MailItem } from "./mail";
+import { deliveryEvents, dueLabel, jobFollowUpAlerts, jobPipeline, latestJobs, mailSummary, newestFirst, relativeDate, sortBills, type MailItem } from "./mail";
 
 let n = 0;
 const item = (over: Partial<MailItem>): MailItem => ({
@@ -124,40 +124,6 @@ describe("relativeDate", () => {
     expect(relativeDate("2026-11-13T07:00:00Z", now)).toBe("5h ago");
     expect(relativeDate("2026-11-10T12:00:00Z", now)).toBe("3d ago");
     expect(relativeDate("2026-10-01T12:00:00Z", now)).toMatch(/^(Sep 30|Oct 1)$/);
-  });
-});
-
-describe("mailRecap", () => {
-  it("lists bills due within a week, the day's job updates and counts", () => {
-    const day = "2026-11-13";
-    const items = [
-      item({ from: "Power Co", fromAddress: "billing@power.example", amount: "$84.20", dueDate: "2026-11-18" }),
-      item({ from: "Water", dueDate: "2026-11-25" }),
-      item({ from: "Old", dueDate: "2026-11-01" }),
-      item({ category: "job", company: "Acme", jobStatus: "applied", receivedAt: local(day, "09:00") }),
-      item({ category: "job", company: "Acme", jobStatus: "interview", receivedAt: local(day, "15:00") }),
-      item({ category: "job", company: "Globex", receivedAt: local(day, "10:00") }),
-      item({ category: "job", company: "Initech", jobStatus: "offer", receivedAt: local("2026-11-12") }),
-      item({ category: "order", receivedAt: local(day) }),
-      item({ category: "order", receivedAt: local(day, "18:00") }),
-      item({ category: "security", receivedAt: local(day) }),
-    ];
-    const lines = mailRecap(items, day);
-    expect(lines).toEqual([
-      "## Mail",
-      "",
-      "- **Bill** Power Co $84.20, due Nov 18",
-      "- **Job** Acme: Interview",
-      "- **Job** Globex: Update",
-      "- **Orders** 2 emails",
-      "- **Security alerts** 1",
-    ]);
-    expect(lines!.join("\n")).not.toContain("@");
-  });
-
-  it("returns null when there is nothing to say", () => {
-    expect(mailRecap([], "2026-11-13")).toBeNull();
-    expect(mailRecap([item({ category: "order", receivedAt: local("2026-11-12") })], "2026-11-13")).toBeNull();
   });
 });
 

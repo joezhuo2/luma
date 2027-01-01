@@ -1,3 +1,4 @@
+import { seededRandom } from "./seededRandom";
 import { describe, expect, it } from "vitest";
 import {
   backSparkleCount,
@@ -9,7 +10,6 @@ import {
   crystalLight,
   edgeCrystals,
   makeSparkles,
-  seededRandom,
   svgPoints,
 } from "./obsidianScene";
 

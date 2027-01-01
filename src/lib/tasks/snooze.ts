@@ -23,7 +23,7 @@ export type SnoozeLike = {
 };
 
 /** The snooze fields of a task update. */
-export type SnoozeUpdates = { snoozedUntil: string | undefined; someday: boolean | undefined };
+type SnoozeUpdates = { snoozedUntil: string | undefined; someday: boolean | undefined };
 
 /** Clears a task's snooze, dated or Someday. */
 export const UNSNOOZE: SnoozeUpdates = { snoozedUntil: undefined, someday: undefined };
@@ -96,7 +96,7 @@ export function sameDayNextMonth(date: string): string {
   return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
 }
 
-export type SnoozePreset = { id: "tomorrow" | "weekend" | "next-week" | "next-month"; label: string; date: string };
+type SnoozePreset = { id: "tomorrow" | "weekend" | "next-week" | "next-month"; label: string; date: string };
 
 /**
  * The quick picks, each strictly after today: tomorrow, the coming Saturday

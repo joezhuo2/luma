@@ -1,3 +1,5 @@
+import { round2 } from "@/lib/values";
+
 export const ROOM_ACCOUNTS = ["TFSA", "RRSP", "FHSA"] as const;
 export type RoomAccount = (typeof ROOM_ACCOUNTS)[number];
 export type RoomKind = "room" | "deposit" | "withdrawal";
@@ -10,7 +12,7 @@ export interface RoomEntry {
   date: string;
 }
 
-export interface RoomSummary {
+interface RoomSummary {
   room: number | null;
   deposited: number;
   withdrawn: number;
@@ -18,7 +20,6 @@ export interface RoomSummary {
   over: boolean;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function roomSummary(entries: RoomEntry[], account: RoomAccount, year: string): RoomSummary {
   const mine = entries.filter((e) => e.account === account && e.date.slice(0, 4) === year);

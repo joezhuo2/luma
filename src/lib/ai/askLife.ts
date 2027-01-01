@@ -1,9 +1,10 @@
+import { isDay } from "@/lib/ai/capture";
 import type { AskAiInput } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import type { BoxTarget } from "@/lib/ai/oneBox";
 import { addDays } from "@/lib/utils";
 
-export const LIFE_SOURCES = ["notes", "days", "trades", "mail", "calendar", "code", "tasks"] as const;
+const LIFE_SOURCES = ["notes", "days", "trades", "mail", "calendar", "code", "tasks"] as const;
 export type LifeSource = (typeof LIFE_SOURCES)[number];
 
 export interface LifeQuery {
@@ -27,7 +28,7 @@ export interface Turn {
   answer: string;
 }
 
-export const MAX_FACTS_CHARS = 60_000;
+const MAX_FACTS_CHARS = 60_000;
 const SHARE: Record<LifeSource, number> = { notes: 0.3, days: 0.2, trades: 0.2, mail: 0.1, calendar: 0.07, code: 0.08, tasks: 0.05 };
 
 const data = (tag: string, text: string) => `<${tag}>\n${text.replace(new RegExp(`</?${tag}\\b[^>]*>`, "gi"), "")}\n</${tag}>`;
@@ -45,7 +46,6 @@ export function planInput(ai: AssistantAi, question: string, today: string, turn
   return { ...ai, system: PLAN, maxTokens: 2000, effort: "low", messages: [...said(turns), { role: "user", content: `Today is ${today}, ${weekday(today)}.\n\n${data("question", question)}` }] };
 }
 
-const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
 const COMMON = new Set("a an and are at been better between can could day days did do does for from had has have how i in is it last many me more most much my of on or should so than that the their them then there these this to up was week were what when where which who why will with would you".split(" "));
 
 export const wordsOf = (question: string) => [...new Set(question.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'.-]*/gu)?.filter((w) => w.length > 1 && !COMMON.has(w)) ?? [])].slice(0, 8);

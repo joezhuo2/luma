@@ -9,6 +9,7 @@
  * does not read the field it changes.
  */
 
+import { createListeners } from "@/lib/data/store";
 import type { BoxMode } from "@/lib/ai/oneBox";
 import type { Item, ItemRef } from "@/lib/items/items";
 import type { SendDraft } from "@/lib/items/sendTo";
@@ -78,19 +79,12 @@ const initialState: AppUiState = {
 };
 
 let state: AppUiState = initialState;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set<K extends keyof AppUiState>(key: K, value: AppUiState[K]) {
   if (Object.is(state[key], value)) return;
   state = { ...state, [key]: value };
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  emit();
 }
 
 export const appUi = {
@@ -122,7 +116,7 @@ export const appUi = {
   reset() {
     if (state === initialState) return;
     state = initialState;
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 

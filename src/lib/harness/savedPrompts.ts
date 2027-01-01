@@ -1,14 +1,16 @@
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { useSyncExternalStore } from "react";
 
 export const SAVED_PROMPTS_KEY = "luna-nebula-saved-prompts";
 
-export interface SavedPrompt {
+interface SavedPrompt {
   id: string;
   title: string;
   body: string;
 }
 
-export type PromptsByProject = Record<string, SavedPrompt[]>;
+type PromptsByProject = Record<string, SavedPrompt[]>;
 
 export function parseSavedPrompts(raw: string | null): PromptsByProject {
   if (!raw) return {};
@@ -29,26 +31,16 @@ export function parseSavedPrompts(raw: string | null): PromptsByProject {
   }
 }
 
-function load(): PromptsByProject {
-  try {
-    return parseSavedPrompts(localStorage.getItem(SAVED_PROMPTS_KEY));
-  } catch {
-    return {};
-  }
-}
+const load = (): PromptsByProject => parseSavedPrompts(readText(SAVED_PROMPTS_KEY));
 
 let state = load();
 let pending: string | null = null;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function commit(next: PromptsByProject) {
   state = next;
-  try {
-    localStorage.setItem(SAVED_PROMPTS_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(SAVED_PROMPTS_KEY, JSON.stringify(next));
+  emit();
 }
 
 const NONE: SavedPrompt[] = [];
@@ -57,12 +49,7 @@ export const savedPrompts = {
   getState: () => state,
   forProject: (projectId: string) => state[projectId] ?? NONE,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   add(projectId: string, title: string, body: string): SavedPrompt | null {
     const t = title.trim();
@@ -99,7 +86,7 @@ export const savedPrompts = {
 
   queueInsert(body: string) {
     pending = body;
-    listeners.forEach((l) => l());
+    emit();
   },
 
   takeInsert(): string | null {
@@ -113,12 +100,12 @@ export const savedPrompts = {
   _reset() {
     state = load();
     pending = null;
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useSavedPrompts() {
-  return useSyncExternalStore(savedPrompts.subscribe, savedPrompts.getState);
+  return useStore(savedPrompts);
 }
 
 export function usePendingInsert() {

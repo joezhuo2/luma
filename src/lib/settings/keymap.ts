@@ -1,3 +1,5 @@
+import { createListeners } from "@/lib/data/store";
+import { writeText } from "@/lib/data/stored";
 import { useSyncExternalStore } from "react";
 import { formatAccelerator, isPaletteShortcut, paletteShortcutLabel } from "@/lib/native/hotkey";
 import { ARCHIVE_KEYS } from "@/lib/keymaps/archive";
@@ -51,7 +53,7 @@ export const KEYMAP: KeymapAction[] = [
   ...SETTINGS_KEYS,
 ];
 
-export const KEYMAP_KEY = "luna-keymap";
+const KEYMAP_KEY = "luna-keymap";
 
 const MODIFIER_CODES = new Set([
   "ControlLeft", "ControlRight", "AltLeft", "AltRight",
@@ -79,7 +81,7 @@ export function shortcutBlocked(e: Pick<KeyboardEvent, "target" | "defaultPreven
   return document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
 }
 
-export const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
+const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
 
 const BINDING = /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Super\+)?([A-Z][A-Za-z0-9]*)$/;
 const PAGE_KEY = /^(Shift\+)?(Enter|Space|Tab|Escape)$/;
@@ -114,12 +116,7 @@ function readOverrides(): Record<string, string> {
 }
 
 let overrides = readOverrides();
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+const { emit, subscribe } = createListeners();
 
 export function bindingFor(id: string): string | undefined {
   return overrides[id] ?? KEYMAP.find((a) => a.id === id)?.defaultKey;
@@ -130,12 +127,8 @@ export function setBinding(id: string, binding: string | null) {
   if (binding === null || binding === KEYMAP.find((a) => a.id === id)?.defaultKey) delete next[id];
   else next[id] = binding;
   overrides = next;
-  try {
-    localStorage.setItem(KEYMAP_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the rebind still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(KEYMAP_KEY, JSON.stringify(next));
+  emit();
 }
 
 export function setPresetKeys(presets: readonly { id: string; name: string }[]) {
@@ -145,7 +138,7 @@ export function setPresetKeys(presets: readonly { id: string; name: string }[]) 
   for (const action of old) KEYMAP.splice(KEYMAP.indexOf(action), 1);
   KEYMAP.push(...next);
   overrides = { ...overrides };
-  listeners.forEach((l) => l());
+  emit();
 }
 
 export function pressed(id: string, e: KeyLike): boolean {

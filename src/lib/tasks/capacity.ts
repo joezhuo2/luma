@@ -120,7 +120,7 @@ const SUGGESTIONS: Wording[] = [
   { needsEstimate: true, text: (c) => `You have time for ${c.name} (${c.estimate}). Go?` },
 ];
 
-export type TaskSuggestion = { task: Task; text: string };
+type TaskSuggestion = { task: Task; text: string };
 
 /**
  * A nudge toward the next task for Home's Engine card. `tasks` are today's

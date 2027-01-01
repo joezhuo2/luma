@@ -4,7 +4,9 @@
  * in localStorage, like habitReminders.ts: the facts come from this PC.
  */
 
-import { useSyncExternalStore } from "react";
+import { toRecord } from "@/lib/values";
+import { readStored } from "@/lib/data/stored";
+import { createListeners, useStore } from "@/lib/data/store";
 import type { GithubActivity, PcTimes } from "@/lib/orbit/activity";
 import { isActiveOn, type Habit, type HabitCheck } from "@/lib/orbit/habits";
 import type { MailItem } from "@/lib/mail/mail";
@@ -12,7 +14,7 @@ import { wokeBy } from "@/lib/orbit/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 export const AUTO_HABITS_KEY = "luna-habit-auto-rules";
-export const AUTO_DECIDED_KEY = "luna-habit-auto-decided";
+const AUTO_DECIDED_KEY = "luna-habit-auto-decided";
 
 const KEEP_DAYS = 14;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -20,7 +22,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export type AutoRule = { kind: "applied" } | { kind: "commit" } | { kind: "wake"; time: string; grace: number } | { kind: "focus"; minutes: number };
 export type AutoKind = AutoRule["kind"];
 /** `since` is the day the rule was picked: earlier days are left alone. */
-export type StoredRule = AutoRule & { since: string };
+type StoredRule = AutoRule & { since: string };
 
 export const DEFAULT_RULES: Record<AutoKind, AutoRule> = {
   applied: { kind: "applied" },
@@ -67,14 +69,7 @@ export function autoHint(rule: AutoRule | undefined): string {
   }
 }
 
-function readJson(key: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) ?? "{}");
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+const readJson = (key: string) => toRecord(readStored<unknown>(key, null));
 
 interface AutoState {
   rules: Record<string, StoredRule>;
@@ -93,7 +88,7 @@ function load(): AutoState {
 }
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: AutoState) {
   state = next;
@@ -103,7 +98,7 @@ function set(next: AutoState) {
   } catch {
     // Storage blocked: the change still applies for this session.
   }
-  listeners.forEach((l) => l());
+  emit();
 }
 
 const keyOf = (habitId: string, day: string) => `${habitId}|${day}`;
@@ -111,10 +106,7 @@ const keyOf = (habitId: string, day: string) => `${habitId}|${day}`;
 export const autoHabits = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  subscribe,
 
   setRule(habitId: string, rule: AutoRule | null, today = toLocalDateStr()) {
     const { [habitId]: current, ...rest } = state.rules;
@@ -139,11 +131,11 @@ export const autoHabits = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
-export const useAutoHabits = () => useSyncExternalStore(autoHabits.subscribe, autoHabits.getState);
+export const useAutoHabits = () => useStore(autoHabits);
 
 /** Why Luna ticked the habit that day, or undefined when it did not. */
 export const autoWhy = (decided: Record<string, string>, habitId: string, day: string) => decided[keyOf(habitId, day)] || undefined;
@@ -156,7 +148,7 @@ export interface Application {
   path?: string;
 }
 
-export interface NoteLike {
+interface NoteLike {
   path: string;
   title: string;
   frontmatter: Record<string, unknown>;
@@ -224,7 +216,7 @@ export function ruleMet(rule: AutoRule, day: string, facts: AutoFacts): string |
   }
 }
 
-export interface AutoTick {
+interface AutoTick {
   habit: Habit;
   day: string;
   why: string;

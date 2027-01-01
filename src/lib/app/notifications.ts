@@ -88,7 +88,7 @@ export function taskDueAlerts(tasks: Task[], now: Date): PlannedAlert[] {
   return alerts;
 }
 
-export interface TaskReminderTiming {
+interface TaskReminderTiming {
   /** "dayStart" reminds from the start of the day a task is due; "before" `lead` minutes ahead of its end time. */
   when: "dayStart" | "before";
   lead: number;
@@ -131,7 +131,7 @@ function minutesLabel(minutes: number): string {
 }
 
 /** A Pulse reminder shows this many minutes before it is time to leave. */
-export const PULSE_BUFFER_MINUTES = 10;
+const PULSE_BUFFER_MINUTES = 10;
 
 /**
  * Timed events that start within `leadMinutes` of `now` and have not started
@@ -174,7 +174,7 @@ export function eventAlerts(
 }
 
 /** Time between repeat reminders for a habit still not ticked. */
-export const HABIT_REMIND_EVERY_MS = 60 * MINUTE;
+const HABIT_REMIND_EVERY_MS = 60 * MINUTE;
 
 /**
  * Active habits not ticked today whose reminder time has passed. Each hour

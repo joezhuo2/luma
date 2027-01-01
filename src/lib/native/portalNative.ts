@@ -5,6 +5,7 @@
  * here is called.
  */
 
+import { invoke, listenTo } from "@/lib/native/tauri";
 import type { PortalApp } from "@/lib/portal/portalApps";
 
 /** Mirrors `Bounds` in src-tauri/src/portal.rs. CSS pixels in the main window. */
@@ -18,46 +19,34 @@ export interface PortalBounds {
 export type PortalNavAction = "back" | "forward" | "reload" | "home";
 
 /** A page title changed. Titles carry unread counts, e.g. `(3) Discord`. */
-export interface PortalTitleEvent {
+interface PortalTitleEvent {
   id: string;
   title: string;
 }
 
-export const PORTAL_TITLE_EVENT = "portal://title";
+const PORTAL_TITLE_EVENT = "portal://title";
 
 /** A page declared its icon: an absolute https URL. */
-export interface PortalIconEvent {
+interface PortalIconEvent {
   id: string;
   icon: string;
 }
 
-export const PORTAL_ICON_EVENT = "portal://icon";
+const PORTAL_ICON_EVENT = "portal://icon";
 
 /** A tab shortcut pressed while an app page had keyboard focus. */
 export type PortalShortcut = "next" | "previous" | "close" | "reload";
 
-export const PORTAL_SHORTCUT_EVENT = "portal://shortcut";
+const PORTAL_SHORTCUT_EVENT = "portal://shortcut";
 
 export const GAME_PREFIX = "fun--";
 
-export interface PortalShareEvent {
+interface PortalShareEvent {
   id: string;
   text: string;
 }
 
-export const PORTAL_SHARE_EVENT = "portal://share";
-
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw err instanceof Error ? err : new Error(String(err));
-  }
-}
+const PORTAL_SHARE_EVENT = "portal://share";
 
 /**
  * Show and hide run strictly in call order. Otherwise a slow `portal_show`
@@ -233,19 +222,4 @@ export function onPortalShortcut(cb: (shortcut: PortalShortcut) => void): () => 
 
 export function onPortalShare(cb: (event: PortalShareEvent) => void): () => void {
   return listenTo(PORTAL_SHARE_EVENT, cb);
-}
-
-function listenTo<T>(event: string, cb: (payload: T) => void): () => void {
-  let cancelled = false;
-  let unlisten: (() => void) | undefined;
-  import("@tauri-apps/api/event")
-    .then(({ listen }) => listen<T>(event, ({ payload }) => cb(payload)))
-    .then((fn) => {
-      if (cancelled) fn();
-      else unlisten = fn;
-    });
-  return () => {
-    cancelled = true;
-    unlisten?.();
-  };
 }
