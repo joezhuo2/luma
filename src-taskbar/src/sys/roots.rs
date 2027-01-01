@@ -10,7 +10,7 @@ pub const APP_PATHS: &str = r"Microsoft\Windows\CurrentVersion\App Paths";
 pub const RUNS: [&str; 2] = [r"Microsoft\Windows\CurrentVersion\Run", r"Microsoft\Windows\CurrentVersion\RunOnce"];
 
 pub const SYSTEM: &str = "Windows needs this";
-pub const SHARED: &str = "Several apps share this place";
+const SHARED: &str = "Several apps share this place";
 pub const ODD: &str = "Luna cannot remove this place";
 pub const OWN: &str = "Luna uses this";
 const OTHER: &str = "This belongs to another account";

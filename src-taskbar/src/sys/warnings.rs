@@ -1,4 +1,3 @@
-use serde::Serialize;
 
 use super::stats::Stats;
 
@@ -7,8 +6,7 @@ const TEMP_HIGH: f32 = 85.0;
 const DISK_FULL: f32 = 90.0;
 const MEMORY_HIGH: f32 = 90.0;
 
-#[derive(Debug, Clone, Default, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default)]
 pub struct Warning {
   pub kind: String,
   pub message: String,
@@ -29,7 +27,6 @@ fn app_label(key: &str) -> String {
   last.split('_').next().unwrap_or(last).to_string()
 }
 
-#[cfg(windows)]
 pub fn apps_in_use(capability: &str) -> Vec<String> {
   use winreg::enums::HKEY_CURRENT_USER;
   use winreg::RegKey;

@@ -12,7 +12,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
 pub enum Msg {
   Listed { pane: u64, gen: u64, list: Shared, sorted: Arc<Sorted>, whole: bool },
@@ -51,19 +50,7 @@ pub enum Msg {
   Named(isize, u64, Arc<super::names::Preview>),
 }
 
-#[derive(Clone)]
-pub struct Post {
-  pub tx: Sender<Msg>,
-  pub wake: isize,
-}
-
-impl Post {
-  pub fn send(&self, m: Msg) {
-    if self.tx.send(m).is_ok() && self.wake != 0 {
-      let _ = unsafe { PostMessageW(Some(HWND(self.wake as _)), WM_APP, Default::default(), Default::default()) };
-    }
-  }
-}
+pub type Post = crate::window::Post<Msg>;
 
 const KIDS: usize = 500;
 const SUGGESTED: usize = 8;

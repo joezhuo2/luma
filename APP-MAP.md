@@ -447,7 +447,7 @@ The cards sit on the shared card grid (page id `mail`). Each one is a file that 
 | Panes | Shell output, colours, cursor, links, failed-command marks | `src-taskbar/src/term/paint.rs` | file |
 | Find bar, suggestions, stopped shell, questions | Drawn over the panes | `src-taskbar/src/term/view.rs` | file |
 | Menus | Shells, settings, tab and pane right-click | `src-taskbar/src/term/app.rs` | file |
-| Windows, mouse and keys | One process for all windows | `src-taskbar/src/term/host.rs` | `shortcut` |
+| Windows, mouse and keys | One process for all windows | `src-taskbar/src/term/host.rs`, `term/host/` | `shortcut` |
 
 ## 15. The Arcade (fun)
 
@@ -510,10 +510,10 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Region | What you see | File | Component/function |
 |---|---|---|---|
 | Pieces of the bar | Weather, pill, app icons, tray icons, rings, AI plan, status, clock | `src-taskbar/src/views/bar.rs` | `plan`, `draw`, `plan_rings` |
-| What the pill shows | One thing at a time, the most urgent first (dictation: `start_talking`, `written` in `src-taskbar/src/app.rs`, `src/lib/ai/dictation.ts`) | `src-taskbar/src/pill.rs` | `pick`, `mode` |
+| What the pill shows | One thing at a time, the most urgent first (dictation: `start_talking`, `written` in `src-taskbar/src/app/shots.rs`, `src/lib/ai/dictation.ts`) | `src-taskbar/src/pill.rs` | `pick`, `mode` |
 | Downloads tidy-up in the pill | A new file's name and folder, with Move, another folder, not now, then Undo | `src-taskbar/src/tidy.rs` (drawn by `views/bar.rs`; watching and moving: `sys/downloads.rs`; AI: `src/modules/taskbar/tidy.ts`) | `offer`, `dress_tidy`, `folder_menu` |
 | Luna's icons and the calendar icon | Counts on mail, tasks, Ledger, Vault, review cards, habits and today's events | `src-taskbar/src/views/bar.rs` | `about_luna`, `badge` |
-| Utilities section | Recycle Bin, screen time, GitHub, converter, task manager and Luna Terminal icons, each with its own switch | `src-taskbar/src/views/bar.rs`, `src-taskbar/src/app.rs` (drops: `run.rs`) | `Place::Tools`, `group` |
+| Utilities section | Recycle Bin, screen time, GitHub, converter, task manager and Luna Terminal icons, each with its own switch | `src-taskbar/src/views/bar.rs`, `src-taskbar/src/app/` (drops: `run/dropping.rs`) | `Place::Tools`, `group` |
 | Recycle Bin icon | Opens Luna Files' bin, takes dropped files, right-click empties it | `src-taskbar/src/views/bar.rs`, `src-taskbar/src/app.rs` (count and emptying: `sys/trash.rs`; hiding the desktop icon: `guard.rs`) | `entries`, `bin_menu` |
 | Main panel, Now tab | Music, next events, timer | `src-taskbar/src/views/home.rs` | `draw`, `media` |
 | Luna cards | Mail, tasks, trades, financials, Observatory and Orbit, each opened from its icon | `src-taskbar/src/views/luna.rs` (opened from `entries` in `src-taskbar/src/views/bar.rs`) | `card` |

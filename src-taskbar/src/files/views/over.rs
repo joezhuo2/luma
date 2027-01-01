@@ -12,7 +12,7 @@ use crate::geom::{rect, Rect};
 use crate::ui::*;
 
 const MENU: f32 = 288.0;
-const GAP: f32 = 9.0;
+pub const GAP: f32 = 9.0;
 
 pub fn ground(u: &mut Ui, k: &str, r: Rect, q: f32) {
   let t = u.t;
@@ -150,25 +150,35 @@ fn about(u: &Ui, r: Rect, label: &str, s: &Side, folder: bool) {
   u.text(&more, rect(r.x, r.y + 38.0, r.w, 18.0), SMALL, u.t.soft);
 }
 
-fn menu(u: &mut Ui, a: &mut App, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usize>) {
-  let t = u.t;
-  let tall = lines.len() as f32 * BUTTON + lines.iter().filter(|l| l.gap).count() as f32 * GAP + S8;
-  let (w, h) = (MENU.min(all.w - S16), tall.min(all.h - S16));
+pub fn menu_ground(u: &mut Ui, all: Rect, at: (f32, f32), wide: f32, rows: usize, gaps: usize) -> Rect {
+  let tall = rows as f32 * BUTTON + gaps as f32 * GAP + S8;
+  let (w, h) = (wide.min(all.w - S16), tall.min(all.h - S16));
   let x = if at.0 + w > all.r() - S8 { (at.0 - w).max(S8) } else { at.0 };
   let y = at.1.min(all.b() - S8 - h).max(S8);
   let v = u.spring_from("menu~o", 0.0, 1.0, SOFT).clamp(0.0, 1.0);
   let r = rect(x, y - (1.0 - v) * S8, w, h);
   ground(u, "menu", r, ROUND);
+  r
+}
+
+pub fn menu_row(u: &mut Ui, r: Rect, y: &mut f32, gap: bool) -> Rect {
+  if gap {
+    u.c.fill(rect(r.x + S8, *y + 4.0, r.w - S16, 1.0), 0.0, u.t.line);
+    *y += GAP;
+  }
+  let row = rect(r.x, *y, r.w, BUTTON);
+  *y += BUTTON;
+  row
+}
+
+fn menu(u: &mut Ui, a: &mut App, all: Rect, at: (f32, f32), lines: &[Line], pick: Option<usize>) {
+  let t = u.t;
+  let r = menu_ground(u, all, at, MENU, lines.len(), lines.iter().filter(|l| l.gap).count());
   let arrows = lines.iter().any(|l| l.more);
   u.scroll("menu-list", rect(r.x + S4, r.y + S4, r.w - S8, r.h - S8), |u, r| {
     let mut y = r.y;
     for (i, l) in lines.iter().enumerate() {
-      if l.gap {
-        u.c.fill(rect(r.x + S8, y + 4.0, r.w - S16, 1.0), 0.0, t.line);
-        y += GAP;
-      }
-      let row = rect(r.x, y, r.w, BUTTON);
-      y += BUTTON;
+      let row = menu_row(u, r, &mut y, l.gap);
       let k = format!("menu{i}");
       if l.wait {
         if u.visible(row.y, row.h) {
@@ -254,11 +264,7 @@ fn jump(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
         continue;
       }
       let k = format!("jump{i}");
-      if pick == Some(i) {
-        u.c.fill(row, S8, t.press);
-      }
-      u.feel(&k, row, S8, true);
-      u.icon(super::folder_glyph(false), rect(row.x + S8, row.y, 16.0, row.h), 14.0, t.soft);
+      super::list::folder_row(u, &k, row, pick == Some(i));
       let name = paths::name(p);
       let wide = super::fit(u, &name, STRONG, row.w * 0.5);
       u.text(&name, rect(row.x + 36.0, row.y, wide, row.h), STRONG, t.text);

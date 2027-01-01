@@ -14,24 +14,20 @@ pub fn draw(u: &mut Ui, a: &App, r: Rect) -> f32 {
   let key = format!("{:?}", a.tab);
   let old = std::mem::replace(&mut u.m.place, format!("home:{key}"));
   let show = u.spring_from("in", 0.0, 1.0, crate::anim::SOFT);
-  let bounds = u.bounds;
   let mut used = 0.0;
-  let (t, off, alive, fields) = (u.t, u.off, u.alive, u.fields);
-  let m = &mut *u.m;
-  u.c.clipped(area.pad2(-S8, -S4), 0.0, show.clamp(0.0, 1.0), |c| {
-    let mut inner = Ui { c, t, m, fields, off, bounds, alive };
+  u.clipped(area.pad2(-S8, -S4), 0.0, show.clamp(0.0, 1.0), |u| {
     used = match a.tab {
-      Tab::Now => now(&mut inner, a, area),
-      Tab::Luna => luna::draw(&mut inner, a, area),
-      Tab::Agents => tabs::agents(&mut inner, a, area),
-      Tab::Convert => tabs::convert(&mut inner, a, area),
-      Tab::Stash => tabs::stash(&mut inner, a, area),
-      Tab::System => tabs::system(&mut inner, a, area),
-      Tab::Startup => tabs::startup(&mut inner, a, area),
-      Tab::Apps => uninstall::draw(&mut inner, a, area),
-      Tab::Stocks => tabs::stocks(&mut inner, a, area),
-      Tab::Focus => tabs::focus(&mut inner, a, area),
-      Tab::Notes => tabs::notes(&mut inner, a, area),
+      Tab::Now => now(u, a, area),
+      Tab::Luna => luna::draw(u, a, area),
+      Tab::Agents => tabs::agents(u, a, area),
+      Tab::Convert => tabs::convert(u, a, area),
+      Tab::Stash => tabs::stash(u, a, area),
+      Tab::System => tabs::system(u, a, area),
+      Tab::Startup => tabs::startup(u, a, area),
+      Tab::Apps => uninstall::draw(u, a, area),
+      Tab::Stocks => tabs::stocks(u, a, area),
+      Tab::Focus => tabs::focus(u, a, area),
+      Tab::Notes => tabs::notes(u, a, area),
     };
   });
   u.m.place = old;

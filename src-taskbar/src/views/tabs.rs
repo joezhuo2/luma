@@ -395,12 +395,7 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     let find = a.text(Field::Process).to_lowercase();
     let has = |s: &str| s.to_lowercase().contains(&find);
     let mut list: Vec<_> = a.processes.iter().filter(|p| has(&p.name) || has(&p.id) || p.parts.iter().any(|x| has(&x.name))).collect();
-    list.sort_by(|x, y| match a.sort {
-      1 => y.memory.cmp(&x.memory),
-      2 => y.gpu.total_cmp(&x.gpu),
-      3 => y.disk.cmp(&x.disk),
-      _ => y.cpu.total_cmp(&x.cpu),
-    });
+    list.sort_by(|x, y| by_use(a.sort, (x.cpu, x.memory, x.gpu, x.disk), (y.cpu, y.memory, y.gpu, y.disk)));
     if list.is_empty() {
       paragraph(u, &mut c, "No app has that name.", 1, u.t.soft);
     }
@@ -423,12 +418,7 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
       }
       fold(u, &mut c, &format!("f{}", p.id), open, |u, c| {
         let mut parts: Vec<_> = p.parts.iter().collect();
-        parts.sort_by(|x, y| match a.sort {
-          1 => y.memory.cmp(&x.memory),
-          2 => y.gpu.total_cmp(&x.gpu),
-          3 => y.disk.cmp(&x.disk),
-          _ => y.cpu.total_cmp(&x.cpu),
-        }.then(x.pid.cmp(&y.pid)));
+        parts.sort_by(|x, y| by_use(a.sort, (x.cpu, x.memory, x.gpu, x.disk), (y.cpu, y.memory, y.gpu, y.disk)).then(x.pid.cmp(&y.pid)));
         for x in parts {
           let at = c.take(ROW);
           if u.visible(at.y, at.h) {
@@ -441,6 +431,17 @@ pub fn system(u: &mut Ui, a: &App, r: Rect) -> f32 {
     c.used()
   });
   u.full("list") + foot
+}
+
+type Use = (f32, u64, f32, u64);
+
+fn by_use(sort: u8, x: Use, y: Use) -> std::cmp::Ordering {
+  match sort {
+    1 => y.1.cmp(&x.1),
+    2 => y.2.total_cmp(&x.2),
+    3 => y.3.cmp(&x.3),
+    _ => y.0.total_cmp(&x.0),
+  }
 }
 
 fn used(sort: u8, cpu: f32, memory: u64, gpu: f32, disk: u64) -> String {

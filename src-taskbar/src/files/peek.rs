@@ -253,7 +253,7 @@ impl Peek {
     (self.asked, self.fetch, self.user_on, self.slow, self.wheel) = (0, false, true, false, 0.0);
   }
 
-  pub fn turn_to(&mut self, of: Of, now: Instant) {
+  fn turn_to(&mut self, of: Of, now: Instant) {
     let same = self.of.path().is_some() && self.of.path() == of.path();
     let hurry = self.turned.is_some_and(|t| now - t < HURRY);
     let sure = self.fetch && same;
@@ -600,7 +600,7 @@ impl App {
     w.peek.on(gen, part, pulling)
   }
 
-  pub fn peek_let_go(&mut self, which: impl Fn(&Path) -> bool) {
+  fn peek_let_go(&mut self, which: impl Fn(&Path) -> bool) {
     for w in &mut self.wins {
       if w.peek.of.path().is_some_and(&which) {
         w.peek.let_go();

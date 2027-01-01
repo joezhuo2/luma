@@ -9,7 +9,7 @@ use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, WaitFor
 use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
 use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, ShowWindow, ShowWindowAsync, SW_HIDE, SW_SHOWNOACTIVATE};
 
-pub const LEFT_ON_PURPOSE: u32 = 0;
+const LEFT_ON_PURPOSE: u32 = 0;
 const DESKTOP_ICONS: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel";
 const DESKTOP_BIN: &str = "{645FF040-5081-101B-9F08-00AA002F954E}";
 const CRASHED_TOO_SOON: Duration = Duration::from_secs(60);
@@ -162,7 +162,7 @@ pub fn detached(args: &[&str]) -> std::io::Result<std::process::Child> {
   start(DETACHED | NEW_GROUP | BREAKAWAY).or_else(|_| start(DETACHED | NEW_GROUP))
 }
 
-pub fn should_restart(code: u32, lived: Duration) -> bool {
+fn should_restart(code: u32, lived: Duration) -> bool {
   code != LEFT_ON_PURPOSE && lived >= CRASHED_TOO_SOON
 }
 

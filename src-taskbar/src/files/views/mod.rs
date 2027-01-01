@@ -19,7 +19,7 @@ use crate::ui::*;
 
 pub const TITLE_BAR: f32 = 48.0;
 pub const TOOLS: f32 = 48.0;
-pub const STATUS: f32 = 32.0;
+const STATUS: f32 = 32.0;
 pub const STRIP: f32 = 32.0;
 pub const HEADER: f32 = 32.0;
 pub const LEAST: (f32, f32) = (480.0, 360.0);

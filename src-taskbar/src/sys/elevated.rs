@@ -80,7 +80,7 @@ fn vault() -> Option<PathBuf> {
   Some(known(&FOLDERID_ProgramFiles)?.join("Luna").join("Removed"))
 }
 
-pub fn record_of(id: &str) -> Option<Record> {
+fn record_of(id: &str) -> Option<Record> {
   let path = vault().filter(|_| good_id(id))?.join(format!("{id}.json"));
   serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
@@ -98,7 +98,7 @@ pub fn read_request(file: &Path, hash: &str) -> Option<Request> {
   (good_id(&r.id) && r.things.len() <= MOST_THINGS).then_some(r)
 }
 
-pub fn not_for_admin(thing: &Thing, look: &Look) -> Option<&'static str> {
+fn not_for_admin(thing: &Thing, look: &Look) -> Option<&'static str> {
   use super::caches::holds;
   let r = look.roots;
   let at_home = |p: &str| holds(&low(&r.home), &low(Path::new(p)));

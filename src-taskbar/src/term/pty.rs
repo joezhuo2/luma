@@ -71,7 +71,7 @@ pub fn fresh_env() -> Vec<(String, String)> {
   read().unwrap_or_else(|_| std::env::vars().collect())
 }
 
-pub fn env_block(mut vars: Vec<(String, String)>, own: &[(String, String)]) -> Vec<u16> {
+fn env_block(mut vars: Vec<(String, String)>, own: &[(String, String)]) -> Vec<u16> {
   vars.retain(|v| !own.iter().any(|o| o.0.eq_ignore_ascii_case(&v.0)));
   vars.extend(own.iter().cloned());
   vars.sort_by_key(|v| v.0.to_uppercase());

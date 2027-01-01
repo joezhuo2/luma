@@ -119,7 +119,7 @@ pub struct Tidy {
   stop: Option<Arc<AtomicBool>>,
 }
 
-pub fn group_of(name: &str) -> Group {
+fn group_of(name: &str) -> Group {
   let e = ext(name);
   TYPES.iter().find(|(_, l)| l.split(' ').any(|x| x == e)).map_or(Other, |t| t.0)
 }
