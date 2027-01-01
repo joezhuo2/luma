@@ -9,7 +9,7 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, W
 use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, ReleaseCapture, SetCapture, UnregisterHotKey, MOD_NOREPEAT, VK_ESCAPE};
+use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, ReleaseCapture, SetCapture, UnregisterHotKey, MOD_NOREPEAT, VK_ESCAPE, VK_RETURN};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub type Problem = (&'static str, &'static str);
@@ -50,8 +50,8 @@ impl Drop for Layer {
   }
 }
 
-struct Shot {
-  at: POINT,
+pub(super) struct Shot {
+  pub(super) at: POINT,
   w: i32,
   h: i32,
   bright: Layer,
@@ -67,7 +67,7 @@ impl Shot {
     Ok(s)
   }
 
-  fn of_screens() -> Result<Shot> {
+  pub(super) fn of_screens() -> Result<Shot> {
     unsafe {
       let [x, y, w, h] = [SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN].map(|m| GetSystemMetrics(m));
       let screen = GetDC(None);
@@ -75,6 +75,10 @@ impl Shot {
       ReleaseDC(None, screen);
       shot
     }
+  }
+
+  fn inside(&self, r: RECT) -> RECT {
+    between(POINT { x: r.left - self.at.x, y: r.top - self.at.y }, POINT { x: r.right - self.at.x, y: r.bottom - self.at.y }, self.w, self.h)
   }
 
   fn paint(&self, dc: HDC, picked: RECT, line: i32) {
@@ -90,7 +94,7 @@ impl Shot {
     }
   }
 
-  fn cut(&self, r: RECT) -> Option<Image> {
+  pub(super) fn cut(&self, r: RECT) -> Option<Image> {
     let (w, h, row) = ((r.right - r.left) as usize, (r.bottom - r.top) as usize, self.w as usize * 4);
     let _ = unsafe { GdiFlush() };
     let all = unsafe { std::slice::from_raw_parts(self.bright.bits, row * self.h as usize) };
@@ -113,9 +117,16 @@ fn meant(r: RECT, scale: f32) -> bool {
   (r.right - r.left).min(r.bottom - r.top) as f32 >= LEAST * scale
 }
 
+fn holds(r: &RECT, p: POINT) -> bool {
+  p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom
+}
+
+fn screen_at(screens: &[win::Screen], p: POINT) -> Option<&win::Screen> {
+  screens.iter().find(|s| holds(&s.area, p))
+}
+
 fn scale_at(screens: &[win::Screen], p: POINT) -> f32 {
-  let has = |r: RECT| p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
-  screens.iter().find(|s| has(s.area)).map_or(1.0, |s| s.scale)
+  screen_at(screens, p).map_or(1.0, |s| s.scale)
 }
 
 struct Over(HWND);
@@ -124,6 +135,7 @@ impl Drop for Over {
   fn drop(&mut self) {
     unsafe {
       let _ = UnregisterHotKey(Some(self.0), 1);
+      let _ = UnregisterHotKey(Some(self.0), SCREEN_KEY);
       let _ = ReleaseCapture();
       let _ = DestroyWindow(self.0);
     }
@@ -140,7 +152,67 @@ unsafe extern "system" fn proc(w: HWND, m: u32, a: WPARAM, l: LPARAM) -> LRESULT
   LRESULT(0)
 }
 
-fn choose(shot: &Shot, screens: &[win::Screen]) -> Result<Option<(RECT, f32)>> {
+struct Hint {
+  layer: Layer,
+  at: RECT,
+}
+
+impl Hint {
+  fn new(shot: &Shot, screens: &[win::Screen], text: &str) -> Result<Hint> {
+    let mut p = POINT::default();
+    let _ = unsafe { GetCursorPos(&mut p) };
+    let screen = screen_at(screens, p).ok_or_else(windows::core::Error::empty)?;
+    let k = |v: f32| (v * screen.scale) as i32;
+    let mut text: Vec<u16> = text.encode_utf16().collect();
+    unsafe {
+      let font = CreateFontW(-k(13.0), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
+      let probe = Layer::new(1, 1)?;
+      let old = SelectObject(probe.dc, font.into());
+      let mut r = RECT::default();
+      DrawTextW(probe.dc, &mut text, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+      SelectObject(probe.dc, old);
+      let (w, h) = (r.right + k(32.0), r.bottom + k(16.0));
+      let layer = Layer::new(w, h)?;
+      let ground = CreateSolidBrush(COLORREF(0x161414));
+      FillRect(layer.dc, &RECT { left: 0, top: 0, right: w, bottom: h }, ground);
+      let _ = DeleteObject(ground.into());
+      let old = SelectObject(layer.dc, font.into());
+      SetBkMode(layer.dc, TRANSPARENT);
+      SetTextColor(layer.dc, COLORREF(0xffffff));
+      DrawTextW(layer.dc, &mut text, &mut RECT { left: 0, top: 0, right: w, bottom: h }, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+      SelectObject(layer.dc, old);
+      let _ = DeleteObject(font.into());
+      let left = (screen.area.left + screen.area.right - w) / 2 - shot.at.x;
+      let top = screen.area.top + k(24.0) - shot.at.y;
+      Ok(Hint { layer, at: RECT { left, top, right: left + w, bottom: top + h } })
+    }
+  }
+
+  fn paint(&self, dc: HDC) {
+    let r = self.at;
+    unsafe {
+      SelectClipRgn(dc, None);
+      let _ = BitBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, Some(self.layer.dc), 0, 0, SRCCOPY);
+    }
+  }
+}
+
+pub(super) struct Offer<'a> {
+  pub windows: &'a [RECT],
+  pub hint: &'a str,
+}
+
+impl Offer<'_> {
+  fn under(&self, shot: &Shot, screens: &[win::Screen], at: POINT) -> RECT {
+    let p = POINT { x: at.x + shot.at.x, y: at.y + shot.at.y };
+    let found = self.windows.iter().find(|r| holds(r, p)).copied().or(screen_at(screens, p).map(|s| s.area)).unwrap_or_default();
+    shot.inside(found)
+  }
+}
+
+const SCREEN_KEY: i32 = 2;
+
+pub(super) fn choose(shot: &Shot, screens: &[win::Screen], offer: Option<Offer>) -> Result<Option<(RECT, f32)>> {
   unsafe {
     let me = GetModuleHandleW(None)?.into();
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: CLASS, hCursor: LoadCursorW(None, IDC_CROSS)?, ..Default::default() });
@@ -148,32 +220,74 @@ fn choose(shot: &Shot, screens: &[win::Screen]) -> Result<Option<(RECT, f32)>> {
     let window = Some(over.0);
     SetLayeredWindowAttributes(over.0, COLORREF(0), 0, LWA_ALPHA)?;
     let _ = ShowWindow(over.0, SW_SHOWNOACTIVATE);
+    let (mut from, mut picked, mut scale) = (None, RECT::default(), 1.0f32);
+    let mut hint = offer.as_ref().and_then(|o| Hint::new(shot, screens, o.hint).ok());
+    if let Some(o) = &offer {
+      let mut p = POINT::default();
+      let _ = GetCursorPos(&mut p);
+      picked = o.under(shot, screens, POINT { x: p.x - shot.at.x, y: p.y - shot.at.y });
+      scale = scale_at(screens, p);
+    }
     let dc = GetDC(window);
-    shot.paint(dc, RECT::default(), 0);
+    shot.paint(dc, picked, scale.round() as i32);
+    if let Some(h) = &hint {
+      h.paint(dc);
+    }
     ReleaseDC(window, dc);
     SetLayeredWindowAttributes(over.0, COLORREF(0), 255, LWA_ALPHA)?;
     let _ = RegisterHotKey(window, 1, MOD_NOREPEAT, VK_ESCAPE.0 as u32);
-    let (mut from, mut picked, mut scale) = (None, RECT::default(), 1.0f32);
+    if offer.is_some() {
+      let _ = RegisterHotKey(window, SCREEN_KEY, MOD_NOREPEAT, VK_RETURN.0 as u32);
+    }
+    let again = |r: RECT, scale: f32| {
+      let _ = InvalidateRect(window, Some(&around(r, scale.ceil() as i32)), false);
+    };
     let mut m = MSG::default();
     while GetMessageW(&mut m, None, 0, 0).0 > 0 {
       let at = POINT { x: (m.lParam.0 & 0xffff) as i16 as i32, y: (m.lParam.0 >> 16 & 0xffff) as i16 as i32 };
       match (m.message, from) {
+        (WM_HOTKEY, _) if m.wParam.0 == SCREEN_KEY as usize => {
+          let mut p = POINT::default();
+          let _ = GetCursorPos(&mut p);
+          return Ok(screen_at(screens, p).map(|s| (shot.inside(s.area), s.scale)));
+        }
         (WM_RBUTTONUP | WM_HOTKEY, _) => return Ok(None),
         (WM_LBUTTONDOWN, _) => {
           SetCapture(over.0);
           from = Some(at);
           scale = scale_at(screens, POINT { x: at.x + shot.at.x, y: at.y + shot.at.y });
         }
+        (WM_MOUSEMOVE, None) => {
+          if let Some(o) = &offer {
+            let new = o.under(shot, screens, at);
+            if new != picked {
+              scale = scale_at(screens, POINT { x: at.x + shot.at.x, y: at.y + shot.at.y });
+              again(std::mem::replace(&mut picked, new), scale);
+              again(new, scale);
+            }
+          }
+        }
         (WM_MOUSEMOVE, Some(start)) => {
           let new = between(start, at, shot.w, shot.h);
-          for r in [std::mem::replace(&mut picked, new), new] {
-            let _ = InvalidateRect(window, Some(&around(r, scale.ceil() as i32)), false);
+          if offer.is_none() || meant(new, scale) {
+            if let Some(h) = hint.take() {
+              again(h.at, 0.0);
+            }
+            again(std::mem::replace(&mut picked, new), scale);
+            again(new, scale);
           }
+        }
+        (WM_LBUTTONUP, Some(start)) if offer.as_ref().is_some_and(|_| !meant(between(start, at, shot.w, shot.h), scale)) => {
+          return Ok(offer.map(|o| (o.under(shot, screens, at), scale)).filter(|p| meant(p.0, scale)));
         }
         (WM_LBUTTONUP, Some(start)) => return Ok(Some((between(start, at, shot.w, shot.h), scale)).filter(|p| meant(p.0, scale))),
         (WM_PAINT, _) => {
           let mut p = PAINTSTRUCT::default();
-          shot.paint(BeginPaint(over.0, &mut p), picked, scale.round() as i32);
+          let dc = BeginPaint(over.0, &mut p);
+          shot.paint(dc, picked, scale.round() as i32);
+          if let Some(h) = &hint {
+            h.paint(dc);
+          }
           let _ = EndPaint(over.0, &p);
         }
         _ => {
@@ -242,7 +356,7 @@ fn pick_and_read() -> std::result::Result<Option<String>, Problem> {
   let _ = unsafe { DwmFlush() };
   let shot = Shot::of_screens().map_err(|_| NO_PICTURE)?;
   let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(|_| NO_LANGUAGE)?;
-  let Some((r, scale)) = choose(&shot, &win::screens()).map_err(|_| NO_PICTURE)? else { return Ok(None) };
+  let Some((r, scale)) = choose(&shot, &win::screens(), None).map_err(|_| NO_PICTURE)? else { return Ok(None) };
   let image = shot.cut(r).ok_or(NO_PICTURE)?;
   drop(shot);
   lines(&engine, &image, scale).map(Some).map_err(|_| NO_PICTURE)
@@ -362,11 +476,11 @@ mod tests {
 
   #[test]
   fn the_overlay_goes_away_after_a_drag_and_after_every_way_to_cancel() {
-    let run = |posts: Vec<(u32, i32, i32)>| {
+    let run = |posts: Vec<(u32, i32, i32)>, offer: bool| {
       let (tx, rx) = std::sync::mpsc::channel();
       let t = std::thread::spawn(move || {
         tx.send(unsafe { GetCurrentThreadId() }).unwrap();
-        let r = choose(&written(&[], 12, 0, 0xffffff), &SCREENS).unwrap();
+        let r = choose(&written(&[], 12, 0, 0xffffff), &SCREENS, offer.then_some(Offer { windows: &[RECT { left: -29_980, top: -29_980, right: -29_910, bottom: -29_920 }], hint: "Hint" })).unwrap();
         (r, unsafe { FindWindowW(CLASS, None) }.is_err())
       });
       let id = rx.recv().unwrap();
@@ -380,10 +494,14 @@ mod tests {
       t.join().unwrap()
     };
     let drag = |to: (i32, i32)| vec![(WM_MOUSEMOVE, 1, 1), (WM_LBUTTONDOWN, 10, 10), (WM_MOUSEMOVE, 30, 30), (WM_LBUTTONUP, to.0, to.1)];
-    assert_eq!(run(drag((110, 60))), (Some((RECT { left: 10, top: 10, right: 110, bottom: 60 }, 1.0)), true));
-    assert_eq!(run(drag((12, 12))), (None, true));
+    assert_eq!(run(drag((110, 60)), false), (Some((RECT { left: 10, top: 10, right: 110, bottom: 60 }, 1.0)), true));
+    assert_eq!(run(drag((12, 12)), false), (None, true));
     for m in [WM_RBUTTONUP, WM_HOTKEY, WM_DISPLAYCHANGE, WM_CLOSE] {
-      assert_eq!(run(vec![(WM_LBUTTONDOWN, 10, 10), (m, 0, 0)]), (None, true), "{m}");
+      assert_eq!(run(vec![(WM_LBUTTONDOWN, 10, 10), (m, 0, 0)], false), (None, true), "{m}");
     }
+    let window = RECT { left: 20, top: 20, right: 90, bottom: 80 };
+    assert_eq!(run(vec![(WM_MOUSEMOVE, 40, 40), (WM_LBUTTONDOWN, 40, 40), (WM_LBUTTONUP, 41, 41)], true), (Some((window, 1.0)), true));
+    assert_eq!(run(drag((110, 60)), true).0, Some((RECT { left: 10, top: 10, right: 110, bottom: 60 }, 1.0)));
+    assert_eq!(run(vec![(WM_HOTKEY, 0, 0)], true), (None, true));
   }
 }

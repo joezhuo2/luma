@@ -59,11 +59,12 @@ pub struct Takeover {
   pub clipboard: bool,
   pub quick: bool,
   pub copy_text: bool,
+  pub capture: bool,
 }
 
 impl Default for Takeover {
   fn default() -> Self {
-    Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true, copy_text: true }
+    Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true, copy_text: true, capture: true }
   }
 }
 
@@ -98,6 +99,10 @@ pub struct Config {
   pub enabled: bool,
   pub takeover: Takeover,
   pub dictation: Dictation,
+  pub capture_key: String,
+  pub record_key: String,
+  pub record_sound: bool,
+  pub record_mic: bool,
   pub edge: Edge,
   pub hide: Hide,
   pub floating: bool,
@@ -134,6 +139,10 @@ impl Default for Config {
       enabled: false,
       takeover: Takeover::default(),
       dictation: Dictation::RightCtrl,
+      capture_key: "Shift+Super+KeyS".into(),
+      record_key: "Shift+Super+KeyR".into(),
+      record_sound: true,
+      record_mic: false,
       edge: Edge::Bottom,
       hide: Hide::Never,
       floating: true,
@@ -257,7 +266,7 @@ mod tests {
   fn is_off_by_default_and_replaces_the_keys_once_on() {
     let c = Config::default();
     assert!(!c.enabled);
-    assert_eq!(c.takeover, Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true, copy_text: true });
+    assert_eq!(c.takeover, Takeover { start: true, switcher: true, same_app: true, clipboard: true, quick: true, copy_text: true, capture: true });
   }
 
   #[test]

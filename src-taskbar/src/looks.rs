@@ -112,7 +112,20 @@ pub fn demo(dir: &std::path::Path, long: bool) -> App {
   a.walls = (Some("C:\\1.jpg".into()), (0..14).map(|i| format!("C:\\{i}.jpg")).collect());
   a.app_menu("C:\\Chrome.exe");
   let px = wallpaper(1280, 800, false);
-  a.shot = Some(crate::app::Shot { path: "C:\\s.png".into(), image: Rc::new(Image::new(1280, 800, px).unwrap()), lines: vec![(vec![(100.0, 100.0), (400.0, 300.0), (700.0, 200.0)], 0)], drawing: true, zoom: 1.0, pan: (0.0, 0.0), colour: 0 });
+  a.shot = Some(crate::app::Shot { path: "C:\\s.png".into(), image: Rc::new(Image::new(1280, 800, px).unwrap()), marks: {
+    use crate::marks::{Mark, Tool};
+    let image = Image::new(1280, 800, wallpaper(1280, 800, false)).unwrap();
+    [(Tool::Pen, (100.0, 100.0), (400.0, 300.0)), (Tool::Arrow, (500.0, 120.0), (760.0, 300.0)), (Tool::Box, (80.0, 380.0), (420.0, 560.0)), (Tool::Text, (520.0, 420.0), (520.0, 420.0)), (Tool::Blur, (800.0, 380.0), (1100.0, 470.0)), (Tool::Crop, (40.0, 40.0), (1200.0, 760.0))]
+      .into_iter()
+      .enumerate()
+      .map(|(i, (tool, from, to))| {
+        let mut m = Mark::new(tool, from, i, "Look here");
+        m.drag(to);
+        assert!(m.done(&image));
+        m
+      })
+      .collect()
+  }, tool: crate::marks::Tool::Text, drawing: true, zoom: 1.0, pan: (0.0, 0.0), colour: 0 });
   a
 }
 
@@ -1043,7 +1056,7 @@ fn the_pill_tells_what_was_read_unless_it_is_private() {
   a.set_text(Field::Start, "copy text");
   save_a_look(&a, "start-copy-text");
   a.act(a.hits[0].act.clone());
-  assert!(a.open.is_none() && a.read_soon);
+  assert!(a.open.is_none() && a.soon == Some(crate::keys::Pressed::CopyText));
 }
 
 #[test]
@@ -1166,4 +1179,42 @@ fn dictation_tells_where_it_is_and_types_only_in_the_same_window() {
   a.talk = (4, true, 7);
   reply(&mut a, Asked::Mic(4), Err("No microphone was found".into()));
   assert!(!a.talk.1);
+}
+
+#[test]
+fn a_saved_blur_shows_nothing_of_what_it_covers() {
+  use crate::marks::{draw, Mark, Tool};
+  let gpu = Gpu::new().unwrap();
+  let (w, h) = (300u32, 120u32);
+  let image = Rc::new(Image::new(w, h, (0..w * h).flat_map(|i| if i % w % 2 == 0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }).collect()).unwrap());
+  let mut blur = Mark::new(Tool::Blur, (40.0, 20.0), 0, "");
+  blur.drag((260.0, 100.0));
+  assert!(blur.done(&image));
+  let marks = [blur];
+  let px = gpu
+    .picture(w, h, 1.0, |c| {
+      c.image(&image, crate::geom::rect(0.0, 0.0, w as f32, h as f32), 0.0, 1.0, false);
+      draw(c, &marks, &image, (0.0, 0.0), 1.0, false);
+    })
+    .unwrap();
+  let at = |x: u32, y: u32| px[((y * w + x) * 4) as usize];
+  assert!((40..260).all(|x| (20..100).all(|y| (120..=135).contains(&at(x, y)))));
+  assert_eq!((at(38, 60), at(39, 60)), (0, 255));
+}
+
+#[test]
+fn a_recording_shows_its_time_and_a_stop_button_then_offers_a_gif() {
+  use crate::sys::film::{Told, CANCELLED};
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = App::new(Work::quiet(), dir.path().join("a"), dir.path().join("b"));
+  a.on_film(Told::Time(3));
+  assert!(a.moments.is_empty());
+  a.on_film(Told::Done("C:\\v\\Recording.mp4".into()));
+  let m = a.moments.last().unwrap();
+  assert_eq!((m.text.as_str(), m.detail.as_str()), ("Recording saved", "Recording.mp4"));
+  assert_eq!(m.button, Some(("Make GIF".into(), Act::FilmGif("C:\\v\\Recording.mp4".into()))));
+  a.on_film(Told::Failed(CANCELLED));
+  assert!(a.moments.is_empty());
+  a.act(Act::Record);
+  assert_eq!(a.soon, Some(crate::keys::Pressed::Record));
 }
