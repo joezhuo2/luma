@@ -44,6 +44,22 @@ describe("the day card", () => {
     expect(appUi.getState().goTo).toBe("orbit");
   });
 
+  it("scrolls to the next item again when earlier rows arrive late", () => {
+    const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return [...(this.parentElement?.children ?? [])].indexOf(this) * 32;
+    });
+    const all = state.rows;
+    state.rows = all.slice(1);
+    const card = <TooltipProvider><DayCard w={1} h={2} settings={{}} /></TooltipProvider>;
+    const { rerender } = render(card);
+    const box = screen.getByRole("list").parentElement!;
+    expect(box.scrollTop).toBe(0);
+    state.rows = all;
+    rerender(<TooltipProvider><DayCard w={1} h={2} settings={{}} /></TooltipProvider>);
+    expect(box.scrollTop).toBe(32);
+    top.mockRestore();
+  });
+
   it("can leave past items out", () => {
     show(2, 2, { past: false });
     expect(screen.queryByText("Morning")).toBeNull();

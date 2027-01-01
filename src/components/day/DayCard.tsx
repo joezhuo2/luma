@@ -33,12 +33,13 @@ export default function DayCard({ w, h, settings }: CardProps) {
   const listed = settings.past === false ? rows.filter((r) => !isPast(r, clock)) : rows;
   const list = useRef<HTMLUListElement>(null);
   const nextKey = next?.key;
+  const nextAt = listed.findIndex((r) => r.key === nextKey);
 
   useEffect(() => {
     const box = list.current?.parentElement;
     const row = nextKey && list.current?.querySelector<HTMLElement>("[data-next]");
     if (box && row) box.scrollTop = Math.max(0, row.offsetTop - row.offsetHeight);
-  }, [nextKey, loading]);
+  }, [nextKey, nextAt, loading]);
 
   const Icon = next && ICONS[next.section];
   return (
