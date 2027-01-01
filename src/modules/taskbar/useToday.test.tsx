@@ -3,6 +3,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Task } from "@/contexts/AppContext";
+import { HABITS_QUERY_KEY } from "@/hooks/useHabits";
+import { db } from "@/lib/data/localDb";
 import { toLocalDateStr } from "@/lib/utils";
 
 const h = vi.hoisted(() => ({ addTask: vi.fn(), completeTask: vi.fn(), fetchInbox: vi.fn(), fetchRepos: vi.fn(), tasks: [] as Task[], desktop: false }));
@@ -64,6 +66,22 @@ describe("useToday", () => {
     const { result } = renderHook(() => useTodayActions(), { wrapper });
     await expect(result.current({ type: "quick-add", text: "milk at 1pm", day: "2026-12-11" })).rejects.toThrow("could not save the task");
     expect(h.addTask).toHaveBeenCalledWith(expect.objectContaining({ name: "milk", startTime: "13:00", endTime: "14:00", startDate: "2026-12-11" }));
+  });
+
+  it("saves two quick clicks on a habit in order", async () => {
+    let on = false;
+    const set = (to: boolean, ms: number) => new Promise((done) => setTimeout(() => done({ error: ((on = to), null) }), ms));
+    const from = vi.spyOn(db, "from").mockReturnValue({
+      upsert: () => set(true, 20),
+      delete: () => ({ eq: () => ({ eq: () => set(false, 1) }) }),
+      select: () => ({ eq: () => ({ eq: async () => ({ data: on ? [{}] : [], error: null }) }) }),
+    } as never);
+    const client = new QueryClient();
+    client.setQueryData(HABITS_QUERY_KEY, { habits: [{ id: "h1", name: "Gym" }], checks: [] });
+    const { result } = renderHook(() => useTodayActions(), { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+    await Promise.all([result.current({ type: "habit", id: "h1", done: true }), result.current({ type: "habit", id: "h1", done: false })]);
+    expect(on).toBe(false);
+    from.mockRestore();
   });
 
   it("ticks a due task once and refuses one that is not due any more", async () => {

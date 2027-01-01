@@ -109,13 +109,18 @@ impl App {
   pub(super) fn tile(&mut self, t: Tile) {
     match t {
       Tile::Wifi => {
+        self.net.wifi = self.net.wifi.map(|on| !on);
+        self.net.failed.clear();
         let _ = self.work.net.send(net::Ask::Wifi);
       }
       Tile::Bluetooth => {
+        self.net.bluetooth = self.net.bluetooth.map(|on| !on);
+        self.net.failed.clear();
         let _ = self.work.net.send(net::Ask::Bluetooth);
       }
       Tile::NightLight => self.act(Act::Url("ms-settings:nightlight".into())),
       Tile::Power => {
+        self.light.power = self.light.power.map(|p| p.next());
         let _ = self.work.light.send(light::Ask::Power);
       }
       Tile::Colour => {

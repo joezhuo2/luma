@@ -273,8 +273,8 @@ fn orbit(u: &mut Ui, a: &App, c: &mut Col, o: &Orbit) {
   for (i, h) in o.habits.iter().take(12).enumerate() {
     let at = c.take(ROW);
     let more = if h.streak > 1 { format!("{} days in a row", h.streak) } else { String::new() };
-    two_lines(u, at.pad2(S12, 0.0).before(56.0), &h.name, &more);
-    u.switch(&format!("habit{i}"), at.pad2(S12, 0.0), h.done, &h.name, Act::Luna(json!({ "type": "habit", "id": h.id, "done": !h.done })));
+    two_lines(u, at.pad2(S12, 0.0).before(52.0), &h.name, &more);
+    u.switch(&format!("habit{i}"), at, h.done, &h.name, Act::Luna(json!({ "type": "habit", "id": h.id, "done": !h.done })));
   }
 }
 

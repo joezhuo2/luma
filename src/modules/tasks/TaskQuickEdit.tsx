@@ -56,7 +56,7 @@ function Chip({
           aria-label={label}
           title={label}
           onClick={(e) => e.stopPropagation()}
-          className={`-mx-1 rounded px-1 text-left transition-colors hover:bg-secondary/60 ${className}`}
+          className={`-mx-1.5 rounded px-1.5 text-left transition-colors hover:bg-secondary/60 ${className}`}
         >
           {children}
         </button>

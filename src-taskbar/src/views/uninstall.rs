@@ -138,7 +138,7 @@ fn list(u: &mut Ui, a: &App, r: Rect) -> f32 {
       row_to(u, a, &p.id, at.after(TICK), SIZE + BUTTON + S8, front(p), &p.name, &detail, Act::None);
       let end = at.before(S4);
       let size = if p.size > 0 { bytes(p.size) } else if s.measuring { "…".into() } else { String::new() };
-      u.text(&size, end.before(BUTTON + S8), BODY.end(), u.t.soft);
+      u.text(&size, at.before(BUTTON + S8 + S12), BODY.end(), u.t.soft);
       u.button(&format!("x{}", p.id), rect(end.r() - BUTTON, at.y + 4.0, BUTTON, BUTTON), b('\u{E74D}', "Uninstall…"), go(Do::One(p.id.clone())));
     }
     c.used()

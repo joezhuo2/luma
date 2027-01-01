@@ -36,7 +36,7 @@ impl Power {
     }
   }
 
-  fn next(self) -> Power {
+  pub fn next(self) -> Power {
     match self {
       Power::Saver => Power::Balanced,
       Power::Balanced => Power::Fast,

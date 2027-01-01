@@ -275,7 +275,7 @@ impl<'a, 'c> Ui<'a, 'c> {
   }
 
   pub fn switch(&mut self, k: &str, r: Rect, on: bool, name: &str, act: Act) {
-    let at = r.right(40.0).boxed(40.0, 22.0);
+    let at = r.before(S12).right(40.0).boxed(40.0, 22.0);
     let p = self.spring(&format!("{k}~sw"), if on { 1.0 } else { 0.0 }, SOFT);
     self.feel(k, r, ROUND, true);
     self.c.fill(at, 11.0, self.t.press.toward(self.t.accent, p.clamp(0.0, 1.0)));

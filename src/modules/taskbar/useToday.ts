@@ -228,6 +228,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
   const habits = useHabitsData().data;
   const { setToday, setAmount } = useHabitActions();
   const { folder, retention } = useObservatorySettings();
+  const habitTurn = useRef<Promise<void>>(Promise.resolve());
 
   const run = async (action: TodayAction): Promise<unknown> => {
     const add = async (name: string, day: string, extra: { notes?: string; startTime?: string; endTime?: string } = {}) => {
@@ -259,11 +260,13 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
       case "habit": {
         const habit = habits?.habits.find((h) => h.id === action.id);
         if (!habit) throw new Error("That habit is not there any more");
-        if (habit.target) await setAmount(habit.id, action.done ? habit.target : 0);
-        else await setToday(habit.id, action.done);
-        const { data, error } = await db.from("habit_checks").select("amount").eq("habit_id", habit.id).eq("day", toLocalDateStr());
-        if (error || !!data?.length !== action.done) throw new Error("Luna could not save the habit");
-        return;
+        const save = async () => {
+          if (habit.target) await setAmount(habit.id, action.done ? habit.target : 0);
+          else await setToday(habit.id, action.done);
+          const { data, error } = await db.from("habit_checks").select("amount").eq("habit_id", habit.id).eq("day", toLocalDateStr());
+          if (error || !!data?.length !== action.done) throw new Error("Luna could not save the habit");
+        };
+        return (habitTurn.current = habitTurn.current.then(save, save));
       }
       case "review": {
         const quiz = parseQuizId(action.id);

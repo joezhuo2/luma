@@ -43,7 +43,7 @@ pub fn draw(u: &mut Ui, a: &mut App, w: usize, all: Rect) {
           }
           u.text(more, rect(r.x, r.y + 140.0, r.w, 34.0), SMALL.lines(2), u.t.soft);
           let line = rect(r.x, r.y + 180.0, r.w, BUTTON);
-          u.text("Do the same for the rest", line.before(48.0), BODY, u.t.text);
+          u.text("Do the same for the rest", line.pad2(S12, 0.0).before(52.0), BODY, u.t.text);
           u.switch("over-every", line, *every, "Do the same for the rest", act(Do::Every));
           let list = vec![(words("Skip"), act(Do::Answer(Choice::Skip))), (words("Keep both"), act(Do::Answer(Choice::Both))), (words(if clash.merge { "Put together" } else { "Replace" }).kind(Kind::Main), act(Do::Answer(Choice::Replace)))];
           u.line_of_buttons("over-b", rect(r.x, r.b() - BUTTON, r.w, BUTTON), true, list);

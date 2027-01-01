@@ -191,7 +191,7 @@ export function ChildTaskRow({
       onDragEnd={() => {
         taskDrag.id = null;
       }}
-      className={`flex items-center gap-2 group/child rounded-md px-1 py-1 hover:bg-secondary/30 ${
+      className={`flex items-center gap-2 group/child -mx-1 rounded-md px-2 py-1 hover:bg-secondary/30 ${
         task.completed ? "opacity-50" : "cursor-grab active:cursor-grabbing"
       }`}
     >

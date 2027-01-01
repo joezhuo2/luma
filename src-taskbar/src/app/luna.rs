@@ -80,6 +80,37 @@ impl App {
     self.call("action", json!({ "action": action }), then)
   }
 
+  pub fn foresee(&mut self, v: &Value) {
+    let (p, now, on) = (&mut self.luna.pomodoro, self.now, v["done"] == true);
+    match v["type"].as_str().unwrap_or("") {
+      "habit" => {
+        let all = self.today_data.orbit.iter_mut().flat_map(|o| &mut o.habits);
+        all.filter(|h| v["id"] == h.id).for_each(|h| h.done = on);
+      }
+      "mood" => {
+        if let Some(o) = &mut self.today_data.orbit {
+          o.mood = v["value"].as_i64();
+        }
+      }
+      "pomodoro" if v["op"] == "start" && !p.running => (p.running, p.ends_at) = (true, (now + p.remaining) * 1000),
+      "pomodoro" if v["op"] == "pause" && p.running => (p.running, p.remaining) = (false, (p.ends_at / 1000 - now).max(0)),
+      "pomodoro-task" => p.task = read(&v["task"]),
+      "pomodoro-duration" if !p.running => {
+        p.work_duration = v["seconds"].as_i64().unwrap_or(p.work_duration);
+        if p.phase == "focus" {
+          p.remaining = p.work_duration;
+        }
+      }
+      _ => {}
+    }
+  }
+
+  fn foresee_again(&mut self) {
+    let mut open: Vec<_> = self.calls.iter().filter_map(|(id, a)| if let Asked::Seen(v) = a { Some((*id, v.clone())) } else { None }).collect();
+    open.sort_by_key(|o| o.0);
+    open.iter().for_each(|(_, v)| self.foresee(v));
+  }
+
   fn start_luna(&mut self) {
     let near = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("luna.exe"))).filter(|p| p.exists());
     match near {
@@ -137,6 +168,9 @@ impl App {
       }
       Event::Down => {
         self.luna_up = false;
+        if self.calls.values().any(|a| matches!(a, Asked::Seen(_))) {
+          self.today_data = self.told.1.clone();
+        }
         self.claude = Default::default();
         self.converter = Default::default();
         self.luna.pomodoro.running = false;
@@ -152,10 +186,15 @@ impl App {
     }
   }
 
-  fn on_reply(&mut self, id: u64, r: Result<Value, String>) {
+  pub fn on_reply(&mut self, id: u64, r: Result<Value, String>) {
     let Some(asked) = self.calls.remove(&id) else { return };
     match (asked, r) {
-      (Asked::Quiet, _) => {}
+      (Asked::Quiet, _) | (Asked::Seen(_), Ok(_)) => {}
+      (Asked::Seen(_), Err(e)) => {
+        (self.luna, self.today_data) = self.told.clone();
+        self.foresee_again();
+        self.say('\u{E783}', &capital(&e), "", Mood::Bad);
+      }
       (Asked::Folder(id), r) => self.folder_picked(id, r.ok()),
       (Asked::Tell(s), Ok(_)) => {
         if !s.is_empty() && !s.contains("not") {
@@ -247,6 +286,8 @@ impl App {
       "snapshot" => {
         let was = self.luna.pomodoro.clone();
         self.luna = read(v);
+        self.told.0 = self.luna.clone();
+        self.foresee_again();
         let p = &self.luna.pomodoro;
         if self.cfg.pill.focus && !was.phase.is_empty() && was.phase != p.phase && was.running {
           let done = was.phase == "focus";
@@ -296,6 +337,8 @@ impl App {
       }
       "today" => {
         self.today_data = read(v);
+        self.told.1 = self.today_data.clone();
+        self.foresee_again();
         self.sending.retain(|s| !s.starts_with("task:"));
         self.remember("today", v.clone());
         self.on_today();

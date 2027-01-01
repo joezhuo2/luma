@@ -43,7 +43,7 @@ export function AiSettings() {
         Row={Row}
         claudeSwitch={
           <Switch
-            checked={Boolean(ai?.claude.subscription)}
+            checked={Boolean((save.isPending ? save.variables.claude?.subscription : undefined) ?? ai?.claude.subscription)}
             onCheckedChange={(subscription) => submit({ claude: { subscription } }, subscription ? "Claude runs on your subscription" : "Claude subscription turned off")}
             disabled={disabled}
             aria-label="Use my Claude subscription"
