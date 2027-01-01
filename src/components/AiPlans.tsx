@@ -126,7 +126,7 @@ export function AiPlans({ Row, claudeSwitch }: { Row: RowType; claudeSwitch: Rea
       {several && (
         <Row title="Try the next account at a limit" description="When an account reaches its plan limit, the next one of the same plan answers. The first in each list is used first. Luna never moves to another provider by itself.">
           <Switch
-            checked={plans.data?.next ?? true}
+            checked={act.isPending && act.variables.action === "next" ? act.variables.on : (plans.data?.next ?? true)}
             onCheckedChange={(on) => act.mutate({ action: "next", on }, { onError: (err) => toast.error("Could not save that", { description: err.message }) })}
             aria-label="Try the next account at a limit"
           />

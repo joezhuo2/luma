@@ -276,6 +276,7 @@ pub struct App {
   pub moments: Vec<Moment>,
   pub seen: HashSet<String>,
   pub calls: HashMap<u64, Asked>,
+  pub told: (Snapshot, Today),
   pub sending: HashSet<String>,
   pub talk: (u32, bool, isize),
   pub dropping: Option<bool>,
@@ -299,6 +300,7 @@ pub enum Asked {
   Clear(Field),
   Mic(u32),
   Written(u32, isize),
+  Seen(Value),
 }
 
 pub const RANGES: [&str; 6] = ["1d", "5d", "1m", "ytd", "1y", "all"];
@@ -333,7 +335,7 @@ impl App {
       luna_up: false, nova_up: false, luna: Default::default(), claude: Default::default(), today_data: Default::default(), stocks: Default::default(), quotes: HashMap::new(), quote_failed: HashMap::new(),
       converter: Default::default(), inspection: None, convert_files: vec![], convert_kind: true, convert_pick: None, convert_busy: false,
       chats: vec![], nova_limits: vec![], own_limits: Ok(vec![]), picked_session: None, answers: HashMap::new(), shown_quiz: false,
-      moments: vec![], seen: HashSet::new(), calls: HashMap::new(), sending: HashSet::new(), talk: (0, false, 0), dropping: None, drop_on: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
+      moments: vec![], seen: HashSet::new(), calls: HashMap::new(), told: Default::default(), sending: HashSet::new(), talk: (0, false, 0), dropping: None, drop_on: None, drag_pin: None, carried: None, clicked: String::new(), clicked_at: Default::default(), level: load::Level::Off, cache,
     };
     a.remembered();
     a.read_limits();
@@ -343,6 +345,7 @@ impl App {
   fn remembered(&mut self) {
     if let Some(v) = std::fs::read(self.cache.join("today.json")).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
       self.today_data = read(&v["today"]);
+      self.told.1 = self.today_data.clone();
       self.stocks = read(&v["stocks"]);
       self.nova_limits = list(&v["limits"]);
       for q in list::<Quote>(&v["quotes"]) {
@@ -606,7 +609,9 @@ impl App {
         self.call(cmd, args, Asked::Tell(String::new()));
       }
       Act::Luna(v) => {
-        self.luna_action(v, Asked::Tell(String::new()));
+        if self.luna_action(v.clone(), Asked::Seen(v.clone())) {
+          self.foresee(&v);
+        }
       }
       Act::OpenLuna(tab) => self.open_luna(tab),
       Act::ClaudePick(id) => self.picked_session = Some(id),

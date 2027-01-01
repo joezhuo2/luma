@@ -368,6 +368,43 @@ fn a_task_is_ticked_once_and_comes_back_when_luna_says_no() {
 }
 
 #[test]
+fn a_habit_switches_at_once_and_goes_back_when_luna_says_no() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  let told = json!({ "at": 1, "orbit": { "habits": [{ "id": "h1", "name": "Gym" }, { "id": "h2", "name": "Read" }] } });
+  let done = |a: &App| -> Vec<bool> { a.today_data.orbit.iter().flat_map(|o| &o.habits).map(|h| h.done).collect() };
+  let tick = |id: &str, on: bool| json!({ "type": "habit", "id": id, "done": on });
+  a.on_state("today", &told);
+  for (i, (id, on)) in [("h1", true), ("h2", true), ("h2", false)].into_iter().enumerate() {
+    a.calls.insert(i as u64, Asked::Seen(tick(id, on)));
+    a.foresee(&tick(id, on));
+  }
+  assert_eq!(done(&a), [true, false]);
+  a.on_state("today", &told);
+  assert_eq!(done(&a), [true, false]);
+  a.on_reply(2, Ok(json!(null)));
+  a.on_reply(0, Err("Luna could not save the habit".into()));
+  assert_eq!(done(&a), [false, true]);
+  a.on_reply(1, Ok(json!(null)));
+  assert_eq!(done(&a), [false, true]);
+}
+
+#[test]
+fn the_timer_starts_and_pauses_at_once() {
+  let dir = tempfile::tempdir().unwrap();
+  let mut a = demo(dir.path(), false);
+  let op = |o: &str| json!({ "type": "pomodoro", "op": o });
+  a.on_state("snapshot", &json!({ "pomodoro": { "phase": "focus", "remaining": 1500, "workDuration": 1500 } }));
+  a.foresee(&json!({ "type": "pomodoro-duration", "seconds": 600 }));
+  a.foresee(&op("start"));
+  let p = &a.luna.pomodoro;
+  assert_eq!((p.running, p.work_duration, p.ends_at), (true, 600, (a.now + 600) * 1000));
+  a.now += 60;
+  a.foresee(&op("pause"));
+  assert_eq!((a.luna.pomodoro.running, a.luna.pomodoro.remaining, a.left()), (false, 540, 540));
+}
+
+#[test]
 fn the_pill_says_where_a_dragged_file_goes() {
   let dir = tempfile::tempdir().unwrap();
   let mut a = App::new(Work::quiet(), dir.path().join("a"), dir.path().join("b"));

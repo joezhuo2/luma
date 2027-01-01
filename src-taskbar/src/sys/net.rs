@@ -388,8 +388,8 @@ pub fn start(tell: impl Fn(Net) + Send + 'static) -> Sender<Ask> {
             w.scan();
           }
         }
-        Ask::Wifi => failed = flip(RadioKind::WiFi).err().unwrap_or_default(),
-        Ask::Bluetooth => failed = flip(RadioKind::Bluetooth).err().unwrap_or_default(),
+        Ask::Wifi => (last, failed) = (None, flip(RadioKind::WiFi).err().unwrap_or_default()),
+        Ask::Bluetooth => (last, failed) = (None, flip(RadioKind::Bluetooth).err().unwrap_or_default()),
         Ask::Tried(..) | Ask::Late => {
           let fine = match &ask {
             Ask::Tried(s, why) => ended(trying.as_ref(), s, *why),
