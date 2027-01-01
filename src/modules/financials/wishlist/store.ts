@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListeners } from "@/lib/data/store";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/data/apiRequest";
 import { applyRead, EMPTY, failRead, parseWishlist, type Cart, type ProductDetails, type WishItem, type Wishlist } from "./model";
@@ -40,8 +41,7 @@ function load(): Wishlist {
 
 let state = load();
 let reading: ReadonlySet<string> = new Set();
-const listeners = new Set<() => void>();
-const tell = () => listeners.forEach((l) => l());
+const { emit: tell, subscribe } = createListeners();
 
 function set(next: Wishlist) {
   state = next;
@@ -52,13 +52,6 @@ function set(next: Wishlist) {
   }
   tell();
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
 
 const setReading = (id: string, on: boolean) => {
   const next = new Set(reading);
