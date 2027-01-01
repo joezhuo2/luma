@@ -23,9 +23,6 @@ impl Drop for World {
   fn drop(&mut self) {
     let me = RegKey::predef(HKEY_CURRENT_USER);
     let _ = me.delete_subkey_all(&self.key);
-    if me.open_subkey(TEST_KEY).is_ok_and(|k| k.enum_keys().next().is_none()) {
-      let _ = me.delete_subkey(TEST_KEY);
-    }
   }
 }
 
@@ -36,7 +33,7 @@ impl World {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     let root = PathBuf::from(root.to_string_lossy().trim_start_matches(r"\\?\"));
-    let key = format!(r"{TEST_KEY}\{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+    let key = format!("{TEST_KEY}{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
     let home = root.join(r"Users\Me");
     let (local, roaming) = (home.join(r"AppData\Local"), home.join(r"AppData\Roaming"));
     let spot = |n: &str| Spot { machine: false, path: format!(r"{key}\{n}") };
