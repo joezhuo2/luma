@@ -53,7 +53,7 @@ import { Allow, ReelsPanel } from "./reels/ReelsPanel";
 import { syncReels } from "./reels/sync";
 import { lookSteps, type NextStep } from "./reels/runs";
 import { showChrome } from "./chrome";
-import { dropStudied, readyStudied, studiedPath } from "./studied";
+import { dropStudied, loadStudied, readyStudied, studiedPath, type Studied } from "./studied";
 import { StudiedPanel, type StudiedActions } from "./StudiedPanel";
 import { studyPrompt } from "./studyPrompt";
 import { useStudied } from "./useStudied";
@@ -156,8 +156,14 @@ export default function PostsPage() {
         return { text: text(new Date()) };
       },
     ];
-    void (onReels ? signalChat.reels(job, said, lookSteps(folder, (f) => text(f.now))) : signalChat.posts(job, said, steps)).then((done) => {
+    void (onReels ? signalChat.reels(job, said, lookSteps(folder, (f) => text(f.now))) : signalChat.posts(job, said, steps)).then(async (done) => {
       if (!done) return;
+      const learned = (all: Studied[]) => all.filter((s) => s.works).length;
+      const now = await loadStudied(folder).catch(() => null);
+      if (now && learned(now) <= learned(list)) {
+        toast.warning("Nothing new was saved under Studied", { description: "Claude's answer in the chat says why." });
+        return;
+      }
       toast.success("The Signal is done", { description: picked.length ? "What it learned is under Studied." : said });
       if (onReels) setReelTab("studied");
       else setTab("studied");

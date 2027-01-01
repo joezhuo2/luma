@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -107,9 +108,18 @@ describe("Studied", () => {
     desktop.on = true;
     vault.files.set("Posts/_studied.md", STUDIED);
     const posts = vi.spyOn(signalChat, "posts").mockResolvedValue(true);
+    const warned = vi.spyOn(toast, "warning");
     render();
-    fireEvent.click(await screen.findByRole("button", { name: "Study X posts that do very well" }));
-    await waitFor(() => expect(posts).toHaveBeenCalledTimes(1));
+    const button = await screen.findByRole("button", { name: "Study X posts that do very well" });
+    fireEvent.click(button);
+    await waitFor(() => expect(warned).toHaveBeenCalledWith("Nothing new was saved under Studied", expect.anything()));
+    expect(screen.queryByText("Why it worked: The hook")).toBeNull();
+    posts.mockImplementation(async () => {
+      vault.files.set("Posts/_studied.md", `${STUDIED}\n## https://x.com/c/status/2000000000000000003\n- works: New\n`);
+      return true;
+    });
+    fireEvent.click(button);
+    await waitFor(() => expect(posts).toHaveBeenCalledTimes(2));
     expect(posts.mock.calls[0][1]).toBe("Study X posts that do very well");
     expect(await screen.findByText("Why it worked: The hook")).toBeInTheDocument();
   });
