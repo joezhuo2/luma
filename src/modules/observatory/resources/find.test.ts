@@ -32,7 +32,7 @@ vi.mock("@/hooks/useVault", () => ({
 
 let current: PdfDoc;
 const readVaultBinary = vi.fn(async (_path: string) => new ArrayBuffer(4));
-vi.mock("@/lib/vaultNative", async (orig) => ({ ...(await orig<object>()), readVaultBinary: (p: string) => readVaultBinary(p) }));
+vi.mock("@/lib/native/vaultNative", async (orig) => ({ ...(await orig<object>()), readVaultBinary: (p: string) => readVaultBinary(p) }));
 vi.mock("./pdf", () => ({
   openPdf: vi.fn(async () => ({ numPages: current.pages.length, loadingTask: { destroy: vi.fn(async () => {}) } })),
   readPdf: vi.fn(async () => structuredClone(current)),
@@ -40,7 +40,7 @@ vi.mock("./pdf", () => ({
 }));
 type Call = { system: string; messages: { content: { type: string; text?: string }[] }[] };
 const askAi = vi.fn(async (_i: Call) => "");
-vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), askAi: (i: Call) => askAi(i) }));
+vi.mock("@/lib/ai/ai", async (orig) => ({ ...(await orig<object>()), askAi: (i: Call) => askAi(i) }));
 HTMLCanvasElement.prototype.toDataURL = () => "data:image/png;base64,iVBORw0K";
 
 const { countPages, findQuestions } = await import("./find");

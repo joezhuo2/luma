@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
-import { undoToast } from "@/lib/undo";
+import { undoToast } from "@/lib/app/undo";
 import { deleteChat, listChats, loadChat, type AskChat, type ChatHead } from "./askChats";
 import { ChatRow } from "./ChatRow";
 import { errorText } from "./errorText";

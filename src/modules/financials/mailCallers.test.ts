@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Transaction } from "@/contexts/AppContext";
-import type { MailItem, MailSubscription } from "@/lib/mail";
+import type { MailItem, MailSubscription } from "@/lib/mail/mail";
 
 const h = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
-vi.mock("@/lib/localDb", () => ({ db: { from: () => ({ select: async () => ({ data: h.rows, error: null }) }) } }));
+vi.mock("@/lib/data/localDb", () => ({ db: { from: () => ({ select: async () => ({ data: h.rows, error: null }) }) } }));
 
-import { planBankImport } from "@/lib/bank";
-import { mailPurchases, subscriptionCharge, upcomingBills } from "@/lib/mailPurchases";
-import { subscriptions } from "@/lib/subscriptions";
+import { planBankImport } from "@/lib/finance/bank";
+import { mailPurchases, subscriptionCharge, upcomingBills } from "@/lib/mail/mailPurchases";
+import { subscriptions } from "@/lib/mail/subscriptions";
 import { importMailTransactions } from "./mailImport";
 
 const TODAY = "2026-12-10";

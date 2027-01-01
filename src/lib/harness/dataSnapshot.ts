@@ -1,6 +1,6 @@
 import type { FinancialCategory, Task, TaskCategory, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
-import { amountLabel } from "@/lib/finance";
+import { amountLabel } from "@/lib/finance/finance";
 
 export const SNAPSHOT_EVENT_DAYS = 14;
 export const SNAPSHOT_TRANSACTION_DAYS = 60;

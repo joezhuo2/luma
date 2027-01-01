@@ -1,5 +1,5 @@
-import { askAi } from "@/lib/ai";
-import { assistantAi } from "@/lib/assistantSettings";
+import { askAi } from "@/lib/ai/ai";
+import { assistantAi } from "@/lib/settings/assistantSettings";
 
 export type TidyAction = { type: "tidy"; name: string; site: string; folders: string[] };
 

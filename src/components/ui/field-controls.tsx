@@ -23,7 +23,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { cn, toLocalDateStr } from "@/lib/utils";
-import { parseTimeInput, suggestTimes } from "@/lib/timeInput";
+import { parseTimeInput, suggestTimes } from "@/lib/calendar/timeInput";
 
 /* ── shared styling ── */
 

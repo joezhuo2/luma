@@ -6,15 +6,15 @@ import { Button } from "@/components/ui/button";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { askAi } from "@/lib/ai";
-import { useAssistantAi } from "@/lib/assistantSettings";
+import { askAi } from "@/lib/ai/ai";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
 import { toLocalDateStr } from "@/lib/utils";
 import { errorText } from "@/modules/observatory/errorText";
 import { WAITING_OPTIONS } from "./JobDialog";
 import { debriefInput, parseDebrief, type Debrief as Notes } from "./jobsAi";
 import { localNow } from "./noteBody";
 import { AssistantHint, Field, SectionTitle } from "./shared";
-import { useStored } from "./stored";
+import { useStored } from "@/lib/data/stored";
 import type { Job, JobEdit, JobFields, Waiting } from "./model";
 
 const EMPTY = { text: "", notes: null as Notes | null };

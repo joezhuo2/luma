@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
-import { acbCsv, acbReport, downloadText, isTaxable } from "@/lib/acbReport";
-import { formatMoney, type Dividend, type FxConversion, type TradeCurrency, type TradeEvent } from "@/lib/trades";
-import { dividendSummary } from "@/lib/tradeLedger";
+import { acbCsv, acbReport, downloadText, isTaxable } from "@/lib/trades/acbReport";
+import { formatMoney, type Dividend, type FxConversion, type TradeCurrency, type TradeEvent } from "@/lib/trades/trades";
+import { dividendSummary } from "@/lib/trades/tradeLedger";
 import { DataTable, EmailLink, Empty, Td, Th } from "./shared";
 import { pnlClass, qtyLabel, shortDate } from "./format";
 

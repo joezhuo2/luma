@@ -1,5 +1,5 @@
-import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
-import { getVaultStatus } from "@/lib/vaultNative";
+import { changeNote, readNoteOrNull } from "@/lib/notes/noteFiles";
+import { getVaultStatus } from "@/lib/native/vaultNative";
 import { localNow } from "@/modules/jobs/noteBody";
 import { ANALYSIS_FILE, MAX_TO_ANALYSE } from "./analysis";
 import { cardFormat, cardRules } from "./answerCards";

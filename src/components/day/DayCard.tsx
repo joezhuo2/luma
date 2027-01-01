@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { CalendarRange, CheckCheck, Timer, type LucideIcon } from "lucide-react";
 import { CardFrame } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
-import { appUi } from "@/lib/appUi";
-import { DAY_SECTIONS, isPast, nextRow, SECTION_LABEL, SECTION_PAGE, type DayRow } from "@/lib/dayTimeline";
-import { KINDS } from "@/lib/items";
-import { openItem } from "@/lib/openItem";
+import { appUi } from "@/lib/app/appUi";
+import { DAY_SECTIONS, isPast, nextRow, SECTION_LABEL, SECTION_PAGE, type DayRow } from "@/lib/calendar/dayTimeline";
+import { KINDS } from "@/lib/items/items";
+import { openItem } from "@/lib/items/openItem";
 import { cn } from "@/lib/utils";
 import { useClock, useDay } from "./useDay";
 

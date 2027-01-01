@@ -21,8 +21,8 @@ vi.mock("@/modules/jobs/noteBody", async (original) => ({
   ...(await original<typeof import("@/modules/jobs/noteBody")>()),
   createNote: async (folder: string, slug: string, body: string) => (fake.files.set(`${folder}/${slug}.md`, body), `${folder}/${slug}.md`),
 }));
-vi.mock("@/lib/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/noteFiles")>()),
+vi.mock("@/lib/notes/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
   readNoteOrNull: async (path: string) => (fake.files.has(path) ? { content: fake.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = fake.files.get(path) ?? null;

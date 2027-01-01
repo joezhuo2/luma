@@ -2,17 +2,17 @@ import { act, fireEvent, render as rtlRender, screen, waitFor } from "@testing-l
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { assistantSettings } from "@/lib/assistantSettings";
-import { browserDesk } from "@/lib/claudeBrowser";
-import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
+import { assistantSettings } from "@/lib/settings/assistantSettings";
+import { browserDesk } from "@/lib/ai/claudeBrowser";
+import type { AskAiInput, AiStreamEvent, ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 
 const fake = vi.hoisted(() => ({ saved: new Map<string, unknown>(), stream: vi.fn(), run: vi.fn(), chrome: vi.fn(), analysis: vi.fn(), subscription: false, browser: "never", trash: vi.fn(async () => ({ path: "" })) }));
 vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription, browser: fake.browser } }) }));
-vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
-vi.mock("@/lib/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
-vi.mock("@/lib/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
+vi.mock("@/lib/ai/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai/ai")>()), streamAi: fake.stream, streamRun: fake.run, fetchAiStatus: async () => ({ claude: { subscription: fake.subscription, browser: fake.browser } }) }));
+vi.mock("@/lib/native/platform", async (original) => ({ ...(await original<typeof import("@/lib/native/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/ai/chatImages", async (original) => ({ ...(await original<typeof import("@/lib/ai/chatImages")>()), loadImage: async (name: string) => ({ name, mediaType: "image/png", data: "AAAA" }) }));
+vi.mock("@/lib/native/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/native/vaultNative")>()), readVaultBinary: async () => new ArrayBuffer(1), trashVaultPath: fake.trash }));
 vi.mock("./routine", async (original) => ({ ...(await original<typeof import("./routine")>()), openChrome: fake.chrome, readyRoutine: async () => null, vaultFolder: async () => "C:\\vault" }));
 vi.mock("./analysis", async (original) => ({ ...(await original<typeof import("./analysis")>()), readyAnalysis: fake.analysis }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({
@@ -22,8 +22,8 @@ vi.mock("@/modules/observatory/askChats", async (original) => ({
   loadChat: async (_f: string, _s: string, head: { id: string }) => fake.saved.get(head.id) ?? null,
 }));
 const files = vi.hoisted(() => new Map<string, string>());
-vi.mock("@/lib/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/noteFiles")>()),
+vi.mock("@/lib/notes/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
   readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
 }));
 const applyActions = vi.hoisted(() => vi.fn());

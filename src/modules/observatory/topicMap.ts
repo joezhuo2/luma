@@ -1,6 +1,6 @@
 import { createVaultNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import type { AiStreamEvent } from "@/lib/ai";
-import { parseFrontmatter } from "@/lib/vaultNative";
+import type { AiStreamEvent } from "@/lib/ai/ai";
+import { parseFrontmatter } from "@/lib/native/vaultNative";
 import { patchNote } from "./model";
 import { readOrNull } from "./resources/process";
 

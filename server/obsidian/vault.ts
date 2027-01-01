@@ -12,9 +12,9 @@ import {
   sortNotesByDate,
   type QuickAddResult,
   type VaultNoteDetail,
-} from "../../src/lib/vaultCore";
+} from "../../src/lib/notes/vaultCore";
 
-// Parsing, search, and quick-add formatting live in src/lib/vaultCore.ts so
+// Parsing, search, and quick-add formatting live in src/lib/notes/vaultCore.ts so
 // the desktop app's native vault shares them. Re-exported for existing callers.
 export {
   VaultError,
@@ -30,14 +30,14 @@ export {
   stripMarkdown,
   toSummary,
   upsertFrontmatterTags,
-} from "../../src/lib/vaultCore";
+} from "../../src/lib/notes/vaultCore";
 export type {
   QuickAddResult,
   SearchHit,
   TagUpsert,
   VaultNote,
   VaultNoteDetail,
-} from "../../src/lib/vaultCore";
+} from "../../src/lib/notes/vaultCore";
 
 /** Directories inside a vault that are never notes. */
 const IGNORED = [

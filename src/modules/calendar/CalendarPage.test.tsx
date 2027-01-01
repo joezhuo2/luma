@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { appUi } from "@/lib/appUi";
-import { sendTo } from "@/lib/sendTo";
+import { appUi } from "@/lib/app/appUi";
+import { sendTo } from "@/lib/items/sendTo";
 
 const add = vi.hoisted(() => vi.fn());
 const create = vi.hoisted(() => vi.fn());

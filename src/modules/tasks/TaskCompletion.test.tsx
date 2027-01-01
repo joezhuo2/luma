@@ -21,8 +21,8 @@ vi.mock("@/contexts/AppContext", () => ({
   useTasks: () => tasks,
   useLoadError: () => false,
 }));
-vi.mock("@/lib/appActivity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/appActivity")>()),
+vi.mock("@/lib/app/appActivity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/app/appActivity")>()),
   useAppActivity: () => ({ visible: true, still }),
 }));
 // The capacity bar and the timer read the calendar and the Pomodoro store; not under test here.

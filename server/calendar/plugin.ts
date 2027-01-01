@@ -18,6 +18,7 @@ import {
   splitCalendarId,
   updateEvent,
 } from "./events";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/calendar";
 const EVENTS_ROUTE = "/events/";
@@ -36,7 +37,7 @@ function sendError(res: ServerResponse, err: unknown) {
     sendJson(res, err.status, { error: err.message });
     return;
   }
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   console.error("[calendar] request failed:", message);
   sendJson(res, 500, { error: message });
 }
@@ -182,7 +183,7 @@ async function handleAuthCallback(
   try {
     await auth.persistTokens();
   } catch (err) {
-    sendCallbackPage(res, 500, "Google Calendar was not saved", err instanceof Error ? err.message : String(err), returnUrl);
+    sendCallbackPage(res, 500, "Google Calendar was not saved", errorText(err), returnUrl);
     return;
   }
 

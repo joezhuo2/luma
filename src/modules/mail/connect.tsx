@@ -4,9 +4,9 @@ import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { Button } from "@/components/ui/button";
-import { PROVIDER_LABEL, startMailAuth, type MailAccount, type MailProvider, type MailStatus } from "@/lib/mail";
-import { isDesktop, openExternal } from "@/lib/platform";
-import { errorText } from "./courier";
+import { PROVIDER_LABEL, startMailAuth, type MailAccount, type MailProvider, type MailStatus } from "@/lib/mail/mail";
+import { isDesktop, openExternal } from "@/lib/native/platform";
+import { errorText } from "@/lib/values";
 
 const MISSING_ENV: Record<MailProvider, string[]> = {
   google: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],

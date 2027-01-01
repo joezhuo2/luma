@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { SendTo } from "./SendTo";
 
 afterEach(() => appUi.setOneBox(null));

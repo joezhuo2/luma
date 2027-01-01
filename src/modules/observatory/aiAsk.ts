@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { askAiWithUsage, parseJsonReply, streamAi, type AiContentPart, type AiEffort, type AiMessage, type AiProvider, type AiStreamEvent } from "@/lib/ai";
-import { parseFrontmatter, readVaultBinary } from "@/lib/vaultNative";
+import { askAiWithUsage, parseJsonReply, streamAi, type AiContentPart, type AiEffort, type AiMessage, type AiProvider, type AiStreamEvent } from "@/lib/ai/ai";
+import { parseFrontmatter, readVaultBinary } from "@/lib/native/vaultNative";
 import { canvasImage, imagePart, type AiImage } from "./aiImages";
 import type { CaptureTurn } from "./aiStudy";
 import { plural, topicPath, type Topic } from "./model";

@@ -1,4 +1,4 @@
-import { startFrameLoop } from "@/lib/frameLoop";
+import { startFrameLoop } from "@/lib/motion/frameLoop";
 
 const STILL_TIME = 6;
 

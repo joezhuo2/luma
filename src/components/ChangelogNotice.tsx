@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { changelogSince, takeUpdatedFrom } from "@/lib/changelog";
-import { changelogSettings } from "@/lib/changelogSettings";
+import { changelogSince, takeUpdatedFrom } from "@/lib/app/changelog";
+import { changelogSettings } from "@/lib/settings/changelogSettings";
 
 const ChangelogDialog = lazy(() => import("@/components/ChangelogDialog").then((m) => ({ default: m.ChangelogDialog })));
 

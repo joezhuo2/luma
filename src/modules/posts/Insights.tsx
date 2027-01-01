@@ -2,13 +2,13 @@ import { useMemo } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { LazyList } from "@/components/ui/lazy-list";
 import { Markdown } from "@/components/Markdown";
-import { useAssistantAi } from "@/lib/assistantSettings";
-import { formatDay } from "@/lib/mail";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { formatDay } from "@/lib/mail/mail";
 import { AssistantHint } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
 import { firstLine, PLATFORM_LABEL, type Post } from "./model";
 import { median, MIN_RATED, numbers, type Group, type Rated } from "./lessons";
-import type { CardSize } from "@/lib/cardLayout";
+import type { CardSize } from "@/lib/cards/cardLayout";
 import { PanelBody, ShortNote } from "./RoutineCards";
 
 const DIGITS = new Intl.NumberFormat("en-US");

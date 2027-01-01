@@ -27,7 +27,7 @@ const habitsData = {
 };
 vi.mock("@/hooks/useHabits", () => ({ useHabitsData: () => ({ data: habitsData }) }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: undefined }) }));
-vi.mock("@/lib/platform", () => ({ isDesktop: () => false, usesSidecar: () => false }));
+vi.mock("@/lib/native/platform", () => ({ isDesktop: () => false, usesSidecar: () => false }));
 
 const shown = vi.fn();
 class FakeNotification {
@@ -38,8 +38,8 @@ class FakeNotification {
 }
 
 import NotificationScheduler from "./NotificationScheduler";
-import { notifySettings } from "@/lib/notifySettings";
-import { habitReminders } from "@/lib/habitReminders";
+import { notifySettings } from "@/lib/settings/notifySettings";
+import { habitReminders } from "@/lib/orbit/habitReminders";
 
 const flush = () => act(async () => undefined);
 

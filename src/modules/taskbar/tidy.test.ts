@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { assistantSettings } from "@/lib/assistantSettings";
+import { assistantSettings } from "@/lib/settings/assistantSettings";
 import { pickFolder } from "./tidy";
 
 const askAi = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<object>()), askAi }));
+vi.mock("@/lib/ai/ai", async (original) => ({ ...(await original<object>()), askAi }));
 
 const file = { type: "tidy" as const, name: "invoice.pdf", site: "bank.com", folders: ["Documents", "Tax"] };
 

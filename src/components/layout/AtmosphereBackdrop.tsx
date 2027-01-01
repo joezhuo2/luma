@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import StarCanvas from "@/components/layout/StarCanvas";
 import { useSkyScene } from "@/hooks/useSkyScene";
-import { appActivity } from "@/lib/appActivity";
-import { useBackdropStill } from "@/lib/backdropSlot";
-import { useAtmosphere } from "@/lib/atmosphereStore";
-import { onBackdropFpsChange, startFrameLoop } from "@/lib/frameLoop";
-import { backdropFps } from "@/lib/perfSettings";
-import { auroraStrength, moonPath, pineRidge, starVisibility, type SkyWeather } from "@/lib/atmosphereScene";
+import { appActivity } from "@/lib/app/appActivity";
+import { useBackdropStill } from "@/lib/weather/backdropSlot";
+import { useAtmosphere } from "@/lib/weather/atmosphereStore";
+import { onBackdropFpsChange, startFrameLoop } from "@/lib/motion/frameLoop";
+import { backdropFps } from "@/lib/settings/perfSettings";
+import { auroraStrength, moonPath, pineRidge, starVisibility, type SkyWeather } from "@/lib/weather/atmosphereScene";
 
 const PRECIP_FPS = 30;
 const MAX_DPR = 1.5;

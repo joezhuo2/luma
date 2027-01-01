@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render as rtlRender, screen } from "@testing-library/react";
-import { appActivity } from "@/lib/appActivity";
+import { appActivity } from "@/lib/app/appActivity";
 import type { ReactElement } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";

@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CardContext, cardSettings } from "@/components/cards/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { CardValues } from "@/lib/cardLayout";
-import { buildReview, type ReviewPeriod } from "@/lib/orbitReview";
-import { orbitStore } from "@/lib/orbitStore";
+import type { CardValues } from "@/lib/cards/cardLayout";
+import { buildReview, type ReviewPeriod } from "@/lib/orbit/orbitReview";
+import { orbitStore } from "@/lib/orbit/orbitStore";
 import cards from "./cards";
 
 const asked = vi.hoisted(() => [] as string[]);

@@ -1,12 +1,12 @@
 import { AnimatePresence, m } from "framer-motion";
 import { Lightbulb, X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
-import type { Hint } from "@/lib/hints";
-import { hintStore, useHintIndex } from "@/lib/hintStore";
-import { itemKey, type Item } from "@/lib/items";
-import { openItem } from "@/lib/openItem";
-import { sendTo } from "@/lib/sendTo";
-import { undoToast } from "@/lib/undo";
+import type { Hint } from "@/lib/items/hints";
+import { hintStore, useHintIndex } from "@/lib/items/hintStore";
+import { itemKey, type Item } from "@/lib/items/items";
+import { openItem } from "@/lib/items/openItem";
+import { sendTo } from "@/lib/items/sendTo";
+import { undoToast } from "@/lib/app/undo";
 import type { TabId } from "@/modules/registry";
 
 const NONE: Hint[] = [];

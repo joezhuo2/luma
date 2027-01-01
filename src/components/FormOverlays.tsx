@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { recordRecent } from "@/lib/recents";
-import { LazyTaskForm, LazyTransactionDrawer } from "@/lib/viewLoader";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { recordRecent } from "@/lib/items/recents";
+import { LazyTaskForm, LazyTransactionDrawer } from "@/lib/motion/viewLoader";
 
 const closeTaskForm = () => {
   appUi.setShowTaskForm(false);

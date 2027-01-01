@@ -10,6 +10,7 @@ import type { FetchedMessage, MailConfig, StoredAccount } from "../mail/types";
 import { parseTradesCsv, parseWealthsimpleEmail } from "./parse";
 import { createTradesStore, toTradesData } from "./store";
 import type { Dividend, FxConversion, HoldingStyle, MissedKind, MissedTrade, TradeEvent, TradeEventDay, TradeGrade, TradeJournal, TradesData } from "./types";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/trades";
 const GMAIL_QUERY = 'from:wealthsimple.com subject:("your order has" OR "your funds have been converted" OR dividend)';
@@ -37,7 +38,7 @@ function sendError(res: ServerResponse, err: unknown) {
     sendJson(res, err.status, { error: err.message });
     return;
   }
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   console.error("[trades] request failed:", message);
   sendJson(res, 500, { error: message });
 }
@@ -256,7 +257,7 @@ export function createTradesMiddleware(
       try {
         await syncAccount(account);
       } catch (err) {
-        found.push({ account: account.email, message: err instanceof Error ? err.message : String(err) });
+        found.push({ account: account.email, message: errorText(err) });
       }
     }
     errors = found;

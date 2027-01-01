@@ -16,12 +16,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { useHabitActions, useHabitsData } from "@/hooks/useHabits";
 import { AutoPicker } from "@/modules/orbit/AutoPicker";
-import { autoHabits, autoHint, useAutoHabits } from "@/lib/autoHabits";
+import { autoHabits, autoHint, useAutoHabits } from "@/lib/orbit/autoHabits";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { NumberInput } from "@/components/ui/number-input";
-import { HABIT_NAME_MAX, HABIT_UNIT_MAX, type Habit } from "@/lib/habits";
-import { MAX_HABIT_REMINDERS_PER_DAY, habitReminders, useHabitReminders } from "@/lib/habitReminders";
-import { currentPalette } from "@/lib/look";
+import { HABIT_NAME_MAX, HABIT_UNIT_MAX, type Habit } from "@/lib/orbit/habits";
+import { MAX_HABIT_REMINDERS_PER_DAY, habitReminders, useHabitReminders } from "@/lib/orbit/habitReminders";
+import { currentPalette } from "@/lib/settings/look";
 
 const WEEKDAY_BUTTONS = [
   { day: 1, label: "Mo" },

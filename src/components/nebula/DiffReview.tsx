@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { keyLabel, pressed, useKeymapOverrides } from "@/lib/keymap";
+import { keyLabel, pressed, useKeymapOverrides } from "@/lib/settings/keymap";
 import { harnessNative } from "@/lib/harness/native";
 import {
   stepFile,

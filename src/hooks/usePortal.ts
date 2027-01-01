@@ -1,9 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { isDesktop } from "@/lib/platform";
-import { createPortalUnloader } from "@/lib/portalLifecycle";
-import { onPortalEvent, onPortalIcon, prunePortal, unloadPortalApp } from "@/lib/portalNative";
-import { portal } from "@/lib/portalStore";
-import { perfSettings } from "@/lib/perfSettings";
+import { isDesktop } from "@/lib/native/platform";
+import { createPortalUnloader } from "@/lib/portal/portalLifecycle";
+import { onPortalEvent, onPortalIcon, prunePortal, unloadPortalApp } from "@/lib/native/portalNative";
+import { portal } from "@/lib/portal/portalStore";
+import { perfSettings } from "@/lib/settings/perfSettings";
 
 let sessionStarted = false;
 

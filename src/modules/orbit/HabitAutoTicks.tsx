@@ -4,9 +4,9 @@ import { useHabitActions, useHabitsData } from "@/hooks/useHabits";
 import { historyQuery } from "@/hooks/useOrbitReview";
 import { useToday } from "@/hooks/useToday";
 import { useVaultNotes } from "@/hooks/useVault";
-import { applicationsIn, ticksDue, useAutoHabits, type AutoKind } from "@/lib/autoHabits";
-import { dayOfInstant } from "@/lib/orbitReview";
-import { isDesktop } from "@/lib/platform";
+import { applicationsIn, ticksDue, useAutoHabits, type AutoKind } from "@/lib/orbit/autoHabits";
+import { dayOfInstant } from "@/lib/orbit/orbitReview";
+import { isDesktop } from "@/lib/native/platform";
 import { addDays } from "@/lib/utils";
 import { githubQuery, useOrbitMail, usePcTimes } from "@/modules/orbit/sources";
 

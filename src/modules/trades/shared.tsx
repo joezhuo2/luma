@@ -1,15 +1,16 @@
 import { m } from "framer-motion";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { WhenNear } from "@/components/ui/when-near";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import type { ReactNode } from "react";
 import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { IconLink } from "@/components/ui/icon-button";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { isDesktop, openExternal } from "@/lib/platform";
-import { BAD, GOOD } from "@/lib/palette";
+import { isDesktop, openExternal } from "@/lib/native/platform";
+import { BAD, GOOD } from "@/lib/settings/palette";
+import { errorText } from "@/lib/values";
 
 export function EmailLink({ url }: { url?: string }) {
   if (!url) return <span className="text-muted-foreground">-</span>;
@@ -22,7 +23,7 @@ export function EmailLink({ url }: { url?: string }) {
       onClick={(e) => {
         if (!isDesktop()) return;
         e.preventDefault();
-        openExternal(url).catch((err) => toast.error("Could not open the email", { description: err instanceof Error ? err.message : String(err) }));
+        openExternal(url).catch((err) => toast.error("Could not open the email", { description: errorText(err) }));
       }}
     />
   );

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, Clock, Copy, Hourglass, ImageOff, ImagePlay, Lightbulb, MessageSquareOff, MessageSquarePlus, Pencil, PencilLine, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
-import { morphed } from "@/lib/motion";
+import { morphed } from "@/lib/motion/motion";
 import { firstCommentOf, firstPart, mediaOf, type Post } from "./model";
 import { stillUnknown } from "./postsAi";
 import { TextEditor } from "./TextEditor";

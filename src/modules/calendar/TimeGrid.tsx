@@ -3,11 +3,11 @@ import { m } from "framer-motion";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { parseRecurrence, type CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { Task } from "@/contexts/AppContext";
-import { taskColor, tasksForDate } from "@/lib/horizonDots";
-import { usePerfSettings } from "@/lib/perfSettings";
-import { useAppActivity } from "@/lib/appActivity";
+import { taskColor, tasksForDate } from "@/lib/calendar/horizonDots";
+import { usePerfSettings } from "@/lib/settings/perfSettings";
+import { useAppActivity } from "@/lib/app/appActivity";
 import { useToday } from "@/hooks/useToday";
-import { MINUTES_PER_DAY, daysBetween, draggedStart, dropSlot, fromMinutes, layoutDay, resizedSpan, shiftedSpan, snapMinutes } from "@/lib/timeGrid";
+import { MINUTES_PER_DAY, daysBetween, draggedStart, dropSlot, fromMinutes, layoutDay, resizedSpan, shiftedSpan, snapMinutes } from "@/lib/calendar/timeGrid";
 
 /** Height of one hour, in px. */
 const HOUR_PX = 48;

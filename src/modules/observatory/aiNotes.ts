@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { fetchRawNote, useVaultNotes } from "@/hooks/useVault";
-import { parseFrontmatter } from "@/lib/vaultNative";
+import { parseFrontmatter } from "@/lib/native/vaultNative";
 import { useObservatorySettings } from "./settings";
 
 export interface AiNote { path: string; title: string; kind: string; status: string; source: string; day: string; mtime: number }

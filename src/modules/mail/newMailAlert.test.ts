@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MailItem } from "@/lib/mail";
+import type { MailItem } from "@/lib/mail/mail";
 import { newMailAlert } from "./newMailAlert";
 
 const mail = (id: string, from: string, subject: string, hour: number) =>

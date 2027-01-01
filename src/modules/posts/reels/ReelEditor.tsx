@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/modules/jobs/shared";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
 import type { Reel, ReelFields } from "./model";
 
 const FIELDS = [

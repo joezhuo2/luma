@@ -1,17 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai";
+import type { ClaudeRunEvent, ClaudeRunInput } from "@/lib/ai/ai";
 import type { AskChat } from "@/modules/observatory/askChats";
 import { reelNote, EMPTY_REEL } from "./model";
 
 const fake = vi.hoisted(() => ({ run: vi.fn(), saved: new Map<string, unknown>(), files: new Map<string, string>() }));
-vi.mock("@/lib/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai")>()), streamRun: fake.run }));
-vi.mock("@/lib/platform", async (original) => ({ ...(await original<typeof import("@/lib/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/ai/ai", async (original) => ({ ...(await original<typeof import("@/lib/ai/ai")>()), streamRun: fake.run }));
+vi.mock("@/lib/native/platform", async (original) => ({ ...(await original<typeof import("@/lib/native/platform")>()), isDesktop: () => true }));
 vi.mock("../routine", async (original) => ({ ...(await original<typeof import("../routine")>()), openChrome: async () => true, vaultFolder: async () => "C:\\vault" }));
 vi.mock("../chatAi", async (original) => ({ ...(await original<typeof import("../chatAi")>()), recentWork: async () => "" }));
 vi.mock("@/hooks/useVault", async (original) => ({ ...(await original<typeof import("@/hooks/useVault")>()), fetchVaultNotes: async () => [] }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<typeof import("@/modules/observatory/askChats")>()), saveChat: async (_: string, chat: AskChat) => void fake.saved.set(chat.id, structuredClone(chat)) }));
-vi.mock("@/lib/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/noteFiles")>()),
+vi.mock("@/lib/notes/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
   readNoteOrNull: async (path: string) => (fake.files.has(path) ? { content: fake.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = fake.files.get(path) ?? null;

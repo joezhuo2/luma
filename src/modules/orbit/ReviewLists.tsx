@@ -17,10 +17,10 @@ import {
   weekOfPeriod,
   type AgendaItem,
   type Trend,
-} from "@/lib/orbitReview";
-import { openItem } from "@/lib/openItem";
-import { noteRef } from "@/lib/items";
-import { useStored } from "@/modules/jobs/stored";
+} from "@/lib/orbit/orbitReview";
+import { openItem } from "@/lib/items/openItem";
+import { noteRef } from "@/lib/items/items";
+import { useStored } from "@/lib/data/stored";
 import { itemsOf, MoreRows, NameList, rowsIn, Stat, STATS_PX } from "@/modules/orbit/bits";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
 

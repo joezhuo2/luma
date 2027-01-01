@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
-import { readVaultBinary } from "@/lib/vaultNative";
+import { readVaultBinary } from "@/lib/native/vaultNative";
 
 const VaultPdf = lazy(() => import("./VaultPdf"));
 const Diagram = lazy(() => import("./Diagram"));

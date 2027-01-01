@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { useFinancialCategories, useTransactions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { UNCATEGORISED } from "@/lib/finance";
-import { useIsInstalled } from "@/lib/installedModules";
-import { mailWasConnected } from "@/lib/mail";
-import { usesSidecar } from "@/lib/platform";
+import { UNCATEGORISED } from "@/lib/finance/finance";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { usesSidecar } from "@/lib/native/platform";
 
 export const FIELD = "w-full bg-secondary/50 rounded-lg px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50";
 export const CARD_TITLE = "text-xs text-muted-foreground uppercase tracking-widest";

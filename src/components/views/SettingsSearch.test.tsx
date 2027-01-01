@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { appUi } from "@/lib/appUi";
-import { KEYMAP_GROUP_SECTIONS, SETTINGS_SECTIONS } from "@/lib/settingsSections";
+import { appUi } from "@/lib/app/appUi";
+import { KEYMAP_GROUP_SECTIONS, SETTINGS_SECTIONS } from "@/lib/settings/settingsSections";
 
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => false }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => false }));
 vi.mock("@/hooks/useGlobalHotkey", () => ({ useGlobalHotkeys: () => ({ statuses: null }) }));
 vi.mock("@/hooks/useVault", () => ({
   useVaultStatus: () => ({ data: null }),
@@ -15,7 +15,7 @@ vi.mock("@/hooks/useMail", () => ({
   useSaveMailAi: () => ({ mutate: () => {}, isPending: false }),
   useSaveMailCache: () => ({ mutate: () => {}, isPending: false }),
 }));
-vi.mock("@/lib/ai", async (orig) => ({
+vi.mock("@/lib/ai/ai", async (orig) => ({
   ...(await orig<object>()),
   useAiStatus: () => ({ data: null }),
   AI_PLANS: ["claude", "codex", "gemini"],

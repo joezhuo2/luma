@@ -1,6 +1,6 @@
 import { Play, RefreshCw } from "lucide-react";
 import { useShortcut } from "@/hooks/useShortcut";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { IconButton } from "@/components/ui/icon-button";
 import { useCourseResources } from "./resources/ingest";
 import { useCoursesTopics } from "./useObservatory";

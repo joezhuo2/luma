@@ -12,8 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AI_PROVIDER_LABELS } from "@/lib/ai";
-import { isDesktop } from "@/lib/platform";
+import { AI_PROVIDER_LABELS } from "@/lib/ai/ai";
+import { isDesktop } from "@/lib/native/platform";
 import { DEEP_SKY } from "./deepsky/deepsky";
 import { errorText } from "./errorText";
 import { IconButton } from "@/components/ui/icon-button";

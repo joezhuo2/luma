@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { AiModelInput } from "@/components/AiAreaFields";
 import { ThemedSelect } from "@/components/ui/field-controls";
-import { AI_PROVIDER_LABELS, type AiChoice } from "@/lib/ai";
-import { AI_FEATURES, assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
+import { AI_PROVIDER_LABELS, type AiChoice } from "@/lib/ai/ai";
+import { AI_FEATURES, assistantSettings, useAssistantSettings } from "@/lib/settings/assistantSettings";
 
 type RowType = (props: { title: string; description: string; children: ReactNode }) => ReactNode;
 

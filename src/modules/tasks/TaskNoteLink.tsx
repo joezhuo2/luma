@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { useVaultNotes } from "@/hooks/useVault";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { IconButton } from "@/components/ui/icon-button";
 import type { TabId } from "@/components/layout/Navigation";
 

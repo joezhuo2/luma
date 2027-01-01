@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { apiRequest } from "@/lib/apiRequest";
+import { apiRequest } from "@/lib/data/apiRequest";
 import { applyRead, EMPTY, failRead, parseWishlist, type Cart, type ProductDetails, type WishItem, type Wishlist } from "./model";
+import { errorText } from "@/lib/values";
 
 export const WISHLIST_KEY = "luna-wishlist";
 export const DAMAGED_KEY = "luna-wishlist-damaged";
@@ -128,7 +129,7 @@ export const wishlist = {
       const read = await readLink(item.url);
       wishlist.change(id, (i) => (i.url === item.url ? applyRead(i, read, new Date()) : i));
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorText(err);
       wishlist.change(id, (i) => (i.url === item.url ? failRead(i, message, new Date()) : i));
     } finally {
       setReading(id, false);

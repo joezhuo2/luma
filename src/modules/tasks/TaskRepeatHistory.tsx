@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Flame } from "lucide-react";
 import type { Task } from "@/contexts/AppContext";
-import { db } from "@/lib/localDb";
-import { ORBIT_QUERY_KEY } from "@/lib/orbitReview";
-import { completionStreak, repeatInterval } from "@/lib/repeatHistory";
-import { formatSnoozeDate } from "@/lib/snooze";
+import { db } from "@/lib/data/localDb";
+import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
+import { completionStreak, repeatInterval } from "@/lib/tasks/repeatHistory";
+import { formatSnoozeDate } from "@/lib/tasks/snooze";
 import { cleanRepeat, toLocalDateStr } from "@/lib/utils";
 
 const SHOWN = 5;

@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { AI_CHOICES, type AiChoice, type AiProvider } from "@/lib/ai";
+import { AI_CHOICES, type AiChoice, type AiProvider } from "@/lib/ai/ai";
 
 export type ChatStore = "auto" | "vault" | "app";
 

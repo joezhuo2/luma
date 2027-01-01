@@ -10,7 +10,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindowBuilder, Window};
 
 /// Tells the main webview whether the window is on screen, so it can pause
-/// animation and polling while hidden (src/lib/appActivity.ts).
+/// animation and polling while hidden (src/lib/app/appActivity.ts).
 const VISIBILITY_EVENT: &str = "app://visibility";
 const REST_EVENT: &str = "app://rest";
 const OPEN_TAB_EVENT: &str = "tab://open";

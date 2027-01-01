@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiRequest, shouldRetry } from "@/lib/apiRequest";
-import { deletesEvent, isPendingDelete, scheduleDelete } from "@/lib/pendingEventDeletes";
-import { perfSettings } from "@/lib/perfSettings";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { apiRequest, shouldRetry } from "@/lib/data/apiRequest";
+import { deletesEvent, isPendingDelete, scheduleDelete } from "@/lib/calendar/pendingEventDeletes";
+import { perfSettings } from "@/lib/settings/perfSettings";
+import { isDesktop, openExternal } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 
 const API_BASE = "/api/calendar";
@@ -428,7 +428,7 @@ function deleteEventRequest({ calendarId, eventId, scope, recurringEventId }: De
 }
 
 /**
- * Deletes an event after the 5 s Undo window (src/lib/pendingEventDeletes.ts).
+ * Deletes an event after the 5 s Undo window (src/lib/calendar/pendingEventDeletes.ts).
  * The event leaves the calendar at once; the returned function brings it
  * back, if the delete has not gone out yet.
  */

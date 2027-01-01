@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useTasks, useTransactions } from "@/contexts/AppContext";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { isInstalled } from "@/lib/installedModules";
-import { openEvent, openTask, openTransaction, pageOf } from "@/lib/openItem";
-import { KINDS } from "@/lib/items";
-import { openExternal } from "@/lib/platform";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { isInstalled } from "@/lib/settings/installedModules";
+import { openEvent, openTask, openTransaction, pageOf } from "@/lib/items/openItem";
+import { KINDS } from "@/lib/items/items";
+import { openExternal } from "@/lib/native/platform";
 import { moduleById, type TabId } from "@/modules/registry";
 
 export function ItemOpener({ onOpen }: { onOpen: (tab: TabId) => void }) {

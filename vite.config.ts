@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
   const { version } = JSON.parse(readFileSync(path.resolve(__dirname, "package.json"), "utf8"));
 
   return {
-    // Shown in Settings → Diagnostics reports (src/lib/diagnostics.ts).
+    // Shown in Settings → Diagnostics reports (src/lib/native/diagnostics.ts).
     define: {
       __APP_VERSION__: JSON.stringify(version),
     },
@@ -137,7 +137,7 @@ export default defineConfig(({ mode }) => {
           // hashes) only change when the dependency does and an update to the
           // app does not invalidate them. framer-motion is left to Rollup: one
           // chunk for it would pull the animation features, which
-          // src/lib/motionFeatures.ts loads after the first render, back into
+          // src/lib/motion/motionFeatures.ts loads after the first render, back into
           // startup.
           manualChunks(id) {
             if (!id.includes("node_modules")) return;

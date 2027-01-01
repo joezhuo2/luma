@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CardContext, cardSettings } from "@/components/cards/card";
-import { arrange, overlaps, readingOrder } from "@/lib/cardLayout";
-import { cardPins, readPins } from "@/lib/cardPins";
-import { appUi } from "@/lib/appUi";
+import { arrange, overlaps, readingOrder } from "@/lib/cards/cardLayout";
+import { cardPins, readPins } from "@/lib/cards/cardPins";
+import { appUi } from "@/lib/app/appUi";
 import { toLocalDateStr } from "@/lib/utils";
 import manifest from "./manifest";
 import { topicDef } from "./cards";

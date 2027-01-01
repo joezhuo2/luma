@@ -1,4 +1,4 @@
-import { askAi, parseJsonReply, type AiContentPart } from "@/lib/ai";
+import { askAi, parseJsonReply, type AiContentPart } from "@/lib/ai/ai";
 import type { Course } from "../model";
 import type { QuestionType } from "../questions";
 import { observatoryAi, readObservatorySettings } from "../settings";

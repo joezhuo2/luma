@@ -2,13 +2,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { autoHabits } from "@/lib/autoHabits";
+import { autoHabits } from "@/lib/orbit/autoHabits";
 import { toLocalDateStr } from "@/lib/utils";
 
 const upsert = vi.fn(async (_row?: unknown, _options?: unknown) => ({ error: null as null | { message: string } }));
 const remove = vi.fn(async () => ({ error: null }));
 const rows = [{ id: "h1", name: "Focus", color: "red", position: 0, created_at: "2026-01-01T12:00:00Z", archived_at: null }];
-vi.mock("@/lib/localDb", () => ({
+vi.mock("@/lib/data/localDb", () => ({
   db: {
     from: (table: string) => ({
       select: () => (table === "habits" ? Promise.resolve({ data: rows }) : { order: () => ({ limit: async () => ({ data: [] }) }) }),

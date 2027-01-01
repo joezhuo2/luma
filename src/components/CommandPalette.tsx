@@ -1,29 +1,29 @@
 import { useState, useRef, useEffect, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
 import { TradeCommands } from "@/components/PaletteCommands";
-import { fun } from "@/lib/funStore";
-import { portal } from "@/lib/portalStore";
-import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, formatBinding } from "@/lib/keymap";
+import { fun } from "@/lib/portal/funStore";
+import { portal } from "@/lib/portal/portalStore";
+import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, formatBinding } from "@/lib/settings/keymap";
 import { moduleById } from "@/modules/registry";
 import { useAppActions, useFinancialCategories, useTaskCategories, useTasks, useTransactions, type Task } from "@/contexts/AppContext";
-import { nestTargets } from "@/lib/subtasks";
-import { fuzzyRank, fuzzyScore } from "@/lib/fuzzy";
-import { parsePaletteCommand, readRecentCommands, recordRecentCommand, type PaletteCommand } from "@/lib/paletteCommand";
-import { quickTask } from "@/lib/quickCommand";
-import { pomodoro } from "@/lib/pomodoro";
-import { presets } from "@/lib/presets";
-import { privacySettings } from "@/lib/privacySettings";
-import { notifySettings } from "@/lib/notifySettings";
-import { themeSettings } from "@/lib/themeSettings";
-import { canSnooze, formatSnoozeDate, ownSnoozed, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/snooze";
+import { nestTargets } from "@/lib/tasks/subtasks";
+import { fuzzyRank, fuzzyScore } from "@/lib/search/fuzzy";
+import { parsePaletteCommand, readRecentCommands, recordRecentCommand, type PaletteCommand } from "@/lib/search/paletteCommand";
+import { quickTask } from "@/lib/search/quickCommand";
+import { pomodoro } from "@/lib/tasks/pomodoro";
+import { presets } from "@/lib/cards/presets";
+import { privacySettings } from "@/lib/settings/privacySettings";
+import { notifySettings } from "@/lib/settings/notifySettings";
+import { themeSettings } from "@/lib/settings/themeSettings";
+import { canSnooze, formatSnoozeDate, ownSnoozed, snoozePresets, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/tasks/snooze";
 import { toast } from "sonner";
-import { appUi } from "@/lib/appUi";
-import { openEvent, openTask, openTransaction } from "@/lib/openItem";
-import { sendTo, targetsFor } from "@/lib/sendTo";
-import type { BoxMode } from "@/lib/oneBox";
+import { appUi } from "@/lib/app/appUi";
+import { openEvent, openTask, openTransaction } from "@/lib/items/openItem";
+import { sendTo, targetsFor } from "@/lib/items/sendTo";
+import type { BoxMode } from "@/lib/ai/oneBox";
 import { toLocalDateStr, useDebouncedValue } from "@/lib/utils";
 import { useVaultNotes } from "@/hooks/useVault";
 import { useFinance } from "@/hooks/useFinance";
-import { amountLabel, categorise } from "@/lib/finance";
+import { amountLabel, categorise } from "@/lib/finance/finance";
 import type { TabId } from "@/components/layout/Navigation";
 import {
   Command,
@@ -85,27 +85,27 @@ import {
   CircleDot,
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { isDesktop, openExternal } from "@/lib/native/platform";
 import { usePortalOcclusion } from "@/hooks/usePortal";
-import { readRecents, type RecentItem } from "@/lib/recents";
-import { SETTINGS_SECTIONS, matchKeymapGroupSections, settingsSectionValue } from "@/lib/settingsSections";
+import { readRecents, type RecentItem } from "@/lib/items/recents";
+import { SETTINGS_SECTIONS, matchKeymapGroupSections, settingsSectionValue } from "@/lib/settings/settingsSections";
 import { calendarWasConnected, useCalendarEvents, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
-import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
-import { formatEstimate } from "@/lib/capacity";
-import { findFreeSlot, FREE_SLOT_DAYS, parseFreeSlot } from "@/lib/freeSlot";
-import { fromMinutes } from "@/lib/timeGrid";
-import { usesSidecar } from "@/lib/platform";
+import { capacityWindow, useCapacitySettings } from "@/lib/settings/capacitySettings";
+import { formatEstimate } from "@/lib/tasks/capacity";
+import { findFreeSlot, FREE_SLOT_DAYS, parseFreeSlot } from "@/lib/tasks/freeSlot";
+import { fromMinutes } from "@/lib/calendar/timeGrid";
+import { usesSidecar } from "@/lib/native/platform";
 import { useNebulaSearchIndex } from "@/hooks/useHarness";
 import { savedPrompts, useSavedPrompts } from "@/lib/harness/savedPrompts";
 import { harness, selectActiveChat } from "@/lib/harness/store";
 import { searchChats } from "@/lib/harness/chatSearch";
-import { useInstalledModules } from "@/lib/installedModules";
+import { useInstalledModules } from "@/lib/settings/installedModules";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { mailWasConnected } from "@/lib/mail";
-import { GITHUB_LISTS, type GitHubList } from "@/lib/github";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { GITHUB_LISTS, type GitHubList } from "@/lib/search/github";
 import { GitHubCommands } from "@/components/GitHubCommands";
-import { PALETTE_EVENT_DAYS_AHEAD, PALETTE_EVENT_DAYS_BACK, parseSearchFilters, searchEvents, searchMail, taskPasses, upcomingEvents, wantsType } from "@/lib/paletteSearch";
+import { PALETTE_EVENT_DAYS_AHEAD, PALETTE_EVENT_DAYS_BACK, parseSearchFilters, searchEvents, searchMail, taskPasses, upcomingEvents, wantsType } from "@/lib/search/paletteSearch";
 
 const RECENT_MODULE: Record<RecentItem["kind"], TabId> = {
   task: "tasks",

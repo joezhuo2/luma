@@ -2,7 +2,7 @@ import type { CardField } from "@/components/cards/card";
 import { bodyPx, LINE_PX, NUMBER_PX } from "@/components/cards/cardRows";
 import { CHART_STYLES, fittingStyles, type ChartData } from "@/components/charts/data";
 import { addDays } from "@/lib/utils";
-import { MAIN } from "@/lib/palette";
+import { MAIN } from "@/lib/settings/palette";
 
 export const chartPx = (h: number) => Math.min(Math.max(96, bodyPx(h) - NUMBER_PX - 12 - (h > 1 ? 5 * LINE_PX : 0)), 320);
 

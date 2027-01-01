@@ -3,7 +3,7 @@ import { FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { errorText } from "@/modules/observatory/errorText";
 import { cleanDir, cleanName, dirProblem, nameProblem, reelSettings, useReelSettings } from "./settings";
 

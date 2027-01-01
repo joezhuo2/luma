@@ -13,10 +13,10 @@ vi.mock("@/hooks/useMail", () => ({
   useMailDigest: () => ({ data: h.digest }),
   useRefreshMailDigest: () => ({ mutateAsync: h.refresh }),
 }));
-vi.mock("@/lib/notifications", () => ({ deliver: h.deliver }));
-vi.mock("@/lib/platform", () => ({ usesSidecar: () => false }));
+vi.mock("@/lib/app/notifications", () => ({ deliver: h.deliver }));
+vi.mock("@/lib/native/platform", () => ({ usesSidecar: () => false }));
 
-const { mailAutoFetchSettings } = await import("@/lib/mailAutoFetchSettings");
+const { mailAutoFetchSettings } = await import("@/lib/settings/mailAutoFetchSettings");
 const { default: MailAutoFetch } = await import("./MailAutoFetch");
 
 const mail = (id: string, subject: string) => ({ id, from: "Shop", subject, receivedAt: new Date(2026, 11, 9, 9).toISOString() });

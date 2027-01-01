@@ -1,8 +1,8 @@
 import type { ComponentType } from "react";
 import type { CardDef, CardField, CardProps } from "@/components/cards/card";
-import type { CardSize } from "@/lib/cardLayout";
-import { chartField, DAILY, PAIRS, PARTS } from "@/lib/chartField";
-import type { ReviewKind } from "@/lib/orbitReview";
+import type { CardSize } from "@/lib/cards/cardLayout";
+import { chartField, DAILY, PAIRS, PARTS } from "@/lib/charts/chartField";
+import type { ReviewKind } from "@/lib/orbit/orbitReview";
 
 const big = ({ w, h }: CardSize) => w * h > 1;
 const tall = ({ h }: CardSize) => h > 1;

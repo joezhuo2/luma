@@ -2,7 +2,7 @@
  * Webview side of the Nebula native module (src-tauri/src/harness/). Desktop
  * only: nothing from `@tauri-apps/*` loads until a function here is called.
  */
-import type { BrowserRule } from "@/lib/claudeBrowser";
+import type { BrowserRule } from "@/lib/ai/claudeBrowser";
 import type { ChangedFile } from "./diffReview";
 import type { ProbeResult } from "./modelRouter";
 import type { Effort, Mode, NebulaConfig } from "./types";

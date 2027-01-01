@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 
 export function useSeenNow(intervalMs = 60_000): Date {
   const { visible } = useAppActivity();

@@ -1,5 +1,5 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/notes/noteFiles";
 import { createNote } from "@/modules/jobs/noteBody";
 import { commentFrom, commentsNote, commentsPath, mergeComments, readComments } from "./comments";
 import { editPost, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform } from "./model";
@@ -7,6 +7,7 @@ import { planSync } from "./syncPlan";
 import { mergeReplies, readReplies, repliesNote, repliesPath, replyFrom, type Reply, type SeenReply } from "./replies";
 import { syncProgress, type SyncPart } from "./syncProgress";
 import { isPostNote, loadPosts } from "./usePosts";
+import { errorText } from "@/lib/values";
 
 interface ReadPage {
   state: "done" | "signed-out" | "changed";
@@ -23,8 +24,6 @@ export interface SyncResult {
   problems: string[];
 }
 
-const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 async function readAll() {
   const { invoke } = await import("@tauri-apps/api/core");
   const { listen } = await import("@tauri-apps/api/event");
@@ -35,7 +34,7 @@ async function readAll() {
       found = value.posts.length;
       return { value, error: null };
     } catch (err) {
-      return { value: null, error: reason(err) };
+      return { value: null, error: errorText(err) };
     } finally {
       syncProgress.finish(platform, what, found);
     }
@@ -125,7 +124,7 @@ async function sync(folder: string): Promise<SyncResult> {
       if (added || updated) result.changes.push(await changeNote(path, (raw) => commentsNote(raw, mergeComments(readComments(raw), seen).list)));
       result.comments = added;
     } catch (err) {
-      result.problems.push(`Your comments could not be saved to your vault. ${reason(err)}`);
+      result.problems.push(`Your comments could not be saved to your vault. ${errorText(err)}`);
     }
   }
   if (wrote.length || answered.size) {
@@ -136,7 +135,7 @@ async function sync(folder: string): Promise<SyncResult> {
       if (changed) result.changes.push(await changeNote(path, (raw) => repliesNote(raw, mergeReplies(readReplies(raw), wrote, answered, now).list, now)));
       result.replies = added;
     } catch (err) {
-      result.problems.push(`The replies to you could not be saved to your vault. ${reason(err)}`);
+      result.problems.push(`The replies to you could not be saved to your vault. ${errorText(err)}`);
     }
   }
   return result;

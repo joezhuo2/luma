@@ -1,6 +1,6 @@
 import { useOneBoxWindow } from "@/hooks/useOneBox";
-import { useInstalledModules } from "@/lib/installedModules";
-import { useOrbitStore } from "@/lib/orbitStore";
+import { useInstalledModules } from "@/lib/settings/installedModules";
+import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import HintRunner from "@/components/HintRunner";
 import LoginAlerts from "@/components/LoginAlerts";
 import NotificationScheduler from "@/components/NotificationScheduler";

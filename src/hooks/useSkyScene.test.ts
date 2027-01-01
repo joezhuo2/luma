@@ -5,7 +5,7 @@ vi.mock("@/hooks/useWeather", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useWeather")>()),
   useWeather: () => ({ data: undefined }),
 }));
-vi.mock("@/lib/atmosphereStore", () => ({ useAtmosphere: () => ({ cityId: "on-143" }) }));
+vi.mock("@/lib/weather/atmosphereStore", () => ({ useAtmosphere: () => ({ cityId: "on-143" }) }));
 
 import { useSkyScene } from "./useSkyScene";
 

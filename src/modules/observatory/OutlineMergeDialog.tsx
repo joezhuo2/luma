@@ -11,6 +11,7 @@ import { ActionButton } from "./ActionButton";
 import { applyOutlineMerge } from "./store";
 import { DONE_MS } from "./useActionPhase";
 import { useTopics } from "./useObservatory";
+import { errorText } from "@/lib/values";
 
 export function OutlineMergeDialog({ course, outline, onClose }: { course: Course; outline: ParsedOutline; onClose: () => void }) {
   const { folder } = useObservatorySettings();
@@ -28,7 +29,7 @@ export function OutlineMergeDialog({ course, outline, onClose }: { course: Cours
       window.setTimeout(close, DONE_MS);
       return true;
     } catch (err) {
-      toast.error("Could not update the topic", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not update the topic", { description: errorText(err) });
       return false;
     }
   };

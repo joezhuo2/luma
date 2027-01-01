@@ -1,11 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { harnessNative } from "@/lib/harness/native";
 import { HarnessSession } from "@/lib/harness/session";
 import { harness, parseChatFile, parseStateFile } from "@/lib/harness/store";
 import type { ChatMessage } from "@/lib/harness/types";
+import { errorText } from "@/lib/values";
 
 /** The one session driving every Nebula chat (desktop only). */
 export const nebula = new HarnessSession(harnessNative, (title, body) => toast.success(title, { description: body }));
@@ -43,7 +44,7 @@ export function startHarnessSession() {
       await refreshHarnessEnvironment();
     } catch (err) {
       console.error("[nebula] start failed", err);
-      toast.error("Nebula could not start", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Nebula could not start", { description: errorText(err) });
     }
   })();
 }
@@ -61,7 +62,7 @@ export async function installHarnessRuntime() {
     await refreshHarnessEnvironment();
     toast.success("DeepSeek Harness installed");
   } catch (err) {
-    toast.error("Install failed", { description: err instanceof Error ? err.message : String(err) });
+    toast.error("Install failed", { description: errorText(err) });
   } finally {
     harness.setInstalling(false);
   }

@@ -61,7 +61,7 @@ pub struct TerminalState {
   next_id: AtomicU64,
 }
 
-/// Mirrors `TerminalInfo` in src/lib/terminalNative.ts.
+/// Mirrors `TerminalInfo` in src/lib/native/terminalNative.ts.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TerminalInfo {
@@ -73,7 +73,7 @@ pub struct TerminalInfo {
   exited: bool,
 }
 
-/// Mirrors `TerminalSummary` in src/lib/terminalNative.ts.
+/// Mirrors `TerminalSummary` in src/lib/native/terminalNative.ts.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TerminalSummary {

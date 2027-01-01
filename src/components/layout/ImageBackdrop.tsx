@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isBackdropReady, useImageBackdrop, type BackdropImage } from "@/lib/imageBackdrop";
+import { isBackdropReady, useImageBackdrop, type BackdropImage } from "@/lib/weather/imageBackdrop";
 
 /**
  * Full-screen background for The Portal, The Horizon, The Engine or The Orbit: its black hole,

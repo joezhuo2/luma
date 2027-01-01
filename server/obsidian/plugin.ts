@@ -11,7 +11,8 @@ import {
   saveNote,
   createNote,
 } from "./vault";
-import { DEFAULT_NOTE_PATH, queryNotes } from "../../src/lib/vaultCore";
+import { DEFAULT_NOTE_PATH, queryNotes } from "../../src/lib/notes/vaultCore";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/obsidian";
 const MAX_BODY_BYTES = 64 * 1024;
@@ -29,7 +30,7 @@ function sendError(res: ServerResponse, err: unknown) {
     sendJson(res, err.status, { error: err.message });
     return;
   }
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   console.error("[obsidian] request failed:", message);
   sendJson(res, 500, { error: message });
 }

@@ -1,4 +1,5 @@
 import { CalendarError as DataError } from "../calendar/errors";
+import { isObject } from "../../src/lib/values";
 
 export const TABLES = [
   "tasks",
@@ -79,7 +80,6 @@ export class DuplicateError extends DataError {
   }
 }
 
-const isObject = (v: unknown): v is Row => !!v && typeof v === "object" && !Array.isArray(v);
 const isName = (v: unknown): v is string => typeof v === "string" && /^[a-z_]{1,40}$/.test(v);
 const isScalar = (v: unknown): v is Scalar => v === null || ["string", "number", "boolean"].includes(typeof v);
 

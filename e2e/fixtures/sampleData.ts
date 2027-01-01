@@ -1,8 +1,8 @@
-import { buildNote, type VaultNoteDetail } from "../../src/lib/vaultCore";
-import type { FxConversion, TradeEvent, TradeJournal, TradesData } from "../../src/lib/trades";
-import type { MailDigest, MailStatus } from "../../src/lib/mail";
-import type { AiStatus } from "../../src/lib/ai";
-import { parseFrontmatter } from "../../src/lib/vaultNative";
+import { buildNote, type VaultNoteDetail } from "../../src/lib/notes/vaultCore";
+import type { FxConversion, TradeEvent, TradeJournal, TradesData } from "../../src/lib/trades/trades";
+import type { MailDigest, MailStatus } from "../../src/lib/mail/mail";
+import type { AiStatus } from "../../src/lib/ai/ai";
+import { parseFrontmatter } from "../../src/lib/native/vaultNative";
 import { emptyProgress, serializeCourse, serializeProgress, serializeTopic, type Course, type Topic } from "../../src/modules/observatory/model";
 import { EMPTY_JOB, jobNote, type JobFields } from "../../src/modules/jobs/model";
 import { EMPTY_POST, postNote, type PostFields } from "../../src/modules/posts/model";

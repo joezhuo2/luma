@@ -1,5 +1,5 @@
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { parseFrontmatter, readVaultBinary } from "@/lib/vaultNative";
+import { parseFrontmatter, readVaultBinary } from "@/lib/native/vaultNative";
 import { AI_UNVERIFIED, isUnverifiedMark } from "../questions";
 import { patchNote } from "../model";
 import { saveQuestion } from "../store";

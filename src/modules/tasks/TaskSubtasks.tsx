@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Check, CornerLeftUp, GripVertical, ListChecks, Pencil, Plus, X } from "lucide-react";
 import type { Task } from "@/contexts/AppContext";
-import { describeProgress, makeItem, moveItem, taskDrag, type ChecklistItem } from "@/lib/subtasks";
+import { describeProgress, makeItem, moveItem, taskDrag, type ChecklistItem } from "@/lib/tasks/subtasks";
 import { IconButton } from "@/components/ui/icon-button";
-import { formatEstimate } from "@/lib/capacity";
+import { formatEstimate } from "@/lib/tasks/capacity";
 
 
 /** Data type for reordering checklist items, so task drop targets ignore it. */

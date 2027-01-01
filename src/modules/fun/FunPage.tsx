@@ -9,15 +9,16 @@ import { GlassTip } from "@/components/ui/glass-tooltip";
 import PortalSkeleton from "@/components/portal/PortalSkeleton";
 import { usePortal, usePortalOcclusion } from "@/hooks/usePortal";
 import { useToday } from "@/hooks/useToday";
-import { GAME_PRESETS, averageScore, recentDays, scoreLabel, streak } from "@/lib/funGames";
-import { fun } from "@/lib/funStore";
-import { isDesktop } from "@/lib/platform";
-import type { PortalApp } from "@/lib/portalApps";
+import { GAME_PRESETS, averageScore, recentDays, scoreLabel, streak } from "@/lib/portal/funGames";
+import { fun } from "@/lib/portal/funStore";
+import { isDesktop } from "@/lib/native/platform";
+import type { PortalApp } from "@/lib/portal/portalApps";
 import { useActionPhase } from "@/modules/observatory/useActionPhase";
-import { GAME_PREFIX, hidePortal, navigatePortalApp, onPortalShare, removePortalApp, showPortalApp, unloadPortalApp } from "@/lib/portalNative";
-import { createPortalUnloader } from "@/lib/portalLifecycle";
-import { perfSettings } from "@/lib/perfSettings";
+import { GAME_PREFIX, hidePortal, navigatePortalApp, onPortalShare, removePortalApp, showPortalApp, unloadPortalApp } from "@/lib/native/portalNative";
+import { createPortalUnloader } from "@/lib/portal/portalLifecycle";
+import { perfSettings } from "@/lib/settings/perfSettings";
 import { toLocalDateStr } from "@/lib/utils";
+import { errorText } from "@/lib/values";
 
 const MOUNT_TRACK_MS = 400;
 
@@ -29,10 +30,6 @@ const gameUnloader = createPortalUnloader({
   getDelay: () => perfSettings.getState().unloadDelay,
   unload: unloadPortalApp,
 });
-
-function errorText(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function formatAverage(value: number | null) {
   return value === null ? "–" : value.toFixed(1).replace(/\.0$/, "");

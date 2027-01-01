@@ -7,10 +7,11 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { AI_PLANS, useAccountAction, useAiPlans, type AiPlan, type PlanAccount } from "@/lib/ai";
-import { isDesktop, openExternal } from "@/lib/platform";
-import { openPlanLogin } from "@/lib/planLogin";
+import { AI_PLANS, useAccountAction, useAiPlans, type AiPlan, type PlanAccount } from "@/lib/ai/ai";
+import { isDesktop, openExternal } from "@/lib/native/platform";
+import { openPlanLogin } from "@/lib/native/planLogin";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
+import { errorText } from "@/lib/values";
 
 type RowType = (props: { title: string; description: string; children: ReactNode }) => ReactNode;
 
@@ -31,7 +32,7 @@ function PlanRow({ Row, plan, children }: { Row: RowType; plan: AiPlan; children
   const [leaving, setLeaving] = useState<PlanAccount | null>(null);
   const [opening, setOpening] = useState(false);
   const state = plans.data?.[plan];
-  const failed = (err: unknown) => toast.error(`Could not change ${title}`, { description: err instanceof Error ? err.message : String(err) });
+  const failed = (err: unknown) => toast.error(`Could not change ${title}`, { description: errorText(err) });
   const busy = opening || act.isPending;
 
   const signIn = async (env: Record<string, string>) => {

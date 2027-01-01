@@ -1,4 +1,4 @@
-import { DEFAULT_ACCELERATORS } from "../../src/lib/hotkey";
+import { DEFAULT_ACCELERATORS } from "../../src/lib/native/hotkey";
 import { NOW, vaultNotes } from "./sampleData";
 
 const HOME = "C:\\Home\\Projects";

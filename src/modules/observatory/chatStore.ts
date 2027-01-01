@@ -1,4 +1,4 @@
-import { cleanImages } from "@/lib/chatImages";
+import { cleanImages } from "@/lib/ai/chatImages";
 import type { AskSource, AskTurn } from "./aiAsk";
 import type { AiImage } from "./aiImages";
 import { cleanCapture, uid, type Capture } from "./marks";

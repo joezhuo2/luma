@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { appActivity } from "@/lib/appActivity";
-import { useBackdropStill } from "@/lib/backdropSlot";
-import { onBackdropFpsChange, startFrameLoop } from "@/lib/frameLoop";
-import { backdropFps } from "@/lib/perfSettings";
+import { appActivity } from "@/lib/app/appActivity";
+import { useBackdropStill } from "@/lib/weather/backdropSlot";
+import { onBackdropFpsChange, startFrameLoop } from "@/lib/motion/frameLoop";
+import { backdropFps } from "@/lib/settings/perfSettings";
 
 const STAR_FPS = 12;
 const MAX_DPR = 1.5;

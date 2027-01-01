@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { FinancialCategory, Task, Transaction } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
-import type { MailItem } from "@/lib/mail";
-import type { TradeEvent } from "@/lib/trades";
+import type { MailItem } from "@/lib/mail/mail";
+import type { TradeEvent } from "@/lib/trades/trades";
 import { LIMITS, eventsPart, gapPart, githubPart, hexColor, ledgerPart, mailPart, moneyPart, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherIcon } from "./today";
 
 const now = new Date(2026, 11, 10, 10, 0).getTime();

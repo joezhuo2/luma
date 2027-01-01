@@ -8,8 +8,8 @@ vi.mock("@/components/cards/PresetMenu", () => ({ PresetMenu: () => null }));
 vi.mock("@/components/cards/CardGrid", () => ({
   CardGrid: ({ cards }: { cards: CardDef[] }) => <>{cards.find((c) => c.id === "weather")!.render({ w: 1, h: 1, settings: {} })}</>,
 }));
-vi.mock("@/lib/atmosphereStore", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/atmosphereStore")>()),
+vi.mock("@/lib/weather/atmosphereStore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/weather/atmosphereStore")>()),
   useAtmosphere: () => ({ cityId: h.cityId, weatherEffects: false, aurora: false, backdropUrl: null }),
 }));
 vi.mock("@/hooks/useWeather", async (importOriginal) => ({

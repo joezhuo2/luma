@@ -1,9 +1,9 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { fetchGithubActivity } from "@/lib/activity";
-import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai";
-import { MAX_IMAGES } from "@/lib/chatImages";
-import type { AssistantAi } from "@/lib/assistantSettings";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/noteFiles";
+import { fetchGithubActivity } from "@/lib/orbit/activity";
+import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai/ai";
+import { MAX_IMAGES } from "@/lib/ai/chatImages";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/notes/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBody";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
@@ -20,6 +20,7 @@ import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies
 import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
 import { cleanRule, readRules } from "./rules";
 import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
+import { errorText } from "@/lib/values";
 
 const FENCE = "```luna";
 const MAX_ACTIONS = 20;
@@ -331,7 +332,7 @@ export async function applyActions(actions: ChatAction[], s: Studio, said: strin
         await edit(post, fields, a.text, canQueue ? `Queued for ${formatWhen(scheduled)}` : fields.status === "dropped" ? "Dropped" : "Changed");
       }
     } catch (err) {
-      done.problems.push(err instanceof Error ? err.message : String(err));
+      done.problems.push(errorText(err));
     }
   }
   return done;

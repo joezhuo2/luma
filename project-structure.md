@@ -6,7 +6,7 @@ Back to the [README](README.md). To find the file behind something on screen, us
 server/
 ├── obsidian/
 │   ├── plugin.ts               # Vite middleware: /api/obsidian/* routes
-│   ├── vault.ts                # Node vault I/O (fast-glob, gray-matter) over src/lib/vaultCore.ts
+│   ├── vault.ts                # Node vault I/O (fast-glob, gray-matter) over src/lib/notes/vaultCore.ts
 │   └── vault.test.ts           # Unit tests over vault.ts
 ├── calendar/
 │   ├── plugin.ts               # Vite middleware: /api/calendar/* routes
@@ -139,7 +139,7 @@ src/
 │   ├── useVault.ts             # React Query bindings: /api/obsidian/* on web, Rust on desktop
 │   ├── useGoogleCalendar.ts    # React Query bindings for /api/calendar/*
 │   ├── useGlobalHotkey.ts      # useGlobalHotkeys (settings) + usePaletteHotkey (search) + useHomeHotkey (Home)
-│   ├── usePomodoro.ts          # Pomodoro store bindings (page + tray share src/lib/pomodoro.ts)
+│   ├── usePomodoro.ts          # Pomodoro store bindings (page + tray share src/lib/tasks/pomodoro.ts)
 │   ├── useCompletionHold.ts    # Short hold before a ticked task saves, so its animation plays (cancellable)
 │   ├── usePortal.ts            # Portal store bindings, overlay occlusion, session start
 │   ├── useTrayQuickAdd.ts      # Tray Quick Add events
@@ -153,78 +153,100 @@ src/
 │   ├── useSkyScene.ts          # Living Sky state: phase of day, weather look, moon, for the chosen city
 │   └── use-toast.ts            # Toast notifications (Sonner)
 ├── lib/
-│   ├── palette.ts              # Colour themes, chart and status colours, font lists
-│   ├── look.ts                 # Accent, corners, glass, spacing, text and animation speed as CSS variables, per app or section
-│   ├── lookMotion.ts           # Applies the animation speed to framer-motion
-│   ├── headerActions.ts        # Which header buttons are hidden, per section
-│   ├── settingsFile.ts         # Settings export and import: what counts as a setting, validation, undo
-│   ├── localDb.ts              # Query client for the local JSON store (server/data)
-│   ├── offlineQueue.ts         # Task/transaction writes kept in localStorage while the local API is unreachable, replayed in order
-│   ├── items.ts                # Kinds of items, their icons and pages
-│   ├── itemSources.ts          # Tasks, events, mail and the rest as items
-│   ├── openItem.ts             # openItem(), and the hooks a page answers with
-│   ├── spotItem.ts             # Scrolls to the row of an item and marks it for a moment
-│   ├── sendTo.ts               # Send to: targets that fit an item and the fields they start with
-│   ├── hints.ts                # The six hint rules (hintStore.ts = switches and dismissals)
-│   ├── dayTimeline.ts          # One day in order across sections
-│   ├── undo.ts                 # 5 s Undo toast and the patch that restores changed task fields
-│   ├── pendingEventDeletes.ts  # Calendar deletes held for the Undo window, hidden from every loaded range until sent
-│   ├── weatherNudge.ts         # One-line weather nudge for the Home weather box, from the hourly forecast
-│   ├── airQuality.ts           # AQHI and UV risk bands and advice, nearest AQHI station, forecast peak, UV outlook
-│   ├── daylight.ts             # Daylight left / time to sunrise, and day length change (sunrise equation)
-│   ├── notifications.ts        # Desktop toasts: what to say and when (tasks, events, Pomodoro, Portal), delivery, Do Not Disturb
-│   ├── notifySettings.ts       # Notification switches and the event reminder lead time (localStorage)
-│   ├── pulse.ts                # Pulse reminders: drive time to an event's location (Nominatim + OSRM), cached
-│   ├── navSettings.ts          # Sidebar layout: page order, hidden pages, top or bottom group (localStorage)
-│   ├── privacySettings.ts      # Privacy mode switch (localStorage, on by default); blurs [data-private] content
-│   ├── appUi.ts                # Transient UI store: open forms, Quick Add draft, selected note, palette jump requests (useAppUi(selector))
-│   ├── recents.ts              # Recently opened tasks, notes and events for the command palette (localStorage, per user)
-│   ├── settingsSections.ts     # Settings sections and their keywords, for the command palette to search and jump to
-│   ├── vaultCore.ts            # Shared vault logic: parsing, search index, tags, quick-add formatting
-│   ├── wikilinks.ts            # Archive reader: wikilink targets mapped once per listing, note connections (links to / linked from)
-│   ├── vaultNative.ts          # Desktop vault client for src-tauri/src/vault.rs
-│   ├── obsidianScene.ts        # Archive backdrop: crystal shapes, edge layout, cursor light maths
-│   ├── terminalNative.ts       # Opens Luna Terminal; bridge for the Nebula's shell (terminal_* commands)
-│   ├── portalApps.ts           # Portal presets, URL/id validation, badge parsing
-│   ├── portalStore.ts          # Module-level Portal store: apps, active app, badges
-│   ├── portalNative.ts         # Desktop Portal bridge (portal_* commands)
-│   ├── changelog.ts            # Last-launched version (localStorage) and CHANGELOG.md sections since it
-│   ├── installerNative.ts      # Desktop installer bridge (installer_* and update_* commands, version helpers)
-│   ├── homeTasks.ts            # Home Engine ordering: priority ranks, upcoming tasks
-│   ├── capacity.ts             # Task estimates, busy intervals from events, today's planned vs free time
-│   ├── freeSlot.ts             # "next 5h" in the palette: the next free block in the work day
-│   ├── capacitySettings.ts     # The Engine's work window (localStorage)
-│   ├── boardColumns.ts         # The Board's columns (every category, Overdue, Done), priority rows, and what a drop does
-│   ├── taskView.ts             # The Engine's sort and filters, applied to List and Board, saved per device in localStorage
-│   ├── cardLayout.ts           # Card grid positions: collisions, narrow windows, migration, saved per page in localStorage
-│   ├── presets.ts              # Layout presets: capture, switch with Undo, manage; saved in localStorage (`luna-presets`)
-│   ├── presetCompare.ts        # Whether two arrangements look the same, defaults included
-│   ├── presetSchedule.ts       # Which preset is due, one timer for the next start, waiting while the user is busy
-│   ├── cardPins.ts             # Cards pinned to Home, and the lazy loading of a page's cards
-│   ├── timeGrid.ts             # Week/day view dates and overlapping-event layout
-│   ├── atmosphereScene.ts      # Living Sky maths: sky phase, weather codes → effects, aurora/star strength, moon, pine ridge
-│   ├── atmosphereStore.ts      # Atmosphere settings: city, weather effects, aurora, background image and its blur
-│   ├── atmosphereImage.ts      # Background image: checks, scaling, baked blur, IndexedDB storage
-│   ├── orbitReview.ts          # Review periods (Mon–Sun, months, ready at 6 PM), stats, trends, estimates vs actual, agenda, markdown export
-│   ├── habits.ts               # Habit active days, streaks, the Today grid and per-period summaries
-│   ├── habitReminders.ts       # Per-habit reminder time and daily count (localStorage)
-│   ├── orbitStore.ts           # The Orbit's per-device state: auto-export, seen reviews, Weekly/Monthly/Yearly choice
-│   ├── imageBackdrop.ts        # Home, Settings, Horizon, Engine, Orbit, Portal and Archive backgrounds: bakes and decodes the page and Home box blurs once per image and blur
-│   ├── backdropSettings.ts     # Per-page background settings: your own image (IndexedDB), page blur (15%), Home box blur (25%) and opacity
-│   ├── backdropSlot.ts         # Whether the surrounding backdrop is on screen; useBackdropStill pauses its loops when not
-│   ├── frameLoop.ts            # fps-capped draw loop for backdrop canvases; sleeps on a timer between frames, and loops of one rate share the same frames
-│   ├── slowAnimations.ts       # steps the slow endless CSS animations at 10 to 30 fps; add a new one to its FPS list
-│   ├── pomodoro.ts             # Module-level Pomodoro store (page + tray agree), linked task and run splitting
-│   ├── focusTask.ts            # Keeps the Pomodoro's linked task in step with the task list; the picker's options
-│   ├── tray.ts                 # Tauri tray events → app, app state → tray menu
-│   ├── hotkey.ts               # Hotkey parsing + combo validation
-│   ├── platform.ts             # isDesktop(), apiUrl(), usesSidecar(), openExternal()
-│   ├── apiRequest.ts           # Authenticated fetch wrapper for server routes; starts the desktop sidecar on first use
-│   ├── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
-│   ├── viewLoader.ts           # Every view as a lazy chunk; preloads the most visited after startup
-│   ├── chartGeometry.ts        # Ticks, scales, monotone curves, bars and donut arcs for the SVG charts
-│   ├── motionFeatures.ts       # framer-motion's domMax features, loaded by App's LazyMotion
-│   ├── seedCategories.ts       # Default task/finance category seeds, only after a successful empty fetch
+│   ├── ai/                    # AI calls, Claude's browser, voice and capture
+│   ├── app/                   # App-wide state, notifications and undo
+│   │   ├── undo.ts                 # 5 s Undo toast and the patch that restores changed task fields
+│   │   ├── notifications.ts        # Desktop toasts: what to say and when (tasks, events, Pomodoro, Portal), delivery, Do Not Disturb
+│   │   ├── pulse.ts                # Pulse reminders: drive time to an event's location (Nominatim + OSRM), cached
+│   │   ├── appUi.ts                # Transient UI store: open forms, Quick Add draft, selected note, palette jump requests (useAppUi(selector))
+│   │   └── changelog.ts            # Last-launched version (localStorage) and CHANGELOG.md sections since it
+│   ├── calendar/              # Time grid, day timeline and times
+│   │   ├── dayTimeline.ts          # One day in order across sections
+│   │   ├── pendingEventDeletes.ts  # Calendar deletes held for the Undo window, hidden from every loaded range until sent
+│   │   └── timeGrid.ts             # Week/day view dates and overlapping-event layout
+│   ├── cards/                 # Card layouts, pins and layout presets
+│   │   ├── cardLayout.ts           # Card grid positions: collisions, narrow windows, migration, saved per page in localStorage
+│   │   ├── presets.ts              # Layout presets: capture, switch with Undo, manage; saved in localStorage (`luna-presets`)
+│   │   ├── presetCompare.ts        # Whether two arrangements look the same, defaults included
+│   │   ├── presetSchedule.ts       # Which preset is due, one timer for the next start, waiting while the user is busy
+│   │   └── cardPins.ts             # Cards pinned to Home, and the lazy loading of a page's cards
+│   ├── charts/                # Chart maths
+│   │   └── chartGeometry.ts        # Ticks, scales, monotone curves, bars and donut arcs for the SVG charts
+│   ├── data/                  # API calls, local data and the offline queue
+│   │   ├── store.ts            # createStore(): the one way to keep state outside React; useStore() reads it
+│   │   ├── stored.ts           # Reading and writing localStorage safely, useStored()
+│   │   ├── localDb.ts              # Query client for the local JSON store (server/data)
+│   │   ├── offlineQueue.ts         # Task/transaction writes kept in localStorage while the local API is unreachable, replayed in order
+│   │   └── apiRequest.ts           # Authenticated fetch wrapper for server routes; starts the desktop sidecar on first use
+│   ├── finance/               # Money, banks and currencies
+│   ├── items/                 # Items of every section: open, link, send, hint
+│   │   ├── items.ts                # Kinds of items, their icons and pages
+│   │   ├── itemSources.ts          # Tasks, events, mail and the rest as items
+│   │   ├── openItem.ts             # openItem(), and the hooks a page answers with
+│   │   ├── spotItem.ts             # Scrolls to the row of an item and marks it for a moment
+│   │   ├── sendTo.ts               # Send to: targets that fit an item and the fields they start with
+│   │   ├── hints.ts                # The six hint rules (hintStore.ts = switches and dismissals)
+│   │   └── recents.ts              # Recently opened tasks, notes and events for the command palette (localStorage, per user)
+│   ├── mail/                  # The Courier: mail, purchases and subscriptions
+│   ├── motion/                # Animation, scrolling and view loading
+│   │   ├── frameLoop.ts            # fps-capped draw loop for backdrop canvases; sleeps on a timer between frames, and loops of one rate share the same frames
+│   │   ├── slowAnimations.ts       # steps the slow endless CSS animations at 10 to 30 fps; add a new one to its FPS list
+│   │   ├── viewLoader.ts           # Every view as a lazy chunk; preloads the most visited after startup
+│   │   └── motionFeatures.ts       # framer-motion's domMax features, loaded by App's LazyMotion
+│   ├── native/                # Bridges to the desktop app (Tauri commands) and what only it has
+│   │   ├── vaultNative.ts          # Desktop vault client for src-tauri/src/vault.rs
+│   │   ├── terminalNative.ts       # Opens Luna Terminal; bridge for the Nebula's shell (terminal_* commands)
+│   │   ├── portalNative.ts         # Desktop Portal bridge (portal_* commands)
+│   │   ├── installerNative.ts      # Desktop installer bridge (installer_* and update_* commands, version helpers)
+│   │   ├── tray.ts                 # Tauri tray events → app, app state → tray menu
+│   │   ├── hotkey.ts               # Hotkey parsing + combo validation
+│   │   ├── platform.ts             # isDesktop(), apiUrl(), usesSidecar(), openExternal()
+│   │   └── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
+│   ├── notes/                 # The Obsidian vault: notes, links and search by meaning
+│   │   ├── vaultCore.ts            # Shared vault logic: parsing, search index, tags, quick-add formatting
+│   │   └── wikilinks.ts            # Archive reader: wikilink targets mapped once per listing, note connections (links to / linked from)
+│   ├── orbit/                 # Habits, mood, sleep, day draft and review
+│   │   ├── orbitReview.ts          # Review periods (Mon–Sun, months, ready at 6 PM), stats, trends, estimates vs actual, agenda, markdown export
+│   │   ├── habits.ts               # Habit active days, streaks, the Today grid and per-period summaries
+│   │   ├── habitReminders.ts       # Per-habit reminder time and daily count (localStorage)
+│   │   └── orbitStore.ts           # The Orbit's per-device state: auto-export, seen reviews, Weekly/Monthly/Yearly choice
+│   ├── portal/                # The Portal's apps and the Arcade's games
+│   │   ├── portalApps.ts           # Portal presets, URL/id validation, badge parsing
+│   │   └── portalStore.ts          # Module-level Portal store: apps, active app, badges
+│   ├── search/                # Command palette search and commands, GitHub
+│   ├── settings/              # Settings kept on this device, the look, and keyboard shortcuts
+│   │   ├── palette.ts              # Colour themes, chart and status colours, font lists
+│   │   ├── look.ts                 # Accent, corners, glass, spacing, text and animation speed as CSS variables, per app or section
+│   │   ├── lookMotion.ts           # Applies the animation speed to framer-motion
+│   │   ├── headerActions.ts        # Which header buttons are hidden, per section
+│   │   ├── settingsFile.ts         # Settings export and import: what counts as a setting, validation, undo
+│   │   ├── notifySettings.ts       # Notification switches and the event reminder lead time (localStorage)
+│   │   ├── navSettings.ts          # Sidebar layout: page order, hidden pages, top or bottom group (localStorage)
+│   │   ├── privacySettings.ts      # Privacy mode switch (localStorage, on by default); blurs [data-private] content
+│   │   ├── settingsSections.ts     # Settings sections and their keywords, for the command palette to search and jump to
+│   │   ├── capacitySettings.ts     # The Engine's work window (localStorage)
+│   │   └── backdropSettings.ts     # Per-page background settings: your own image (IndexedDB), page blur (15%), Home box blur (25%) and opacity
+│   ├── tasks/                 # Tasks, focus timer and free time
+│   │   ├── homeTasks.ts            # Home Engine ordering: priority ranks, upcoming tasks
+│   │   ├── capacity.ts             # Task estimates, busy intervals from events, today's planned vs free time
+│   │   ├── freeSlot.ts             # "next 5h" in the palette: the next free block in the work day
+│   │   ├── boardColumns.ts         # The Board's columns (every category, Overdue, Done), priority rows, and what a drop does
+│   │   ├── taskView.ts             # The Engine's sort and filters, applied to List and Board, saved per device in localStorage
+│   │   ├── pomodoro.ts             # Module-level Pomodoro store (page + tray agree), linked task and run splitting
+│   │   ├── focusTask.ts            # Keeps the Pomodoro's linked task in step with the task list; the picker's options
+│   │   └── seedCategories.ts       # Default task/finance category seeds, only after a successful empty fetch
+│   ├── trades/                # The Ledger: trades, stats, rules and AI feedback
+│   ├── weather/               # Weather, air quality and the scenes behind pages
+│   │   ├── weatherNudge.ts         # One-line weather nudge for the Home weather box, from the hourly forecast
+│   │   ├── airQuality.ts           # AQHI and UV risk bands and advice, nearest AQHI station, forecast peak, UV outlook
+│   │   ├── daylight.ts             # Daylight left / time to sunrise, and day length change (sunrise equation)
+│   │   ├── obsidianScene.ts        # Archive backdrop: crystal shapes, edge layout, cursor light maths
+│   │   ├── atmosphereScene.ts      # Living Sky maths: sky phase, weather codes → effects, aurora/star strength, moon, pine ridge
+│   │   ├── atmosphereStore.ts      # Atmosphere settings: city, weather effects, aurora, background image and its blur
+│   │   ├── atmosphereImage.ts      # Background image: checks, scaling, baked blur, IndexedDB storage
+│   │   ├── imageBackdrop.ts        # Home, Settings, Horizon, Engine, Orbit, Portal and Archive backgrounds: bakes and decodes the page and Home box blurs once per image and blur
+│   │   └── backdropSlot.ts         # Whether the surrounding backdrop is on screen; useBackdropStill pauses its loops when not
+│   ├── values.ts               # errorText(), isObject()
 │   └── utils.ts                # cn(), useDebouncedValue(), date helpers, formatters
 ├── pages/
 │   ├── Index.tsx               # Main layout, view registry, global overlays

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { appActivity } from "@/lib/appActivity";
-import { useBackdropStill } from "@/lib/backdropSlot";
-import { onBackdropFpsChange, startFrameLoop } from "@/lib/frameLoop";
-import { backdropFps } from "@/lib/perfSettings";
+import { appActivity } from "@/lib/app/appActivity";
+import { useBackdropStill } from "@/lib/weather/backdropSlot";
+import { onBackdropFpsChange, startFrameLoop } from "@/lib/motion/frameLoop";
+import { backdropFps } from "@/lib/settings/perfSettings";
 import type { NebulaTheme } from "@/lib/harness/types";
 
 const MAX_FPS = 30;

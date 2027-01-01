@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { createNote } from "@/modules/jobs/noteBody";
 import { errorText } from "@/modules/observatory/errorText";

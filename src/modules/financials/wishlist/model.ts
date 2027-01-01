@@ -1,6 +1,6 @@
-import { convert, type Currency } from "@/lib/fx";
-import type { PlannedAlert } from "@/lib/notifications";
-import { sameProduct } from "@/lib/productLink";
+import { convert, type Currency } from "@/lib/finance/fx";
+import type { PlannedAlert } from "@/lib/app/notifications";
+import { sameProduct } from "@/lib/finance/productLink";
 import { toLocalDateStr } from "@/lib/utils";
 
 export type Availability = "in" | "out" | "preorder" | "limited";

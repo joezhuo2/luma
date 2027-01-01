@@ -1,13 +1,13 @@
 import type { FinancialCategory, Transaction } from "@/contexts/AppContext";
-import { askAi, parseJsonReply } from "@/lib/ai";
-import { findTwin, isBankId } from "@/lib/bank";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
+import { findTwin, isBankId } from "@/lib/finance/bank";
 import { camelRow } from "@/hooks/useFinance";
-import { categorise } from "@/lib/finance";
-import type { CategoryRule } from "@/lib/finance";
-import { db } from "@/lib/localDb";
-import type { MailItem, MailTransfer } from "@/lib/mail";
-import { isHandLogged, mailPurchases, mailTransfers } from "@/lib/mailPurchases";
-import { vaultAi } from "@/lib/vaultSettings";
+import { categorise } from "@/lib/finance/finance";
+import type { CategoryRule } from "@/lib/finance/finance";
+import { db } from "@/lib/data/localDb";
+import type { MailItem, MailTransfer } from "@/lib/mail/mail";
+import { isHandLogged, mailPurchases, mailTransfers } from "@/lib/mail/mailPurchases";
+import { vaultAi } from "@/lib/settings/vaultSettings";
 
 let turn: Promise<unknown> = Promise.resolve();
 

@@ -3,9 +3,9 @@ import { X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { isInstalled } from "@/lib/installedModules";
-import { presetFor } from "@/lib/portalApps";
-import { portal } from "@/lib/portalStore";
+import { isInstalled } from "@/lib/settings/installedModules";
+import { presetFor } from "@/lib/portal/portalApps";
+import { portal } from "@/lib/portal/portalStore";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { PLATFORM_LABEL, type Platform } from "./model";
 

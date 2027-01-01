@@ -1,7 +1,7 @@
 import { NowSkeleton, SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { COLS, GAP_PX, narrow, rowPx, useCardLayout, type Placed } from "@/lib/cardLayout";
-import { cardScale, lookFor, useLook } from "@/lib/look";
+import { COLS, GAP_PX, narrow, rowPx, useCardLayout, type Placed } from "@/lib/cards/cardLayout";
+import { cardScale, lookFor, useLook } from "@/lib/settings/look";
 import { useColumns } from "./useColumns";
 
 const FIRST: Placed = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`${i}`, { x: i % COLS, y: Math.floor(i / COLS), w: 1, h: 1 }]));

@@ -6,8 +6,8 @@ import { useChartStyle } from "@/components/charts/chartStyles";
 import type { ChartData, ChartStyle } from "@/components/charts/data";
 import { StyleButton } from "@/components/charts/StylePicker";
 import { useCard } from "@/components/cards/card";
-import { chartHeight } from "@/lib/chartHeight";
-import type { TradesData } from "@/lib/trades";
+import { chartHeight } from "@/lib/charts/chartHeight";
+import type { TradesData } from "@/lib/trades/trades";
 import type { Ledger, LedgerView } from "./ledgerView";
 
 interface FrameProps {

@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { useVaultNotes } from "@/hooks/useVault";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { useIsInstalled } from "@/lib/installedModules";
-import { mailWasConnected, type MailItem } from "@/lib/mail";
-import { findFolder } from "@/lib/noteFiles";
-import { usesSidecar } from "@/lib/platform";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { mailWasConnected, type MailItem } from "@/lib/mail/mail";
+import { findFolder } from "@/lib/notes/noteFiles";
+import { usesSidecar } from "@/lib/native/platform";
 import { jobFrom, type Job } from "./model";
 
 export const EVERY_NOTE = { limit: 100_000 };

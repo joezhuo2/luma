@@ -4,10 +4,10 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { toast } from "sonner";
 import { useTasks, type Task } from "@/contexts/AppContext";
 import { localTimeZone, useCreateEvent } from "@/hooks/useGoogleCalendar";
-import { formatEstimate, suggestNextTask, suggestUpcomingTask, todaysOpenTasks } from "@/lib/capacity";
-import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
-import { planToday } from "@/lib/freeSlot";
-import { fromMinutes } from "@/lib/timeGrid";
+import { formatEstimate, suggestNextTask, suggestUpcomingTask, todaysOpenTasks } from "@/lib/tasks/capacity";
+import { capacityWindow, useCapacitySettings } from "@/lib/settings/capacitySettings";
+import { planToday } from "@/lib/tasks/freeSlot";
+import { fromMinutes } from "@/lib/calendar/timeGrid";
 import { toLocalDateStr } from "@/lib/utils";
 import { pickedCalendarId, useTodayCapacity, type TodayCapacityState } from "@/hooks/useTodayCapacity";
 

@@ -11,8 +11,8 @@ let resources: Resource[] = [resource];
 const moveResource = vi.fn(async (sidecar: string, code: string | null, type: string) => ({ code, type, sidecar, pdf: "x.pdf" }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
-vi.mock("@/lib/undo", () => ({ undoToast: (...a: unknown[]) => undoToast(...a) }));
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<typeof import("@/lib/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/app/undo", () => ({ undoToast: (...a: unknown[]) => undoToast(...a) }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<typeof import("@/lib/native/platform")>()), isDesktop: () => true }));
 vi.mock("./resources/ingest", async (orig) => ({
   ...(await orig<typeof import("./resources/ingest")>()),
   useResources: () => ({ resources, loading: false }),

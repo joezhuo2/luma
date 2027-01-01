@@ -14,12 +14,12 @@ import { OrbitFrame, useOrbitPage } from "@/modules/orbit/view";
 import { useHabitsData } from "@/hooks/useHabits";
 import { useToday } from "@/hooks/useToday";
 import { useCreateNote, useRawNote, useSaveNote, useVaultNotes, vaultErrorCode } from "@/hooks/useVault";
-import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/dailyNote";
-import { isActiveOn } from "@/lib/habits";
-import { useIsInstalled } from "@/lib/installedModules";
-import { estimateSlept } from "@/lib/sleep";
-import { orbitStore } from "@/lib/orbitStore";
-import { readDrafts, writeDraft } from "@/lib/todayDraft";
+import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/notes/dailyNote";
+import { isActiveOn } from "@/lib/orbit/habits";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { estimateSlept } from "@/lib/orbit/sleep";
+import { orbitStore } from "@/lib/orbit/orbitStore";
+import { readDrafts, writeDraft } from "@/lib/orbit/todayDraft";
 
 const landOnToday = () => orbitStore.land("today");
 

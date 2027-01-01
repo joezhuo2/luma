@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { isItemKind, itemKey, noteRef, toRef, type ItemKind, type ItemRef } from "@/lib/items";
-import { db } from "@/lib/localDb";
-import { undoToast } from "@/lib/undo";
+import { isItemKind, itemKey, noteRef, toRef, type ItemKind, type ItemRef } from "@/lib/items/items";
+import { db } from "@/lib/data/localDb";
+import { undoToast } from "@/lib/app/undo";
 
 export interface ItemLink {
   key: string;

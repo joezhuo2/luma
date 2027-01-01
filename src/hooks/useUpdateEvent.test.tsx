@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let reply: ((ok: boolean) => void) | null = null;
-vi.mock("@/lib/apiRequest", () => ({
+vi.mock("@/lib/data/apiRequest", () => ({
   shouldRetry: () => false,
   apiRequest: () =>
     new Promise((resolve, reject) => {

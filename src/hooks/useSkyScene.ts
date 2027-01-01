@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getMoonPhase, useWeather, type WeatherData } from "@/hooks/useWeather";
-import { useAtmosphere } from "@/lib/atmosphereStore";
-import { isWaxing, skyPhase, skyWeather, type SkyPhase, type SkyWeather } from "@/lib/atmosphereScene";
+import { useAtmosphere } from "@/lib/weather/atmosphereStore";
+import { isWaxing, skyPhase, skyWeather, type SkyPhase, type SkyWeather } from "@/lib/weather/atmosphereScene";
 
 export interface SkyScene {
   phase: SkyPhase;

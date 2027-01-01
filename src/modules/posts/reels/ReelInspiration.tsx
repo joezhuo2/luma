@@ -4,7 +4,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { openLink } from "@/modules/jobs/ui";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
 import { linksIn } from "./inspiration";
 import type { ReelStudio } from "./useReelStudio";
 

@@ -1,10 +1,10 @@
 import { createContext, useContext, useMemo } from "react";
-import type { CardValues } from "@/lib/cardLayout";
+import type { CardValues } from "@/lib/cards/cardLayout";
 import { useTrades } from "@/hooks/useTrades";
-import { buildLedger, filterPositions, inUsd, tradeStats, usdPerCad, type LedgerResult, type Position, type TradeFilter } from "@/lib/tradeLedger";
-import { tradeMatcher } from "@/lib/tradeSearch";
-import { missedPosition, statRows } from "@/lib/tradeStats";
-import type { MissedTrade, TradeCurrency, TradeEvent, TradesData } from "@/lib/trades";
+import { buildLedger, filterPositions, inUsd, tradeStats, usdPerCad, type LedgerResult, type Position, type TradeFilter } from "@/lib/trades/tradeLedger";
+import { tradeMatcher } from "@/lib/trades/tradeSearch";
+import { missedPosition, statRows } from "@/lib/trades/tradeStats";
+import type { MissedTrade, TradeCurrency, TradeEvent, TradesData } from "@/lib/trades/trades";
 import { toLocalDateStr } from "@/lib/utils";
 
 export type CurrencyView = "ALL" | TradeCurrency;

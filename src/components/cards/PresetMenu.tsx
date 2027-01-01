@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { LayoutTemplate, Plus, Save, Settings2, Undo2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { bindingFor, keyLabel, presetKeyId } from "@/lib/keymap";
-import { MAX_PRESETS, presets, usePresetChanged, usePresets } from "@/lib/presets";
-import { cardLists } from "@/lib/presetCompare";
+import { bindingFor, keyLabel, presetKeyId } from "@/lib/settings/keymap";
+import { MAX_PRESETS, presets, usePresetChanged, usePresets } from "@/lib/cards/presets";
+import { cardLists } from "@/lib/cards/presetCompare";
 import type { CardDef } from "./card";
 import { SavePresetDialog } from "./SavePresetDialog";
 

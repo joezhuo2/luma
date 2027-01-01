@@ -6,10 +6,10 @@ import { useChartStyle } from "@/components/charts/chartStyles";
 import type { ChartData, ChartStyle } from "@/components/charts/data";
 import { StyleButton } from "@/components/charts/StylePicker";
 import { useFinancialCategories, useTransactions, type Transaction } from "@/contexts/AppContext";
-import { chartHeight } from "@/lib/chartHeight";
-import { cashFlow, money, netTrend, netWorthTrend, since, spendingSlices } from "@/lib/finance";
-import { inView, useUsdCad } from "@/lib/fx";
-import { BAD, GOOD, MAIN } from "@/lib/palette";
+import { chartHeight } from "@/lib/charts/chartHeight";
+import { cashFlow, money, netTrend, netWorthTrend, since, spendingSlices } from "@/lib/finance/finance";
+import { inView, useUsdCad } from "@/lib/finance/fx";
+import { BAD, GOOD, MAIN } from "@/lib/settings/palette";
 import { VaultFrame } from "./VaultFrame";
 import { useVault } from "./vaultView";
 

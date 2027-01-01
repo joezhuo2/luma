@@ -1,4 +1,4 @@
-import type { HoldingStyle, MissedKind, TradeEventDay, TradeGrade, TradeJournal } from "@/lib/trades";
+import type { HoldingStyle, MissedKind, TradeEventDay, TradeGrade, TradeJournal } from "@/lib/trades/trades";
 
 export const MISSED_KIND_LABEL: Record<MissedKind, string> = { skipped: "Valid signal skipped", gut: "Gut call not taken" };
 

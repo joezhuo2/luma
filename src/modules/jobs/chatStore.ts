@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { offerBrowser } from "@/lib/browserOffer";
-import { cleanImages, ONLY_IMAGES } from "@/lib/chatImages";
+import { offerBrowser } from "@/lib/ai/browserOffer";
+import { cleanImages, ONLY_IMAGES } from "@/lib/ai/chatImages";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, VOYAGE_CHATS, type AskChat } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { withQuote } from "@/modules/observatory/quote";
 import { vaultFolder } from "@/modules/posts/routine";
 import { readSkill, skillChoice, streamSkill } from "./skill";
-import { readStored, writeStored } from "./stored";
+import { readStored, writeStored } from "@/lib/data/stored";
 import { cardKey, cardName, changedCards } from "./tracker";
 
 const DRAFT_KEY = "luna-jobs-chat-draft";

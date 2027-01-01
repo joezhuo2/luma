@@ -1,6 +1,6 @@
 import { createVaultNote, saveVaultNote } from "@/hooks/useVault";
-import { AI_EFFORTS, AI_PROVIDER_LABELS, type AiProvider, type AiUsage } from "@/lib/ai";
-import { getVaultStatus, listNotesNative, parseFrontmatter, restoreVaultPath, trashVaultPath } from "@/lib/vaultNative";
+import { AI_EFFORTS, AI_PROVIDER_LABELS, type AiProvider, type AiUsage } from "@/lib/ai/ai";
+import { getVaultStatus, listNotesNative, parseFrontmatter, restoreVaultPath, trashVaultPath } from "@/lib/native/vaultNative";
 import { parseCitations, type AskAi, type AskTurn } from "./aiAsk";
 import { turnOf } from "./chatStore";
 import { uid } from "./marks";

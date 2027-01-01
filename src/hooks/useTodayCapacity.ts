@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTasks } from "@/contexts/AppContext";
 import { calendarWasConnected, useCalendarEvents, useCalendarStatus, type CalendarEvent } from "@/hooks/useGoogleCalendar";
-import { todayCapacity, type TodayCapacity } from "@/lib/capacity";
-import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
-import { useAppActivity } from "@/lib/appActivity";
-import { usesSidecar } from "@/lib/platform";
+import { todayCapacity, type TodayCapacity } from "@/lib/tasks/capacity";
+import { capacityWindow, useCapacitySettings } from "@/lib/settings/capacitySettings";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { usesSidecar } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 
 /** Matches CalendarPage's key, so free time follows the calendar picked in The Horizon. */

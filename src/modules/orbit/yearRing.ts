@@ -1,4 +1,4 @@
-import { daysOf } from "@/lib/orbitReview";
+import { daysOf } from "@/lib/orbit/orbitReview";
 
 const TURN = Math.PI / 6;
 const DAY = (TURN * 0.88) / 7;

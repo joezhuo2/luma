@@ -1,8 +1,8 @@
 import { useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTween } from "@/hooks/useTween";
-import { arcPath, areaPath, barPath, linear, monotonePath, niceTicks, pieAngles, type Point } from "@/lib/chartGeometry";
+import { arcPath, areaPath, barPath, linear, monotonePath, niceTicks, pieAngles, type Point } from "@/lib/charts/chartGeometry";
 import { toLocalDateStr } from "@/lib/utils";
-import { BAD } from "@/lib/palette";
+import { BAD } from "@/lib/settings/palette";
 import { AXIS_FONT, axisLabels, daysBetween, fitText, fullKey, isDay, nearestPoint, pointXs, textWidth, tickLabels, type AxisLabel } from "./axis";
 import { foldRows, type ChartData, type ChartSeries, type ChartStyle } from "./data";
 import { PlotBox } from "./PlotBox";

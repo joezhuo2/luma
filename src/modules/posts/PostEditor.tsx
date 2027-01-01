@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toLocalDateStr } from "@/lib/utils";
 import { localNow } from "@/modules/jobs/noteBody";
 import { Field } from "@/modules/jobs/shared";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
 import { editKey, OPENING_LABEL, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postLength, type EditPart, type Opening, type Platform, type Post, type PostFields } from "./model";
 
 export type PostEdits = Partial<Pick<Post, "text" | "platform" | "opening" | "scheduled">>;

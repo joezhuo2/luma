@@ -35,14 +35,11 @@ import {
   type Release,
   type UpdateInfo,
   type UpdateProgress,
-} from "@/lib/installerNative";
+} from "@/lib/native/installerNative";
+import { errorText } from "@/lib/values";
 
 /** Build output kept in view. Older lines fall off the top. */
 const MAX_LOG_LINES = 400;
-
-function errorText(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
-}
 
 /** `17 Sep 2026`, or empty when GitHub gave no date. */
 function formatDate(iso: string | null): string {

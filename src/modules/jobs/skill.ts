@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { streamEvents, type ClaudeRunEvent } from "@/lib/ai";
-import { ApiError, apiRequest } from "@/lib/apiRequest";
+import { streamEvents, type ClaudeRunEvent } from "@/lib/ai/ai";
+import { ApiError, apiRequest } from "@/lib/data/apiRequest";
 import { patchRows, type RowPatch } from "./tracker";
-import { readStored, writeStored } from "./stored";
+import { readStored, writeStored } from "@/lib/data/stored";
 
 export const SKILL_MODELS = [
   { value: "", label: "Claude's default" },

@@ -4,7 +4,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Row } from "@/components/views/settings/rows";
-import { FONT_NAME } from "@/lib/palette";
+import { FONT_NAME } from "@/lib/settings/palette";
 
 export const SAME = "same";
 const OTHER = "other";

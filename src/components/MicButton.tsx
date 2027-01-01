@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { Loader2, Mic, Square } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
-import { VOICE_LABEL, useVoice } from "@/lib/voice";
+import { VOICE_LABEL, useVoice } from "@/lib/ai/voice";
 import { cn } from "@/lib/utils";
 
 /** Records speech and hands back the text, written out on this computer. */

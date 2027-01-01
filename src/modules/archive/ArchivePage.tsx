@@ -20,13 +20,13 @@ import {
   Sparkles,
   Tag as TagIcon,
 } from "lucide-react";
-import { appUi, useAppUi } from "@/lib/appUi";
+import { appUi, useAppUi } from "@/lib/app/appUi";
 import { HeaderActions } from "@/components/layout/HeaderActions";
 import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { readRecents, recordRecent } from "@/lib/recents";
-import { readPinned, togglePinned, writePinned } from "@/lib/pinnedNotes";
-import { useSemanticSearch } from "@/lib/semantic";
+import { readRecents, recordRecent } from "@/lib/items/recents";
+import { readPinned, togglePinned, writePinned } from "@/lib/notes/pinnedNotes";
+import { useSemanticSearch } from "@/lib/notes/semantic";
 import {
   usePickVault,
   useVaultNote,
@@ -35,18 +35,18 @@ import {
   type VaultNote,
 } from "@/hooks/useVault";
 import { useShortcut } from "@/hooks/useShortcut";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { useDebouncedValue } from "@/lib/utils";
 import { Markdown } from "@/components/Markdown";
 import { RelatedList } from "@/components/links/Related";
-import { useOpened } from "@/lib/openItem";
+import { useOpened } from "@/lib/items/openItem";
 import {
   buildLinkTargets,
   noteConnections,
   relatedByCategory,
   resolveWikilinks,
   type RelatedNote,
-} from "@/lib/wikilinks";
+} from "@/lib/notes/wikilinks";
 
 // CodeMirror is only needed once someone edits, so it stays out of the main bundle.
 const NoteEditor = lazy(() => import("./NoteEditor"));

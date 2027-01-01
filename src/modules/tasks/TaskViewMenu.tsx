@@ -7,7 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useShortcut } from "@/hooks/useShortcut";
-import { MAX_ESTIMATE } from "@/lib/capacity";
+import { MAX_ESTIMATE } from "@/lib/tasks/capacity";
 import {
   DUE_RANGES,
   ESTIMATE_OPS,
@@ -20,7 +20,7 @@ import {
   type DueRange,
   type EstimateOp,
   type StatusFlag,
-} from "@/lib/taskView";
+} from "@/lib/tasks/taskView";
 import { cn } from "@/lib/utils";
 
 const PRIORITIES: { value: Priority; label: string; cls: string }[] = [

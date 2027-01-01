@@ -4,11 +4,11 @@ import { act, renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ connected: false, openExternal: vi.fn(async () => undefined) }));
-vi.mock("@/lib/apiRequest", () => ({
+vi.mock("@/lib/data/apiRequest", () => ({
   apiRequest: vi.fn(async (url: string) => (url.endsWith("/auth/start") ? { url: "https://google" } : { configured: true, connected: h.connected, accounts: h.connected ? ["me@x.com"] : undefined })),
   shouldRetry: () => false,
 }));
-vi.mock("@/lib/platform", () => ({ isDesktop: () => true, openExternal: h.openExternal }));
+vi.mock("@/lib/native/platform", () => ({ isDesktop: () => true, openExternal: h.openExternal }));
 
 const { useCalendarStatus, useConnectCalendar } = await import("./useGoogleCalendar");
 

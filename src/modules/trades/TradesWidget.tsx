@@ -6,9 +6,9 @@ import { isBeside } from "@/components/cards/cardRows";
 import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useTrades } from "@/hooks/useTrades";
 import { toLocalDateStr } from "@/lib/utils";
-import { formatMoney, formatPct, instrumentLabel } from "@/lib/trades";
-import { buildLedger, filterPositions, tradeStats } from "@/lib/tradeLedger";
-import { runningTotal, sparklinePath } from "@/lib/homeExtras";
+import { formatMoney, formatPct, instrumentLabel } from "@/lib/trades/trades";
+import { buildLedger, filterPositions, tradeStats } from "@/lib/trades/tradeLedger";
+import { runningTotal, sparklinePath } from "@/lib/settings/homeExtras";
 
 const record = ({ count, winRate }: { count: number; winRate: number }) => `${count} ${count === 1 ? "trade" : "trades"} · ${formatPct(winRate)} win rate`;
 const pnlTone = (v: number) => (v >= 0 ? "text-accent" : "text-red-400");

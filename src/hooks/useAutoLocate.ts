@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { atmosphere, useAtmosphere } from "@/lib/atmosphereStore";
+import { atmosphere, useAtmosphere } from "@/lib/weather/atmosphereStore";
 import { cityListQuery, getPosition, nearestCity } from "@/hooks/useWeather";
 
 let ran = false;

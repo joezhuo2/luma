@@ -4,10 +4,10 @@ import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame"
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { homeSize, type HomeCardProps } from "@/components/views/HomeCard";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { dueLabel, formatDay, mailWasConnected, sortBills, type MailItem } from "@/lib/mail";
-import { isUnreadMail, useMailReadAt } from "@/lib/mailRead";
-import { subscriptions } from "@/lib/subscriptions";
-import { usesSidecar } from "@/lib/platform";
+import { dueLabel, formatDay, mailWasConnected, sortBills, type MailItem } from "@/lib/mail/mail";
+import { isUnreadMail, useMailReadAt } from "@/lib/mail/mailRead";
+import { subscriptions } from "@/lib/mail/subscriptions";
+import { usesSidecar } from "@/lib/native/platform";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 const RENEWS_SOON_DAYS = 30;

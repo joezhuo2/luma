@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { GraduationCap } from "lucide-react";
 import { bodyPx } from "@/components/cards/cardRows";
 import type { ChartData, ChartStyle } from "@/components/charts/data";
-import { formatMinutes } from "@/lib/orbitReview";
+import { formatMinutes } from "@/lib/orbit/orbitReview";
 import { ICE, itemsOf, MoreRows, Plot, rowsIn, Stat, STATS_PX } from "@/modules/orbit/bits";
 import { useOrbitStudy } from "@/modules/orbit/useOrbitStudy";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";

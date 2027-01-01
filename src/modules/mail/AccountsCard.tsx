@@ -15,7 +15,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { useDisconnectMail } from "@/hooks/useMail";
-import { PROVIDER_LABEL, type MailAccount } from "@/lib/mail";
+import { PROVIDER_LABEL, type MailAccount } from "@/lib/mail/mail";
 import { ConnectButtons, reconnect } from "./connect";
 import { CourierFrame, useCourier } from "./courier";
 

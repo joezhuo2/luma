@@ -3778,7 +3778,7 @@
 }
 
 /* Nobody can see the window (tray, minimised): freeze every CSS animation
-   where it is, so it resumes from the same frame. Set by src/lib/appActivity.ts. */
+   where it is, so it resumes from the same frame. Set by src/lib/app/appActivity.ts. */
 html.app-hidden *,
 html.app-hidden *::before,
 html.app-hidden *::after {
@@ -3814,7 +3814,7 @@ html.app-waking [data-rest="line"]:not(:focus) {
 }
 
 /* Privacy mode: money amounts and unopened Archive notes are blurred.
-   Set by src/lib/appActivity.ts from src/lib/privacySettings.ts. */
+   Set by src/lib/app/appActivity.ts from src/lib/settings/privacySettings.ts. */
 html.privacy-mode [data-private] {
   filter: blur(5px);
   user-select: none;

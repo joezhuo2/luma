@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { idbRequest, idbStore } from "@/lib/idb";
+import { idbRequest, idbStore } from "@/lib/data/idb";
 import type { SeenReel } from "./match";
 
 const DB = "luna-reel-covers";

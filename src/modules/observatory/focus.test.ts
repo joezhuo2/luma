@@ -5,7 +5,7 @@ vi.mock("sonner", () => ({ toast: (...a: unknown[]) => toast(...a) }));
 const appendFocus = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock("./focusLog", () => ({ appendFocus: (...a: unknown[]) => appendFocus(...a) }));
 
-const { pomodoro } = await import("@/lib/pomodoro");
+const { pomodoro } = await import("@/lib/tasks/pomodoro");
 const settings = await import("./settings");
 const { _resetFocus, checkIdle, focusTopic, releaseFocus, requestFocus } = await import("./focus");
 

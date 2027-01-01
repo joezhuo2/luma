@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/frontmatter";
+import { note, splitNote } from "@/lib/notes/frontmatter";
 import { localNow, timeOf } from "@/modules/jobs/noteBody";
 import { commentUrl, type SeenComment } from "./comments";
 import { idIn, PLATFORM_LABEL, PLATFORMS, type Platform, type Post } from "./model";

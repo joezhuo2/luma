@@ -60,8 +60,8 @@ const moveVaultPath = vi.fn(async (from: string, to: string) => {
   return { path: to };
 });
 
-vi.mock("@/lib/vaultNative", async (orig) => ({
-  ...(await orig<typeof import("@/lib/vaultNative")>()),
+vi.mock("@/lib/native/vaultNative", async (orig) => ({
+  ...(await orig<typeof import("@/lib/native/vaultNative")>()),
   moveVaultPath: (from: string, to: string) => moveVaultPath(from, to),
   listNotesNative: vi.fn(async () => [...files.keys()].map((path) => ({ path }))),
   trashVaultPath: vi.fn(async (path: string) => ({ path: `.trash/${path.split("/").pop()}` })),
@@ -69,9 +69,9 @@ vi.mock("@/lib/vaultNative", async (orig) => ({
 }));
 
 let desktop = true;
-vi.mock("@/lib/platform", () => ({ isDesktop: () => desktop }));
+vi.mock("@/lib/native/platform", () => ({ isDesktop: () => desktop }));
 
-import { parseFrontmatter, restoreVaultPath, trashVaultPath } from "@/lib/vaultNative";
+import { parseFrontmatter, restoreVaultPath, trashVaultPath } from "@/lib/native/vaultNative";
 import { mergeOutline } from "./model";
 import type { ParsedOutline } from "./outline";
 import {

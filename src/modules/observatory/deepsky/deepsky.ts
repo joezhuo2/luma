@@ -1,7 +1,7 @@
-import { askAi, parseJsonReply } from "@/lib/ai";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { isDesktop } from "@/lib/platform";
-import { moveVaultPath, parseFrontmatter } from "@/lib/vaultNative";
+import { isDesktop } from "@/lib/native/platform";
+import { moveVaultPath, parseFrontmatter } from "@/lib/native/vaultNative";
 import { emptyProgress, parseProgress, patchNote, progressPath, serializeTopic, slugify, topicFromData, topicPath, type Course, type Progress, type Topic } from "../model";
 import { draftQuestions } from "../draft";
 import { formatQuestion, newQuestionId, parseQuestions, type QuestionDraft } from "../questions";

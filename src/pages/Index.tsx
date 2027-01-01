@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppProvider } from "@/contexts/AppContext";
-import { appUi, useAppUi } from "@/lib/appUi";
+import { appUi, useAppUi } from "@/lib/app/appUi";
 import { useAuth } from "@/contexts/AuthContext";
 import ImportPage from "@/components/auth/ImportPage";
 import AppSplash from "@/components/layout/AppSplash";
@@ -13,35 +13,36 @@ import ImageBackdrop from "@/components/layout/ImageBackdrop";
 import BackdropSlot from "@/components/layout/BackdropSlot";
 import { HomeSkeleton } from "@/components/cards/HomeSkeleton";
 import FluxLines from "@/components/layout/FluxLines";
-import { look } from "@/lib/look";
-import { useThemeSettings } from "@/lib/themeSettings";
+import { look } from "@/lib/settings/look";
+import { useThemeSettings } from "@/lib/settings/themeSettings";
 import { useHarness } from "@/hooks/useHarness";
-import { isDesktop } from "@/lib/platform";
-import { hidePortal } from "@/lib/portalNative";
+import { isDesktop } from "@/lib/native/platform";
+import { hidePortal } from "@/lib/native/portalNative";
 import { TaskFormOverlay, TransactionFormOverlay } from "@/components/FormOverlays";
 import { ItemOpener } from "@/components/ItemOpener";
-import { pageOf } from "@/lib/openItem";
+import { pageOf } from "@/lib/items/openItem";
 import QuickAddDialog from "@/components/QuickAddDialog";
 import { useTrayQuickAdd } from "@/hooks/useTrayQuickAdd";
 import { useLayoutPresets } from "@/hooks/useLayoutPresets";
 import { usePrivacyHotkey } from "@/hooks/usePrivacyHotkey";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { useDndHotkey, useHomeHotkey, useOpenTab, usePaletteHotkey } from "@/hooks/useGlobalHotkey";
-import { inTerminal } from "@/lib/hotkey";
-import { isSearchShortcut } from "@/lib/keymap";
+import { inTerminal } from "@/lib/native/hotkey";
+import { isSearchShortcut } from "@/lib/settings/keymap";
 import { useVaultLiveUpdates } from "@/hooks/useVault";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import OrbitReadyNotifier from "@/modules/orbit/OrbitReadyNotifier";
 import { TaskbarBridge } from "@/modules/taskbar/TaskbarBridge";
 import { FilesBridge } from "@/modules/files/FilesBridge";
 import { useShortcut } from "@/hooks/useShortcut";
-import { stepTab } from "@/lib/stepTab";
-import { installedModules, useInstalledModules } from "@/lib/installedModules";
+import { stepTab } from "@/lib/motion/stepTab";
+import { installedModules, useInstalledModules } from "@/lib/settings/installedModules";
 import { isModuleId } from "@/modules/registry";
-import { openTerminalWindow } from "@/lib/terminalNative";
-import { lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/viewLoader";
-import { markRestSkeleton } from "@/lib/restSkeleton";
-import { markFadeUnits } from "@/lib/viewFade";
+import { openTerminalWindow } from "@/lib/native/terminalNative";
+import { lazyViews as views, preloadViews, recordVisit, warmView } from "@/lib/motion/viewLoader";
+import { markRestSkeleton } from "@/lib/motion/restSkeleton";
+import { markFadeUnits } from "@/lib/motion/viewFade";
+import { errorText } from "@/lib/values";
 
 const BackgroundJobs = lazy(() => import("@/components/BackgroundJobs"));
 const CommandPalette = lazy(() => import("@/components/CommandPalette"));
@@ -177,7 +178,7 @@ const Index = () => {
   // Pages of uninstalled modules can't be opened; one uninstalled while open falls back to Home.
   const setActiveTab = useCallback((next: TabId | ((t: TabId) => TabId)) => {
     if (next === "terminal") {
-      openTerminalWindow().catch((err: unknown) => toast.error("Could not open Luna Terminal", { description: err instanceof Error ? err.message : String(err) }));
+      openTerminalWindow().catch((err: unknown) => toast.error("Could not open Luna Terminal", { description: errorText(err) }));
       return;
     }
     setActiveTabRaw((t) => {

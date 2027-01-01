@@ -1,4 +1,4 @@
-import { GAP_PX, ROW_PX } from "@/lib/cardLayout";
+import { GAP_PX, ROW_PX } from "@/lib/cards/cardLayout";
 
 export const LINE_PX = 24;
 export const NUMBER_PX = 36;

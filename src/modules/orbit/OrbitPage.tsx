@@ -6,8 +6,8 @@ import type { CardDef } from "@/components/cards/card";
 import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { OrbitHistoryError, useNow, useOrbitReview, type OrbitReviewResult } from "@/hooks/useOrbitReview";
 import { useShortcut } from "@/hooks/useShortcut";
-import { useAppActivity } from "@/lib/appActivity";
-import { useIsInstalled } from "@/lib/installedModules";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { useIsInstalled } from "@/lib/settings/installedModules";
 import {
   REVIEW_KINDS,
   inProgressPeriod,
@@ -18,8 +18,8 @@ import {
   unitOf,
   type ReviewKind,
   type ReviewPeriod,
-} from "@/lib/orbitReview";
-import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
+} from "@/lib/orbit/orbitReview";
+import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
 import { DayDraftCard } from "@/modules/orbit/DayDraftCard";
 import { TodayCard } from "@/modules/orbit/TodayCard";
 import { HabitsCard } from "@/modules/orbit/HabitsCard";

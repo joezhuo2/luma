@@ -10,11 +10,11 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Switch } from "@/components/ui/switch";
 import { useAppActions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
-import type { Currency } from "@/lib/fx";
-import { isInstalled } from "@/lib/installedModules";
-import { wishItem } from "@/lib/itemSources";
-import { leaveWhen, useOpened } from "@/lib/openItem";
-import { isDesktop } from "@/lib/platform";
+import type { Currency } from "@/lib/finance/fx";
+import { isInstalled } from "@/lib/settings/installedModules";
+import { wishItem } from "@/lib/items/itemSources";
+import { leaveWhen, useOpened } from "@/lib/items/openItem";
+import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { NoteNavigateContext } from "@/modules/tasks/TaskNoteLink";
 import { FIELD, useAccountOptions, useCategoryOptions } from "../shared";
@@ -22,6 +22,7 @@ import { AMAZON_CARTS, cartStore, openInPortal, readCart } from "./cart";
 import { CURRENCIES, lastPoint, PRIORITIES, relink, safeLink, storeOf, typePrice, vaultCurrency, type OwnField, type Priority, type WishItem } from "./model";
 import { wishlist } from "./store";
 import { useDraft } from "./useDraft";
+import { errorText } from "@/lib/values";
 
 const LABEL = "text-xs text-muted-foreground";
 const PANEL = "max-h-[90vh] max-w-md space-y-4 overflow-y-auto p-6";
@@ -288,7 +289,7 @@ export function CartDialog({ start, onClose, onDone }: { start?: string; onClose
       }
       setProblem(result.state === "signed-out" ? "signed-out" : "Luna found no cart on that page. Check the address, or add the items by link.");
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : String(err));
+      setProblem(errorText(err));
     } finally {
       setBusy(false);
     }

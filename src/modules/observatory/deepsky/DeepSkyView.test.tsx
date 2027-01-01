@@ -31,9 +31,9 @@ vi.mock("@/hooks/useVault", () => ({
   saveVaultNote: vi.fn(async ({ path, content }: { path: string; content: string }) => put(path, content)),
   useVaultNotes: () => ({ data: { notes: listed }, isLoading: false }),
 }));
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: (...a: unknown[]) => askAi(...a) }));
-vi.mock("@/lib/appActivity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/appActivity")>()),
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: (...a: unknown[]) => askAi(...a) }));
+vi.mock("@/lib/app/appActivity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/app/appActivity")>()),
   useAppActivity: () => ({ visible: true, still: true }),
 }));
 vi.mock("@/hooks/useShortcut", () => ({ useShortcut: () => {} }));

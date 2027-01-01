@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { readStored, writeStored } from "@/modules/jobs/stored";
+import { readStored, writeStored } from "@/lib/data/stored";
 
 export const MAX_DRAFTS = 10;
 const DEFAULT_DRAFTS = 5;

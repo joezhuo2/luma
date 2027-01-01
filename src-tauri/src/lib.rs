@@ -76,7 +76,7 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     // Desktop toasts for task due times, calendar reminders, Pomodoro phase
     // changes and Portal unread counts, scheduled by the webview
-    // (src/lib/notifications.ts).
+    // (src/lib/app/notifications.ts).
     .plugin(tauri_plugin_notification::init())
     .plugin(hotkey::plugin())
     .plugin(autostart::plugin())

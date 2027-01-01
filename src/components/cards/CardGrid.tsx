@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { EyeOff, SlidersHorizontal } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import {
   arrange,
   cardLayouts,
@@ -19,8 +19,8 @@ import {
   type CardValues,
   type Edge,
   type Placed,
-} from "@/lib/cardLayout";
-import { cardScale, lookFor, useLook } from "@/lib/look";
+} from "@/lib/cards/cardLayout";
+import { cardScale, lookFor, useLook } from "@/lib/settings/look";
 import { cn } from "@/lib/utils";
 import { CardContext, cardAccent, cardSettings, cardTitle, type CardDef, type CardProps } from "./card";
 import { CardBoundary } from "./CardBoundary";

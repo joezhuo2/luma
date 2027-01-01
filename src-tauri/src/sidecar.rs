@@ -2,7 +2,7 @@
 //! and `/api/calendar` for the packaged app (see server/sidecar.ts).
 //!
 //! The webview starts it on its first `/api/*` request through
-//! [`sidecar_ensure`] (src/lib/sidecarNative.ts), which returns the access
+//! [`sidecar_ensure`] (src/lib/native/sidecarNative.ts), which returns the access
 //! token every request must carry once the sidecar accepts connections. The
 //! token is made fresh on each launch of the app. `dev:desktop` uses the Vite server's middleware, so
 //! there the command does nothing.
@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_shell::process::CommandChild;
 
-/// Port server/sidecar.ts listens on; SIDECAR_ORIGIN in src/lib/platform.ts.
+/// Port server/sidecar.ts listens on; SIDECAR_ORIGIN in src/lib/native/platform.ts.
 #[cfg(not(debug_assertions))]
 const PORT: u16 = 8787;
 

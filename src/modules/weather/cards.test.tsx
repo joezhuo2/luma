@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CardContext, cardSettings } from "@/components/cards/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { WeatherData } from "@/hooks/useWeather";
-import { arrange, overlaps, readingOrder, type CardValues } from "@/lib/cardLayout";
+import { arrange, overlaps, readingOrder, type CardValues } from "@/lib/cards/cardLayout";
 import cards from "./cards";
 
 const h = vi.hoisted(() => ({ cityId: "on-143" as string | null, data: undefined as WeatherData | undefined, error: null as Error | null, cols: 3 }));
@@ -11,7 +11,7 @@ vi.mock("@/components/cards/useColumns", () => ({ useColumns: () => h.cols }));
 vi.mock("./WeatherPage", () => {
   throw new Error("a pinned card loaded the page");
 });
-vi.mock("@/lib/atmosphereStore", async (original) => ({ ...(await original<object>()), useAtmosphere: () => ({ cityId: h.cityId }) }));
+vi.mock("@/lib/weather/atmosphereStore", async (original) => ({ ...(await original<object>()), useAtmosphere: () => ({ cityId: h.cityId }) }));
 vi.mock("@/hooks/useWeather", async (original) => ({ ...(await original<object>()), useWeather: () => ({ data: h.data, error: h.error }) }));
 
 const at = (hour: number) => new Date(2026, 9, 14, hour).toISOString();

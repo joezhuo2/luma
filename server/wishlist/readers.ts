@@ -1,4 +1,5 @@
-import { AMAZON, tidyLink } from "../../src/lib/productLink";
+import { AMAZON, tidyLink } from "../../src/lib/finance/productLink";
+import { isObject } from "../../src/lib/values";
 
 export type Availability = "in" | "out" | "preorder" | "limited";
 
@@ -96,7 +97,6 @@ function availabilityOf(value: unknown): Availability | null {
 }
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]);
-const isObject = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
 const typeIs = (node: Json, name: string) => list(node["@type"]).some((t) => typeof t === "string" && t.replace(/^https?:\/\/schema\.org\//, "") === name);
 
 function jsonBlocks(html: string): unknown[] {

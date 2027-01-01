@@ -3,12 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { CandlestickChart } from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { useTrades } from "@/hooks/useTrades";
-import { appUi } from "@/lib/appUi";
-import { fuzzyRank } from "@/lib/fuzzy";
-import { mailWasConnected } from "@/lib/mail";
-import { usesSidecar } from "@/lib/platform";
-import { buildLedger } from "@/lib/tradeLedger";
-import { instrumentLabel } from "@/lib/trades";
+import { appUi } from "@/lib/app/appUi";
+import { fuzzyRank } from "@/lib/search/fuzzy";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { usesSidecar } from "@/lib/native/platform";
+import { buildLedger } from "@/lib/trades/tradeLedger";
+import { instrumentLabel } from "@/lib/trades/trades";
 import { toLocalDateStr } from "@/lib/utils";
 
 interface Props {

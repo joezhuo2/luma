@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/frontmatter";
+import { note, splitNote } from "@/lib/notes/frontmatter";
 import { section, setSection } from "@/modules/jobs/noteBody";
 
 const RULES = "Rules";

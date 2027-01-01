@@ -17,9 +17,9 @@ import {
 import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useShortcut } from "@/hooks/useShortcut";
-import { useAppActivity } from "@/lib/appActivity";
-import { isDesktop } from "@/lib/platform";
-import { undoToast } from "@/lib/undo";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { isDesktop } from "@/lib/native/platform";
+import { undoToast } from "@/lib/app/undo";
 import { useCanAsk } from "./AskButton";
 import { AskWorkspace } from "./AskWorkspace";
 import { CourseDialog } from "./CourseDialog";
@@ -37,6 +37,7 @@ import { TopicDrafts } from "./TopicDrafts";
 import { useObservatorySettings } from "./settings";
 import { deleteCourse, restoreCourse, saveCourse } from "./store";
 import { useTopics, type CourseEntry } from "./useObservatory";
+import { errorText } from "@/lib/values";
 
 const TABS: CourseTab[] = ["Overview", "Topics", "Resources", "Grades", "AI"];
 
@@ -73,7 +74,7 @@ export function CoursePage({ entry, onBack, initialTab, initialTopic, initialRes
   const [gradesDirty, setGradesDirty] = useState(false);
   const guard = (go: () => void) => (grades.current?.dirty() ? setLeave(() => go) : go());
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["vault"] });
-  const fail = (title: string, err: unknown) => toast.error(title, { description: err instanceof Error ? err.message : String(err) });
+  const fail = (title: string, err: unknown) => toast.error(title, { description: errorText(err) });
 
   const toggleArchive = async () => {
     try {

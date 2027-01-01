@@ -20,8 +20,8 @@ vi.mock("@/contexts/AppContext", () => {
 });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/hooks/useWeather", async (load) => ({ ...(await load<typeof import("@/hooks/useWeather")>()), useWeather: () => ({ data: undefined }) }));
-vi.mock("@/lib/github", () => ({ fetchInbox: h.fetchInbox, fetchRepos: h.fetchRepos }));
-vi.mock("@/lib/platform", async (load) => ({ ...(await load<typeof import("@/lib/platform")>()), isDesktop: () => h.desktop }));
+vi.mock("@/lib/search/github", () => ({ fetchInbox: h.fetchInbox, fetchRepos: h.fetchRepos }));
+vi.mock("@/lib/native/platform", async (load) => ({ ...(await load<typeof import("@/lib/native/platform")>()), isDesktop: () => h.desktop }));
 
 const { useToday, useTodayActions } = await import("./useToday");
 

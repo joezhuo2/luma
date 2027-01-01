@@ -2,6 +2,7 @@ import { createAccounts, type Accounts } from "./accounts";
 import { BROWSER_RULES, browserRule, type BrowserRule } from "./browser";
 import { AiError } from "./errors";
 import { removeEnvValue, upsertEnvValue } from "../calendar/envFile";
+import { errorText } from "../../src/lib/values";
 
 export { AiError };
 
@@ -90,7 +91,7 @@ export function saveEnv(rootDir: string, changes: [string, string | null][]): Pr
     try {
       for (const [key, value] of changes) await (value ? upsertEnvValue(rootDir, key, value) : removeEnvValue(rootDir, key));
     } catch (err) {
-      const reason = (err as NodeJS.ErrnoException).code ?? (err instanceof Error ? err.message : String(err));
+      const reason = (err as NodeJS.ErrnoException).code ?? errorText(err);
       throw new AiError(`Luna could not save this to .env.local (${reason}). Close any program using that file, then try again.`, 500);
     }
   });

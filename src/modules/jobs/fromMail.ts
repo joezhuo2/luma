@@ -1,4 +1,4 @@
-import { jobCompany, newestFirst, type MailItem } from "@/lib/mail";
+import { jobCompany, newestFirst, type MailItem } from "@/lib/mail/mail";
 import { toLocalDateStr } from "@/lib/utils";
 import { EMPTY_JOB, type Job, type JobFields, type JobStatus, type Waiting } from "./model";
 

@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { taskbarApi } from "@/modules/taskbar/api";
 import type { FilesAction } from "./actions";
 import { FILES_ACTION_EVENT } from "./api";
+import { errorText } from "@/lib/values";
 
 export function FilesBridge() {
   const queryClient = useQueryClient();
@@ -18,7 +19,7 @@ export function FilesBridge() {
       listen<{ id: number; action: FilesAction }>(FILES_ACTION_EVENT, ({ payload: { id, action } }) => {
         void run(action).then(
           (value) => taskbarApi.reply(id, value, null),
-          (err: unknown) => taskbarApi.reply(id, null, err instanceof Error ? err.message : String(err)),
+          (err: unknown) => taskbarApi.reply(id, null, errorText(err)),
         );
       }),
     );

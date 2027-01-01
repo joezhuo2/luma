@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchRawNote, fetchVaultNotes, useVaultNotes } from "@/hooks/useVault";
-import { askAi } from "@/lib/ai";
-import { useAssistantAi } from "@/lib/assistantSettings";
-import { changeNote, readNoteOrNull } from "@/lib/noteFiles";
+import { askAi } from "@/lib/ai/ai";
+import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { changeNote, readNoteOrNull } from "@/lib/notes/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
-import type { VaultNote } from "@/lib/vaultCore";
-import { readStored, writeStored } from "@/modules/jobs/stored";
+import type { VaultNote } from "@/lib/notes/vaultCore";
+import { readStored, writeStored } from "@/lib/data/stored";
 import { EVERY_NOTE, homeFolder } from "@/modules/jobs/useJobs";
 import { errorText } from "@/modules/observatory/errorText";
 import { learnDelay, lessonsNote, LESSONS_FILE, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";

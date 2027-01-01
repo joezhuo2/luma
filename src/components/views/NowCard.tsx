@@ -5,12 +5,12 @@ import { useAppLoading, useTasks } from "@/contexts/AppContext";
 import { calendarWasConnected, useCalendarEvents, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import { useHabitsData } from "@/hooks/useHabits";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
-import { dueToday } from "@/lib/habits";
-import { rememberNowBar } from "@/lib/nowBar";
-import { pickNow, type NowPick } from "@/lib/nowCard";
-import { useAppActivity } from "@/lib/appActivity";
-import { usesSidecar } from "@/lib/platform";
-import { awakeTasks } from "@/lib/snooze";
+import { dueToday } from "@/lib/orbit/habits";
+import { rememberNowBar } from "@/lib/app/nowBar";
+import { pickNow, type NowPick } from "@/lib/calendar/nowCard";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { usesSidecar } from "@/lib/native/platform";
+import { awakeTasks } from "@/lib/tasks/snooze";
 import { toLocalDateStr } from "@/lib/utils";
 import { useStudySummary } from "@/modules/observatory/useStudySummary";
 

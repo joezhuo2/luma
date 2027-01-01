@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { changeNote, type NoteChange } from "@/lib/noteFiles";
+import { changeNote, type NoteChange } from "@/lib/notes/noteFiles";
 import { errorText } from "@/modules/observatory/errorText";
 import { fieldsFromMail, fieldsFromRow, isRow, mailLog, moveFields, type MailSuggestion } from "./fromMail";
 import { editJob, jobNote, jobSlug, type Job } from "./model";

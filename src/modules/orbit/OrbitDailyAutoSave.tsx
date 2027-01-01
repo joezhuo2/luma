@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useToday } from "@/hooks/useToday";
-import { pastDrafts, readDrafts, saveDraft } from "@/lib/todayDraft";
+import { pastDrafts, readDrafts, saveDraft } from "@/lib/orbit/todayDraft";
 
 /**
  * Mounted while Settings → The Orbit → Auto-save daily note is on. Once a day

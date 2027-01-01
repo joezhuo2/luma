@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { BookOpen, CalendarClock, FileStack, GraduationCap, Inbox, Percent, Telescope, type LucideIcon } from "lucide-react";
 import { CommandGroup, CommandItem, CommandSeparator } from "@/components/ui/command";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { toLocalDateStr } from "@/lib/utils";
 import { observatoryResults, type ObsIcon, type ObsResult } from "./commands";
 import { emptyProgress } from "./model";

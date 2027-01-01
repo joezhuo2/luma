@@ -10,6 +10,7 @@ import { createObsidianMiddleware } from "./obsidian/plugin";
 import { createPlaidMiddleware } from "./plaid/plugin";
 import { createTradesMiddleware } from "./trades/plugin";
 import { createWishlistMiddleware } from "./wishlist/plugin";
+import { errorText } from "../src/lib/values";
 
 /**
  * Webview origins the packaged desktop app loads from. Tauri serves the bundle
@@ -139,7 +140,7 @@ export function createApiHandler({ env, requireUser, rootDir }: ApiHandlerOption
     }
 
     const fail = (err: unknown) => {
-      console.error("[luna-api] request failed:", err instanceof Error ? err.message : String(err));
+      console.error("[luna-api] request failed:", errorText(err));
       if (res.headersSent) res.destroy();
       else sendJson(res, 500, { error: "Luna could not answer that request. Try again." });
     };

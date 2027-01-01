@@ -9,7 +9,7 @@ const { createNoteNative, writeNote, NativeVaultError } = vi.hoisted(() => ({
     }
   },
 }));
-vi.mock("@/lib/vaultNative", () => ({ createNoteNative, NativeVaultError }));
+vi.mock("@/lib/native/vaultNative", () => ({ createNoteNative, NativeVaultError }));
 vi.mock("@/modules/taskbar/note", () => ({ writeNote }));
 
 const { runFilesAction } = await import("./actions");

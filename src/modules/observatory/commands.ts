@@ -1,4 +1,4 @@
-import type { ObservatoryTarget } from "@/lib/appUi";
+import type { ObservatoryTarget } from "@/lib/app/appUi";
 import { computeGrades, neededFor, toGpa } from "./grades";
 import { isCourse, type Course, type Topic } from "./model";
 

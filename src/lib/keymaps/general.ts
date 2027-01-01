@@ -1,4 +1,4 @@
-import type { KeymapAction } from "@/lib/keymap";
+import type { KeymapAction } from "@/lib/settings/keymap";
 
 export const SEARCH_ACTION_ID = "general.openSearch";
 export const NEXT_PRESET_ACTION_ID = "general.nextPreset";

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Command, CommandList } from "@/components/ui/command";
-import { pomodoro } from "@/lib/pomodoro";
+import { pomodoro } from "@/lib/tasks/pomodoro";
 
 const LINK = "https://github.com/acme/luna/pull/7";
 const addTask = vi.fn(async () => "new-id");
@@ -18,7 +18,7 @@ vi.mock("@/hooks/useHarness", () => ({
   useNebulaSearchIndex: () => ({ projects: [{ id: "p1", name: "Crystal", path: "C:/code/luna" }] }),
 }));
 vi.mock("@/lib/harness/store", () => ({ harness: { openProjectChat: (id: string) => openProjectChat(id) } }));
-vi.mock("@/lib/setup", () => ({
+vi.mock("@/lib/native/setup", () => ({
   invoke: async () => ({
     reviews: [{ number: 7, title: "Add the arcade", url: LINK, repository: { nameWithOwner: "acme/luna" }, updatedAt: "2026-11-10T00:00:00Z" }],
     issues: [],

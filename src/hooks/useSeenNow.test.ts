@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { appActivity } from "@/lib/appActivity";
+import { appActivity } from "@/lib/app/appActivity";
 import { useSeenNow } from "./useSeenNow";
 
 afterEach(() => {

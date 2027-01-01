@@ -2,7 +2,7 @@ import { useRef, type ReactElement, type ReactNode } from "react";
 import { EyeOff, LayoutGrid, Pin, PinOff, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { cardPins, usePins, type Pin as SavedPin } from "@/lib/cardPins";
+import { cardPins, usePins, type Pin as SavedPin } from "@/lib/cards/cardPins";
 import type { CardDef } from "./card";
 
 type Pinnable = Pick<CardDef, "id" | "label" | "defaultSize" | "pinSize">;

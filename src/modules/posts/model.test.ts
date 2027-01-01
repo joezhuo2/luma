@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitNote } from "@/lib/frontmatter";
+import { splitNote } from "@/lib/notes/frontmatter";
 import { composeUrl, editPost, EMPTY_POST, firstCommentOf, heavyEdit, mediaOf, needsResults, parseCount, postFrom, postLength, postNote, postSlug, repairNote, reword, wordings, type Post } from "./model";
 import { nextCheck, postAlerts } from "./queue";
 

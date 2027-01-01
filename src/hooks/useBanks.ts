@@ -3,10 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAppActions, useFinancialCategories } from "@/contexts/AppContext";
 import { FINANCE_QUERY_KEY } from "@/hooks/useFinance";
-import { useUsdCad } from "@/lib/fx";
-import { disconnectBank, fetchBankStatus, finishBankLink, pullBanks, startBankLink } from "@/lib/plaid";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { useUsdCad } from "@/lib/finance/fx";
+import { disconnectBank, fetchBankStatus, finishBankLink, pullBanks, startBankLink } from "@/lib/finance/plaid";
+import { isDesktop, openExternal } from "@/lib/native/platform";
 import { importBank, releaseBank } from "@/modules/financials/bankImport";
+import { errorText } from "@/lib/values";
 
 const STATUS_KEY = ["plaid", "status"] as const;
 const LINK_POLL_MS = 3_000;
@@ -15,8 +16,6 @@ const HISTORY_POLL_MS = 10_000;
 const HISTORY_TRIES = 18;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 export const useBankStatus = () => useQuery({ queryKey: STATUS_KEY, queryFn: fetchBankStatus, staleTime: 5 * 60_000 });
 
 function useImportBanks() {
@@ -40,7 +39,7 @@ function useImportBanks() {
       try {
         added += await importBank(bank, { ...context.current, liveItems });
       } catch (err) {
-        errors.push(`${bank.institution}: ${messageOf(err)}`);
+        errors.push(`${bank.institution}: ${errorText(err)}`);
       }
     }
     if (banks.length > 0) context.current.reloadData();
@@ -117,7 +116,7 @@ export function useConnectBank() {
       const { url, linkToken } = await startBankLink(itemId);
       if (isDesktop()) await openExternal(url);
       else window.open(url, "_blank", "noopener");
-      finish(linkToken, itemId).catch((err) => toast.error("Bank sync failed", { description: messageOf(err) }));
+      finish(linkToken, itemId).catch((err) => toast.error("Bank sync failed", { description: errorText(err) }));
     },
     onSuccess: () => toast("Finish signing in to your bank in your browser"),
     onError: (err) => toast.error("Could not start the bank sign-in", { description: err.message }),

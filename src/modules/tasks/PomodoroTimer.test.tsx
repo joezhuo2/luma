@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { DEFAULT_WORK, pomodoro } from "@/lib/pomodoro";
+import { DEFAULT_WORK, pomodoro } from "@/lib/tasks/pomodoro";
 
 const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: TooltipProvider });
 

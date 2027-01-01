@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render as renderBare, screen, waitFor } from "@testing-library/react";
 import type { Transaction } from "@/contexts/AppContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 
 const tx = (over: Partial<Transaction> & Pick<Transaction, "id" | "name">): Transaction => ({
   amount: 10,
@@ -33,8 +33,8 @@ vi.mock("@/contexts/AppContext", () => ({
   useAppLoading: () => false,
   useAppActions: () => ({ addTransaction, updateTransaction, deleteTransaction }),
 }));
-vi.mock("@/lib/fx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/fx")>()),
+vi.mock("@/lib/finance/fx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/finance/fx")>()),
   useUsdCad: () => 1.4,
 }));
 

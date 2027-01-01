@@ -49,7 +49,7 @@ const TITLE_EVENT: &str = "portal://title";
 /// The icon an app's page declares. Payload: `IconPayload`.
 const ICON_EVENT: &str = "portal://icon";
 /// A tab shortcut pressed inside an app page. Payload: `next`, `previous`,
-/// `close` or `reload` (`PortalShortcut` in src/lib/portalNative.ts).
+/// `close` or `reload` (`PortalShortcut` in src/lib/native/portalNative.ts).
 const SHORTCUT_EVENT: &str = "portal://shortcut";
 const SHARE_EVENT: &str = "portal://share";
 const GAME_PREFIX: &str = "fun--";
@@ -133,7 +133,7 @@ pub struct PortalState {
   next_idle: AtomicU64,
 }
 
-/// Mirrors `PortalBounds` in src/lib/portalNative.ts. Logical (CSS) pixels
+/// Mirrors `PortalBounds` in src/lib/native/portalNative.ts. Logical (CSS) pixels
 /// relative to the main window's content area.
 #[derive(Deserialize, Clone, Copy)]
 pub struct Bounds {

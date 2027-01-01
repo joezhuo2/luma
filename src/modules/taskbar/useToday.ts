@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppActions, useAppLoading, useFinancialCategories, useTaskCategories, useTasks, useTransactions } from "@/contexts/AppContext";
-import { useAtmosphere } from "@/lib/atmosphereStore";
+import { useAtmosphere } from "@/lib/weather/atmosphereStore";
 import { FINANCE_QUERY_KEY, type FinanceData } from "@/hooks/useFinance";
 import { calendarEventsQuery, calendarWasConnected, useCalendarStatus, type CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { useHabitActions, useHabitsData } from "@/hooks/useHabits";
@@ -10,23 +10,23 @@ import { useTrades } from "@/hooks/useTrades";
 import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { createVaultNote, fetchRawNote, saveVaultNote, useVaultNotes, useVaultStatus, vaultErrorCode } from "@/hooks/useVault";
 import { useWeather, weatherAlerts } from "@/hooks/useWeather";
-import { appUi } from "@/lib/appUi";
-import { openEvent, openTask } from "@/lib/openItem";
-import { capacityWindow, useCapacitySettings } from "@/lib/capacitySettings";
-import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/dailyNote";
-import { fetchInbox, fetchRepos } from "@/lib/github";
-import { isActiveOn } from "@/lib/habits";
-import { installedModuleList, installedModules, useInstalledModules } from "@/lib/installedModules";
-import { useReadAt } from "@/lib/ledgerRead";
-import { useLedgerSettings } from "@/lib/ledgerSettings";
-import { db } from "@/lib/localDb";
-import { mailWasConnected } from "@/lib/mail";
-import { useMailReadAt } from "@/lib/mailRead";
-import { isDesktop, usesSidecar } from "@/lib/platform";
-import { quickTask } from "@/lib/quickCommand";
-import { readDrafts, writeDraft } from "@/lib/todayDraft";
+import { appUi } from "@/lib/app/appUi";
+import { openEvent, openTask } from "@/lib/items/openItem";
+import { capacityWindow, useCapacitySettings } from "@/lib/settings/capacitySettings";
+import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/notes/dailyNote";
+import { fetchInbox, fetchRepos } from "@/lib/search/github";
+import { isActiveOn } from "@/lib/orbit/habits";
+import { installedModuleList, installedModules, useInstalledModules } from "@/lib/settings/installedModules";
+import { useReadAt } from "@/lib/trades/ledgerRead";
+import { useLedgerSettings } from "@/lib/settings/ledgerSettings";
+import { db } from "@/lib/data/localDb";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { useMailReadAt } from "@/lib/mail/mailRead";
+import { isDesktop, usesSidecar } from "@/lib/native/platform";
+import { quickTask } from "@/lib/search/quickCommand";
+import { readDrafts, writeDraft } from "@/lib/orbit/todayDraft";
 import { toLocalDateStr } from "@/lib/utils";
-import { listNotesNative } from "@/lib/vaultNative";
+import { listNotesNative } from "@/lib/native/vaultNative";
 import { isModuleId, moduleById, type TabId } from "@/modules/registry";
 import { courseFromData, coursePath, emptyProgress, validName } from "@/modules/observatory/model";
 import { buildQueue } from "@/modules/observatory/queue";
@@ -35,10 +35,11 @@ import { recordReview, type Grade } from "@/modules/observatory/srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "@/modules/observatory/useObservatory";
 import { visibleTabIds } from "@/components/layout/Navigation";
 import { hourLater, readTyped } from "./when";
-import { useUsdCad } from "@/lib/fx";
-import { useVaultSettings } from "@/lib/vaultSettings";
+import { useUsdCad } from "@/lib/finance/fx";
+import { useVaultSettings } from "@/lib/settings/vaultSettings";
 import { dueTasks, eventRange, eventsPart, gapPart, githubPart, ledgerPart, LIMITS, mailPart, moneyPart, nextTasks, orbitPart, pagesPart, parseQuizId, quizId, tasksPart, weatherPart } from "./today";
 import type { ReviewGrade, Today, TodayAction, TodayStudy } from "./todayTypes";
+import { errorText } from "@/lib/values";
 
 const OFF: Today = { at: 0, weather: null, github: null, events: [], orbit: null, ledger: null, mail: [], money: null, study: null, gap: null, tasks: null, packages: [], pages: [], repos: [] };
 const ALL_NOTES = { limit: 10000 };
@@ -199,8 +200,6 @@ export function useToday(on: boolean): Today {
   return last.current.value;
 }
 
-const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 async function saveMood(value: number) {
   const mood = toMood(value);
   if (!mood) throw new Error("Pick a mood from 1 to 10");
@@ -309,7 +308,7 @@ export function useTodayActions(): (action: TodayAction) => Promise<unknown> {
   return useCallback(
     (action: TodayAction) =>
       latest.current(action).catch((err: unknown) => {
-        throw new Error(reason(err) || "Luna could not do that");
+        throw new Error(errorText(err) || "Luna could not do that");
       }),
     [],
   );

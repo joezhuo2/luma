@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { Terminal } from "@xterm/xterm";
-import { pressed } from "@/lib/keymap";
-import { TerminalHub, TerminalStream, attachTerminal, resizeTerminal, restartTerminal, writeTerminal } from "@/lib/terminalNative";
-import { look } from "@/lib/look";
+import { pressed } from "@/lib/settings/keymap";
+import { TerminalHub, TerminalStream, attachTerminal, resizeTerminal, restartTerminal, writeTerminal } from "@/lib/native/terminalNative";
+import { look } from "@/lib/settings/look";
+import { errorText } from "@/lib/values";
 
 const DIM = "\x1b[2m";
 const RED = "\x1b[31m";
@@ -44,10 +45,6 @@ function loadTerminalFont(): Promise<unknown> {
       : Promise.resolve(undefined);
   }
   return fontReady;
-}
-
-function errorText(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
 }
 
 interface Tab {

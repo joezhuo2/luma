@@ -3,7 +3,7 @@ import { Loader2, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { headerActions, useHiddenHeaderActions } from "@/lib/headerActions";
+import { headerActions, useHiddenHeaderActions } from "@/lib/settings/headerActions";
 
 export interface HeaderAction {
   id: string;

@@ -1,9 +1,9 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
-import { useAppActivity } from "@/lib/appActivity";
-import { HINT_KINDS, HINT_LABEL } from "@/lib/hints";
-import { hintStore, useHintSettings } from "@/lib/hintStore";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { HINT_KINDS, HINT_LABEL } from "@/lib/items/hints";
+import { hintStore, useHintSettings } from "@/lib/items/hintStore";
 import { TaskbarSettingsSection } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FilesSettingsSection } from "@/modules/files/FilesSettingsSection";
 import { ConverterSettingsSection } from "@/modules/converter/ConverterSettingsSection";
@@ -53,7 +53,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { orbitStore, useOrbitStore } from "@/lib/orbitStore";
+import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
 import { dayDrafts, useDayDrafts } from "@/modules/orbit/draftDays";
 import NebulaSettingsSection from "@/components/nebula/NebulaSettingsSection";
 import ObservatoryFolderInput, {
@@ -77,8 +77,8 @@ import { Button } from "@/components/ui/button";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
 import { AiPlans } from "@/components/AiPlans";
 import { AssistantFeatures } from "@/components/AssistantFeatures";
-import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai";
-import type { BrowserRule } from "@/lib/claudeBrowser";
+import { CLAUDE_MODELS, useAiStatus, useSaveAiConfig, type AiChoice, type AiConfigPatch, type AiProvider } from "@/lib/ai/ai";
+import type { BrowserRule } from "@/lib/ai/claudeBrowser";
 import { AiModelInput, AiProviderSelect, CommitInput } from "@/components/AiAreaFields";
 import { Input } from "@/components/ui/input";
 import { NumberInput as ThemedNumberInput } from "@/components/ui/number-input";
@@ -88,34 +88,34 @@ import { AmbientSoundManager } from "@/modules/tasks/AmbientSound";
 import { Switch } from "@/components/ui/switch";
 import HotkeySettingsDialog from "@/components/HotkeySettingsDialog";
 import SetupKeysDialog from "@/components/SetupKeysDialog";
-import { SETUP_KEYS, getEnvStatus, type EnvStatus } from "@/lib/setup";
+import { SETUP_KEYS, getEnvStatus, type EnvStatus } from "@/lib/native/setup";
 import { useGlobalHotkeys } from "@/hooks/useGlobalHotkey";
 import { usePickVault, useVaultStatus } from "@/hooks/useVault";
-import { HOTKEY_COPY, formatAccelerator, type HotkeyAction } from "@/lib/hotkey";
-import { pressed, searchShortcutLabel, useKeymapOverrides } from "@/lib/keymap";
+import { HOTKEY_COPY, formatAccelerator, type HotkeyAction } from "@/lib/native/hotkey";
+import { pressed, searchShortcutLabel, useKeymapOverrides } from "@/lib/settings/keymap";
 import { AppearanceSettings } from "@/components/views/settings/AppearanceSettings";
 import { DataSettings } from "@/components/views/settings/DataSettings";
 import { PresetSettings } from "@/components/views/settings/PresetSettings";
 import { KeymapSettings } from "@/components/views/settings/KeymapSettings";
 import { Row, SearchContext, matchesQuery } from "@/components/views/settings/rows";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { clearCalendarCache } from "@/hooks/useGoogleCalendar";
-import { type BlurLevel, MAX_CACHE_MINUTES, MAX_UNLOAD_DELAY, perfSettings, usePerfSettings } from "@/lib/perfSettings";
-import { privacySettings, usePrivacyMode } from "@/lib/privacySettings";
-import { changelogSettings, useShowChangelog } from "@/lib/changelogSettings";
-import { atmosphere, useAtmosphere } from "@/lib/atmosphereStore";
-import { IMAGE_TYPES } from "@/lib/atmosphereImage";
-import { BACKDROP_IMAGES, backdropSettings, useBackdropSettings, type BackdropImage } from "@/lib/backdropSettings";
-import { buildDiagnosticsReport } from "@/lib/diagnostics";
-import { MAX_EVENT_LEAD, notifySettings, useNotifySettings } from "@/lib/notifySettings";
-import { notify } from "@/lib/notifications";
-import { capacitySettings, useCapacitySettings } from "@/lib/capacitySettings";
-import { MAX_MAIL_AUTO_FETCH_MINUTES, mailAutoFetchSettings, useMailAutoFetchMinutes } from "@/lib/mailAutoFetchSettings";
+import { type BlurLevel, MAX_CACHE_MINUTES, MAX_UNLOAD_DELAY, perfSettings, usePerfSettings } from "@/lib/settings/perfSettings";
+import { privacySettings, usePrivacyMode } from "@/lib/settings/privacySettings";
+import { changelogSettings, useShowChangelog } from "@/lib/settings/changelogSettings";
+import { atmosphere, useAtmosphere } from "@/lib/weather/atmosphereStore";
+import { IMAGE_TYPES } from "@/lib/weather/atmosphereImage";
+import { BACKDROP_IMAGES, backdropSettings, useBackdropSettings, type BackdropImage } from "@/lib/settings/backdropSettings";
+import { buildDiagnosticsReport } from "@/lib/native/diagnostics";
+import { MAX_EVENT_LEAD, notifySettings, useNotifySettings } from "@/lib/settings/notifySettings";
+import { notify } from "@/lib/app/notifications";
+import { capacitySettings, useCapacitySettings } from "@/lib/settings/capacitySettings";
+import { MAX_MAIL_AUTO_FETCH_MINUTES, mailAutoFetchSettings, useMailAutoFetchMinutes } from "@/lib/settings/mailAutoFetchSettings";
 import { ThemedCombobox, ThemedSelect, TimeField } from "@/components/ui/field-controls";
-import { homeBackdrops, secondZone, useHomeBackdrops, useSecondZone } from "@/lib/homeExtras";
-import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/ledgerSettings";
-import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/vaultSettings";
-import { assistantSettings, useAssistantSettings } from "@/lib/assistantSettings";
+import { homeBackdrops, secondZone, useHomeBackdrops, useSecondZone } from "@/lib/settings/homeExtras";
+import { ledgerSettings, useLedgerSettings, type ResultUnit } from "@/lib/settings/ledgerSettings";
+import { CARD_PERIODS, useVaultSettings, vaultSettings, type CardPeriod } from "@/lib/settings/vaultSettings";
+import { assistantSettings, useAssistantSettings } from "@/lib/settings/assistantSettings";
 import { AccountSizeInput } from "@/modules/trades/AccountSizeInput";
 import { SKILL_MODELS, skillChoice, useSkillChoice } from "@/modules/jobs/skill";
 import { ProjectFolders } from "@/modules/posts/ProjectFolders";
@@ -128,12 +128,13 @@ const ZONE_OPTIONS = [
   { value: "", label: "None" },
   ...((Intl as unknown as { supportedValuesOf?(key: string): string[] }).supportedValuesOf?.("timeZone") ?? []).map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })),
 ];
-import { appUi, useAppUi } from "@/lib/appUi";
+import { appUi, useAppUi } from "@/lib/app/appUi";
 import { TAB_INFO, tabAvailable } from "@/components/layout/Navigation";
-import { ALWAYS_SHOWN, navSettings, useNavSettings } from "@/lib/navSettings";
-import { installedModules, useInstalledModules } from "@/lib/installedModules";
-import { buildSettingsNav } from "@/lib/settingsSections";
+import { ALWAYS_SHOWN, navSettings, useNavSettings } from "@/lib/settings/navSettings";
+import { installedModules, useInstalledModules } from "@/lib/settings/installedModules";
+import { buildSettingsNav } from "@/lib/settings/settingsSections";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
+import { errorText } from "@/lib/values";
 
 const SECTION_KEY = "luna-settings-section";
 const NAV_OPEN_KEY = "luna-settings-nav-open";
@@ -239,7 +240,7 @@ function CopyDiagnosticsButton() {
       await navigator.clipboard.writeText(await buildDiagnosticsReport());
       toast.success("Diagnostics copied");
     } catch (err) {
-      toast.error("Could not copy diagnostics", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not copy diagnostics", { description: errorText(err) });
       return false;
     }
   };

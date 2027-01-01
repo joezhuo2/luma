@@ -1,5 +1,5 @@
 import KeyDialog from "@/components/KeyDialog";
-import { DEFAULT_ACCELERATORS, HOTKEY_COPY, type HotkeyAction } from "@/lib/hotkey";
+import { DEFAULT_ACCELERATORS, HOTKEY_COPY, type HotkeyAction } from "@/lib/native/hotkey";
 import type { HotkeyStatus } from "@/hooks/useGlobalHotkey";
 
 interface HotkeySettingsDialogProps {

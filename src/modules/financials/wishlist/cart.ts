@@ -1,5 +1,5 @@
-import { createCustomApp } from "@/lib/portalApps";
-import { portal } from "@/lib/portalStore";
+import { createCustomApp } from "@/lib/portal/portalApps";
+import { portal } from "@/lib/portal/portalStore";
 import { readLines, storeOf, type Cart } from "./model";
 import { wishlist } from "./store";
 

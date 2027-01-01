@@ -3,10 +3,10 @@ import { RotateCcw } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Row, SearchContext } from "@/components/views/settings/rows";
-import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, bindingProblem, moveBinding, setBinding, useKeymapOverrides, type KeymapAction, type KeymapCategory } from "@/lib/keymap";
-import { findConflict, takenOutside, type GlobalKeys } from "@/lib/keymapConflicts";
+import { KEYMAP, KEYMAP_CATEGORY_LABELS, bindingFor, bindingFromEvent, formatBinding, bindingProblem, moveBinding, setBinding, useKeymapOverrides, type KeymapAction, type KeymapCategory } from "@/lib/settings/keymap";
+import { findConflict, takenOutside, type GlobalKeys } from "@/lib/settings/keymapConflicts";
 import { SEARCH_ACTION_ID } from "@/lib/keymaps/general";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 
 interface Pending {
   id: string;

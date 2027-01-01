@@ -2,7 +2,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
-import { taskSelection } from "@/lib/taskSelection";
+import { taskSelection } from "@/lib/tasks/taskSelection";
 import { toLocalDateStr } from "@/lib/utils";
 
 const updateTask = vi.fn();

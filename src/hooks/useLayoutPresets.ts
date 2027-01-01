@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { bindingFor, bindingFromEvent, presetKeyId, shortcutBlocked } from "@/lib/keymap";
+import { bindingFor, bindingFromEvent, presetKeyId, shortcutBlocked } from "@/lib/settings/keymap";
 import { NEXT_PRESET_ACTION_ID } from "@/lib/keymaps/general";
-import { presets } from "@/lib/presets";
-import { cardDragging, startPresetSchedule } from "@/lib/presetSchedule";
+import { presets } from "@/lib/cards/presets";
+import { cardDragging, startPresetSchedule } from "@/lib/cards/presetSchedule";
 
 export function useLayoutPresets() {
   useEffect(() => {

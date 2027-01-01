@@ -16,7 +16,7 @@ const taskRow = {
   completed: false,
 };
 
-vi.mock("@/lib/localDb", () => ({
+vi.mock("@/lib/data/localDb", () => ({
   db: {
     from: (table: string) => {
       const chain: Record<string, unknown> = {};

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { usePerfSettings } from "@/lib/perfSettings";
+import { usePerfSettings } from "@/lib/settings/perfSettings";
 
 const API_BASE = "https://api.weather.gc.ca/collections/citypageweather-realtime/items";
 

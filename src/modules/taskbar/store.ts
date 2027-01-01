@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { isDesktop } from "@/lib/platform";
+import { isDesktop } from "@/lib/native/platform";
 import { TASKBAR_CHANGED_EVENT, taskbarApi } from "./api";
 import { ISLAND_SETTINGS_KEY, carryOver, readConfig, type TaskbarConfig } from "./settings";
 import type { TaskbarInfo } from "./types";

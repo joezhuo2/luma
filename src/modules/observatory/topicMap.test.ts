@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AiStreamEvent } from "@/lib/ai";
+import type { AiStreamEvent } from "@/lib/ai/ai";
 import { hideMapNotes, mergeTopicMap, parseMapNotes, parseTopicMap } from "./topicMap";
 
 const files = [

@@ -1,4 +1,4 @@
-import { BackdropActiveContext } from "@/lib/backdropSlot";
+import { BackdropActiveContext } from "@/lib/weather/backdropSlot";
 
 /**
  * Holds one page backdrop. While `active` is false the backdrop stays mounted

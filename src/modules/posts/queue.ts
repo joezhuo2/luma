@@ -1,4 +1,4 @@
-import type { PlannedAlert } from "@/lib/notifications";
+import type { PlannedAlert } from "@/lib/app/notifications";
 import { localNow } from "@/modules/jobs/noteBody";
 import { firstLine, PLATFORM_LABEL, type Post } from "./model";
 

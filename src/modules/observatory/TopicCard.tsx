@@ -3,7 +3,7 @@ import { GraduationCap } from "lucide-react";
 import { CardFrame, CardLine } from "@/components/cards/CardFrame";
 import { bodyPx, fitRows, LINE_PX } from "@/components/cards/cardRows";
 import { useCard, type CardProps } from "@/components/cards/card";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { cn, toLocalDateStr } from "@/lib/utils";
 import { emptyProgress, isCourse, plural, type Course, type Topic } from "./model";
 import { buildQueue } from "./queue";

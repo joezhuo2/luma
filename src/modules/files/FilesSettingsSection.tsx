@@ -9,8 +9,7 @@ import { Choice } from "@/modules/taskbar/TaskbarSettingsSection";
 import { FILES_CHANGED_EVENT, filesApi, type FilesConfig, type FilesInfo } from "./api";
 import { MenuSettings } from "./MenuSettings";
 import { firstMenu, type MenuItem } from "./menu";
-
-const words = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from "@/lib/values";
 
 export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
   const [info, setInfo] = useState<FilesInfo | null>(null);
@@ -20,7 +19,7 @@ export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
   const refresh = useCallback(() => filesApi.info().then((next) => {
     setInfo(next);
     setError(null);
-  }, (err: unknown) => setError(words(err))), []);
+  }, (err: unknown) => setError(errorText(err))), []);
 
   useEffect(() => {
     void refresh();
@@ -55,7 +54,7 @@ export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
     try {
       setInfo(await send());
     } catch (err) {
-      toast.error(words(err));
+      toast.error(errorText(err));
       await refresh();
     }
     setBusy(false);
@@ -81,7 +80,7 @@ export function FilesSettingsSection({ Row }: { Row: RowComponent }) {
       {supported && (
         <>
           <Row title="Files" description="Open a window now. This works with the switch off too.">
-            <IconButton icon={FolderOpen} label="Open Files" onClick={() => void filesApi.open().catch((err: unknown) => toast.error(words(err)))} />
+            <IconButton icon={FolderOpen} label="Open Files" onClick={() => void filesApi.open().catch((err: unknown) => toast.error(errorText(err)))} />
           </Row>
           <Heading>Look</Heading>
           <Row title="Theme" description="">

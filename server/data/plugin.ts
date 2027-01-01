@@ -6,6 +6,7 @@ import { readJsonBody, sendJson } from "../calendar/plugin";
 import { type Credentials, importFromSupabase } from "./import";
 import { DuplicateError, parseQuery } from "./query";
 import { createDataStore } from "./store";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/data";
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -25,7 +26,7 @@ function sendError(res: ServerResponse, err: unknown) {
     sendJson(res, err.status, { error: err.message, ...(err instanceof DuplicateError ? { code: err.code } : {}) });
     return;
   }
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   console.error("[data] request failed:", message);
   sendJson(res, 500, { error: message });
 }

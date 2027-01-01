@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { morphed } from "@/lib/motion";
+import { morphed } from "@/lib/motion/motion";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
 import { Later, Line, PostText } from "../CardDetails";

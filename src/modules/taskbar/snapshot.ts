@@ -1,10 +1,10 @@
 import type { Task } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
-import { taskEndsOnDate } from "@/lib/notifications";
-import { awakeTasks } from "@/lib/snooze";
+import { taskEndsOnDate } from "@/lib/app/notifications";
+import { awakeTasks } from "@/lib/tasks/snooze";
 import { toLocalDateStr } from "@/lib/utils";
-import { normalizeTags } from "@/lib/vaultCore";
-import type { FocusTask } from "@/lib/pomodoro";
+import { normalizeTags } from "@/lib/notes/vaultCore";
+import type { FocusTask } from "@/lib/tasks/pomodoro";
 import type { Upcoming } from "./types";
 
 export function focusTasks(tasks: Pick<Task, "id" | "name" | "completed">[], limit = 40): FocusTask[] {

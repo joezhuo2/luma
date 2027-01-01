@@ -8,8 +8,8 @@ import {
   makeSparkles,
   svgPoints,
   type Sparkle,
-} from "@/lib/obsidianScene";
-import { useBackdropActive } from "@/lib/backdropSlot";
+} from "@/lib/weather/obsidianScene";
+import { useBackdropActive } from "@/lib/weather/backdropSlot";
 
 /** How long after the last scroll event the crystals start moving again. */
 const SCROLL_SETTLE_MS = 180;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, apiRequest, shouldRetry } from "@/lib/apiRequest";
-import { isDesktop } from "@/lib/platform";
+import { ApiError, apiRequest, shouldRetry } from "@/lib/data/apiRequest";
+import { isDesktop } from "@/lib/native/platform";
 import {
   buildVaultIndex,
   queryVaultIndex,
@@ -11,7 +11,7 @@ import {
   type VaultNoteDetail,
   type VaultNotesResponse,
   type VaultQuery,
-} from "@/lib/vaultCore";
+} from "@/lib/notes/vaultCore";
 import {
   NativeVaultError,
   getVaultStatus,
@@ -26,10 +26,10 @@ import {
   type RawNote,
   type VaultErrorCode,
   type VaultStatus,
-} from "@/lib/vaultNative";
+} from "@/lib/native/vaultNative";
 
-export type { VaultNoteDetail, VaultNotesResponse, VaultQuery } from "@/lib/vaultCore";
-export type { RawNote, VaultErrorCode, VaultStatus } from "@/lib/vaultNative";
+export type { VaultNoteDetail, VaultNotesResponse, VaultQuery } from "@/lib/notes/vaultCore";
+export type { RawNote, VaultErrorCode, VaultStatus } from "@/lib/native/vaultNative";
 
 export interface VaultNote extends CoreVaultNote {
   /** Present on list/search responses. */
@@ -41,7 +41,7 @@ export interface VaultNote extends CoreVaultNote {
 /**
  * Two backends behind one set of hooks. The web app talks to the
  * `/api/obsidian` middleware. The desktop app reads the vault natively through
- * Rust (src/lib/vaultNative.ts), so the vault is picked in-app rather than set
+ * Rust (src/lib/native/vaultNative.ts), so the vault is picked in-app rather than set
  * in `.env.local`, and updates arrive as file events.
  */
 

@@ -1,4 +1,4 @@
-import { askAi, streamAi, type AiContentPart, type AiStreamEvent } from "@/lib/ai";
+import { askAi, streamAi, type AiContentPart, type AiStreamEvent } from "@/lib/ai/ai";
 import { canvasImage, imagePart, type AiImage } from "./aiImages";
 import type { Course, Topic } from "./model";
 import { parseQuestions, type Question } from "./questions";

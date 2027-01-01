@@ -1,5 +1,5 @@
 //! Local error log for the webview: unhandled promise rejections, uncaught
-//! errors, and failed Supabase writes (src/lib/diagnostics.ts). Lines go to
+//! errors, and failed Supabase writes (src/lib/native/diagnostics.ts). Lines go to
 //! `diagnostics.log` in the app log dir, e.g.
 //! `%LOCALAPPDATA%\com.luna.desktop\logs\diagnostics.log`. When it passes
 //! [`MAX_BYTES`] it is renamed to `diagnostics.old.log`, replacing the previous

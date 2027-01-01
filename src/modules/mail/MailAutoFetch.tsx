@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useMailDigest, useMailStatus, useRefreshMailDigest } from "@/hooks/useMail";
-import { mailWasConnected, type MailItem } from "@/lib/mail";
-import { useMailAutoFetchMinutes } from "@/lib/mailAutoFetchSettings";
-import { deliver } from "@/lib/notifications";
-import { usesSidecar } from "@/lib/platform";
+import { mailWasConnected, type MailItem } from "@/lib/mail/mail";
+import { useMailAutoFetchMinutes } from "@/lib/settings/mailAutoFetchSettings";
+import { deliver } from "@/lib/app/notifications";
+import { usesSidecar } from "@/lib/native/platform";
 import { newMailAlert } from "./newMailAlert";
 
 const withIds = (seen: ReadonlySet<string> | null, items: MailItem[]) => new Set([...(seen ?? []), ...items.map((i) => i.id)]);

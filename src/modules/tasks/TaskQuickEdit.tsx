@@ -4,8 +4,8 @@ import { useAppActions, type Task } from "@/contexts/AppContext";
 import { Calendar } from "@/components/ui/calendar";
 import { NumberInput } from "@/components/ui/number-input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { clampEstimate, ESTIMATE_PRESETS, formatEstimate, MAX_ESTIMATE } from "@/lib/capacity";
-import { PRIORITY_OPTIONS } from "@/lib/homeTasks";
+import { clampEstimate, ESTIMATE_PRESETS, formatEstimate, MAX_ESTIMATE } from "@/lib/tasks/capacity";
+import { PRIORITY_OPTIONS } from "@/lib/tasks/homeTasks";
 import { rescheduleToToday, toLocalDateStr } from "@/lib/utils";
 
 /** Quick picks for how long a task takes, plus a minutes box for anything else. Tapping the lit chip clears it. */

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { createVaultNote, fetchRawNote, saveVaultNote, useVaultNotes, vaultErrorCode } from "@/hooks/useVault";
-import { moveVaultPath, restoreVaultPath, trashVaultPath, writeVaultBinary } from "@/lib/vaultNative";
+import { moveVaultPath, restoreVaultPath, trashVaultPath, writeVaultBinary } from "@/lib/native/vaultNative";
 import { toLocalDateStr } from "@/lib/utils";
 import { patchNote, type Course } from "../model";
 import { readObservatorySettings, useObservatorySettings } from "../settings";

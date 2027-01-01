@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAppActions, useFinancialCategories, useTransactions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
-import { scanMailTransactions } from "@/lib/mail";
+import { scanMailTransactions } from "@/lib/mail/mail";
 import { importMailTransactions } from "./mailImport";
 import { useKnownSources } from "./shared";
 

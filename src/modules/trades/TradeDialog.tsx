@@ -8,13 +8,13 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { useAddTradeEvent, useSaveTradeJournal, useUpdateTradeEvent } from "@/hooks/useTrades";
-import { buildLedger } from "@/lib/tradeLedger";
+import { buildLedger } from "@/lib/trades/tradeLedger";
 import { toLocalDateStr } from "@/lib/utils";
 import { RelatedList } from "@/components/links/Related";
 import { useChanged } from "@/hooks/useChanged";
-import { tradeTitle } from "@/lib/itemSources";
-import { leaveWhen, useOpened } from "@/lib/openItem";
-import type { TradeCurrency, TradeEvent, TradesData, TradeStatus } from "@/lib/trades";
+import { tradeTitle } from "@/lib/items/itemSources";
+import { leaveWhen, useOpened } from "@/lib/items/openItem";
+import type { TradeCurrency, TradeEvent, TradesData, TradeStatus } from "@/lib/trades/trades";
 import { TagInput } from "./PositionDialog";
 import { FeedbackButton } from "./shared";
 

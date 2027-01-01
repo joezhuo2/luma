@@ -19,12 +19,12 @@ const course = (code: string): Course =>
   ({ code, name: `${code} name`, term: "2026F", color: "red", keywords: [], outcomes: [], exams: [], assessments: [], archived: false }) as Course;
 
 vi.mock("sonner", () => ({ toast }));
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<typeof import("@/lib/platform")>()), isDesktop: () => desktop }));
-vi.mock("@/lib/appActivity", async (orig) => ({ ...(await orig<typeof import("@/lib/appActivity")>()), useAppActivity: () => ({ visible: true, still: true }) }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<typeof import("@/lib/native/platform")>()), isDesktop: () => desktop }));
+vi.mock("@/lib/app/appActivity", async (orig) => ({ ...(await orig<typeof import("@/lib/app/appActivity")>()), useAppActivity: () => ({ visible: true, still: true }) }));
 vi.mock("./useObservatory", () => ({ useCourses: () => ({ courses: [course("ECE150"), course("MATH117")].map((c) => ({ course: c, path: "" })), loading: false, error: null }) }));
 vi.mock("./CourseDialog", () => ({ CourseDialog: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>course dialog</button> }));
 const convertToPdf = vi.fn(async (..._a: unknown[]) => new Uint8Array([9]).buffer);
-vi.mock("@/lib/vaultNative", async (orig) => ({ ...(await orig<typeof import("@/lib/vaultNative")>()), convertToPdf: (...a: unknown[]) => convertToPdf(...a) }));
+vi.mock("@/lib/native/vaultNative", async (orig) => ({ ...(await orig<typeof import("@/lib/native/vaultNative")>()), convertToPdf: (...a: unknown[]) => convertToPdf(...a) }));
 vi.mock("./resources/ingest", async (orig) => ({
   ...(await orig<typeof import("./resources/ingest")>()),
   fileDrop: (...a: unknown[]) => fileDrop(...(a as [])),

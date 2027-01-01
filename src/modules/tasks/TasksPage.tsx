@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Fragment, memo, useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useAppActions, useLoadError, useTaskCategories, useTasks, type Task, type Priority } from "@/contexts/AppContext";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { m, AnimatePresence } from "framer-motion";
 import { Plus, Check, Trash2, LayoutList, Columns, Sun, CalendarDays, Infinity as InfinityIcon, X, Pencil, Repeat, AlertTriangle, CalendarClock, ChevronDown, StickyNote, AlarmClock } from "lucide-react";
 import {
@@ -21,8 +21,8 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { NumberInput } from "@/components/ui/number-input";
 import { GlideEffect } from "@/components/crystal/GlideEffect";
-import { useAppActivity } from "@/lib/appActivity";
-import { withStartTime } from "@/lib/autoEndTime";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { withStartTime } from "@/lib/tasks/autoEndTime";
 import {
   BOARD_ROWS,
   buildBoardColumns,
@@ -31,32 +31,32 @@ import {
   OVERDUE_COLUMN_ID,
   planBoardDrop,
   type BoardTarget,
-} from "@/lib/boardColumns";
+} from "@/lib/tasks/boardColumns";
 import PomodoroTimer from "./PomodoroTimer";
 import { HeaderActions } from "@/components/layout/HeaderActions";
 import { CategoryManagerButton } from "@/components/views/CategoryManager";
 import { CapacityCard } from "./CapacityBar";
-import { canNest, MAX_NOTES, nestTargets, splitByParent, subtaskProgress, taskDrag, type ChecklistItem } from "@/lib/subtasks";
+import { canNest, MAX_NOTES, nestTargets, splitByParent, subtaskProgress, taskDrag, type ChecklistItem } from "@/lib/tasks/subtasks";
 import { NoteLinkButton, NoteNavigateContext, NotePicker } from "./TaskNoteLink";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
 import { TopicNavigateContext } from "@/modules/observatory/topicLinkIndex";
 import { ChecklistEditor, ChildTaskRow, SubtaskChip } from "./TaskSubtasks";
 import { SnoozeButton, SnoozeChip, UnsnoozeButton } from "./TaskSnooze";
-import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/snooze";
+import { canSnooze, ownSnoozed, snoozedSections, splitSnoozed } from "@/lib/tasks/snooze";
 import { useChanged } from "@/hooks/useChanged";
 import { useDraft } from "@/hooks/useDraft";
-import { taskItem } from "@/lib/itemSources";
+import { taskItem } from "@/lib/items/itemSources";
 import { PageHints } from "@/components/links/Hints";
 import { RelatedList } from "@/components/links/Related";
-import { leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
+import { leaveWhen, useFormLeave, useOpened } from "@/lib/items/openItem";
 import { useToday } from "@/hooks/useToday";
 import { useShortcut } from "@/hooks/useShortcut";
-import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/taskView";
+import { DEFAULT_FILTERS, activeFilterCount, applyTaskView, matchesFilters, taskView, useTaskView } from "@/lib/tasks/taskView";
 import { TaskSearch, TaskViewMenu } from "./TaskViewMenu";
 import { CompletionCheck, StrikeText } from "./TaskCompletion";
 import { useCompletionHold } from "@/hooks/useCompletionHold";
 import type { TabId } from "@/components/layout/Navigation";
-import { taskSelection, useTaskSelected } from "@/lib/taskSelection";
+import { taskSelection, useTaskSelected } from "@/lib/tasks/taskSelection";
 import { TaskBulkBar } from "./TaskBulkBar";
 import { TaskRepeatHistory } from "./TaskRepeatHistory";
 import { SomedayView, TodayView, UpcomingView } from "./TaskDayViews";
@@ -1061,7 +1061,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
   useShortcut("engine.newTask", () => setShowTaskForm(true));
 
   // Child tasks show inside their parent, not in the lists. Sort & Filter
-  // (src/lib/taskView.ts) picks and orders the top-level tasks for both views.
+  // (src/lib/tasks/taskView.ts) picks and orders the top-level tasks for both views.
   // `shownPrefs` is what's on screen: a change fades the list out, swaps it,
   // and fades it back in, like the List/Board switch. Reduced motion swaps at
   // once.

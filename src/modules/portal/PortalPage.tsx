@@ -6,9 +6,9 @@ import AddPortalAppDialog from "@/components/portal/AddPortalAppDialog";
 import PortalSkeleton from "@/components/portal/PortalSkeleton";
 import { portalUnloader, startPortalSession, usePortal, usePortalOcclusion } from "@/hooks/usePortal";
 import { useFocusMuted } from "@/hooks/usePomodoro";
-import { bindingFor, pressed, useKeymapOverrides } from "@/lib/keymap";
-import { isDesktop } from "@/lib/platform";
-import { PRESETS, type PortalApp, type PortalBadge } from "@/lib/portalApps";
+import { bindingFor, pressed, useKeymapOverrides } from "@/lib/settings/keymap";
+import { isDesktop } from "@/lib/native/platform";
+import { PRESETS, type PortalApp, type PortalBadge } from "@/lib/portal/portalApps";
 import {
   PORTAL_FADE_MS,
   fadeOutPortal,
@@ -24,17 +24,14 @@ import {
   snapshotAndHidePortal,
   type PortalNavAction,
   type PortalShortcut,
-} from "@/lib/portalNative";
-import { portal } from "@/lib/portalStore";
+} from "@/lib/native/portalNative";
+import { portal } from "@/lib/portal/portalStore";
+import { errorText } from "@/lib/values";
 
 const PORTAL_SHORTCUTS: PortalShortcut[] = ["next", "previous", "close", "reload"];
 
 /** How long bounds are re-measured every frame after mounting (the page slides in). */
 const MOUNT_TRACK_MS = 400;
-
-function errorText(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function hostOf(url: string) {
   try {

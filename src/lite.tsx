@@ -1,12 +1,12 @@
-import "./lib/legacy";
+import "./lib/native/legacy";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "./lite.css";
 import CommandBox from "./components/CommandBox";
-import { installGlobalErrorHandlers } from "./lib/diagnostics";
-import { installLook } from "./lib/look";
-import { installMotionSpeed } from "./lib/lookMotion";
-import { readTheme, THEME_KEY } from "./lib/themeSettings";
+import { installGlobalErrorHandlers } from "./lib/native/diagnostics";
+import { installLook } from "./lib/settings/look";
+import { installMotionSpeed } from "./lib/settings/lookMotion";
+import { readTheme, THEME_KEY } from "./lib/settings/themeSettings";
 
 installGlobalErrorHandlers();
 installLook();

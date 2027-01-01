@@ -2,7 +2,7 @@ import { m } from "framer-motion";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { useWeather } from "@/hooks/useWeather";
-import { atmosphere, useAtmosphere } from "@/lib/atmosphereStore";
+import { atmosphere, useAtmosphere } from "@/lib/weather/atmosphereStore";
 import { AirQualityCard, UvCard } from "@/modules/weather/AirSunCards";
 import { CityPicker } from "@/modules/weather/CityPicker";
 import { weatherCards } from "@/modules/weather/specs";

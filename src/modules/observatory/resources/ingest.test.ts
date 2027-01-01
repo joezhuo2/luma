@@ -40,7 +40,7 @@ const saveVaultNote = vi.fn(async ({ path, content }: { path: string; content: s
 let doc: PdfDoc;
 let detected: string;
 
-vi.mock("@/lib/vaultNative", () => ({
+vi.mock("@/lib/native/vaultNative", () => ({
   writeVaultBinary: (...a: [string, Uint8Array, boolean]) => writeVaultBinary(...a),
   moveVaultPath: (...a: [string, string]) => moveVaultPath(...a),
   trashVaultPath: (...a: [string]) => trashVaultPath(...a),
@@ -56,7 +56,7 @@ vi.mock("./pdf", () => ({ readPdf: async () => doc }));
 vi.mock("./detect", () => ({ detectType: () => ({ type: detected, confidence: 0.8, reasons: [] }) }));
 
 const askAi = vi.fn(async (_i: { system: string; messages: { content: string }[] }) => "");
-vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<object>()), askAi: (i: { system: string; messages: { content: string }[] }) => askAi(i) }));
+vi.mock("@/lib/ai/ai", async (orig) => ({ ...(await orig<object>()), askAi: (i: { system: string; messages: { content: string }[] }) => askAi(i) }));
 
 const { fileDrop, fileTo, moveResource, undoFile } = await import("./ingest");
 const { setObservatoryKeywordSort, setObservatoryAiProvider, setObservatoryAiThreshold, setObservatoryFlag } = await import("../settings");

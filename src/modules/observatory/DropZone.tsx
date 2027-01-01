@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { FileUp, Loader2 } from "lucide-react";
-import { useAppActivity } from "@/lib/appActivity";
-import { isDesktop } from "@/lib/platform";
+import { useAppActivity } from "@/lib/app/appActivity";
+import { isDesktop } from "@/lib/native/platform";
 import type { ResourceType } from "./resources/types";
 import { useDropFiling } from "./useDropFiling";
 

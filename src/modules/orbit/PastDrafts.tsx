@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useVaultNotes } from "@/hooks/useVault";
-import { pastDrafts, readDrafts, saveDraft, writeDraft, type TodayDraft } from "@/lib/todayDraft";
-import { undoToast } from "@/lib/undo";
+import { pastDrafts, readDrafts, saveDraft, writeDraft, type TodayDraft } from "@/lib/orbit/todayDraft";
+import { undoToast } from "@/lib/app/undo";
+import { errorText } from "@/lib/values";
 
 const dayName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 
@@ -23,7 +24,7 @@ export function PastDrafts({ today }: { today: string }) {
       toast.success(`Saved to the note for ${dayName(day)}`, { description: draft.path });
       void queryClient.invalidateQueries({ queryKey: ["vault"] });
     } catch (err) {
-      toast.error("Could not save the entry. Try again.", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the entry. Try again.", { description: errorText(err) });
     }
     setSaving(null);
     refresh();

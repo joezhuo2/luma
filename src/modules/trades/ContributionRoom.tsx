@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { DateField, ThemedSelect } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
 import { useContributionRoom } from "@/hooks/useContributionRoom";
-import { ROOM_ACCOUNTS, WITHDRAWAL_NOTE, roomSummary, type RoomAccount, type RoomEntry } from "@/lib/contributionRoom";
-import { formatMoney } from "@/lib/trades";
+import { ROOM_ACCOUNTS, WITHDRAWAL_NOTE, roomSummary, type RoomAccount, type RoomEntry } from "@/lib/finance/contributionRoom";
+import { formatMoney } from "@/lib/trades/trades";
 import { Empty } from "./shared";
 import { shortDate } from "./format";
 

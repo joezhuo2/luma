@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useRawNotes, useVaultNotes } from "@/hooks/useVault";
-import { dailyNotePath, parseToday, pickDailyFolder, type TodayEntry } from "@/lib/dailyNote";
-import type { Review } from "@/lib/orbitReview";
+import { dailyNotePath, parseToday, pickDailyFolder, type TodayEntry } from "@/lib/notes/dailyNote";
+import type { Review } from "@/lib/orbit/orbitReview";
 
 /** The Today entries of the review's days, by day. */
 export function useDayEntries(review: Review, on = true): { entries: Map<string, TodayEntry>; loading: boolean; failed: boolean } {

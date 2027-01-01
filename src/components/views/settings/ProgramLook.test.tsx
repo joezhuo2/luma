@@ -5,7 +5,7 @@ import { ProgramLook } from "./ProgramLook";
 
 const call = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/taskbar/api", () => ({ call }));
-vi.mock("@/lib/platform", async (real) => ({ ...(await real<object>()), isDesktop: () => true }));
+vi.mock("@/lib/native/platform", async (real) => ({ ...(await real<object>()), isDesktop: () => true }));
 
 const show = () => render(<TooltipProvider><ProgramLook /></TooltipProvider>);
 

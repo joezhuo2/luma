@@ -4,6 +4,7 @@ import { CalendarError as WishlistError } from "../calendar/errors";
 import { readJsonBody, sendJson } from "../calendar/plugin";
 import { fetchPage, type FetchOptions } from "./fetchPage";
 import { isRobotPage, readProduct } from "./readers";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE = "/api/wishlist/read";
 const MAX_LINK = 4000;
@@ -24,7 +25,7 @@ export function createWishlistMiddleware(requireUser?: RequireUser, options?: Fe
     } catch (err) {
       const status = (err as { status?: unknown }).status;
       if (typeof status === "number") return sendJson(res, status, { error: (err as Error).message });
-      console.error("[wishlist] request failed:", err instanceof Error ? err.message : String(err));
+      console.error("[wishlist] request failed:", errorText(err));
       sendJson(res, 500, { error: "Luna could not read that page" });
     }
   };

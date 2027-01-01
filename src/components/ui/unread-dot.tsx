@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from "framer-motion";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 
 export function UnreadDot({ unread, label }: { unread: boolean; label: string }) {
   const { still } = useAppActivity();

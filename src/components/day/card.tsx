@@ -1,6 +1,6 @@
 import type { CardDef, CardProps } from "@/components/cards/card";
 import { lazyCard } from "@/components/cards/lazyCard";
-import { DAY_SECTIONS, SECTION_LABEL } from "@/lib/dayTimeline";
+import { DAY_SECTIONS, SECTION_LABEL } from "@/lib/calendar/dayTimeline";
 
 const DayCard = lazyCard<CardProps>(() => import("./DayCard"));
 

@@ -12,7 +12,7 @@ vi.mock("@/contexts/AppContext", () => ({
   useFinancialCategories: () => [{ id: "food", name: "Food", color: "red" }],
   useAppLoading: () => false,
 }));
-vi.mock("@/lib/fx", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/fx")>()), useUsdCad: () => 1.4 }));
+vi.mock("@/lib/finance/fx", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/finance/fx")>()), useUsdCad: () => 1.4 }));
 
 const { CategoryChart, SavingsTrend } = await import("./VaultCharts");
 

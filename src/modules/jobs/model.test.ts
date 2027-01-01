@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitNote } from "@/lib/frontmatter";
+import { splitNote } from "@/lib/notes/frontmatter";
 import { changedFields, editJob, EMPTY_JOB, jobFrom, jobNote, jobSlug, needOf, needs, toStatus, type Job } from "./model";
 import { demote, plain, section, setSection, timeOf } from "./noteBody";
 

@@ -10,6 +10,7 @@ import { harnessNative } from "@/lib/harness/native";
 import { harness } from "@/lib/harness/store";
 import type { NebulaConfig } from "@/lib/harness/types";
 import NebulaThemeControls from "./NebulaThemeControls";
+import { errorText } from "@/lib/values";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -33,7 +34,7 @@ function KeyField({ provider, label, configured }: { provider: "nvidia" | "omnir
       setValue("");
       toast.success(key ? `${label} key saved` : `${label} key removed`);
     } catch (err) {
-      toast.error("Could not save the key", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save the key", { description: errorText(err) });
     } finally {
       setBusy(false);
     }
@@ -109,7 +110,7 @@ export default function NebulaSettingsSection() {
         });
       }
     } catch (err) {
-      toast.error("Could not save", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not save", { description: errorText(err) });
     } finally {
       setSaving(false);
     }

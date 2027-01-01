@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import KeyDialog from "@/components/KeyDialog";
-import { formatAccelerator } from "@/lib/hotkey";
+import { formatAccelerator } from "@/lib/native/hotkey";
 import { taskbarApi } from "./api";
 import { Heading, type RowComponent } from "./rows";
 import { DEFAULT_CONFIG, TASKBAR_ITEMS, withItem, type TaskbarConfig, type TaskbarItem } from "./settings";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toLocalDateStr } from "@/lib/utils";
-import { msUntilMidnight } from "@/lib/snooze";
+import { msUntilMidnight } from "@/lib/tasks/snooze";
 
 /**
  * Today's local date ("YYYY-MM-DD"), updated at local midnight and whenever

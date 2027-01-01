@@ -2,8 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AnimatePresence } from "framer-motion";
 import type { Task } from "@/contexts/AppContext";
-import { upcomingByDate } from "@/lib/homeTasks";
-import { formatSnoozeDate } from "@/lib/snooze";
+import { upcomingByDate } from "@/lib/tasks/homeTasks";
+import { formatSnoozeDate } from "@/lib/tasks/snooze";
 import { addDays, isTaskOverdue, taskFallsOnDate, WEEKDAY_SHORT } from "@/lib/utils";
 
 type Card = (task: Task, overdue?: boolean) => ReactNode;

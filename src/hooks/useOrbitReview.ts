@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { db } from "@/lib/localDb";
+import { db } from "@/lib/data/localDb";
 import { useAppLoading, useFinancialCategories, useTaskCategories, useTasks } from "@/contexts/AppContext";
-import { useBaseTransactions } from "@/lib/fx";
-import { budgetLines } from "@/lib/finance";
+import { useBaseTransactions } from "@/lib/finance/fx";
+import { budgetLines } from "@/lib/finance/finance";
 import { useHabitsData } from "@/hooks/useHabits";
 import { useVaultNotes } from "@/hooks/useVault";
 import { useCalendarEvents, useCalendarStatus } from "@/hooks/useGoogleCalendar";
@@ -21,8 +21,8 @@ import {
   type ReviewData,
   type ReviewKind,
   type ReviewPeriod,
-} from "@/lib/orbitReview";
-import { useOrbitStore } from "@/lib/orbitStore";
+} from "@/lib/orbit/orbitReview";
+import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 /** Matches CalendarPage's key, so the review reads the calendar picked there. */

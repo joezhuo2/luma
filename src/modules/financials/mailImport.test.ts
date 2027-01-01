@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const askAi = vi.fn();
-vi.mock("@/lib/ai", async (orig) => ({ ...(await orig<typeof import("@/lib/ai")>()), askAi: (...a: unknown[]) => askAi(...a) }));
+vi.mock("@/lib/ai/ai", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/ai")>()), askAi: (...a: unknown[]) => askAi(...a) }));
 
-import { VAULT_SETTINGS_KEY } from "@/lib/vaultSettings";
+import { VAULT_SETTINGS_KEY } from "@/lib/settings/vaultSettings";
 import { aiCategories, learnedRule } from "./mailImport";
 
 describe("learnedRule", () => {
@@ -36,7 +36,7 @@ describe("aiCategories", () => {
   });
 
   it("keeps only known category ids from the reply", async () => {
-    const { vaultSettings } = await import("@/lib/vaultSettings");
+    const { vaultSettings } = await import("@/lib/settings/vaultSettings");
     vaultSettings.setAiProvider("claude");
     askAi.mockResolvedValue('{"TIM HORTONS": "food", "LANDLORD": "bogus", "X": null}');
     const result = await aiCategories(["TIM HORTONS", "LANDLORD", "X"], categories);
@@ -45,7 +45,7 @@ describe("aiCategories", () => {
   });
 
   it("falls back to no categories when the AI call fails", async () => {
-    const { vaultSettings } = await import("@/lib/vaultSettings");
+    const { vaultSettings } = await import("@/lib/settings/vaultSettings");
     vaultSettings.setAiProvider("claude");
     askAi.mockRejectedValue(new Error("down"));
     vi.spyOn(console, "warn").mockImplementation(() => {});

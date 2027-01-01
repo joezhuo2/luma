@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askAi } from "@/lib/ai";
+import { askAi } from "@/lib/ai/ai";
 import { checkWork, reviewWork, solveQuestion, type Work } from "./aiStudy";
 import { topicFromData } from "./model";
 import { parseQuestions, withSolution } from "./questions";
@@ -7,7 +7,7 @@ import { setObservatoryAiProvider } from "./settings";
 import { editTopicBody, saveQuestion } from "./store";
 
 const files = new Map<string, { content: string; mtime: number }>();
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: vi.fn() }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: vi.fn() }));
 vi.mock("@/hooks/useVault", () => ({
   vaultErrorCode: () => null,
   fetchRawNote: vi.fn(async (path: string) => ({ path, ...files.get(path)! })),

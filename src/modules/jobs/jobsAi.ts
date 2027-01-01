@@ -1,6 +1,6 @@
-import { parseJsonReply, type AskAiInput } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
-import type { MailItem } from "@/lib/mail";
+import { parseJsonReply, type AskAiInput } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
+import type { MailItem } from "@/lib/mail/mail";
 import { realDay } from "./noteBody";
 import { DATA_RULE, wrap } from "./prompt";
 import { JOB_LABEL, WAITING_LABEL, type Job, type JobFields, type Waiting } from "./model";

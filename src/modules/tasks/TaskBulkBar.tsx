@@ -4,9 +4,9 @@ import { useAppActions, useTaskCategories, useTasks, type Priority, type Task } 
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { PRIORITY_OPTIONS } from "@/lib/homeTasks";
-import { canSnooze } from "@/lib/snooze";
-import { taskSelection, useSelectedTaskIds } from "@/lib/taskSelection";
+import { PRIORITY_OPTIONS } from "@/lib/tasks/homeTasks";
+import { canSnooze } from "@/lib/tasks/snooze";
+import { taskSelection, useSelectedTaskIds } from "@/lib/tasks/taskSelection";
 import { SnoozePopover } from "./TaskSnooze";
 
 export function TaskBulkBar({ today }: { today: string }) {

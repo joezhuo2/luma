@@ -1,4 +1,4 @@
-import type { PlannedAlert } from "@/lib/notifications";
+import type { PlannedAlert } from "@/lib/app/notifications";
 import { toLocalDateStr } from "@/lib/utils";
 
 export function reviewReminderAlerts(due: number, time: string, now: Date): PlannedAlert[] {

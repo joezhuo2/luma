@@ -4,11 +4,11 @@ import { useAppActions, useAppLoading, useFinancialCategories, useTransactions }
 import { useNow } from "@/hooks/useOrbitReview";
 import { useBankAutoSync } from "@/hooks/useBanks";
 import { useFinanceActions, useFinanceQuery } from "@/hooks/useFinance";
-import { budgetAlerts, budgetLines, cardAlerts, dueOccurrences, recurringSourceId } from "@/lib/finance";
-import { billAlerts, mailPurchases, mailTransfers, upcomingBills } from "@/lib/mailPurchases";
-import { inBase, useUsdCad } from "@/lib/fx";
-import { deliver } from "@/lib/notifications";
-import { isQuiet, useNotifySettings } from "@/lib/notifySettings";
+import { budgetAlerts, budgetLines, cardAlerts, dueOccurrences, recurringSourceId } from "@/lib/finance/finance";
+import { billAlerts, mailPurchases, mailTransfers, upcomingBills } from "@/lib/mail/mailPurchases";
+import { inBase, useUsdCad } from "@/lib/finance/fx";
+import { deliver } from "@/lib/app/notifications";
+import { isQuiet, useNotifySettings } from "@/lib/settings/notifySettings";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { importMailTransactions, inDatabase } from "./mailImport";
 import { useKnownSources, useMailItems, useMailTransfers } from "./shared";

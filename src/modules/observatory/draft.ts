@@ -1,4 +1,4 @@
-import { askAi, parseJsonReply } from "@/lib/ai";
+import { askAi, parseJsonReply } from "@/lib/ai/ai";
 import { slugify, type Course, type Topic } from "./model";
 import { BLANK, isComplete, toDraft, type Fields } from "./questionFields";
 import { AI_UNVERIFIED, parseQuestions, topicSummary, type QuestionDraft, type QuestionType } from "./questions";

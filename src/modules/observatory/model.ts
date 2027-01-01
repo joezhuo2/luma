@@ -1,5 +1,5 @@
-import { note, patchNote } from "@/lib/frontmatter";
-import { parseFrontmatter } from "../../lib/vaultNative";
+import { note, patchNote } from "@/lib/notes/frontmatter";
+import { parseFrontmatter } from "../../lib/native/vaultNative";
 import type { Assessment, Exam, OutlineTopic, ParsedOutline } from "./outline";
 
 export type Priority = "high" | "medium" | "low";

@@ -15,6 +15,7 @@ import { createMailStore } from "./store";
 import { createSubscriptionStore, SUBSCRIPTION_ACTIONS, type SubscriptionAction } from "./subscriptionStore";
 import { scanQuery, scanTransactions } from "./transfers";
 import type { FetchedMessage, MailConfig, MailListItem, MailProvider, StoredAccount, MailStatus } from "./types";
+import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/mail";
 const ACCOUNTS_ROUTE = "/accounts/";
@@ -33,7 +34,7 @@ function sendError(res: ServerResponse, err: unknown) {
     sendJson(res, err.status, { error: err.message });
     return;
   }
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   console.error("[mail] request failed:", message);
   sendJson(res, 500, { error: message });
 }
@@ -153,7 +154,7 @@ export function createMailMiddleware(
           await handleCallback(url, res);
         } catch (err) {
           const status = err instanceof MailError ? err.status : 500;
-          const message = err instanceof Error ? err.message : String(err);
+          const message = errorText(err);
           if (status === 500) console.error("[mail] callback failed:", message);
           sendCallbackPage(res, status, "Connection failed", message, returnUrl, PAGE_TITLE);
         }

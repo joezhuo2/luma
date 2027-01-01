@@ -30,7 +30,7 @@ import { degrees, getMoonPhase, precipitationNext, type DayForecast, type Hourly
 import { cn } from "@/lib/utils";
 import { DaylightBar } from "@/modules/weather/AirSunCards";
 import { formatHour, HourChart, weatherCard, type WeatherCardProps } from "@/modules/weather/weatherCard";
-import { INFO } from "@/lib/palette";
+import { INFO } from "@/lib/settings/palette";
 
 const RAIN = INFO;
 const LINE = 28;

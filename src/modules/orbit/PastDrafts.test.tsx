@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { readDrafts, writeDraft } from "@/lib/todayDraft";
+import { readDrafts, writeDraft } from "@/lib/orbit/todayDraft";
 
 const vault = vi.hoisted(() => ({ fetchRawNote: vi.fn(), saveVaultNote: vi.fn(), createVaultNote: vi.fn() }));
 vi.mock("@/hooks/useVault", () => ({

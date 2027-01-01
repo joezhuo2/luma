@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { deliver } from "@/lib/notifications";
-import { useNotifySettings } from "@/lib/notifySettings";
-import { usePerfSettings } from "@/lib/perfSettings";
+import { deliver } from "@/lib/app/notifications";
+import { useNotifySettings } from "@/lib/settings/notifySettings";
+import { usePerfSettings } from "@/lib/settings/perfSettings";
 import { nextDue, wishlistAlerts } from "./model";
 import { useWishlist, wishlist } from "./store";
 

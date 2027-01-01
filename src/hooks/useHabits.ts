@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { db } from "@/lib/localDb";
+import { db } from "@/lib/data/localDb";
 import { useAuth } from "@/contexts/AuthContext";
-import { autoHabits } from "@/lib/autoHabits";
-import { HABIT_NAME_MAX, HABIT_UNIT_MAX, isPartial, sortHabits, type Habit, type HabitCheck } from "@/lib/habits";
+import { autoHabits } from "@/lib/orbit/autoHabits";
+import { HABIT_NAME_MAX, HABIT_UNIT_MAX, isPartial, sortHabits, type Habit, type HabitCheck } from "@/lib/orbit/habits";
 import { toLocalDateStr } from "@/lib/utils";
 
 /** Under ["app"], so signing out clears it with the tasks and transactions. */

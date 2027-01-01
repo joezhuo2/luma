@@ -1,4 +1,4 @@
-import { readVaultBinary, parseFrontmatter } from "@/lib/vaultNative";
+import { readVaultBinary, parseFrontmatter } from "@/lib/native/vaultNative";
 import { topicPath, type Topic } from "../model";
 import { AI_UNVERIFIED, parseQuestions, questionSource } from "../questions";
 import { aiFindQuestions, canvasPng, type AiFoundQuestion } from "./ai";

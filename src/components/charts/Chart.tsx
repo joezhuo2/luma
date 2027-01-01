@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import { fullKey } from "./axis";
 import { isEmptyChart, resolveStyle, type ChartData, type ChartStyle } from "./data";
 import { BarPlot, DotPlot, LinePlot, RadialPlot, type PlotProps } from "./plots";

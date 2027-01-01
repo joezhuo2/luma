@@ -3,11 +3,11 @@ import type { TabId } from "@/components/layout/Navigation";
 import { calendarEverConnected, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
 import { useNow } from "@/hooks/useOrbitReview";
-import { announce } from "@/lib/announce";
-import { useIsInstalled } from "@/lib/installedModules";
-import { mailWasConnected } from "@/lib/mail";
-import { useNotifySettings } from "@/lib/notifySettings";
-import { usesSidecar } from "@/lib/platform";
+import { announce } from "@/lib/app/announce";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import { mailWasConnected } from "@/lib/mail/mail";
+import { useNotifySettings } from "@/lib/settings/notifySettings";
+import { usesSidecar } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 
 interface Login {

@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useCallback, useMemo, useEffect, useRef, useState } from "react";
 import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { db } from "@/lib/localDb";
-import { pomodoro } from "@/lib/pomodoro";
-import { ORBIT_QUERY_KEY } from "@/lib/orbitReview";
+import { db } from "@/lib/data/localDb";
+import { pomodoro } from "@/lib/tasks/pomodoro";
+import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { cleanRepeat, completionUpdates, normalizeRepeat, toLocalDateStr, type RepeatRule } from "@/lib/utils";
@@ -11,16 +11,16 @@ import {
   shouldSeedCategories,
   type CategoryClient,
   type CategoryTable,
-} from "@/lib/seedCategories";
-import { ascNullsLast, loadInPages, mergePage } from "@/lib/pagedLoad";
-import { appUi } from "@/lib/appUi";
-import { appActivity } from "@/lib/appActivity";
-import { setRecentsOwner } from "@/lib/recents";
-import { clampEstimate } from "@/lib/capacity";
-import { cleanChecklist, cleanNotePath, cleanNotes, tickAll, untickAll, type ChecklistItem } from "@/lib/subtasks";
-import { cleanSnoozeDate, clearedSnooze } from "@/lib/snooze";
-import { reconcileFocusTask } from "@/lib/focusTask";
-import { restorePatch, undoToast } from "@/lib/undo";
+} from "@/lib/tasks/seedCategories";
+import { ascNullsLast, loadInPages, mergePage } from "@/lib/data/pagedLoad";
+import { appUi } from "@/lib/app/appUi";
+import { appActivity } from "@/lib/app/appActivity";
+import { setRecentsOwner } from "@/lib/items/recents";
+import { clampEstimate } from "@/lib/tasks/capacity";
+import { cleanChecklist, cleanNotePath, cleanNotes, tickAll, untickAll, type ChecklistItem } from "@/lib/tasks/subtasks";
+import { cleanSnoozeDate, clearedSnooze } from "@/lib/tasks/snooze";
+import { reconcileFocusTask } from "@/lib/tasks/focusTask";
+import { restorePatch, undoToast } from "@/lib/app/undo";
 import {
   isRetryable,
   offlineQueue,
@@ -29,7 +29,7 @@ import {
   type QueuedWrite,
   type QueueTable,
   type WriteResult,
-} from "@/lib/offlineQueue";
+} from "@/lib/data/offlineQueue";
 
 export type Priority = "low" | "medium" | "high" | "urgent";
 export type TaskCategory = {
@@ -59,7 +59,7 @@ export type Task = {
   notePath?: string;
   /** The task this one is nested under (one level deep), or undefined at the top level. */
   parentId?: string;
-  /** Hidden until the start of this day ("YYYY-MM-DD"), or undefined. See src/lib/snooze.ts. */
+  /** Hidden until the start of this day ("YYYY-MM-DD"), or undefined. See src/lib/tasks/snooze.ts. */
   snoozedUntil?: string;
   /** Hidden with no date, until unsnoozed by hand. */
   someday?: boolean;

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { cardSettings } from "@/components/cards/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { arrange, cardLayouts, overlaps, type CardLayout } from "@/lib/cardLayout";
+import { arrange, cardLayouts, overlaps, type CardLayout } from "@/lib/cards/cardLayout";
 import { toLocalDateStr } from "@/lib/utils";
 import { EMPTY_POST, type Post } from "./model";
 import { EMPTY_REEL } from "./reels/model";
@@ -13,7 +13,7 @@ import { EMPTY_REEL } from "./reels/model";
 const state = vi.hoisted(() => ({ posts: [] as object[], reels: [] as object[], notes: {} as Record<string, string>, page: [] as string[], broken: "" }));
 vi.mock("./usePosts", async (original) => ({ ...(await original<object>()), usePosts: () => ({ posts: state.posts, answers: [], paths: [], folder: "Posts", guides: [], loading: false, error: null }) }));
 vi.mock("./reels/useReels", async (original) => ({ ...(await original<object>()), useReels: () => ({ reels: state.reels, guides: [], loading: false, error: null }) }));
-vi.mock("@/lib/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => {
+vi.mock("@/lib/notes/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => {
     if (state.broken && path.endsWith(state.broken)) throw new Error("Disk error");
     return state.notes[path] ? { content: state.notes[path], mtime: 1 } : null;
   },

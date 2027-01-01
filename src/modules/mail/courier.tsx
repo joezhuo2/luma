@@ -6,14 +6,13 @@ import type { CardProps } from "@/components/cards/card";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { LazyList } from "@/components/ui/lazy-list";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { mailWasConnected, newestFirst, sortBills } from "@/lib/mail";
-import { subscriptionCharge } from "@/lib/mailPurchases";
-import { isDesktop, openExternal, usesSidecar } from "@/lib/platform";
-import { subscriptionKey, subscriptions } from "@/lib/subscriptions";
+import { mailWasConnected, newestFirst, sortBills } from "@/lib/mail/mail";
+import { subscriptionCharge } from "@/lib/mail/mailPurchases";
+import { isDesktop, openExternal, usesSidecar } from "@/lib/native/platform";
+import { subscriptionKey, subscriptions } from "@/lib/mail/subscriptions";
 import { toLocalDateStr } from "@/lib/utils";
 import { useKnownSources } from "@/modules/financials/shared";
-
-export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+import { errorText } from "@/lib/values";
 
 export function openMailLink(e: MouseEvent, url: string) {
   if (!isDesktop()) return;

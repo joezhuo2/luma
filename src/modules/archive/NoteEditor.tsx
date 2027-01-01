@@ -8,11 +8,12 @@ import { tags as t } from "@lezer/highlight";
 import { toast } from "sonner";
 import { AlertTriangle, Loader2, Save, X } from "lucide-react";
 import { useRawNote, useSaveNote, vaultErrorCode, type RawNote } from "@/hooks/useVault";
-import { attachmentPath } from "@/lib/attachments";
-import { keyLabel, pressed } from "@/lib/keymap";
-import { isDesktop } from "@/lib/platform";
-import { writeVaultBinary } from "@/lib/vaultNative";
-import { readStored, writeStored } from "@/modules/jobs/stored";
+import { attachmentPath } from "@/lib/notes/attachments";
+import { keyLabel, pressed } from "@/lib/settings/keymap";
+import { isDesktop } from "@/lib/native/platform";
+import { writeVaultBinary } from "@/lib/native/vaultNative";
+import { readStored, writeStored } from "@/lib/data/stored";
+import { errorText } from "@/lib/values";
 
 function attachFiles(notePath: string, files: FileList | undefined, view: EditorView, event: Event): boolean {
   const now = new Date();
@@ -32,7 +33,7 @@ function attachFiles(notePath: string, files: FileList | undefined, view: Editor
         await writeVaultBinary(path, new Uint8Array(await file.arrayBuffer()), false);
         view.dispatch(view.state.replaceSelection(`![[${path}]]\n`));
       } catch (err) {
-        toast.error(`Could not attach ${file.name}`, { description: err instanceof Error ? err.message : String(err) });
+        toast.error(`Could not attach ${file.name}`, { description: errorText(err) });
       }
     }
   })();

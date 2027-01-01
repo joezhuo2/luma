@@ -7,9 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TopicChips, TopicLinkControl } from "@/modules/observatory/TopicLinkControl";
 import { TopicNavigateContext } from "@/modules/observatory/topicLinkIndex";
 import type { TabId } from "@/modules/registry";
-import { isDesktop, openExternal, usesSidecar } from "@/lib/platform";
+import { isDesktop, openExternal, usesSidecar } from "@/lib/native/platform";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
-import { deliveryEvents, isDelivery, mailWasConnected } from "@/lib/mail";
+import { deliveryEvents, isDelivery, mailWasConnected } from "@/lib/mail/mail";
 import { m, AnimatePresence, type MotionProps, type Variants } from "framer-motion";
 import {
   AlertTriangle,
@@ -38,24 +38,24 @@ import { PageHints } from "@/components/links/Hints";
 import { RelatedList } from "@/components/links/Related";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
-import { isHidden, useCardEditing, useCardLayout } from "@/lib/cardLayout";
+import { isHidden, useCardEditing, useCardLayout } from "@/lib/cards/cardLayout";
 import { DAY_CARD } from "@/components/day/card";
-import { leaveForm, leaveWhen, useFormLeave, useOpened } from "@/lib/openItem";
-import { eventItem } from "@/lib/itemSources";
+import { leaveForm, leaveWhen, useFormLeave, useOpened } from "@/lib/items/openItem";
+import { eventItem } from "@/lib/items/itemSources";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { toast } from "sonner";
 import { addDays, toLocalDateStr } from "@/lib/utils";
-import { undoToast } from "@/lib/undo";
-import { formatEstimate } from "@/lib/capacity";
-import { fromMinutes, taskBlockMinutes, toMinutes, weekDates } from "@/lib/timeGrid";
-import { withStartTime } from "@/lib/autoEndTime";
+import { undoToast } from "@/lib/app/undo";
+import { formatEstimate } from "@/lib/tasks/capacity";
+import { fromMinutes, taskBlockMinutes, toMinutes, weekDates } from "@/lib/calendar/timeGrid";
+import { withStartTime } from "@/lib/tasks/autoEndTime";
 import TimeGrid from "./TimeGrid";
 import { DateField, ThemedSelect, TimeField } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/ui/number-input";
 import { HeaderActions } from "@/components/layout/HeaderActions";
 import { GlideEffect } from "@/components/crystal/GlideEffect";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { forgetRecent, recordRecent } from "@/lib/recents";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { forgetRecent, recordRecent } from "@/lib/items/recents";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -89,9 +89,9 @@ import {
   useUpdateEvent,
 } from "@/hooks/useGoogleCalendar";
 import { useTasks, type Task } from "@/contexts/AppContext";
-import { dotsForDate, taskColor, tasksForDate } from "@/lib/horizonDots";
-import { awakeTasks } from "@/lib/snooze";
-import { splitByParent } from "@/lib/subtasks";
+import { dotsForDate, taskColor, tasksForDate } from "@/lib/calendar/horizonDots";
+import { awakeTasks } from "@/lib/tasks/snooze";
+import { splitByParent } from "@/lib/tasks/subtasks";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useToday } from "@/hooks/useToday";
 

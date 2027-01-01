@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { bindingFor, bindingFromEvent, shortcutBlocked, useKeymapOverrides } from "@/lib/keymap";
+import { bindingFor, bindingFromEvent, shortcutBlocked, useKeymapOverrides } from "@/lib/settings/keymap";
 
 export function useShortcut(id: string, handler: () => void, enabled = true) {
   const handlerRef = useRef(handler);

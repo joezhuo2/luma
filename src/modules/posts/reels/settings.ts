@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { isDesktop } from "@/lib/platform";
-import { readStored, writeStored } from "@/modules/jobs/stored";
+import { isDesktop } from "@/lib/native/platform";
+import { readStored, writeStored } from "@/lib/data/stored";
 
 export interface ReelSettings {
   dir: string;

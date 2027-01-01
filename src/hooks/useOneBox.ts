@@ -4,25 +4,24 @@ import { useTasks } from "@/contexts/AppContext";
 import { useCapture, type Captured } from "@/hooks/useCapture";
 import { calendarEventsQuery } from "@/hooks/useGoogleCalendar";
 import { useTodayActions } from "@/modules/taskbar/useToday";
-import { askAi, parseJsonReply, streamAi } from "@/lib/ai";
-import { answerInput, checkQuery, cited, fitFacts, planInput, type Turn } from "@/lib/askLife";
-import { browserDesk } from "@/lib/claudeBrowser";
-import { NO_ASSISTANT, assistantAi } from "@/lib/assistantSettings";
-import { gatherLife } from "@/lib/lifeFacts";
-import { BOX_BROWSER_EVENT, BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxRun, type BoxSource, type BoxState, type BoxTarget } from "@/lib/oneBox";
-import { isDesktop, openExternal } from "@/lib/platform";
-import { formatClock, pomodoro } from "@/lib/pomodoro";
-import { parseQuickCommand } from "@/lib/quickCommand";
+import { askAi, parseJsonReply, streamAi } from "@/lib/ai/ai";
+import { answerInput, checkQuery, cited, fitFacts, planInput, type Turn } from "@/lib/ai/askLife";
+import { browserDesk } from "@/lib/ai/claudeBrowser";
+import { NO_ASSISTANT, assistantAi } from "@/lib/settings/assistantSettings";
+import { gatherLife } from "@/lib/ai/lifeFacts";
+import { BOX_BROWSER_EVENT, BOX_OPEN_EVENT, BOX_RUN_EVENT, BOX_STATE_EVENT, BOX_STOP_EVENT, BOX_UNDO_EVENT, type BoxRun, type BoxSource, type BoxState, type BoxTarget } from "@/lib/ai/oneBox";
+import { isDesktop, openExternal } from "@/lib/native/platform";
+import { formatClock, pomodoro } from "@/lib/tasks/pomodoro";
+import { parseQuickCommand } from "@/lib/search/quickCommand";
 import { toLocalDateStr } from "@/lib/utils";
-import type { CaptureItem } from "@/lib/capture";
+import type { CaptureItem } from "@/lib/ai/capture";
 import { readTyped } from "@/modules/taskbar/when";
+import { errorText } from "@/lib/values";
 
 type Tell = (state: BoxState) => void;
 
 const SAY_EVERY_MS = 80;
 const TURN_KEEP_MS = 10 * 60_000;
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 function startFocus(minutes?: number): string {
   if (pomodoro.getState().running && pomodoro.getState().phase === "focus") throw new Error("Focus is already running");
   // A break in progress is skipped, back to focus.
@@ -122,7 +121,7 @@ export function useOneBox() {
       try {
         await (mode === "ask" ? ask(text, tell, mine.signal) : log(text, tell));
       } catch (err) {
-        if (!mine.signal.aborted) tell({ phase: "failed", message: message(err) });
+        if (!mine.signal.aborted) tell({ phase: "failed", message: errorText(err) });
       }
     },
     [ask, log, stop],
@@ -136,7 +135,7 @@ export function useOneBox() {
       await done.undo();
       tell({ phase: "undone" });
     } catch (err) {
-      tell({ phase: "failed", message: `Not everything could be undone. ${message(err)}` });
+      tell({ phase: "failed", message: `Not everything could be undone. ${errorText(err)}` });
     }
   }, []);
 
@@ -168,7 +167,7 @@ export function useOneBoxWindow() {
         listen<{ id: number }>(BOX_UNDO_EVENT, ({ payload }) => void latest.current.undo(teller(payload.id))),
         listen<{ id: string; allow: boolean }>(BOX_BROWSER_EVENT, ({ payload }) => browserDesk.answer(payload.id, payload.allow === true)),
         listen(BOX_STOP_EVENT, () => latest.current.stop()),
-        listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luna] could not open a source:", message(err)))),
+        listen<BoxTarget>(BOX_OPEN_EVENT, ({ payload }) => void latest.current.open(payload).catch((err) => console.error("[luna] could not open a source:", errorText(err)))),
       ]);
       if (gone) all.forEach((off) => off());
       else stops.push(...all);

@@ -1,7 +1,7 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { askAi } from "@/lib/ai";
-import { useAssistantAi, type AssistantAi } from "@/lib/assistantSettings";
+import { askAi } from "@/lib/ai/ai";
+import { useAssistantAi, type AssistantAi } from "@/lib/settings/assistantSettings";
 import { toLocalDateStr } from "@/lib/utils";
 import { createNote } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";

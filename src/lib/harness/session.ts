@@ -15,9 +15,9 @@
  * and STOP_FORCE_MS after that the chat is released even if no exit arrived.
  * Pressing Stop a second time skips straight to the kill.
  */
-import { fetchAiStatus } from "@/lib/ai";
-import { CHROME_TOOLS, chromeTabs } from "@/lib/chromeTools";
-import { browserDesk, decideBrowser, type BrowserInput, type BrowserRule } from "@/lib/claudeBrowser";
+import { fetchAiStatus } from "@/lib/ai/ai";
+import { CHROME_TOOLS, chromeTabs } from "@/lib/ai/chromeTools";
+import { browserDesk, decideBrowser, type BrowserInput, type BrowserRule } from "@/lib/ai/claudeBrowser";
 import { AcpClient, AcpError, type PermissionOutcome } from "./acpClient";
 import {
   initializeRequest,
@@ -37,6 +37,7 @@ import { harness, newId } from "./store";
 import { claudeUsageDelta, contextWindowFor, estimateDshTurn, type ClaudeModelUsage } from "./tokenLedger";
 import type { Block, ChatMessage, ChatMeta, Effort, Engine, Mode, ToolStatus } from "./types";
 import { engineFor } from "./types";
+import { errorText } from "@/lib/values";
 
 export const OPEN_SESSION_TIMEOUT_MS = 20_000;
 export const STOP_GRACE_MS = 3_000;
@@ -322,7 +323,7 @@ export class HarnessSession {
       if (turn.requested) this.pushNotice(chatId, "info", "Stopped.");
     } catch (err) {
       if (turn.requested) this.pushNotice(chatId, "info", "Stopped.");
-      else this.pushNotice(chatId, "error", err instanceof Error ? err.message : String(err));
+      else this.pushNotice(chatId, "error", errorText(err));
     } finally {
       turn.timers.forEach(clearTimeout);
       if (this.turns.get(chatId) === turn) this.turns.delete(chatId);
@@ -425,7 +426,7 @@ export class HarnessSession {
     try {
       opened = await open(true);
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
+      const reason = errorText(err);
       try {
         opened = await open(false);
         harness.setBanner(chat.id, `MCP servers were not attached (${reason}). Turn servers off in Settings → Nebula to find the broken one.`);
@@ -517,7 +518,7 @@ export class HarnessSession {
         else if (result?.stopReason && result.stopReason !== "end_turn") this.pushNotice(chat.id, "warning", `Turn ended: ${result.stopReason}.`);
         return;
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = errorText(err);
         const produced = hasOutput(this.currentMessage(chat.id, messageId));
         if (!turn.requested && !produced && !proc.client.isClosed && isRouteFailure(message)) {
           this.router.markDown(candidate);

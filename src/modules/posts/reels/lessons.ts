@@ -1,6 +1,6 @@
-import { note, splitNote } from "@/lib/frontmatter";
-import type { AskAiInput } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
+import { note, splitNote } from "@/lib/notes/frontmatter";
+import type { AskAiInput } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import { setSection } from "@/modules/jobs/noteBody";
 import { LEARNED, lessonsText, median, type Group, type Lessons } from "../lessons";

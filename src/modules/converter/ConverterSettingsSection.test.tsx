@@ -18,7 +18,7 @@ const undoToast = vi.hoisted(() => vi.fn<(title: string, onUndo: () => void) => 
 
 vi.mock("./api", () => ({ converterApi: api }));
 vi.mock("@/modules/taskbar/store", () => bar);
-vi.mock("@/lib/undo", () => ({ undoToast }));
+vi.mock("@/lib/app/undo", () => ({ undoToast }));
 
 const { ConverterSettingsSection } = await import("./ConverterSettingsSection");
 

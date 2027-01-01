@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appUi } from "@/lib/appUi";
-import type { DayRow } from "@/lib/dayTimeline";
+import { appUi } from "@/lib/app/appUi";
+import type { DayRow } from "@/lib/calendar/dayTimeline";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const row = (title: string, time: string, over: Partial<DayRow> = {}): DayRow => ({ key: title, section: "events", time, end: "", title, detail: "", ref: { kind: "event", id: title, title }, done: false, ...over });

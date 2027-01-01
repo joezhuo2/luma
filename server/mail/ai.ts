@@ -3,6 +3,7 @@ import { chat } from "../ai/chat";
 import type { AiChoice, AiConfig } from "../ai/config";
 import { loadJson, writeAtomic } from "../files";
 import type { JobStatus, MailAiStatus, MailCategory, MailExtras, MailSubscription, SubscriptionKind, SubscriptionPeriod } from "./types";
+import { errorText } from "../../src/lib/values";
 
 const BATCH = 20;
 const MAX_ITEMS = 60;
@@ -148,7 +149,7 @@ export function createMailAi(shared: AiConfig, settings: MailAiSettings = {}, fi
       await Promise.all(batches);
       if (file && pending.some((item) => cache.has(item.id))) {
         const kept = items.flatMap((item) => (cache.has(item.id) ? [[item.id, cache.get(item.id)]] : []));
-        await writeAtomic(file, JSON.stringify(Object.fromEntries(kept))).catch((err) => console.error("[mail] could not save the AI's answers:", err instanceof Error ? err.message : String(err)));
+        await writeAtomic(file, JSON.stringify(Object.fromEntries(kept))).catch((err) => console.error("[mail] could not save the AI's answers:", errorText(err)));
       }
     }
     const out = new Map<string, AiVerdict>();

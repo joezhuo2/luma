@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
-import { taskDrag } from "@/lib/subtasks";
+import { taskDrag } from "@/lib/tasks/subtasks";
 
 const updateTask = vi.fn();
 const completeTask = vi.fn();
@@ -22,8 +22,8 @@ vi.mock("@/contexts/AppContext", () => ({
   useTasks: () => tasks,
   useLoadError: () => false,
 }));
-vi.mock("@/lib/appActivity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/appActivity")>()),
+vi.mock("@/lib/app/appActivity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/app/appActivity")>()),
   useAppActivity: () => ({ visible: true, still: true }),
 }));
 vi.mock("./CapacityBar", () => ({ CapacityCard: () => null }));

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Plus, Settings } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { HEADER_ACTIONS_KEY, headerActions } from "@/lib/headerActions";
+import { HEADER_ACTIONS_KEY, headerActions } from "@/lib/settings/headerActions";
 import { HeaderActions } from "./HeaderActions";
 
 const add = vi.fn();

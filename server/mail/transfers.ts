@@ -2,6 +2,7 @@ import { EXPIRED, isRevoked, LoginExpiredError } from "../calendar/errors";
 import { classify } from "./classify";
 import { extractOrderDetails } from "./details";
 import type { FetchedMessage, MailAccountError, MailDigest, MailItem, MailTransfer, StoredAccount } from "./types";
+import { errorText } from "../../src/lib/values";
 
 const DAY_MS = 86_400_000;
 const INTERAC = /@payments\.interac\.ca$/i;
@@ -45,7 +46,7 @@ export function parseTransfer(accountId: string, m: FetchedMessage): MailTransfe
 }
 
 export function accountError(account: StoredAccount, err: unknown): MailAccountError {
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
   const base = { accountId: account.id, account: account.email };
   if (!isRevoked(err)) return { ...base, message };
   return { ...base, expired: true, message: err instanceof LoginExpiredError ? message : EXPIRED };

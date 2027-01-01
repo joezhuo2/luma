@@ -5,7 +5,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatWhen } from "@/modules/jobs/noteBody";
 import { openLink } from "@/modules/jobs/ui";
-import { useStored } from "@/modules/jobs/stored";
+import { useStored } from "@/lib/data/stored";
 import { PostText } from "../CardDetails";
 import { reelOfComment } from "./answers";
 import { asksFor, type ReelComment } from "./comments";

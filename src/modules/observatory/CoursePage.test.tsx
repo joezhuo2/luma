@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { askAi } from "@/lib/ai";
+import { askAi } from "@/lib/ai/ai";
 import { createVaultNote } from "@/hooks/useVault";
 import { here, type CourseTab } from "./places";
 import { AI_UNVERIFIED, parseQuestions } from "./questions";
@@ -45,8 +45,8 @@ vi.mock("./useObservatory", () => ({
   useTopicBodies: (ts: Topic[]) => ({ topics: ts, loading: false }),
   useProgress: (codes: string[]) => ({ progress: Object.fromEntries(codes.map((c) => [c, progress])), loading: false }),
 }));
-vi.mock("@/lib/appActivity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/appActivity")>()),
+vi.mock("@/lib/app/appActivity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/app/appActivity")>()),
   useAppActivity: () => ({ visible: true, still: true }),
 }));
 vi.mock("./AskWorkspace", () => ({ AskWorkspace: ({ scopeId }: { scopeId: string }) => <p>Workspace {scopeId}</p> }));
@@ -62,7 +62,7 @@ vi.mock("./ResourcesTab", () => ({
     </>
   ),
 }));
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: vi.fn() }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn(), warning: vi.fn() } }));
 
 Element.prototype.scrollIntoView = vi.fn();

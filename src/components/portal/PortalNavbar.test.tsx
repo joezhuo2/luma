@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { portal } from "@/lib/portalStore";
+import { portal } from "@/lib/portal/portalStore";
 import PortalNavbar from "./PortalNavbar";
 
 const apps = [

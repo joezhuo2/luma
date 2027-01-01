@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
-import { appActivity } from "@/lib/appActivity";
+import { appActivity } from "@/lib/app/appActivity";
 import { cn } from "@/lib/utils";
 
 export const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);

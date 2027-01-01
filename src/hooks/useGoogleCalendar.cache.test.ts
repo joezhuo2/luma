@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { perfSettings } from "@/lib/perfSettings";
+import { perfSettings } from "@/lib/settings/perfSettings";
 
 const range = { calendarId: "primary", timeMin: "2026-11-01T00:00:00Z", timeMax: "2026-12-01T00:00:00Z" };
 const event = { id: "e1", summary: "Standup" };
 
-vi.mock("@/lib/apiRequest", () => ({
+vi.mock("@/lib/data/apiRequest", () => ({
   apiRequest: vi.fn(async () => ({ events: [event] })),
   shouldRetry: () => false,
 }));

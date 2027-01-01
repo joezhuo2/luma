@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const toast = vi.fn();
 const notify = vi.fn();
 vi.mock("sonner", () => ({ toast }));
-vi.mock("@/lib/notifications", () => ({ notify }));
+vi.mock("@/lib/app/notifications", () => ({ notify }));
 
 const { toggleDoNotDisturb } = await import("./useGlobalHotkey");
-const { notifySettings } = await import("@/lib/notifySettings");
+const { notifySettings } = await import("@/lib/settings/notifySettings");
 
 afterEach(() => {
   notifySettings.setFlag("doNotDisturb", false);

@@ -12,20 +12,20 @@ import { IconButton } from "@/components/ui/icon-button";
 import { PillTabs } from "@/components/ui/pill-tabs";
 import { useFinancialCategories, useTransactions } from "@/contexts/AppContext";
 import { useFinance } from "@/hooks/useFinance";
-import { arrange, cardLayouts, type CardValues } from "@/lib/cardLayout";
-import { budgetLines, categorise, money } from "@/lib/finance";
-import { useBaseTransactions, useUsdCad } from "@/lib/fx";
-import { EASE_OUT } from "@/lib/motion";
-import { appUi, useAppUi } from "@/lib/appUi";
-import { itemKey } from "@/lib/items";
-import { useOpenRequest } from "@/lib/openItem";
-import type { DraftFor } from "@/lib/sendTo";
-import { spotItem } from "@/lib/spotItem";
+import { arrange, cardLayouts, type CardValues } from "@/lib/cards/cardLayout";
+import { budgetLines, categorise, money } from "@/lib/finance/finance";
+import { useBaseTransactions, useUsdCad } from "@/lib/finance/fx";
+import { EASE_OUT } from "@/lib/motion/motion";
+import { appUi, useAppUi } from "@/lib/app/appUi";
+import { itemKey } from "@/lib/items/items";
+import { useOpenRequest } from "@/lib/items/openItem";
+import type { DraftFor } from "@/lib/items/sendTo";
+import { spotItem } from "@/lib/items/spotItem";
 import { ItemActions } from "@/components/links/Related";
 import { draftNow, useLinkSent } from "@/hooks/useDraft";
-import { openExternal } from "@/lib/platform";
-import { linkKey } from "@/lib/productLink";
-import { undoToast } from "@/lib/undo";
+import { openExternal } from "@/lib/native/platform";
+import { linkKey } from "@/lib/finance/productLink";
+import { undoToast } from "@/lib/app/undo";
 import { toLocalDateStr } from "@/lib/utils";
 import { CARD_TITLE, FIELD } from "../shared";
 import { wishlistCards } from "../specs";
@@ -34,6 +34,7 @@ import { atTarget, AVAILABILITY_LABEL, budgetFit, byStore, newItem, price, price
 import { useDamagedList, useReading, useWishlist, wishlist } from "./store";
 import { useDraft } from "./useDraft";
 import { BoughtDialog, CartDialog, EditItemDialog } from "./WishlistDialogs";
+import { errorText } from "@/lib/values";
 
 type Tab = "wishlist" | "carts" | "bought";
 type Dialog = { kind: "edit" | "bought"; id: string } | { kind: "cart"; start?: string } | { kind: "new"; item: WishItem; from: DraftFor<"wish"> } | null;
@@ -174,7 +175,7 @@ function CartCard({ cart, onDialog }: { cart: Cart; onDialog: (d: Dialog) => voi
       if (result.state === "signed-out") onDialog({ kind: "cart", start: cart.url });
       else if (result.state === "changed") toast.error(`Luna found no cart at ${cartStore(cart.url)}`, { description: "The last cart it read is still shown." });
     } catch (err) {
-      toast.error(`Your ${cart.store} cart could not be read`, { description: err instanceof Error ? err.message : String(err) });
+      toast.error(`Your ${cart.store} cart could not be read`, { description: errorText(err) });
     } finally {
       setBusy(false);
     }

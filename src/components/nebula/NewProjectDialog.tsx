@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { harnessNative } from "@/lib/harness/native";
 import { harness } from "@/lib/harness/store";
 import { useHarness } from "@/hooks/useHarness";
+import { errorText } from "@/lib/values";
 
 const baseName = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path;
 
@@ -41,7 +42,7 @@ export default function NewProjectDialog({ open, onOpenChange }: { open: boolean
     try {
       added(await harnessNative.createProject(config.projectsRoot, name.trim()));
     } catch (err) {
-      toast.error("Could not create the folder", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Could not create the folder", { description: errorText(err) });
     } finally {
       setBusy(false);
     }

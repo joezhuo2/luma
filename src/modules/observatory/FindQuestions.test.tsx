@@ -19,7 +19,7 @@ const useCourseResources = vi.fn((codes: string[]) => resources.filter((r) => co
 vi.mock("./resources/ingest", () => ({ useCourseResources: (c: string[]) => useCourseResources(c) }));
 const topics = [{ slug: "limits", title: "Limits", course: "MATH117" }, { slug: "motion", title: "Motion", course: "ECE105" }] as Topic[];
 vi.mock("./useObservatory", () => ({ useCoursesTopics: () => ({ topics, loading: false }) }));
-vi.mock("@/lib/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => true }));
+vi.mock("@/lib/native/platform", async (orig) => ({ ...(await orig<object>()), isDesktop: () => true }));
 type Action = { label: string; onClick: () => void };
 const toast = { loading: vi.fn((..._a: unknown[]) => "t1"), success: vi.fn(), warning: vi.fn(), error: vi.fn() };
 vi.mock("sonner", () => ({ toast }));

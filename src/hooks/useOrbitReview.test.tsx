@@ -1,20 +1,20 @@
 import { renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { periodContaining } from "@/lib/orbitReview";
+import { periodContaining } from "@/lib/orbit/orbitReview";
 import { useOrbitReview } from "./useOrbitReview";
 
 const settled = { isLoading: false, errorUpdateCount: 0, error: null };
 const notes = vi.hoisted(() => ({ isLoading: true, errorUpdateCount: 0, isError: false }));
 
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => settled }));
-vi.mock("@/lib/localDb", () => ({ db: {} }));
+vi.mock("@/lib/data/localDb", () => ({ db: {} }));
 vi.mock("@/contexts/AppContext", () => ({
   useAppLoading: () => false,
   useTasks: () => [],
   useTaskCategories: () => [],
   useFinancialCategories: () => [],
 }));
-vi.mock("@/lib/fx", () => ({ useBaseTransactions: () => [] }));
+vi.mock("@/lib/finance/fx", () => ({ useBaseTransactions: () => [] }));
 vi.mock("@/hooks/useVault", () => ({ useVaultNotes: () => notes }));
 vi.mock("@/hooks/useHabits", () => ({ useHabitsData: () => settled }));
 vi.mock("@/hooks/useGoogleCalendar", () => ({ useCalendarStatus: () => settled, useCalendarEvents: () => settled }));

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { pomodoro, selectFocusMuted } from "@/lib/pomodoro";
+import { pomodoro, selectFocusMuted } from "@/lib/tasks/pomodoro";
 
 /** Subscribe a component to the shared Pomodoro store. */
 export function usePomodoro() {

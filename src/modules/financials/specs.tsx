@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { CardDef, CardField, CardProps } from "@/components/cards/card";
-import type { CardSize } from "@/lib/cardLayout";
-import { PERIODS } from "@/lib/finance";
+import type { CardSize } from "@/lib/cards/cardLayout";
+import { PERIODS } from "@/lib/finance/finance";
 
 type VaultCard = "summary" | "cash-flow" | "spending" | "savings" | "budgets" | "upcoming" | "accounts" | "goals" | "transactions";
 

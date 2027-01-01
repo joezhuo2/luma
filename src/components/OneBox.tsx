@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Briefcase, CalendarCheck2, CheckSquare, CircleAlert, FileText, Loader2, MessageCircleQuestion, Mic, PenLine, Repeat, Smile, Square, Timer, Undo2 } from "lucide-react";
 import { BrowserAskCard } from "@/components/BrowserAsk";
 import { IconButton } from "@/components/ui/icon-button";
-import { VOICE_LABEL, useVoice } from "@/lib/voice";
-import { boxBusy, readMode, type BoxMode, type BoxRun, type BoxState, type BoxTarget } from "@/lib/oneBox";
+import { VOICE_LABEL, useVoice } from "@/lib/ai/voice";
+import { boxBusy, readMode, type BoxMode, type BoxRun, type BoxState, type BoxTarget } from "@/lib/ai/oneBox";
 
 const DRAFT_KEY = "luna-box-draft";
 const ICONS: Record<string, React.ElementType> = { habit: Repeat, mood: Smile, task: CheckSquare, job: Briefcase, note: FileText, focus: Timer, failed: CircleAlert };

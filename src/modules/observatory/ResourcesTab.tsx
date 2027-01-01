@@ -15,10 +15,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { appUi } from "@/lib/appUi";
-import { isDesktop } from "@/lib/platform";
-import { undoToast } from "@/lib/undo";
-import { revealVaultPath } from "@/lib/vaultNative";
+import { appUi } from "@/lib/app/appUi";
+import { isDesktop } from "@/lib/native/platform";
+import { undoToast } from "@/lib/app/undo";
+import { revealVaultPath } from "@/lib/native/vaultNative";
 import { unverifiedBadge } from "./CardSource";
 import { errorText } from "./errorText";
 import { FileSearch } from "./FileSearch";

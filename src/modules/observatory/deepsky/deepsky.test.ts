@@ -25,8 +25,8 @@ vi.mock("@/hooks/useVault", () => ({
     return put(path, content);
   }),
 }));
-vi.mock("@/lib/vaultNative", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/vaultNative")>()),
+vi.mock("@/lib/native/vaultNative", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/native/vaultNative")>()),
   moveVaultPath: vi.fn(async (from: string, to: string) => {
     const f = files.get(from);
     if (!f || files.has(to)) throw new Error("bad move");
@@ -35,9 +35,9 @@ vi.mock("@/lib/vaultNative", async (importOriginal) => ({
     return { path: to };
   }),
 }));
-vi.mock("@/lib/platform", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/platform")>()), isDesktop: () => true }));
+vi.mock("@/lib/native/platform", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/native/platform")>()), isDesktop: () => true }));
 const askAi = vi.fn();
-vi.mock("@/lib/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai")>()), askAi: (...a: unknown[]) => askAi(...a) }));
+vi.mock("@/lib/ai/ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/ai/ai")>()), askAi: (...a: unknown[]) => askAi(...a) }));
 
 const settings = await import("../settings");
 const ds = await import("./deepsky");

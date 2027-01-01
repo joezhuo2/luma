@@ -11,11 +11,11 @@ import { Switch } from "@/components/ui/switch";
 import { useAppActions, useFinancialCategories, useTransactions } from "@/contexts/AppContext";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
 import { ItemActions } from "@/components/links/Related";
-import { itemKey } from "@/lib/items";
-import { leaveWhen } from "@/lib/openItem";
-import { INTERVALS, categorise, money, type Interval, type Recurring } from "@/lib/finance";
-import { csvTransactions, newCsvRows } from "@/lib/financeCsv";
-import { db } from "@/lib/localDb";
+import { itemKey } from "@/lib/items/items";
+import { leaveWhen } from "@/lib/items/openItem";
+import { INTERVALS, categorise, money, type Interval, type Recurring } from "@/lib/finance/finance";
+import { csvTransactions, newCsvRows } from "@/lib/finance/financeCsv";
+import { db } from "@/lib/data/localDb";
 import { toLocalDateStr } from "@/lib/utils";
 import { FIELD, useAccountOptions, useCategoryOptions } from "./shared";
 

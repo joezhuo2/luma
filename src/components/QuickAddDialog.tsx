@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { draftNow, useLinkSent } from "@/hooks/useDraft";
-import { noteTitle } from "@/lib/items";
-import type { DraftFor } from "@/lib/sendTo";
-import { appUi, useAppUi } from "@/lib/appUi";
+import { noteTitle } from "@/lib/items/items";
+import type { DraftFor } from "@/lib/items/sendTo";
+import { appUi, useAppUi } from "@/lib/app/appUi";
 import { useQuickAdd, useVaultNotes } from "@/hooks/useVault";
 import { usePortalOcclusion } from "@/hooks/usePortal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { keyLabel, pressed } from "@/lib/keymap";
+import { keyLabel, pressed } from "@/lib/settings/keymap";
 import { cn } from "@/lib/utils";
 import {
   NotebookPen,

@@ -1,10 +1,10 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useItems, useLoadOnline } from "@/hooks/useItems";
-import { fuzzyRank } from "@/lib/fuzzy";
-import { ITEM_KINDS, itemKey, KINDS, type Item } from "@/lib/items";
-import { nearestFirst } from "@/lib/itemSources";
-import { readRecents } from "@/lib/recents";
+import { fuzzyRank } from "@/lib/search/fuzzy";
+import { ITEM_KINDS, itemKey, KINDS, type Item } from "@/lib/items/items";
+import { nearestFirst } from "@/lib/items/itemSources";
+import { readRecents } from "@/lib/items/recents";
 
 const SHOWN = 40;
 

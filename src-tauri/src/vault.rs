@@ -6,7 +6,7 @@
 //! root is persisted as `vaultPath` in `settings.json` (see settings.rs).
 //!
 //! Parsing, search, and quick-add formatting stay in TypeScript
-//! (src/lib/vaultCore.ts) so the web and desktop builds share one
+//! (src/lib/notes/vaultCore.ts) so the web and desktop builds share one
 //! implementation; this module is deliberately just bytes, paths, and events.
 
 use std::collections::BTreeSet;
@@ -45,7 +45,7 @@ const DEBOUNCE: Duration = Duration::from_millis(250);
  * Errors
  * ------------------------------------------------------------------ */
 
-/// Stable codes the webview branches on (src/lib/vaultNative.ts).
+/// Stable codes the webview branches on (src/lib/native/vaultNative.ts).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
@@ -106,7 +106,7 @@ fn is_pdf(name: &str) -> bool {
 }
 
 /// Normalise a caller-supplied vault-relative path to `Folder/Note.md`.
-/// Mirrors `normalizeNotePath` in src/lib/vaultCore.ts, but stricter: `..`
+/// Mirrors `normalizeNotePath` in src/lib/notes/vaultCore.ts, but stricter: `..`
 /// is refused outright rather than resolved, since nothing legitimate sends it.
 fn clean_relative(raw: &str) -> Result<String, VaultError> {
   let invalid = |msg: String| VaultError::new(ErrorCode::InvalidPath, msg);
@@ -578,7 +578,7 @@ pub struct VaultState {
   stale: AtomicBool,
 }
 
-/// Mirrors `VaultStatus` in src/lib/vaultNative.ts.
+/// Mirrors `VaultStatus` in src/lib/native/vaultNative.ts.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultStatus {

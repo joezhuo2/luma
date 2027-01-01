@@ -4,7 +4,7 @@ import { CardLine } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
 import { bodyPx, fitRows } from "@/components/cards/cardRows";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { dueLabel, formatDay, mailSummary, relativeDate } from "@/lib/mail";
+import { dueLabel, formatDay, mailSummary, relativeDate } from "@/lib/mail/mail";
 import { addDays, cn } from "@/lib/utils";
 import { CourierFrame, useCourier } from "./courier";
 

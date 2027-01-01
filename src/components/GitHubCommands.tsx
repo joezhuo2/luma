@@ -5,10 +5,10 @@ import { toast } from "sonner";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";
 import { useNebulaSearchIndex } from "@/hooks/useHarness";
-import { fetchInbox, GITHUB_LISTS, githubTask, itemRef, linkedTask, matchProject, type GitHubItem, type GitHubList } from "@/lib/github";
+import { fetchInbox, GITHUB_LISTS, githubTask, itemRef, linkedTask, matchProject, type GitHubItem, type GitHubList } from "@/lib/search/github";
 import { harness } from "@/lib/harness/store";
-import { openExternal } from "@/lib/platform";
-import { pomodoro } from "@/lib/pomodoro";
+import { openExternal } from "@/lib/native/platform";
+import { pomodoro } from "@/lib/tasks/pomodoro";
 import { toLocalDateStr } from "@/lib/utils";
 import type { TabId } from "@/components/layout/Navigation";
 

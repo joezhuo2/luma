@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitNote } from "@/lib/frontmatter";
+import { splitNote } from "@/lib/notes/frontmatter";
 import { importedNote, planImport, readJobsCsv } from "./importCsv";
 import { EMPTY_JOB, type Job } from "./model";
 import { section } from "./noteBody";

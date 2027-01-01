@@ -6,7 +6,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";
 import { toLocalDateStr } from "@/lib/utils";
-import { currentPalette } from "@/lib/look";
+import { currentPalette } from "@/lib/settings/look";
 import { errorText } from "./errorText";
 import { topicPath, type Topic } from "./model";
 import { deadlineFor } from "./queue";

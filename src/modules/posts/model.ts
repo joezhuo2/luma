@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/frontmatter";
+import { note, splitNote } from "@/lib/notes/frontmatter";
 import { localNow, plain, slug, timeOf } from "@/modules/jobs/noteBody";
 
 export const PLATFORMS = ["x", "linkedin"] as const;

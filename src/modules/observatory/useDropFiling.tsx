@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UNDO_MS } from "@/lib/undo";
+import { UNDO_MS } from "@/lib/app/undo";
 import { fileDrop, filedTitle, fileTo, moveResource, undoFile, useFiledNames, type Analysis, type Filed } from "./resources/ingest";
 import { markAi } from "./resources/aiRecord";
-import { convertToPdf } from "@/lib/vaultNative";
+import { convertToPdf } from "@/lib/native/vaultNative";
 import { ACCEPTED, CONVERTIBLE, pdfStem } from "./resources/paths";
 import type { ResourceType } from "./resources/types";
 import { SortPopup } from "./SortPopup";

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
 const readVaultBinary = vi.fn(async (_path: string) => new ArrayBuffer(4));
-vi.mock("@/lib/vaultNative", () => ({ readVaultBinary: (p: string) => readVaultBinary(p) }));
+vi.mock("@/lib/native/vaultNative", () => ({ readVaultBinary: (p: string) => readVaultBinary(p) }));
 URL.createObjectURL = vi.fn(() => "blob:vault-image");
 URL.revokeObjectURL = vi.fn();
 

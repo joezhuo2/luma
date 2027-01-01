@@ -7,11 +7,11 @@ import { CardFrame, CardLine, CardSections } from "@/components/cards/CardFrame"
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { useToday } from "@/hooks/useToday";
-import type { CardValues } from "@/lib/cardLayout";
-import { formatDay } from "@/lib/mail";
-import { openItem } from "@/lib/openItem";
+import type { CardValues } from "@/lib/cards/cardLayout";
+import { formatDay } from "@/lib/mail/mail";
+import { openItem } from "@/lib/items/openItem";
 import { Rows, TabbedList } from "@/modules/jobs/pageCards";
-import { readStored, useStored } from "@/modules/jobs/stored";
+import { readStored, useStored } from "@/lib/data/stored";
 import { useOpenNote } from "@/modules/jobs/ui";
 import { chartPx, weekData } from "@/modules/jobs/weekChart";
 import { errorText } from "@/modules/observatory/errorText";

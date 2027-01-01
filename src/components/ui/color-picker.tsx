@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import { usePalette } from "@/lib/look";
-import { HEX_COLOR, hsvToHex, toHsv, type Hsv } from "@/lib/hsv";
+import { usePalette } from "@/lib/settings/look";
+import { HEX_COLOR, hsvToHex, toHsv, type Hsv } from "@/lib/settings/hsv";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 

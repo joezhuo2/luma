@@ -3,10 +3,10 @@ import { Suspense, type ReactElement } from "react";
 import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { arrange, cardLayouts, overlaps } from "@/lib/cardLayout";
-import { ledgerRead } from "@/lib/ledgerRead";
-import { ledgerSettings } from "@/lib/ledgerSettings";
-import type { TradeEvent, TradesData } from "@/lib/trades";
+import { arrange, cardLayouts, overlaps } from "@/lib/cards/cardLayout";
+import { ledgerRead } from "@/lib/trades/ledgerRead";
+import { ledgerSettings } from "@/lib/settings/ledgerSettings";
+import type { TradeEvent, TradesData } from "@/lib/trades/trades";
 
 const base = { source: "manual", status: "filled", account: "TFSA", orderType: "Limit", currency: "USD" } as const;
 const events: TradeEvent[] = [
@@ -72,7 +72,7 @@ vi.mock("@/hooks/useTrades", () => ({
 vi.mock("@/components/ItemNoteLink", () => ({ ItemNoteLink: () => null }));
 vi.mock("@/components/links/Related", () => ({ RelatedList: ({ item }: { item: { id: string } }) => <section aria-label="Related">{item.id}</section>, ItemActions: () => null }));
 
-import { appUi } from "@/lib/appUi";
+import { appUi } from "@/lib/app/appUi";
 import PINNED from "./cards";
 import { cumulativeData, dailyData, tickerData } from "./TradesCharts";
 import TradesPage from "./TradesPage";

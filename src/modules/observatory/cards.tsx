@@ -1,5 +1,5 @@
 import type { CardDef } from "@/components/cards/card";
-import { cardPins } from "@/lib/cardPins";
+import { cardPins } from "@/lib/cards/cardPins";
 import { TopicCard } from "./TopicCard";
 
 const PREFIX = "topic:";

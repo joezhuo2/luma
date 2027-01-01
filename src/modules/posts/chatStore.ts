@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { streamAi, streamRun } from "@/lib/ai";
-import type { AssistantAi } from "@/lib/assistantSettings";
-import { offerBrowser } from "@/lib/browserOffer";
-import { cleanImages, loadImage, ONLY_IMAGES } from "@/lib/chatImages";
-import { readStored, writeStored } from "@/modules/jobs/stored";
+import { streamAi, streamRun } from "@/lib/ai/ai";
+import type { AssistantAi } from "@/lib/settings/assistantSettings";
+import { offerBrowser } from "@/lib/ai/browserOffer";
+import { cleanImages, loadImage, ONLY_IMAGES } from "@/lib/ai/chatImages";
+import { readStored, writeStored } from "@/lib/data/stored";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { chatTitle, newChat, saveChat, SIGNAL_CHATS, type AskChat } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";

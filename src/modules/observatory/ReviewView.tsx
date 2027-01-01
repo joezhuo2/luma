@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { useShortcut } from "@/hooks/useShortcut";
-import { useAppActivity } from "@/lib/appActivity";
+import { useAppActivity } from "@/lib/app/appActivity";
 import { emptyProgress, type Course } from "./model";
 import { CardSource } from "./CardSource";
 import { questionSource, toQuestion, type Question } from "./questions";
@@ -19,6 +19,7 @@ import { useObservatoryAi, useObservatorySettings } from "./settings";
 import { releaseFocus, requestFocus } from "./focus";
 import { gradeBug, gradeMc, gradeOutput, recordObservation, recordReview, type Grade } from "./srs";
 import { useCoursesTopics, useProgress, useTopicBodies } from "./useObservatory";
+import { errorText } from "@/lib/values";
 
 const PROSE = "prose prose-invert prose-sm max-w-none prose-headings:tracking-tight prose-a:text-primary";
 const GRADES: { grade: Grade; label: string }[] = [
@@ -30,8 +31,6 @@ const GRADES: { grade: Grade; label: string }[] = [
 const FIRST_FENCE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1[^\n]*/;
 
 const firstStep = (o: Observation | undefined) => (o?.summary ? -1 : 0);
-const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 function Prose({ children }: { children: string }) {
   return children.trim() ? (
     <div className={PROSE}>
@@ -317,7 +316,7 @@ export function ReviewView({ courses, onClose, initialFilter, compact, source }:
       await recordReview(folder, item.course, item.topic.slug, item.question.id, g, { retention, deadline: item.deadline });
       requestFocus("answer", { code: item.course, slug: item.topic.slug, title: item.topic.title, taskId: item.topic.tasks[0] });
     } catch (err) {
-      toast.error("Could not save the review", { description: errText(err) });
+      toast.error("Could not save the review", { description: errorText(err) });
       setBusy(false);
       return;
     }
@@ -327,7 +326,7 @@ export function ReviewView({ courses, onClose, initialFilter, compact, source }:
       try {
         await recordObservation(folder, observation.course, observation.topic.slug);
       } catch (err) {
-        toast.error("Could not log the observation", { description: errText(err) });
+        toast.error("Could not log the observation", { description: errorText(err) });
       }
       nextObservation();
     }

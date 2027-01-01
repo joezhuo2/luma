@@ -1,5 +1,5 @@
 import { fetchRawNote, saveVaultNote } from "@/hooks/useVault";
-import { parseFrontmatter } from "@/lib/vaultNative";
+import { parseFrontmatter } from "@/lib/native/vaultNative";
 import { coursePath, parseCourse, patchNote } from "../model";
 import type { CourseSuggestion } from "./ai";
 import { markAi } from "./aiRecord";

@@ -5,7 +5,7 @@ import { Check, Minus, Plus, Zap } from "lucide-react";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { HabitManager } from "@/modules/orbit/HabitManager";
 import { HabitsError, useHabitActions, useHabitsData } from "@/hooks/useHabits";
-import { autoWhy, useAutoHabits } from "@/lib/autoHabits";
+import { autoWhy, useAutoHabits } from "@/lib/orbit/autoHabits";
 import {
   TIP_NAMES_SHOWN,
   WEEKDAY_LABELS,
@@ -19,7 +19,7 @@ import {
   scheduledOn,
   weekCount,
   type HabitDay,
-} from "@/lib/habits";
+} from "@/lib/orbit/habits";
 
 const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });

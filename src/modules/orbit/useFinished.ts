@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useVaultNotes } from "@/hooks/useVault";
-import { applicationsIn } from "@/lib/autoHabits";
-import { buildFinished, finishedMarkdown, githubCovers, type FinishedGroup } from "@/lib/finished";
-import { useIsInstalled } from "@/lib/installedModules";
-import type { Review, ReviewPeriod } from "@/lib/orbitReview";
-import { isDesktop } from "@/lib/platform";
+import { applicationsIn } from "@/lib/orbit/autoHabits";
+import { buildFinished, finishedMarkdown, githubCovers, type FinishedGroup } from "@/lib/orbit/finished";
+import { useIsInstalled } from "@/lib/settings/installedModules";
+import type { Review, ReviewPeriod } from "@/lib/orbit/orbitReview";
+import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { useCourses } from "@/modules/observatory/useObservatory";
 import { githubQuery, useOrbitMail } from "@/modules/orbit/sources";

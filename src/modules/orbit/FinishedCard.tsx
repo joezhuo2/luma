@@ -1,19 +1,20 @@
 import { PackageCheck } from "lucide-react";
 import { toast } from "sonner";
 import { GlassTip } from "@/components/ui/glass-tooltip";
-import type { FinishedGroup, FinishedItem } from "@/lib/finished";
+import type { FinishedGroup, FinishedItem } from "@/lib/orbit/finished";
 import { bodyPx } from "@/components/cards/cardRows";
 import { CardSections } from "@/components/cards/CardFrame";
-import { unitOf } from "@/lib/orbitReview";
-import { isDesktop, openExternal } from "@/lib/platform";
+import { unitOf } from "@/lib/orbit/orbitReview";
+import { isDesktop, openExternal } from "@/lib/native/platform";
 import { itemsOf, MoreRows, rowsIn } from "@/modules/orbit/bits";
 import { useFinished } from "@/modules/orbit/useFinished";
 import { OrbitFrame, reviewCard, type ReviewCardProps } from "@/modules/orbit/view";
+import { errorText } from "@/lib/values";
 
 function openLink(e: React.MouseEvent, url: string) {
   if (!isDesktop()) return;
   e.preventDefault();
-  openExternal(url).catch((err) => toast.error("Could not open the link", { description: err instanceof Error ? err.message : String(err) }));
+  openExternal(url).catch((err) => toast.error("Could not open the link", { description: errorText(err) }));
 }
 
 function Row({ item }: { item: FinishedItem }) {

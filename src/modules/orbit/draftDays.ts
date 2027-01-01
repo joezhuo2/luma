@@ -8,8 +8,8 @@
  */
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { toMood, type Mood } from "@/lib/dailyNote";
-import type { Slept } from "@/lib/sleep";
+import { toMood, type Mood } from "@/lib/notes/dailyNote";
+import type { Slept } from "@/lib/orbit/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 export const DAY_START_HOUR = 5;

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest } from "@/lib/apiRequest";
-import { itemKey, type ItemRef } from "@/lib/items";
+import { apiRequest } from "@/lib/data/apiRequest";
+import { itemKey, type ItemRef } from "@/lib/items/items";
 import { linkIndex, makeLink, readLink, useLinkActions, useRelated } from "./useItemLinks";
 
-vi.mock("@/lib/apiRequest", async (original) => ({ ...(await original<typeof import("@/lib/apiRequest")>()), apiRequest: vi.fn() }));
+vi.mock("@/lib/data/apiRequest", async (original) => ({ ...(await original<typeof import("@/lib/data/apiRequest")>()), apiRequest: vi.fn() }));
 const undo = vi.hoisted(() => ({ last: null as null | (() => void) }));
-vi.mock("@/lib/undo", () => ({ undoToast: (_: string, back: () => void) => void (undo.last = back) }));
+vi.mock("@/lib/app/undo", () => ({ undoToast: (_: string, back: () => void) => void (undo.last = back) }));
 
 const request = vi.mocked(apiRequest);
 const sent = () => JSON.parse(String(request.mock.calls.at(-1)?.[1]?.body));

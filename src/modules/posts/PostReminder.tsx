@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { deliver } from "@/lib/notifications";
-import { isQuiet, notifySettings } from "@/lib/notifySettings";
-import { onVaultChanged } from "@/lib/vaultNative";
-import { isDesktop } from "@/lib/platform";
+import { deliver } from "@/lib/app/notifications";
+import { isQuiet, notifySettings } from "@/lib/settings/notifySettings";
+import { onVaultChanged } from "@/lib/native/vaultNative";
+import { isDesktop } from "@/lib/native/platform";
 import { nextCheck, postAlerts, POSTS_CHANGED } from "./queue";
 import { queuedPosts } from "./usePosts";
 import type { Post } from "./model";
