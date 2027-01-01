@@ -20,7 +20,7 @@ import { isQuiet, notifySettings } from "@/lib/settings/notifySettings";
 import { isDesktop } from "@/lib/native/platform";
 import { pomodoro, selectFocusMuted, type PomodoroState } from "@/lib/tasks/pomodoro";
 import { portal, type PortalState } from "@/lib/portal/portalStore";
-import { cleanRepeat, taskFallsOnDate, toLocalDateStr, addDays } from "@/lib/utils";
+import { cleanRepeat, taskFallsOnDate, toLocalDateStr } from "@/lib/utils";
 import { awakeTasks } from "@/lib/tasks/snooze";
 
 export interface PlannedAlert {
@@ -37,6 +37,12 @@ const MINUTE = 60 * 1000;
 
 function clockLabel(date: Date): string {
   return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+function addDays(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return toLocalDateStr(d);
 }
 
 function dayNumber(dateStr: string): number {

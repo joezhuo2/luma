@@ -296,3 +296,7 @@ describe("habitReminderAlerts", () => {
     expect(habitReminderAlerts([archived], [], reminders, at("20:30"))).toEqual([]);
   });
 });
+
+it("a task without dates never ends on a day, and does not throw", () => {
+  expect(taskEndsOnDate({ startDate: "", endDate: "" }, "2026-10-05")).toBe(false);
+});
