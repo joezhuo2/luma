@@ -2,11 +2,11 @@ import type { CSSProperties, ReactNode } from "react";
 import { TooltipPortal } from "@radix-ui/react-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-export type GlassTipTone = "indigo" | "emerald" | "amethyst" | "orbit" | "portal";
+type GlassTipTone = "indigo" | "emerald" | "amethyst" | "orbit" | "portal";
 
 /**
  * Written out in full so Tailwind's content scan keeps the rules in
- * index.css: a class built with a template string is purged.
+ * src/theme.css: a class built with a template string is purged.
  */
 const TONE_CLASS: Record<GlassTipTone, string> = {
   indigo: "glass-tooltip-indigo",

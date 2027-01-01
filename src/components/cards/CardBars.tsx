@@ -1,6 +1,6 @@
 import { GlassTip } from "@/components/ui/glass-tooltip";
 
-export interface CardBar {
+interface CardBar {
   label: string;
   value: number;
   name?: string;

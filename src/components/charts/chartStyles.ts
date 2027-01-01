@@ -3,7 +3,7 @@ import { isChartStyle, resolveStyle, type ChartData, type ChartStyle } from "./d
 
 export const CHART_STYLES_KEY = "luna-chart-styles";
 
-export type SavedStyles = Partial<Record<string, ChartStyle>>;
+type SavedStyles = Partial<Record<string, ChartStyle>>;
 
 export function parseChartStyles(raw: string | null): SavedStyles {
   try {

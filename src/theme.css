@@ -390,7 +390,7 @@
 
 /* ------------------------------------------------------------------
  * The search bar and the one box, in the app and in the box's own window.
- * index.css maps --so-* for pages with a palette of their own.
+ * styles/search-overlay.css maps --so-* for pages with a palette of their own.
  * ------------------------------------------------------------------ */
 @layer components {
   .search-overlay {

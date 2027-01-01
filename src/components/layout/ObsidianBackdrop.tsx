@@ -34,7 +34,7 @@ function sparkleStyle(s: Sparkle): React.CSSProperties {
  * The cursor never touches React state. A pointer listener schedules one
  * animation frame, which reads every crystal's position first and then writes
  * `--obsidian-mx/--obsidian-my` on this element and `--lit/--lx/--ly` on each
- * crystal; the CSS in index.css turns those into transforms and opacity.
+ * crystal; the CSS in src/styles/archive.css turns those into transforms and opacity.
  *
  * While anything on the page scrolls, `data-scrolling` pauses the floating
  * and twinkling, so the compositor spends those frames on the scroll. Sits

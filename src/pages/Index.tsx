@@ -67,7 +67,7 @@ const VIEW_ENTER_MS = 500;
  * blur of every glass card inside it until the fade ended (opacity on an
  * ancestor of a backdrop-filter does that), so the cards flashed see-through
  * and then snapped back. Instead `data-entering` fades each glass card, and
- * the content beside them, on its own (`.view-enter` in index.css), marked by
+ * the content beside them, on its own (`.view-enter` in src/styles/engine.css), marked by
  * `markFadeUnits` as content arrives. It is removed shortly after, so content
  * that appears later does not fade.
  */

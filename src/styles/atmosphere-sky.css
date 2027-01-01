@@ -1,0 +1,241 @@
+@layer components {
+  .atmo-sky {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 4s ease;
+  }
+
+  .atmo-backdrop[data-phase="night"] .atmo-sky-night,
+  .atmo-backdrop[data-phase="dawn"] .atmo-sky-dawn,
+  .atmo-backdrop[data-phase="day"] .atmo-sky-day,
+  .atmo-backdrop[data-phase="dusk"] .atmo-sky-dusk {
+    opacity: 1;
+  }
+
+  .atmo-backdrop[data-image][data-phase="night"] .atmo-sky-night,
+  .atmo-backdrop[data-image][data-phase="dawn"] .atmo-sky-dawn,
+  .atmo-backdrop[data-image][data-phase="day"] .atmo-sky-day,
+  .atmo-backdrop[data-image][data-phase="dusk"] .atmo-sky-dusk {
+    opacity: 0.3;
+  }
+
+  .atmo-sun {
+    position: absolute;
+    width: 70vmin;
+    height: 70vmin;
+    left: 0;
+    top: 0;
+    transform: translate(60vw, -22vmin);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 251 235 / 0.75), rgb(254 240 138 / 0.28) 30%, rgb(253 224 71 / 0.08) 60%, transparent);
+    opacity: 0;
+    transition: opacity 4s ease, transform 4s ease;
+  }
+
+  .atmo-backdrop[data-phase="day"] .atmo-sun {
+    opacity: 1;
+  }
+
+  .atmo-backdrop[data-phase="dawn"] .atmo-sun {
+    transform: translate(4vw, 62vh);
+    opacity: 0.9;
+    background: radial-gradient(closest-side, rgb(255 237 213 / 0.8), rgb(251 146 60 / 0.35) 32%, rgb(244 114 182 / 0.1) 62%, transparent);
+  }
+
+  .atmo-backdrop[data-phase="dusk"] .atmo-sun {
+    transform: translate(66vw, 62vh);
+    opacity: 0.9;
+    background: radial-gradient(closest-side, rgb(255 237 213 / 0.8), rgb(249 115 22 / 0.4) 32%, rgb(225 29 72 / 0.12) 62%, transparent);
+  }
+
+  .atmo-moon {
+    position: absolute;
+    right: 11%;
+    top: 9%;
+    width: 9vmin;
+    height: 9vmin;
+    opacity: 0;
+    filter: drop-shadow(0 0 14px rgb(224 231 255 / 0.55));
+    transition: opacity 4s ease;
+  }
+
+  .atmo-backdrop[data-phase="night"] .atmo-moon {
+    opacity: 1;
+  }
+
+  .atmo-backdrop[data-phase="dawn"] .atmo-moon,
+  .atmo-backdrop[data-phase="dusk"] .atmo-moon {
+    opacity: 0.5;
+  }
+
+  .atmo-moon-dark {
+    fill: rgb(148 163 184 / 0.14);
+  }
+
+  .atmo-moon-lit {
+    fill: #f1f5f9;
+  }
+
+  /* Aurora: ribbons stretched past both edges so swaying never shows an end.
+     The track takes the cursor bend; the ribbon inside it sways on its own. */
+  .atmo-aurora-field {
+    position: absolute;
+    inset: 0;
+    opacity: var(--aurora, 1);
+    transition: opacity 3s ease;
+  }
+
+  .atmo-backdrop[data-flash] .atmo-aurora-field {
+    opacity: 1;
+    transition: opacity 80ms ease-out;
+  }
+
+  .atmo-ribbon-track {
+    position: absolute;
+    left: -20%;
+    width: 140%;
+    transform: translate3d(calc(var(--bend-x, 0) * var(--bend, 1) * 1.2vw), 0, 0)
+      skewX(calc(var(--bend-x, 0) * var(--bend, 1) * -2deg));
+    transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    will-change: transform;
+  }
+
+  /* The blur sits on the ribbon, outside the masked SVG, so it softens the
+     rays too: a mask applies after its own element's filter and would stay
+     sharp. */
+  .atmo-ribbon {
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 100%;
+    filter: blur(8px);
+    animation: atmo-sway var(--sway, 40s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+    will-change: transform;
+  }
+
+  /* Faint vertical rays through the curtain: smooth, uneven, low contrast. */
+  .atmo-ribbon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.72) 7px, #000 15px, rgb(0 0 0 / 0.82) 26px, #000 34px, rgb(0 0 0 / 0.66) 47px, #000 58px);
+    mask-image: repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.72) 7px, #000 15px, rgb(0 0 0 / 0.82) 26px, #000 34px, rgb(0 0 0 / 0.66) 47px, #000 58px);
+  }
+
+  /* Clouds: two tiled bands, twice the screen wide, each sliding one tile. */
+  .atmo-overcast {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--overcast) 0%, transparent 115%);
+    opacity: calc(var(--cloud, 0) * 0.6);
+    transition: opacity 3s ease;
+  }
+
+  .atmo-clouds {
+    position: absolute;
+    inset: 0;
+    opacity: calc(0.25 + var(--cloud, 0) * 0.65);
+    transition: opacity 3s ease, filter 80ms ease-out;
+  }
+
+  .atmo-backdrop[data-flash] .atmo-clouds {
+    filter: brightness(1.9);
+  }
+
+  .atmo-cloud-band {
+    position: absolute;
+    left: 0;
+    width: 200%;
+    background-repeat: repeat-x;
+    background-size: 50% 100%;
+    filter: blur(22px);
+    animation: atmo-clouds linear infinite;
+    will-change: transform;
+  }
+
+  .atmo-cloud-band-high {
+    top: -4%;
+    height: 38%;
+    background-image:
+      radial-gradient(22% 38% at 12% 46%, rgb(var(--cloud-color) / 0.55), transparent 70%),
+      radial-gradient(18% 30% at 34% 30%, rgb(var(--cloud-color) / 0.45), transparent 70%),
+      radial-gradient(26% 40% at 61% 52%, rgb(var(--cloud-color) / 0.5), transparent 70%),
+      radial-gradient(16% 28% at 86% 34%, rgb(var(--cloud-color) / 0.4), transparent 70%);
+    animation-duration: 240s;
+  }
+
+  .atmo-cloud-band-low {
+    top: 26%;
+    height: 34%;
+    background-image:
+      radial-gradient(24% 36% at 20% 55%, rgb(var(--cloud-color) / 0.38), transparent 70%),
+      radial-gradient(20% 30% at 48% 40%, rgb(var(--cloud-color) / 0.32), transparent 70%),
+      radial-gradient(28% 40% at 78% 58%, rgb(var(--cloud-color) / 0.36), transparent 70%);
+    animation-duration: 170s;
+    animation-direction: reverse;
+  }
+
+  .atmo-ridge {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    transition: fill 4s ease;
+  }
+
+  .atmo-ridge-back {
+    height: 30vh;
+    fill: var(--ridge-back);
+    opacity: 0.85;
+  }
+
+  .atmo-ridge-front {
+    height: 21vh;
+    fill: var(--ridge-front);
+  }
+
+  .atmo-fog {
+    position: absolute;
+    inset: 30% -20% 0;
+    background:
+      radial-gradient(60% 40% at 30% 70%, rgb(var(--fog-color) / 0.35), transparent 70%),
+      radial-gradient(55% 35% at 75% 80%, rgb(var(--fog-color) / 0.3), transparent 70%),
+      linear-gradient(180deg, transparent, rgb(var(--fog-color) / 0.4) 70%);
+    filter: blur(18px);
+    animation: atmo-fog 40s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes atmo-sway {
+    0% {
+      transform: translate3d(-3%, 0, 0) scaleY(0.9) skewX(-3deg);
+    }
+    50% {
+      transform: translate3d(1%, -1.5%, 0) scaleY(1.06) skewX(2deg);
+    }
+    100% {
+      transform: translate3d(3%, 0.5%, 0) scaleY(0.96) skewX(4deg);
+    }
+  }
+
+  @keyframes atmo-clouds {
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  @keyframes atmo-fog {
+    to {
+      transform: translate3d(8%, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .atmo-ribbon,
+    .atmo-cloud-band,
+    .atmo-fog {
+      animation: none;
+      will-change: auto;
+    }
+  }
+}

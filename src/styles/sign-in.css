@@ -1,0 +1,52 @@
+@layer components {
+  /* The sign-in screen (LoginPage.tsx): the Orbit's palette over the boot
+     splash's backdrop and glass (.boot-scene, .boot-glass in index.html). */
+  .auth-card {
+    text-shadow: 0 1px 8px hsl(var(--orbit-night) / 0.6);
+  }
+
+  .auth-card .boot-splash-title {
+    font-size: 26px;
+  }
+
+  .auth-gem {
+    width: 44px;
+    height: 44px;
+    filter: drop-shadow(0 0 14px hsl(var(--orbit-sky) / 0.5));
+  }
+
+  .auth-input {
+    background: hsl(var(--orbit-input) / 0.45);
+    border-color: hsl(var(--orbit-frost-pale) / 0.16);
+    color: hsl(var(--orbit-snow));
+    transition: border-color 200ms, box-shadow 200ms;
+  }
+
+  .auth-input:hover {
+    border-color: hsl(var(--orbit-frost) / 0.3);
+  }
+
+  .auth-input:focus-visible {
+    border-color: hsl(var(--orbit-frost) / 0.5);
+  }
+
+  .auth-input:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--orbit-snow));
+    box-shadow: 0 0 0 1000px hsl(var(--orbit-autofill)) inset;
+    caret-color: hsl(var(--orbit-snow));
+  }
+
+  .auth-submit {
+    background: linear-gradient(100deg, hsl(var(--orbit-frost)), hsl(var(--orbit-aqua)) 50%, hsl(var(--orbit-lilac)));
+    color: hsl(var(--orbit-ink));
+    font-weight: 600;
+    text-shadow: none;
+    box-shadow: 0 4px 20px hsl(var(--orbit-aqua) / 0.25);
+    transition: box-shadow 200ms, filter 200ms;
+  }
+
+  .auth-submit:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 4px 28px hsl(var(--orbit-aqua) / 0.4);
+  }
+}

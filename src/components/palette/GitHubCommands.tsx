@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CircleDot, ExternalLink, FolderGit2, GitPullRequest, ListPlus, Timer, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { LineItem, ResultGroup } from "@/components/palette/parts";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";
 import { useNebulaSearchIndex } from "@/hooks/useHarness";
@@ -138,5 +139,22 @@ export function GitHubCommands({ list, itemClass, tasksOn, nebulaOn, onNavigate,
       <Row value="github-action-open-browser" icon={ExternalLink} title="Open on GitHub" hint={picked.url} itemClass={itemClass} onSelect={openGitHub} />
       <Row value="github-back" icon={ArrowLeft} title="Back" itemClass={itemClass} onSelect={() => step(null)} />
     </CommandGroup>
+  );
+}
+
+export function GitHubLists({ onPick }: { onPick: (list: GitHubList) => void }) {
+  return (
+    <ResultGroup heading="GitHub">
+      {(Object.keys(GITHUB_LISTS) as GitHubList[]).map((list) => (
+        <LineItem
+          key={list}
+          value={`github ${GITHUB_LISTS[list].label} ${list === "reviews" ? "pull requests prs" : "bugs tickets"}`}
+          onSelect={() => onPick(list)}
+          icon={LIST_ICONS[list]}
+          title={GITHUB_LISTS[list].label}
+          hint={GITHUB_LISTS[list].hint}
+        />
+      ))}
+    </ResultGroup>
   );
 }

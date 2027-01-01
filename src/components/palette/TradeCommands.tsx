@@ -1,9 +1,7 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CandlestickChart } from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { useTrades } from "@/hooks/useTrades";
-import { appUi } from "@/lib/app/appUi";
 import { fuzzyRank } from "@/lib/search/fuzzy";
 import { mailWasConnected } from "@/lib/mail/mail";
 import { usesSidecar } from "@/lib/native/platform";

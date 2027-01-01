@@ -14,7 +14,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           closeButton: "glass-toast-close",
-          // Glass, like the app's panels and dialogs (.glass-toast in index.css).
+          // Glass, like the app's panels and dialogs (.glass-toast in src/styles/toast.css).
           toast: "group toast glass-toast",
           description: "group-[.toast]:text-muted-foreground",
           actionButton: "glass-toast-action",

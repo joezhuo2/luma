@@ -9,7 +9,7 @@ type OwnProps = {
   indicatorClassName?: string
 }
 
-export type GlideEffectProps<T extends ElementType = 'div'> = OwnProps & { as?: T } & Omit<
+type GlideEffectProps<T extends ElementType = 'div'> = OwnProps & { as?: T } & Omit<
     ComponentPropsWithoutRef<T>,
     keyof OwnProps | 'as'
   >

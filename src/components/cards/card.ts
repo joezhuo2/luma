@@ -23,7 +23,7 @@ export interface CardDef extends CardSpec {
   render: (props: CardProps) => ReactNode;
 }
 
-export interface CardInfo {
+interface CardInfo {
   label: string;
   title: string;
   attempt?: number;

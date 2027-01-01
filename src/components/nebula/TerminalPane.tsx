@@ -9,10 +9,6 @@ const DIM = "\x1b[2m";
 const RED = "\x1b[31m";
 const RESET = "\x1b[0m";
 
-/** Size a shell starts at before its view has measured itself. */
-const DEFAULT_COLS = 80;
-const DEFAULT_ROWS = 24;
-
 const PANE_KEYS: [string, TabShortcut][] = [
   ["nebula.paneNew", "new"],
   ["nebula.paneClose", "close"],

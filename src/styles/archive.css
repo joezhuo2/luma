@@ -1,0 +1,409 @@
+/* ------------------------------------------------------------------
+ * The Archive (Obsidian). A dark amethyst cave: glass crystals, sparkles,
+ * and a cursor light that catches on the crystals. ObsidianBackdrop.tsx
+ * writes --obsidian-mx/--obsidian-my on .obsidian-backdrop and --lit (0–1),
+ * --lx/--ly (cursor relative to the crystal) on each .obsidian-crystal.
+ *
+ * Only transform and opacity change per frame. Nothing above a
+ * backdrop-filter element gets opacity < 1, filter, or clip-path, since any
+ * of those would cut the glass off from what sits behind it.
+ * ------------------------------------------------------------------ */
+@layer components {
+  :root {
+    --obsidian-void: 261.8 73.3% 2.9%;
+    --obsidian-plum: 266.5 68% 19.6%;
+    --obsidian-glass-deep: 261.8 64.7% 6.7%;
+    --obsidian-shadow: 258 100% 2%;
+    --obsidian-star: 270 100% 98%;
+    --obsidian-mist: 268.7 100% 95.5%;
+    --obsidian-lavender: 268.6 100% 91.8%;
+    --obsidian-lilac: 269.2 97.4% 85.1%;
+    --obsidian-violet: 270 95.2% 75.3%;
+    --obsidian-amethyst: 270.7 91% 65.1%;
+    --obsidian-purple: 271.5 81.3% 55.9%;
+    --obsidian-purple-deep: 272.1 71.7% 47.1%;
+    --obsidian-purple-dark: 273.6 65.6% 32%;
+    --obsidian-pink: 288.3 95.8% 90.6%;
+    --obsidian-magenta: 293.4 69.5% 48.8%;
+    --obsidian-crystal-base: 267.5 68% 24.5%;
+    --obsidian-sidebar-mid: 260 71.4% 4.1%;
+    --obsidian-sidebar-bottom: 273.5 86.9% 21%;
+    --obsidian-cave-glow: 269.6 76.3% 18.2%;
+    --obsidian-cave-corner: 265.3 71.4% 12.4%;
+    --obsidian-cave-top: 260 66.7% 3.5%;
+    --obsidian-cave-mid: 257.1 77.8% 7.1%;
+    --obsidian-cave-bottom: 260 69.2% 2.5%;
+    --obsidian-iris: 258.3 89.5% 66.3%;
+    --obsidian-iris-light: 255.1 91.7% 76.3%;
+    --obsidian-iris-pale: 250.5 95.2% 91.8%;
+    --obsidian-iris-mist: 251.4 91.3% 95.5%;
+    --obsidian-box-ink: 250 100% 97.6%;
+    --obsidian-box-top: 255.8 57.6% 12.9%;
+    --obsidian-box-deep: 252 71.4% 4.1%;
+    --obsidian-box-shadow: 252.9 100% 2.7%;
+  }
+
+  .obsidian-root,
+  body.obsidian-theme {
+    background: hsl(var(--obsidian-void));
+    --background: 270 60% 5%;
+    --primary: 271 91% 72%;
+    --ring: 271 91% 65%;
+    --glow-indigo: 271 91% 65%;
+    --muted-foreground: 268 22% 66%;
+    --glass-border: 270 100% 90%;
+  }
+
+  /* Page panels: tinted amethyst glass. The crystals and cursor light move
+     behind them, so the blur is redone every frame they do: a smaller radius
+     keeps that cheap, and the tint does most of the work anyway. In
+     performance mode the backdrop is still, so the full radius comes back. */
+  .obsidian-root main {
+    --glass-card-bg: linear-gradient(160deg, hsl(var(--obsidian-plum) / 0.42), hsl(var(--obsidian-glass-deep) / 0.55));
+    --glass-card-border: hsl(var(--obsidian-violet) / 0.18);
+    --glass-card-shadow:
+      0 8px 32px hsl(var(--obsidian-shadow) / 0.55),
+      0 0 36px hsl(var(--obsidian-purple) / 0.08),
+      inset 0 1px 0 hsl(var(--obsidian-pink) / 0.08);
+    --glass-card-blur: blur(calc(6px * var(--blur-scale, 1)));
+  }
+
+  html.perf-backdrop-still .obsidian-root main {
+    --glass-card-blur: blur(calc(12px * var(--blur-scale, 1)));
+  }
+
+  .obsidian-chip {
+    border-color: hsl(var(--glass-bg) / 0.08);
+    background: hsl(var(--glass-bg) / 0.04);
+  }
+
+  .obsidian-chip:hover {
+    border-color: hsl(var(--obsidian-violet) / 0.3);
+  }
+
+  .obsidian-chip[data-active] {
+    color: hsl(var(--obsidian-lavender));
+    background: hsl(var(--obsidian-amethyst) / 0.2);
+    border-color: hsl(var(--obsidian-violet) / 0.45);
+    box-shadow: 0 0 12px hsl(var(--obsidian-amethyst) / 0.25);
+  }
+
+  .obsidian-note {
+    border-color: transparent;
+  }
+
+  .obsidian-note:hover {
+    background: hsl(var(--obsidian-amethyst) / 0.06);
+  }
+
+  .obsidian-note[data-active] {
+    background: hsl(var(--obsidian-amethyst) / 0.14);
+    border-color: hsl(var(--obsidian-violet) / 0.28);
+    box-shadow: inset 2px 0 0 hsl(var(--obsidian-violet));
+  }
+
+  .obsidian-tag {
+    color: hsl(var(--obsidian-lavender));
+    background: hsl(var(--obsidian-amethyst) / 0.16);
+  }
+
+  .sidebar-obsidian {
+    background: linear-gradient(180deg, hsl(var(--obsidian-plum) / 0.7) 0%, hsl(var(--obsidian-sidebar-mid) / 0.8) 50%, hsl(var(--obsidian-sidebar-bottom) / 0.55) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--obsidian-violet) / 0.35),
+      6px 0 28px hsl(var(--obsidian-purple) / 0.18);
+  }
+
+  .sidebar-obsidian button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--obsidian-lilac) / 0.55));
+  }
+
+  /* Backdrop */
+  .obsidian-backdrop {
+    background:
+      radial-gradient(120% 80% at 50% 115%, hsl(var(--obsidian-cave-glow)) 0%, transparent 60%),
+      radial-gradient(70% 55% at 0% 0%, hsl(var(--obsidian-cave-corner)) 0%, transparent 70%),
+      linear-gradient(180deg, hsl(var(--obsidian-cave-top)) 0%, hsl(var(--obsidian-cave-mid)) 55%, hsl(var(--obsidian-cave-bottom)) 100%);
+  }
+
+  .obsidian-haze {
+    position: absolute;
+    inset: -20%;
+    background:
+      radial-gradient(34% 30% at 26% 32%, hsl(var(--obsidian-purple-deep) / 0.32), transparent 70%),
+      radial-gradient(30% 28% at 74% 64%, hsl(var(--obsidian-purple-dark) / 0.4), transparent 70%),
+      radial-gradient(24% 22% at 62% 20%, hsl(var(--obsidian-magenta) / 0.14), transparent 70%);
+    animation: obsidian-drift 50s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  /* Four-point star: a bright core with two thin rays (plain gradients, so
+     the rays stay crisp at any size), plus a soft violet glow behind it. Peak
+     opacity is set inline; the twinkle animates ::before (star) and ::after
+     (glow) with literal keyframes so it stays on the compositor. */
+  .obsidian-sparkle {
+    position: absolute;
+    translate: -50% -50%;
+  }
+
+  .obsidian-sparkle::before,
+  .obsidian-sparkle::after {
+    content: "";
+    position: absolute;
+    opacity: 0;
+    animation: obsidian-twinkle var(--twinkle-duration, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  }
+
+  .obsidian-sparkle::before {
+    z-index: 1;
+    inset: 0;
+    background:
+      radial-gradient(circle, hsl(var(--glass-bg)) 0 9%, hsl(var(--obsidian-star) / 0.9) 15%, hsl(var(--obsidian-lavender) / 0.35) 26%, transparent 38%),
+      linear-gradient(90deg, transparent, hsl(var(--obsidian-star) / 0.95) 50%, transparent) center / 100% max(1.5px, 7%) no-repeat,
+      linear-gradient(0deg, transparent, hsl(var(--obsidian-star) / 0.95) 50%, transparent) center / max(1.5px, 7%) 100% no-repeat;
+  }
+
+  .obsidian-sparkle::after {
+    inset: -35%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, hsl(var(--obsidian-star) / 0.55), hsl(var(--obsidian-lilac) / 0.3) 30%, hsl(var(--obsidian-amethyst) / 0.1) 60%, transparent);
+  }
+
+  /* Crystals. left/top is the centre of the base; `rotate` (inline) tilts
+     each one about its base to point into the screen. `scale` grows it out of
+     the edge once, then `transform` bobs it along its own axis. */
+  .obsidian-crystal {
+    position: absolute;
+    translate: -50% -100%;
+    transform-origin: 50% 100%;
+    animation:
+      obsidian-emerge 900ms cubic-bezier(0.2, 0.9, 0.25, 1.12) var(--emerge-delay, 0ms) backwards,
+      obsidian-float var(--float-duration, 10s) ease-in-out var(--float-delay, 0s) infinite;
+  }
+
+  /* Every third crystal holds still: fewer layers moving each frame, and the
+     border still reads as alive. */
+  .obsidian-crystal[data-still] {
+    animation: obsidian-emerge 900ms cubic-bezier(0.2, 0.9, 0.25, 1.12) var(--emerge-delay, 0ms) backwards;
+  }
+
+  .obsidian-crystal-halo {
+    position: absolute;
+    inset: -45%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, hsl(var(--obsidian-violet) / 0.45), hsl(var(--obsidian-purple) / 0.15) 55%, transparent);
+    opacity: calc(var(--lit, 0) * 0.9);
+    visibility: hidden;
+    transition: opacity 160ms ease-out, visibility 0s linear 160ms;
+  }
+
+  .obsidian-crystal[data-lit] .obsidian-crystal-halo {
+    visibility: visible;
+    transition: opacity 160ms ease-out, visibility 0s;
+  }
+
+  /* Frosted glass with a diagonal sheen, painted with gradients only. A
+     backdrop-filter here re-blurs every crystal on every frame, because the
+     haze and the other crystals behind it never stop moving; only the few
+     lit crystals get a real blur (.obsidian-crystal-reflect). */
+  .obsidian-crystal-glass {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(115deg, transparent 38%, hsl(var(--glass-bg) / 0.16) 46%, transparent 54%),
+      radial-gradient(90% 60% at 40% 20%, hsl(var(--obsidian-mist) / 0.18), transparent 70%),
+      linear-gradient(155deg, hsl(var(--obsidian-lavender) / 0.36), hsl(var(--obsidian-purple) / 0.26) 38%, hsl(var(--obsidian-crystal-base) / 0.55) 72%, hsl(var(--obsidian-violet) / 0.3));
+    opacity: var(--o, 0.6);
+  }
+
+  /* The cursor's reflection: brighter, more saturated glass plus a glint
+     that tracks the cursor inside the crystal. Hidden when unlit so its
+     backdrop-filter only runs on the few crystals near the cursor. */
+  .obsidian-crystal-reflect {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(155deg, hsl(var(--glass-bg) / 0.2), hsl(var(--obsidian-lilac) / 0.08) 45%, transparent 70%);
+    backdrop-filter: blur(calc(3px * var(--blur-scale, 1))) brightness(1.9) saturate(1.8) contrast(1.1);
+    opacity: var(--lit, 0);
+    visibility: hidden;
+    transition: opacity 160ms ease-out, visibility 0s linear 160ms;
+  }
+
+  .obsidian-crystal[data-lit] .obsidian-crystal-reflect {
+    visibility: visible;
+    transition: opacity 160ms ease-out, visibility 0s;
+  }
+
+  .obsidian-crystal-glint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 28vmin;
+    height: 28vmin;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, hsl(var(--glass-bg) / 0.9), hsl(var(--obsidian-pink) / 0.5) 25%, hsl(var(--obsidian-violet) / 0.18) 55%, transparent);
+    transform: translate3d(calc(var(--lx, -9999px) - 50%), calc(var(--ly, -9999px) - 50%), 0);
+  }
+
+  .obsidian-crystal-edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    opacity: var(--o, 0.6);
+  }
+
+  .obsidian-crystal-edges polygon {
+    stroke: hsl(var(--obsidian-lilac) / 0.65);
+    stroke-width: 1.2;
+    stroke-linejoin: miter;
+    stroke-miterlimit: 12;
+  }
+
+  .obsidian-crystal-edges path {
+    stroke: hsl(var(--obsidian-lavender) / 0.3);
+    stroke-width: 0.8;
+  }
+
+  /* Border contrast: a bright rim that fades in with the light. */
+  .obsidian-crystal-edges-lit {
+    opacity: var(--lit, 0);
+    filter: drop-shadow(0 0 4px hsl(var(--obsidian-lilac) / 0.9));
+    visibility: hidden;
+    transition: opacity 160ms ease-out, visibility 0s linear 160ms;
+  }
+
+  .obsidian-crystal[data-lit] .obsidian-crystal-edges-lit {
+    visibility: visible;
+    transition: opacity 160ms ease-out, visibility 0s;
+  }
+
+  .obsidian-crystal-edges-lit polygon {
+    stroke: hsl(var(--obsidian-star));
+    stroke-width: 1.8;
+  }
+
+  .obsidian-crystal-edges-lit path {
+    stroke: hsl(var(--obsidian-pink) / 0.7);
+    stroke-width: 1;
+  }
+
+  /* Cursor aura: a fixed-size gradient moved with transform, never repainted. */
+  .obsidian-aura-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 46vmax;
+    height: 46vmax;
+    transform: translate3d(calc(var(--obsidian-mx, 50vw) - 50%), calc(var(--obsidian-my, 50vh) - 50%), 0);
+    transition: opacity 400ms ease-out;
+    will-change: transform, opacity;
+  }
+
+  .obsidian-backdrop[data-cursor="away"] .obsidian-aura-track {
+    opacity: 0;
+  }
+
+  .obsidian-aura {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      hsl(var(--obsidian-pink) / 0.55) 0%,
+      hsl(var(--obsidian-violet) / 0.32) 18%,
+      hsl(var(--obsidian-purple) / 0.16) 42%,
+      hsl(var(--obsidian-purple-dark) / 0.06) 70%,
+      transparent 100%
+    );
+    opacity: 0.65;
+    animation: obsidian-breathe 5s ease-in-out infinite;
+    will-change: opacity;
+  }
+
+  @keyframes obsidian-drift {
+    to {
+      transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.08);
+    }
+  }
+
+  @keyframes obsidian-twinkle {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0.3) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1) rotate(45deg);
+    }
+  }
+
+  @keyframes obsidian-emerge {
+    from {
+      scale: 1 0;
+    }
+  }
+
+  /* Along the crystal's own axis: a slow push out of the edge and back. */
+  @keyframes obsidian-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -6px, 0);
+    }
+  }
+
+  @keyframes obsidian-breathe {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .obsidian-haze,
+    .obsidian-crystal,
+    .obsidian-sparkle::before,
+    .obsidian-sparkle::after,
+    .obsidian-aura {
+      animation: none;
+      will-change: auto;
+    }
+
+    .obsidian-sparkle::before,
+    .obsidian-sparkle::after {
+      opacity: 0.8;
+    }
+  }
+
+  /* Hold still while the page scrolls (ObsidianBackdrop sets this), so the
+     floating crystals and twinkles don't compete with the scroll for frames.
+     Paused rather than removed, so they pick up where they stopped. */
+  .obsidian-backdrop[data-scrolling] .obsidian-haze,
+  .obsidian-backdrop[data-scrolling] .obsidian-crystal,
+  .obsidian-backdrop[data-scrolling] .obsidian-sparkle::before,
+  .obsidian-backdrop[data-scrolling] .obsidian-sparkle::after,
+  .obsidian-backdrop[data-scrolling] .obsidian-aura {
+    animation-play-state: paused;
+  }
+
+  /* Stilling animations ends each on its last frame, which for a
+     twinkle is invisible. Hold the sparkles lit instead. */
+  html.perf-still .obsidian-sparkle::before,
+  html.perf-still .obsidian-sparkle::after,
+  html.perf-backdrop-still .obsidian-sparkle::before,
+  html.perf-backdrop-still .obsidian-sparkle::after {
+    animation: none;
+    opacity: 0.8;
+  }
+}

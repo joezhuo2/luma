@@ -53,21 +53,23 @@ src/
 │   │   ├── PortalSkeleton.tsx  # Themed placeholder shown while an app's page loads
 │   │   └── AddPortalAppDialog.tsx # Presets + custom https app
 │   ├── ui/                     # shadcn/ui components in use, plus app controls (25 files)
-│   │   ├── field-controls.tsx  # ThemedSelect, ThemedCombobox, DateField, TimeField (portalled popups)
+│   │   ├── field-controls.tsx  # Exports ThemedSelect, ThemedCombobox, DateField, TimeField from themed-select, themed-combobox, date-field, time-field; popup.tsx is their shared panel
 │   │   ├── glass-tooltip.tsx   # GlassTip: gradient-bordered tooltip used in place of `title`, drawn above the page
 │   │   └── dashboard-skeletons.tsx # Loading lines for cards, and The Ledger's skeleton
 │   ├── cards/                  # The shared card grid: CardGrid, CardControls, CardFrame, layout presets menu, card settings and right-click menu
 │   ├── views/                  # Core pages and shared view components
-│   │   ├── settings/           # Settings blocks: Appearance, In-app shortcuts, Data, and the shared Row
-│   │   ├── HomePage.tsx        # Home's list of cards, pinned cards, and the Orbit, weather, Archive, Horizon, Engine and Vault cards
+│   │   ├── settings/           # One file per settings section (<Name>Settings.tsx), shared Section and Row (rows.tsx) and inputs (inputs.tsx)
+│   │   ├── home/               # The Orbit, weather, Archive, Horizon, Engine and Vault cards of Home
+│   │   ├── HomePage.tsx        # Home's list of cards and pinned cards
 │   │   ├── HomeCard.tsx        # Shared props and settings of the home cards, and the optional section backdrops
 │   │   ├── HomeSpaces.tsx      # The Nebula, Portal and Arcade cards
-│   │   ├── SettingsPage.tsx    # Hotkeys, launch at login, notifications, vault folder, Atmosphere effects and image, page Backgrounds, Install & update
+│   │   ├── SettingsPage.tsx    # Settings frame: search, section list, and which sections show in which order
 │   │   ├── InstallerSection.tsx# Check for updates, release picker, installer download, build-from-source log
 │   │   └── CategoryManager.tsx # Category CRUD for tasks/finances
 │   ├── ChangelogDialog.tsx     # Fixed-size, scrollable "What's new" popup
 │   ├── ChangelogNotice.tsx     # Opens ChangelogDialog on the first launch after an update
-│   ├── CommandPalette.tsx      # Search, NL commands, vault note results
+│   ├── CommandPalette.tsx      # Search overlay: query, sub-modes and the order of the groups
+│   ├── palette/                # One file per group of palette results, shared rows in parts.tsx
 │   ├── OneBox.tsx              # Log or ask: the field, voice, results and sources (CommandBox.tsx = its window, OneBoxDialog.tsx = in the app)
 │   ├── BackgroundJobs.tsx      # Work without a page, loaded after the first paint
 │   ├── NotificationScheduler.tsx # Checks task due times and calendar reminders every 30 s while signed in
@@ -76,6 +78,8 @@ src/
 │   ├── links/                  # Related list, link picker, Send to menu, hint lines
 │   ├── day/                    # The Today in order card and its data
 │   └── QuickAddDialog.tsx      # Append a capture to a vault note
+├── index.css                   # Only the imports of theme.css and styles/, in cascade order: do not reorder
+├── styles/                     # Global CSS, one file per subject (portal, nebula, orbit, home-spaces, performance, default-theme, …)
 ├── modules/                    # One folder per installable section (Settings → Packages)
 │   ├── registry.ts             # Every module in default sidebar order; the source of TabId
 │   ├── types.ts                # ModuleManifest: label, icon, description, page loader, flags

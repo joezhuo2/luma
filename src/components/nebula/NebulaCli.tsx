@@ -8,7 +8,7 @@ import { TerminalHub, closeTerminal, listTerminals, onTerminalEvent, openTermina
 import { TerminalPane } from "./TerminalPane";
 import { errorText } from "@/lib/values";
 
-export type CliKind = "claude" | "codex";
+type CliKind = "claude" | "codex";
 
 const CLIS: Record<CliKind, { label: string; product: string; folderKey: string }> = {
   claude: { label: "Claude CLI", product: "Claude Code", folderKey: "luna-nebula-cli-folder" },

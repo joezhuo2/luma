@@ -1,0 +1,32 @@
+/* ------------------------------------------------------------------
+ * Search overlay (CommandPalette.tsx, OneBoxDialog.tsx); its shared rules are
+ * in theme.css. It renders inside the page root,
+ * so each theme's tokens reach it. --so-* resolve to colours from those
+ * tokens; the Nebula keeps its palette in hex variables of its
+ * own, so it maps those instead. The Portal takes its accents from its
+ * palette but its panel colours from the warm shadcn tokens:
+ * --portal-surface is translucent, and the panel floats over whatever app
+ * snapshot is behind it.
+ * ------------------------------------------------------------------ */
+@layer components {
+  .portal-root .search-overlay {
+    --so-accent: var(--portal-a);
+    --so-accent-2: var(--portal-b);
+    --so-surface: hsl(var(--popover));
+    --so-bg: hsl(var(--background));
+  }
+
+  .home-root .search-overlay {
+    --so-accent: hsl(var(--home-gold));
+    --so-accent-2: hsl(var(--home-ice));
+    --so-surface: hsl(var(--home-surface));
+    --so-bg: hsl(var(--home-void));
+  }
+
+  .nebula-root .search-overlay {
+    --so-accent: var(--nebula-a);
+    --so-accent-2: var(--nebula-c);
+    --so-surface: hsl(var(--nebula-glass));
+    --so-bg: hsl(var(--nebula-void));
+  }
+}

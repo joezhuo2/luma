@@ -1,0 +1,261 @@
+/* ------------------------------------------------------------------
+ * The Atmosphere (Weather). The Living Sky: AtmosphereBackdrop.tsx sets
+ * data-phase (dawn, day, dusk, night), --cloud (0–1, 0 with weather effects
+ * off) and --aurora (0–1, by phase) on .atmo-backdrop; the aurora field gets
+ * --bend-x (-1 to 1) from the cursor, and a lightning strike sets
+ * data-flash. The Home box (.home-space-atmosphere) reuses the sky colours.
+ *
+ * Only transform and opacity animate. Blurred layers are rasterised once and
+ * moved on the compositor.
+ * ------------------------------------------------------------------ */
+@layer components {
+  :root {
+    --atmo-void: 224 71.4% 4.1%;
+    --atmo-glass-top: 222.2 47.4% 11.2%;
+    --atmo-glass-deep: 228.6 84% 4.9%;
+    --atmo-shadow: 225 100% 3.1%;
+    --atmo-frost: 199.4 95.5% 73.9%;
+    --atmo-frost-pale: 200.6 94.4% 86.1%;
+    --atmo-highlight: 204 93.8% 93.7%;
+    --atmo-teal: 172.5 66% 50.4%;
+    --atmo-blue: 198.4 93.2% 59.6%;
+    --atmo-sidebar-top: 216.7 69.2% 10.2%;
+    --atmo-sidebar-bottom: 180 81% 8.2%;
+  }
+
+  .atmosphere-root {
+    background: hsl(var(--atmo-void));
+    --background: 222 60% 5%;
+    --primary: 190 90% 68%;
+    --ring: 190 90% 60%;
+    --glow-indigo: 172 70% 55%;
+    --muted-foreground: 212 24% 74%;
+    --glass-border: 195 100% 90%;
+  }
+
+  .atmo-dialog {
+    --background: 222 60% 5%;
+    --primary: 190 90% 68%;
+    --foreground: 210 40% 96%;
+    --muted-foreground: 212 24% 74%;
+    --ring: 190 90% 60%;
+    border: 1px solid hsl(var(--atmo-frost) / 0.2);
+    border-radius: 1rem;
+    background: linear-gradient(160deg, hsl(var(--atmo-glass-top) / 0.92), hsl(var(--atmo-glass-deep) / 0.95));
+    box-shadow:
+      0 16px 48px hsl(var(--atmo-shadow) / 0.6),
+      0 0 40px hsl(var(--atmo-teal) / 0.1),
+      inset 0 1px 0 hsl(var(--atmo-highlight) / 0.08);
+    backdrop-filter: blur(calc(14px * var(--blur-scale, 1))) saturate(1.2);
+    color: hsl(var(--foreground));
+  }
+
+  .atmo-dialog[data-state="open"] {
+    animation: atmo-pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .atmo-dialog[data-state="closed"] {
+    animation: atmo-pop-out 0.15s ease-in forwards;
+  }
+
+  .atmo-dialog-overlay {
+    background: hsl(var(--atmo-glass-deep) / 0.6);
+  }
+
+  .atmo-dialog-overlay[data-state="open"] {
+    animation: atmo-fade-in 0.2s ease-out;
+  }
+
+  .atmo-dialog-overlay[data-state="closed"] {
+    animation: atmo-fade-out 0.15s ease-in forwards;
+  }
+
+  .atmo-dialog-icon {
+    background: hsl(var(--atmo-teal) / 0.12);
+  }
+
+  .atmo-dialog-btn {
+    border: 1px solid hsl(var(--atmo-frost) / 0.18);
+    background: hsl(var(--glass-bg) / 0.04);
+  }
+
+  .atmo-dialog-btn:hover:not(:disabled) {
+    background: hsl(var(--atmo-frost) / 0.12);
+  }
+
+  .atmo-dialog-primary {
+    border: 1px solid hsl(var(--atmo-frost) / 0.4);
+    background: linear-gradient(135deg, hsl(var(--atmo-teal) / 0.3), hsl(var(--atmo-blue) / 0.3));
+    color: hsl(var(--atmo-highlight));
+  }
+
+  .atmo-dialog-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, hsl(var(--atmo-teal) / 0.45), hsl(var(--atmo-blue) / 0.45));
+  }
+
+  @keyframes atmo-pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes atmo-pop-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  @keyframes atmo-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes atmo-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Page panels: deep night glass, so text reads over a bright sky or rain.
+     The sky is a canvas redrawn every frame, so every card re-blurs with it:
+     a smaller radius keeps that cheap behind panels this opaque. In
+     performance mode the sky is one still frame and the full radius returns. */
+  .atmosphere-root main {
+    --glass-card-bg: linear-gradient(160deg, hsl(var(--atmo-glass-top) / 0.58), hsl(var(--atmo-glass-deep) / 0.66));
+    --glass-card-border: hsl(var(--atmo-frost) / 0.16);
+    --glass-card-shadow:
+      0 8px 32px hsl(var(--atmo-shadow) / 0.5),
+      0 0 36px hsl(var(--atmo-teal) / 0.06),
+      inset 0 1px 0 hsl(var(--atmo-highlight) / 0.07);
+    --glass-card-blur: blur(calc(6px * var(--blur-scale, 1))) saturate(1.2);
+  }
+
+  html.perf-backdrop-still .atmosphere-root main {
+    --glass-card-blur: blur(calc(14px * var(--blur-scale, 1))) saturate(1.2);
+  }
+
+  .sidebar-atmosphere {
+    background: linear-gradient(180deg, hsl(var(--atmo-sidebar-top) / 0.75) 0%, hsl(var(--atmo-void) / 0.82) 50%, hsl(var(--atmo-sidebar-bottom) / 0.62) 100%);
+    border-color: transparent;
+    box-shadow:
+      inset -1px 0 0 hsl(var(--atmo-frost) / 0.32),
+      6px 0 28px hsl(var(--atmo-teal) / 0.14);
+  }
+
+  .sidebar-atmosphere button svg {
+    filter: drop-shadow(0 0 4px hsl(var(--atmo-frost) / 0.5));
+  }
+
+  /* Phase palettes, shared by the backdrop and the Home box. */
+  .atmo-backdrop,
+  .home-space-atmosphere {
+    --overcast: #0b0f1a;
+    --cloud-color: 76 86 120;
+    --fog-color: 100 116 139;
+    --ridge-back: #0b1226;
+    --ridge-front: #03060f;
+  }
+
+  .atmo-backdrop[data-phase="dawn"],
+  .home-space-atmosphere[data-phase="dawn"] {
+    --overcast: #3b3450;
+    --cloud-color: 244 196 192;
+    --fog-color: 214 180 196;
+    --ridge-back: #2a2140;
+    --ridge-front: #0e0a18;
+  }
+
+  .atmo-backdrop[data-phase="day"],
+  .home-space-atmosphere[data-phase="day"] {
+    --overcast: #334155;
+    --cloud-color: 232 240 250;
+    --fog-color: 203 213 225;
+    --ridge-back: #1d3a4f;
+    --ridge-front: #0b1a24;
+  }
+
+  .atmo-backdrop[data-phase="dusk"],
+  .home-space-atmosphere[data-phase="dusk"] {
+    --overcast: #3a2c48;
+    --cloud-color: 236 168 150;
+    --fog-color: 196 150 170;
+    --ridge-back: #2b1d3a;
+    --ridge-front: #0d0814;
+  }
+
+  /* Sky gradients: each layer of the backdrop keeps its own so phases
+     cross-fade; --sky is the current one, for the Home box and the tint over
+     a custom image. */
+  .atmo-backdrop,
+  .home-space-atmosphere {
+    --sky-night: linear-gradient(180deg, #020617 0%, #0a1030 45%, #111a44 80%, #1a2350 100%);
+    --sky-dawn: linear-gradient(180deg, #1e1b4b 0%, #4c3a7a 35%, #c26d86 72%, #f5a97a 100%);
+    --sky-day: linear-gradient(180deg, #0b3a6e 0%, #1f6aa8 45%, #4f94c9 80%, #86bde0 100%);
+    --sky-dusk: linear-gradient(180deg, #0f1238 0%, #3b2a66 35%, #a8506b 70%, #f08a4b 100%);
+    --sky: var(--sky-night);
+  }
+
+  .atmo-backdrop[data-phase="dawn"],
+  .home-space-atmosphere[data-phase="dawn"] {
+    --sky: var(--sky-dawn);
+  }
+
+  .atmo-backdrop[data-phase="day"],
+  .home-space-atmosphere[data-phase="day"] {
+    --sky: var(--sky-day);
+  }
+
+  .atmo-backdrop[data-phase="dusk"],
+  .home-space-atmosphere[data-phase="dusk"] {
+    --sky: var(--sky-dusk);
+  }
+
+  .atmo-sky-night {
+    background: var(--sky-night);
+  }
+
+  .atmo-sky-dawn {
+    background: var(--sky-dawn);
+  }
+
+  .atmo-sky-day {
+    background: var(--sky-day);
+  }
+
+  .atmo-sky-dusk {
+    background: var(--sky-dusk);
+  }
+
+  /* A custom background, already blurred (atmosphereStore bakes the copy
+     on a canvas). No CSS filter here: a live full-screen blur under the
+     aurora's moving layers could make the desktop WebView drop the photo.
+     The sky above it becomes a light tint of the phase. */
+  .atmo-image {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* Backdrop */
+  .atmo-backdrop {
+    background: #020617;
+  }
+}
