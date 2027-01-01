@@ -15,9 +15,10 @@ export interface RunStep {
   mode?: ReelMode;
   session?: string;
   resume?: boolean;
+  images?: string[];
 }
 
-export type NextStep = (say: (text: string) => void, files: ReadonlySet<string>) => Promise<RunStep | null>;
+export type NextStep = (say: (text: string) => void, files: ReadonlySet<string>, signal: AbortSignal) => Promise<RunStep | null>;
 
 const newSession = (mode: ReelMode, text: string): RunStep => ({ text, mode, session: crypto.randomUUID(), resume: false });
 

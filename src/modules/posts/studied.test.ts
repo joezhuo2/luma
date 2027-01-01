@@ -85,14 +85,14 @@ describe("the study prompt", () => {
 
   it("looks only for fresh ones, near and far from the user's topics, and lists what to skip", () => {
     for (const site of ["x", "linkedin", "instagram"] as const) {
-      const text = studyPrompt({ site, folder: "Posts", known, urls: [], now });
-      for (const part of ["Only from 2026-12-02 or later", "other subjects", known[0].url, "Posts/_studied.md", "- studied: 2027-01-01", "lasts: passed"]) expect(text).toContain(part);
+      const text = studyPrompt({ site, folder: "Posts", known, urls: [], now, count: 4 });
+      for (const part of ["Only from 2026-12-02 or later", "other subjects", known[0].url, "Posts/_studied.md", "- studied: 2027-01-01", "lasts: passed", "Find up to 4", "at most 16 pages"]) expect(text).toContain(part);
     }
-    expect(studyPrompt({ site: "x", folder: "Posts", known, urls: [], now })).toContain("since%3A2026-12-02");
+    expect(studyPrompt({ site: "x", folder: "Posts", known, urls: [], now, count: 4 })).toContain("since%3A2026-12-02");
   });
 
   it("studies pasted links of any age in their own section", () => {
-    const text = studyPrompt({ site: "x", folder: "Posts", known, urls: ["https://x.com/b/status/1"], now });
+    const text = studyPrompt({ site: "x", folder: "Posts", known, urls: ["https://x.com/b/status/1"], now, count: 4 });
     expect(text).toContain("whatever its age");
     expect(text).not.toContain("Studied before");
   });

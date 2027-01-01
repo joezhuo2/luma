@@ -104,13 +104,13 @@ async function askClaude(job: RunJob, before: AskChat, said: string, steps: Next
   try {
     const dir = await vaultFolder();
     for (const next of steps) {
-      const ask = await Promise.race([next(say, files), stopped]);
+      const ask = await Promise.race([next(say, files, ctl.signal), stopped]);
       if (!ask) break;
       const { session = chat.session!, resume = before.turns.length > 0, mode } = ask;
       let heard = false;
       say("Thinking…");
       await streamRun(
-        { dir, folder: job.folder, text: ask.text, session, resume, projects: projectFolders.get(), images, ...(mode && { mode, reels: reelSettings.get().dir }) },
+        { dir, folder: job.folder, text: ask.text, session, resume, projects: projectFolders.get(), images: ask.images ?? images, ...(mode && { mode, reels: reelSettings.get().dir }) },
         (e) => {
           if (!heard) {
             heard = true;

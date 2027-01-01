@@ -52,8 +52,9 @@ import { ReelSetup } from "./reels/ReelSetup";
 import { Allow, ReelsPanel } from "./reels/ReelsPanel";
 import { syncReels } from "./reels/sync";
 import { lookSteps, type NextStep } from "./reels/runs";
+import { watchSteps } from "./reels/watch";
 import { showChrome } from "./chrome";
-import { dropStudied, loadStudied, readyStudied, studiedPath, type Studied } from "./studied";
+import { dropStudied, loadStudied, readyStudied, studiedPath } from "./studied";
 import { StudiedPanel, type StudiedActions } from "./StudiedPanel";
 import { studyPrompt } from "./studyPrompt";
 import { useStudied } from "./useStudied";
@@ -64,7 +65,7 @@ import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
 import { SyncButton } from "./SyncButton";
 import { syncPosts } from "./syncPosts";
-import { useDraftCount } from "./settings";
+import { studyCount, useDraftCount } from "./settings";
 import { countedTabs, REEL_TABS, reelTabOf, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
@@ -145,7 +146,8 @@ export default function PostsPage() {
     if (!list) return false;
     if (running || !isDesktop()) return true;
     const known = list.filter((s) => s.site === site && (s.works || s.lasts === "dropped"));
-    const text = (now: Date) => studyPrompt({ site, folder, known, urls: picked, now });
+    const count = studyCount.get();
+    const text = (now: Date) => studyPrompt({ site, folder, known, urls: picked, now, count });
     const name = onReels ? (picked.length === 1 ? "reel" : "reels") : `${PLATFORM_LABEL[platform]} ${picked.length === 1 ? "post" : "posts"}`;
     const said = picked.length ? `Study ${picked.length === 1 ? "this" : "these"} ${name}: ${picked.join(" ")}` : `Study ${name} that do very well`;
     const job = { folder, onRan: refresh, onSaved };
@@ -156,11 +158,12 @@ export default function PostsPage() {
         return { text: text(new Date()) };
       },
     ];
-    void (onReels ? signalChat.reels(job, said, lookSteps(folder, (f) => text(f.now))) : signalChat.posts(job, said, steps)).then(async (done) => {
+    const film = onReels ? watchSteps(folder, lookSteps(folder, (f) => text(f.now))[0]!, list, picked, count) : null;
+    void (film ? signalChat.reels(job, said, film.steps).finally(film.clean) : signalChat.posts(job, said, steps)).then(async (done) => {
       if (!done) return;
-      const learned = (all: Studied[]) => all.filter((s) => s.works).length;
+      const before = new Map(list.map((s) => [s.key, s.works]));
       const now = await loadStudied(folder).catch(() => null);
-      if (now && learned(now) <= learned(list)) {
+      if (now && !now.some((s) => s.works && s.works !== before.get(s.key))) {
         toast.warning("Nothing new was saved under Studied", { description: "Claude's answer in the chat says why." });
         return;
       }

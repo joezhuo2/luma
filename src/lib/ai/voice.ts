@@ -63,6 +63,8 @@ async function toSamples(blob: Blob): Promise<Float32Array> {
 
 export const isSilent = (audio: Float32Array) => audio.every((v) => Math.abs(v) < SILENCE);
 
+export const transcribeSamples = async (audio: Float32Array): Promise<string> => (isSilent(audio) ? "" : transcribe(audio));
+
 export function explain(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
   if (name === "NotAllowedError") return "Windows or Luna blocked the microphone. Allow it in Settings, Privacy, Microphone.";
@@ -96,7 +98,7 @@ export async function record(onWriting: () => void = () => undefined): Promise<R
       onWriting();
       try {
         const audio = await toSamples(new Blob(parts, { type: recorder.mimeType }));
-        resolve(isSilent(audio) ? "" : await transcribe(audio));
+        resolve(await transcribeSamples(audio));
       } catch (err) {
         reject(err);
       }
