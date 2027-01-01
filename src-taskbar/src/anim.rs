@@ -75,7 +75,7 @@ fn blend(from: &[f32], to: &[f32], part: f32) -> Vec<f32> {
   to.iter().enumerate().map(|(i, v)| if part < 1.0 { let old = sample(from, i as f32 / last); old + (v - old) * part } else { *v }).collect()
 }
 
-pub fn ease_out(x: f32) -> f32 {
+fn ease_out(x: f32) -> f32 {
   let bezier = |t: f32, a: f32, b: f32| 3.0 * (1.0 - t) * (1.0 - t) * t * a + 3.0 * (1.0 - t) * t * t * b + t * t * t;
   let (mut low, mut high) = (0.0f32, 1.0f32);
   for _ in 0..20 {

@@ -145,7 +145,7 @@ fn keys_of(k: &RegKey) -> Vec<String> {
   k.enum_keys().flatten().collect()
 }
 
-pub fn strings(k: &RegKey, deep: u8, each: &mut dyn FnMut(&str, &str) -> bool) -> bool {
+fn strings(k: &RegKey, deep: u8, each: &mut dyn FnMut(&str, &str) -> bool) -> bool {
   for (name, _) in k.enum_values().flatten() {
     let text = k.get_value::<String, _>(&name).or_else(|_| k.get_value::<Vec<String>, _>(&name).map(|v| v.join("\n"))).unwrap_or_default();
     if !each(&name, &text) {
@@ -254,7 +254,7 @@ impl Look<'_> {
   }
 }
 
-pub fn may_not_move(path: &Path) -> bool {
+fn may_not_move(path: &Path) -> bool {
   use std::os::windows::fs::OpenOptionsExt;
   use windows::Win32::Storage::FileSystem::*;
   let open = std::fs::File::options().access_mode(DELETE.0 | FILE_READ_ATTRIBUTES.0).share_mode(7).custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0).open(path);

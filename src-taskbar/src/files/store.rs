@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub const SETTINGS: &str = "files.json";
-pub const STATE: &str = "files-state.json";
+const STATE: &str = "files-state.json";
 const LOOKS: usize = 500;
 const RECENT: usize = 30;
 

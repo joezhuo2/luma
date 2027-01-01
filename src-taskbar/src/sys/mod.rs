@@ -1,3 +1,12 @@
+macro_rules! idle {
+  ($($name:ident($($t:ty),*)),* $(,)?) => {
+    $(fn $name(&self, $(_: $t),*) -> windows::core::Result<()> {
+      Ok(())
+    })*
+  };
+}
+pub(crate) use idle;
+
 pub mod apps;
 pub mod audio;
 pub mod caches;

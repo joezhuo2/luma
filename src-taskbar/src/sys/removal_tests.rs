@@ -88,7 +88,7 @@ impl World {
     exe
   }
 
-  pub fn drop_entry(&self, h: Hive, key: &str) {
+  fn drop_entry(&self, h: Hive, key: &str) {
     let spot = self.roots.soft(h);
     spot.hive().delete_subkey_all(spot.at(&format!(r"{UNINSTALL}\{key}"))).unwrap();
   }

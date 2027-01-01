@@ -1,4 +1,5 @@
 use crate::canvas::{pcw, wide};
+use crate::sys::idle;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -96,12 +97,6 @@ impl Sink_Impl {
 
 #[allow(non_snake_case)]
 impl IFileOperationProgressSink_Impl for Sink_Impl {
-  fn StartOperations(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn FinishOperations(&self, _: HRESULT) -> windows::core::Result<()> {
-    Ok(())
-  }
   fn PreRenameItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
     self.before()
   }
@@ -137,17 +132,13 @@ impl IFileOperationProgressSink_Impl for Sink_Impl {
   fn PostNewItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR, _: &PCWSTR, _: u32, done: HRESULT, new: Ref<IShellItem>) -> windows::core::Result<()> {
     self.after(Ref::default(), done, path_of(new))
   }
-  fn UpdateProgress(&self, _: u32, _: u32) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn ResetTimer(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PauseTimer(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn ResumeTimer(&self) -> windows::core::Result<()> {
-    Ok(())
+  idle! {
+    StartOperations(),
+    FinishOperations(HRESULT),
+    UpdateProgress(u32, u32),
+    ResetTimer(),
+    PauseTimer(),
+    ResumeTimer(),
   }
 }
 
@@ -159,35 +150,11 @@ struct Meter {
 
 #[allow(non_snake_case)]
 impl IOperationsProgressDialog_Impl for Meter_Impl {
-  fn StartProgressDialog(&self, _: HWND, _: u32) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn StopProgressDialog(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn SetOperation(&self, _: SPACTION) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn SetMode(&self, _: u32) -> windows::core::Result<()> {
-    Ok(())
-  }
   fn UpdateProgress(&self, at: u64, all: u64, size: u64, sizes: u64, item: u64, items: u64) -> windows::core::Result<()> {
     if self.last.get().is_none_or(|t| t.elapsed() >= TELL_AFTER) {
       self.last.set(Some(Instant::now()));
       (self.hooks.tell)(Progress { part: if all == 0 { 0.0 } else { (at as f64 / all as f64) as f32 }, size: (size, sizes), items: (item, items) });
     }
-    Ok(())
-  }
-  fn UpdateLocations(&self, _: Ref<IShellItem>, _: Ref<IShellItem>, _: Ref<IShellItem>) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn ResetTimer(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PauseTimer(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn ResumeTimer(&self) -> windows::core::Result<()> {
     Ok(())
   }
   fn GetMilliseconds(&self, a: *mut u64, b: *mut u64) -> windows::core::Result<()> {
@@ -203,6 +170,16 @@ impl IOperationsProgressDialog_Impl for Meter_Impl {
   }
   fn GetOperationStatus(&self) -> windows::core::Result<PDOPSTATUS> {
     Ok(if self.hooks.stop.load(Ordering::Relaxed) { PDOPS_CANCELLED } else { PDOPS_RUNNING })
+  }
+  idle! {
+    StartProgressDialog(HWND, u32),
+    StopProgressDialog(),
+    SetOperation(SPACTION),
+    SetMode(u32),
+    UpdateLocations(Ref<IShellItem>, Ref<IShellItem>, Ref<IShellItem>),
+    ResetTimer(),
+    PauseTimer(),
+    ResumeTimer(),
   }
 }
 

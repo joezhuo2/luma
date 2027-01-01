@@ -7,6 +7,7 @@ use crate::theme::{hex, Style, Theme};
 use crate::uia;
 use std::cell::Cell;
 use std::collections::VecDeque;
+use std::sync::mpsc::Sender;
 use std::time::Duration;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -34,6 +35,31 @@ pub enum Button {
   Left,
   Middle,
   Right,
+}
+
+pub struct Post<M> {
+  pub tx: Sender<M>,
+  pub wake: isize,
+}
+
+impl<M> Clone for Post<M> {
+  fn clone(&self) -> Self {
+    Post { tx: self.tx.clone(), wake: self.wake }
+  }
+}
+
+impl<M> Post<M> {
+  pub fn send(&self, m: M) {
+    if self.tx.send(m).is_ok() && self.wake != 0 {
+      let _ = unsafe { PostMessageW(Some(hwnd(self.wake)), WM_APP, WPARAM(0), LPARAM(0)) };
+    }
+  }
+
+  #[cfg(test)]
+  pub fn quiet() -> (Post<M>, std::sync::mpsc::Receiver<M>) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    (Post { tx, wake: 0 }, rx)
+  }
 }
 
 pub enum On {

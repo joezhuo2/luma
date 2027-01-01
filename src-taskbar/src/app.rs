@@ -64,19 +64,9 @@ pub enum Msg {
   Bin((u64, u64)),
 }
 
-#[derive(Clone)]
-pub struct Post {
-  pub tx: Sender<Msg>,
-  pub wake: isize,
-}
+pub type Post = crate::window::Post<Msg>;
 
 impl Post {
-  pub fn send(&self, m: Msg) {
-    if self.tx.send(m).is_ok() && self.wake != 0 {
-      let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::PostMessageW(Some(win::handle(self.wake)), windows::Win32::UI::WindowsAndMessaging::WM_APP, Default::default(), Default::default()) };
-    }
-  }
-
   pub fn with<T: 'static>(&self, f: fn(T) -> Msg) -> impl Fn(T) + Send + 'static {
     let me = self.clone();
     move |t| me.send(f(t))
@@ -412,6 +402,15 @@ impl App {
     }
   }
 
+  fn aside(&self, thread: &'static str, sorry: String, run: impl FnOnce() -> bool + Send + 'static) {
+    let post = self.work.post.clone();
+    crate::sys::worker(thread, move || {
+      if !run() {
+        post.send(Msg::Say(sorry, true));
+      }
+    });
+  }
+
   pub fn act(&mut self, act: Act) {
     match act {
       Act::None => {}
@@ -451,21 +450,11 @@ impl App {
       Act::Run(line) => self.run_line(line),
       Act::Url(u) => {
         self.shut();
-        let post = self.work.post.clone();
-        crate::sys::worker("open", move || {
-          if !apps::open(&u, "", None) {
-            post.send(Msg::Say(format!("Could not open {}", file_name(&u)), true));
-          }
-        });
+        self.aside("open", format!("Could not open {}", file_name(&u)), move || apps::open(&u, "", None));
       }
       Act::Folder(p) => {
         self.shut();
-        let post = self.work.post.clone();
-        crate::sys::worker("folder", move || {
-          if !crate::files::open(&p) && !apps::open(&format!("{}\\", p.trim_end_matches('\\')), "", None) {
-            post.send(Msg::Say(format!("Could not open {}", file_name(&p)), true));
-          }
-        });
+        self.aside("folder", format!("Could not open {}", file_name(&p)), move || crate::files::open(&p) || apps::open(&format!("{}\\", p.trim_end_matches('\\')), "", None));
       }
       Act::RunIndex(i) => {
         if let Some(h) = self.hits.get(i).cloned() {
@@ -688,12 +677,7 @@ impl App {
       Act::TerminalClose(all) => self.terminal_close(all),
       Act::BinOpen => {
         self.shut();
-        let post = self.work.post.clone();
-        crate::sys::worker("bin", move || {
-          if !crate::files::open(crate::files::BIN) && !apps::open(crate::files::BIN, "", None) {
-            post.send(Msg::Say("Could not open the Recycle Bin".into(), true));
-          }
-        });
+        self.aside("bin", "Could not open the Recycle Bin".into(), || crate::files::open(crate::files::BIN) || apps::open(crate::files::BIN, "", None));
       }
       Act::BinEmpty => self.bin_empty(),
       Act::TaskManager => {

@@ -36,8 +36,8 @@ pub enum Bulk {
 }
 
 pub const KINDS: [Kind; 8] = [Kind::Folders, Kind::Documents, Kind::Pictures, Kind::Videos, Kind::Music, Kind::Archives, Kind::Code, Kind::Programs];
-pub const AGES: [Age; 5] = [Age::Today, Age::Week, Age::Month, Age::Year, Age::Older];
-pub const BULKS: [Bulk; 5] = [Bulk::Empty, Bulk::Small, Bulk::Medium, Bulk::Large, Bulk::Huge];
+const AGES: [Age; 5] = [Age::Today, Age::Week, Age::Month, Age::Year, Age::Older];
+const BULKS: [Bulk; 5] = [Bulk::Empty, Bulk::Small, Bulk::Medium, Bulk::Large, Bulk::Huge];
 
 impl Kind {
   pub fn name(self) -> &'static str {

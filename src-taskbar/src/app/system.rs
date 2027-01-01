@@ -51,16 +51,11 @@ impl App {
 
   pub(super) fn run_line(&mut self, line: String) {
     self.shut();
-    let post = self.work.post.clone();
-    crate::sys::worker("run", move || {
-      let (exe, args) = match line.strip_prefix('"').and_then(|r| r.split_once('"')) {
-        Some((e, a)) => (e.to_string(), a.trim().to_string()),
-        None => line.split_once(' ').map(|(e, a)| (e.to_string(), a.trim().to_string())).unwrap_or((line.clone(), String::new())),
-      };
-      if !apps::open(&exe, &args, None) {
-        post.send(Msg::Say(format!("Could not run {exe}"), true));
-      }
-    });
+    let (exe, args) = match line.strip_prefix('"').and_then(|r| r.split_once('"')) {
+      Some((e, a)) => (e.to_string(), a.trim().to_string()),
+      None => line.split_once(' ').map(|(e, a)| (e.to_string(), a.trim().to_string())).unwrap_or((line.clone(), String::new())),
+    };
+    self.aside("run", format!("Could not run {exe}"), move || apps::open(&exe, &args, None));
   }
 
   pub fn want_level(&mut self) {

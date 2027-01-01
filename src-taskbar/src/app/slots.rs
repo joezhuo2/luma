@@ -174,7 +174,7 @@ impl App {
     }
   }
 
-  pub fn time_front(&mut self) {
+  fn time_front(&mut self) {
     let app = self.cfg.screen_time.then(|| self.windows.iter().find(|w| w.id == self.front && !w.minimized).map(|w| w.app.clone())).flatten();
     let now = when::now();
     self.clock.front(app, now, &when::local(now).day.key(), idle_seconds());

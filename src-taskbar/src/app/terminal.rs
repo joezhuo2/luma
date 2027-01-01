@@ -3,12 +3,7 @@ use super::*;
 impl App {
   pub(super) fn terminal_admin(&mut self) {
     self.shut();
-    let post = self.work.post.clone();
-    crate::sys::worker("terminal", move || {
-      if !crate::term::open_admin(&crate::files::paths::home()) {
-        post.send(Msg::Say("The administrator terminal was not opened".into(), true));
-      }
-    });
+    self.aside("terminal", "The administrator terminal was not opened".into(), move || crate::term::open_admin(&crate::files::paths::home()));
   }
 
   pub(super) fn terminal_close(&mut self, all: bool) {
@@ -19,12 +14,7 @@ impl App {
   }
 
   pub(super) fn terminal(&mut self, ask: crate::term::Ask) {
-    let post = self.work.post.clone();
-    crate::sys::worker("terminal", move || {
-      if !crate::term::open(&ask) {
-        post.send(Msg::Say("Luna Terminal could not be opened. Install Luna again".into(), true));
-      }
-    });
+    self.aside("terminal", "Luna Terminal could not be opened. Install Luna again".into(), move || crate::term::open(&ask));
   }
 
   pub(super) fn terminal_menu(&self) -> Vec<Item> {

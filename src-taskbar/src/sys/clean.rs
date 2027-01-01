@@ -152,7 +152,7 @@ pub fn marked(path: &Path) -> Option<&'static str> {
   (looks & FILE_ATTRIBUTE_SYSTEM.0 != 0).then_some("Windows needs this folder")
 }
 
-pub fn is_repo(path: &Path) -> bool {
+fn is_repo(path: &Path) -> bool {
   path.join(".git").symlink_metadata().is_ok()
 }
 
@@ -268,47 +268,21 @@ impl IFileOperationProgressSink_Impl for Watch_Impl {
     }
     Ok(())
   }
-  fn StartOperations(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn FinishOperations(&self, _: HRESULT) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PreRenameItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PostRenameItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PreMoveItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PostMoveItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PreCopyItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PostCopyItem(&self, _: u32, _: Ref<IShellItem>, _: Ref<IShellItem>, _: &PCWSTR, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PreNewItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PostNewItem(&self, _: u32, _: Ref<IShellItem>, _: &PCWSTR, _: &PCWSTR, _: u32, _: HRESULT, _: Ref<IShellItem>) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn UpdateProgress(&self, _: u32, _: u32) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn ResetTimer(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn PauseTimer(&self) -> windows::core::Result<()> {
-    Ok(())
-  }
-  fn ResumeTimer(&self) -> windows::core::Result<()> {
-    Ok(())
+  idle! {
+    StartOperations(),
+    FinishOperations(HRESULT),
+    PreRenameItem(u32, Ref<IShellItem>, &PCWSTR),
+    PostRenameItem(u32, Ref<IShellItem>, &PCWSTR, HRESULT, Ref<IShellItem>),
+    PreMoveItem(u32, Ref<IShellItem>, Ref<IShellItem>, &PCWSTR),
+    PostMoveItem(u32, Ref<IShellItem>, Ref<IShellItem>, &PCWSTR, HRESULT, Ref<IShellItem>),
+    PreCopyItem(u32, Ref<IShellItem>, Ref<IShellItem>, &PCWSTR),
+    PostCopyItem(u32, Ref<IShellItem>, Ref<IShellItem>, &PCWSTR, HRESULT, Ref<IShellItem>),
+    PreNewItem(u32, Ref<IShellItem>, &PCWSTR),
+    PostNewItem(u32, Ref<IShellItem>, &PCWSTR, &PCWSTR, u32, HRESULT, Ref<IShellItem>),
+    UpdateProgress(u32, u32),
+    ResetTimer(),
+    PauseTimer(),
+    ResumeTimer(),
   }
 }
 

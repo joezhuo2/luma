@@ -14,7 +14,7 @@ use windows::Win32::Foundation::HWND;
 
 pub const FILE: &str = "terminal.json";
 pub const SIZES: (f32, f32) = (9.0, 32.0);
-pub const MOST_TABS: usize = 40;
+const MOST_TABS: usize = 40;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -385,7 +385,7 @@ impl App {
     }
   }
 
-  pub fn drop_pane(&mut self, pane: u64) {
+  fn drop_pane(&mut self, pane: u64) {
     let Some((w, t)) = self.holder(pane) else { return };
     let tab = &mut self.wins[w].tabs[t];
     match std::mem::replace(&mut tab.root, Node::Pane(0)).without(pane) {

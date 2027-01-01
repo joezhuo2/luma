@@ -577,7 +577,7 @@ mod win {
 
   const AWAKE_FOR: Duration = Duration::from_secs(10);
 
-  pub fn resting(awake: &mut HashMap<String, Instant>, name: &str, asleep: bool, now: Instant) -> bool {
+  fn resting(awake: &mut HashMap<String, Instant>, name: &str, asleep: bool, now: Instant) -> bool {
     if asleep {
       awake.remove(name);
       return true;
@@ -641,7 +641,7 @@ mod win {
     }
   }
 
-  pub fn gpu_by_pid(items: &[(String, f64)]) -> HashMap<u32, f32> {
+  fn gpu_by_pid(items: &[(String, f64)]) -> HashMap<u32, f32> {
     let mut out: HashMap<u32, f32> = HashMap::new();
     for (name, value) in items {
       let pid = name
@@ -655,7 +655,7 @@ mod win {
     out
   }
 
-  pub fn kind_for(dedicated: u64) -> &'static str {
+  fn kind_for(dedicated: u64) -> &'static str {
     if dedicated < INTEGRATED_BELOW {
       "integrated"
     } else {
@@ -663,17 +663,17 @@ mod win {
     }
   }
 
-  pub fn live_mhz(base: f64, performance: f64) -> Option<u32> {
+  fn live_mhz(base: f64, performance: f64) -> Option<u32> {
     let mhz = base * performance / 100.0;
     (mhz.is_finite() && mhz >= 1.0).then(|| mhz.round() as u32)
   }
 
-  pub fn decikelvin_to_c(dk: f64) -> Option<f32> {
+  fn decikelvin_to_c(dk: f64) -> Option<f32> {
     let c = dk / 10.0 - 273.15;
     (c > 0.0 && c < 150.0).then(|| ((c * 10.0).round() / 10.0) as f32)
   }
 
-  pub fn luid_key(instance: &str) -> Option<String> {
+  fn luid_key(instance: &str) -> Option<String> {
     let lower = instance.to_ascii_lowercase();
     let rest = &lower[lower.find("luid_")? + 5..];
     let mut parts = rest.splitn(3, '_');
@@ -688,7 +688,7 @@ mod win {
     format!("0x{:08x}_0x{:08x}", high as u32, low)
   }
 
-  pub fn usage_by_adapter(items: &[(String, f64)]) -> HashMap<String, f32> {
+  fn usage_by_adapter(items: &[(String, f64)]) -> HashMap<String, f32> {
     let mut per_type: HashMap<(String, &str), f64> = HashMap::new();
     for (name, value) in items {
       let Some(luid) = luid_key(name) else { continue };
@@ -703,7 +703,7 @@ mod win {
     out
   }
 
-  pub fn vram_by_adapter(items: &[(String, f64)]) -> HashMap<String, u64> {
+  fn vram_by_adapter(items: &[(String, f64)]) -> HashMap<String, u64> {
     let mut out: HashMap<String, u64> = HashMap::new();
     for (name, value) in items {
       if let Some(luid) = luid_key(name) {
@@ -775,11 +775,11 @@ mod win {
     out
   }
 
-  pub fn may_ask(dedicated: u64, usage: f32, asleep: bool) -> bool {
+  fn may_ask(dedicated: u64, usage: f32, asleep: bool) -> bool {
     !asleep && (kind_for(dedicated) == "integrated" || usage >= 1.0)
   }
 
-  pub fn sleeping_cards() -> HashSet<String> {
+  fn sleeping_cards() -> HashSet<String> {
     use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
       CM_Get_DevNode_PropertyW, CM_Get_Device_ID_ListW, CM_Get_Device_ID_List_SizeW, CM_Locate_DevNodeW, CM_GETIDLIST_FILTER_CLASS, CM_GETIDLIST_FILTER_PRESENT, CM_LOCATE_DEVNODE_NORMAL, CR_SUCCESS,
     };

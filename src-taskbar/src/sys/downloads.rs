@@ -40,12 +40,12 @@ const FAST: u32 = 30;
 const TIRED: u32 = 90;
 pub const NO_FOLDER: &str = "That folder is gone";
 
-pub fn unfinished(name: &str) -> bool {
+fn unfinished(name: &str) -> bool {
   let n = name.to_lowercase();
   n.starts_with("~$") || n.starts_with('.') || PARTIAL.iter().any(|e| n.ends_with(e))
 }
 
-pub fn site_of(url: &str) -> String {
+fn site_of(url: &str) -> String {
   let Some((scheme, rest)) = url.trim().split_once("://") else { return String::new() };
   if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
     return String::new();

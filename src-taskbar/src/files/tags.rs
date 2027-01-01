@@ -242,7 +242,7 @@ impl App {
     list(&self.post, pane, gen, self.tags.paths(id), how, stop);
   }
 
-  pub fn tags_changed(&mut self) {
+  fn tags_changed(&mut self) {
     self.changed();
     for p in self.wins.iter_mut().flat_map(|w| w.book.panes_mut()).filter(|p| matches!(p.place, Place::Tag { .. })) {
       p.stale = Some(Instant::now());

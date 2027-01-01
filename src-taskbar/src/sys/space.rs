@@ -20,7 +20,7 @@ const ROWS: usize = 8;
 const MOST_CACHES: usize = 300;
 const AWAY: u32 = FILE_ATTRIBUTE_OFFLINE.0 | FILE_ATTRIBUTE_RECALL_ON_OPEN.0 | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0;
 pub const SIZES: &str = "space-sizes.json";
-pub const OLD_AFTER: i64 = 14 * 86400;
+const OLD_AFTER: i64 = 14 * 86400;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Folder {

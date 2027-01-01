@@ -191,7 +191,7 @@ pub fn forget_but(used: impl Fn(&Path) -> bool) {
   }
 }
 
-pub fn lent_dir() -> PathBuf {
+fn lent_dir() -> PathBuf {
   if cfg!(test) {
     return std::env::temp_dir().join(format!("luna-lent-{}", std::process::id()));
   }
@@ -210,7 +210,7 @@ fn unique() -> String {
   format!("{:016x}", std::collections::hash_map::RandomState::new().build_hasher().finish())
 }
 
-pub fn mark_of(file: &Path) -> Option<String> {
+fn mark_of(file: &Path) -> Option<String> {
   let mut name = paths::whole(file).into_os_string();
   name.push(":Zone.Identifier");
   let b = std::fs::read(name).ok()?;
@@ -322,7 +322,7 @@ pub fn unpack(job: &Job, file: &Path, picks: &[String], to: &Path, hooks: &Hooks
   }
 }
 
-pub fn name_for(from: &[PathBuf], to: &Path) -> String {
+fn name_for(from: &[PathBuf], to: &Path) -> String {
   let base = match from {
     [one] => {
       let name = paths::name(one);
