@@ -1,6 +1,6 @@
 [package]
 name = "luna"
-version = "0.24.3"
+version = "0.24.4"
 description = "Luna desktop shell"
 authors = ["Joe Zhuo"]
 license = ""
