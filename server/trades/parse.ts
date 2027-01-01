@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Dividend, FxConversion, OptionContract, TradeCurrency, TradeEvent, TradeStatus } from "./types";
+import type { Dividend, FxConversion, OptionContract, TradeCurrency, TradeEvent, TradeStatus } from "../../src/lib/trades/tradeTypes";
 
 interface TradeEmail {
   messageId: string;

@@ -8,7 +8,7 @@ import { createMailStore } from "../mail/store";
 import type { FetchedMessage, MailConfig, StoredAccount } from "../mail/types";
 import { parseTradesCsv, parseWealthsimpleEmail } from "./parse";
 import { createTradesStore, toTradesData } from "./store";
-import type { Dividend, FxConversion, HoldingStyle, MissedKind, MissedTrade, TradeEvent, TradeEventDay, TradeGrade, TradeJournal, TradesData } from "./types";
+import type { Dividend, FxConversion, HoldingStyle, MissedKind, MissedTrade, TradeEvent, TradeEventDay, TradeGrade, TradeJournal, TradesData } from "../../src/lib/trades/tradeTypes";
 import { errorText } from "../../src/lib/values";
 
 const ROUTE_PREFIX = "/api/trades";

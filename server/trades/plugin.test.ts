@@ -8,7 +8,7 @@ import type { Connect } from "vite";
 import { createMailStore } from "../mail/store";
 import type { FetchedMessage } from "../mail/types";
 import { createTradesMiddleware } from "./plugin";
-import type { TradeEvent, TradesData } from "./types";
+import type { TradeEvent, TradesData } from "../../src/lib/trades/tradeTypes";
 
 let server: Server;
 let base: string;

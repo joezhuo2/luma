@@ -1,6 +1,6 @@
 import path from "node:path";
 import { loadJson, serial, setAside, writeAtomic } from "../files";
-import type { Dividend, FxConversion, MissedTrade, TradeEvent, TradeJournal, TradesData } from "./types";
+import type { Dividend, FxConversion, MissedTrade, TradeEvent, TradeJournal, TradesData } from "../../src/lib/trades/tradeTypes";
 
 const FILE = "trades.json";
 
