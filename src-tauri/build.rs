@@ -50,6 +50,7 @@ fn main() {
     "portal_prune",
     "posts_read",
     "reels_read",
+    "reel_watch",
     "cart_read",
     "reels_scan",
     "reels_file",

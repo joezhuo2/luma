@@ -1,3 +1,4 @@
+import { isInside, type SignalFolders } from "./folders";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { LazyList } from "@/components/ui/lazy-list";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { AI_PROVIDER_LABELS } from "@/lib/ai/ai";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { isDesktop } from "@/lib/native/platform";
 import { AssistantHint } from "@/modules/jobs/shared";
 import { useStored } from "@/lib/data/stored";
@@ -62,8 +63,8 @@ function CopyQuestion() {
   return <IconButton variant="ghost" icon={Copy} label="Copy a question for Claude" doneLabel="Copied" hint="Ask it in Cowork, then paste the answer here" action={copy} />;
 }
 
-export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { paths: string[]; folder: string; known: string[]; onAdd: (rules: string[]) => Promise<boolean>; onClose: () => void }) {
-  const ai = useAssistantAi("signal");
+export function ImportRulesDialog({ paths, folders, known, onAdd, onClose }: { paths: string[]; folders: SignalFolders; known: string[]; onAdd: (rules: string[]) => Promise<boolean>; onClose: () => void }) {
+  const ai = useTaskAi("signal-learn");
   const [stored, setFound] = useStored<FoundRules | null>("luna-posts-rules-found", null);
   const found = Array.isArray(stored?.rules) ? stored : null;
   const [pasted, setPasted] = useStored("luna-posts-rules-paste", "");
@@ -76,17 +77,17 @@ export function ImportRulesDialog({ paths, folder, known, onAdd, onClose }: { pa
   const fileRef = useRef<HTMLInputElement>(null);
   const projects = useQuery({ queryKey: ["claude-projects"], queryFn: claudeProjects, enabled: isDesktop(), staleTime: 60_000, retry: false });
 
-  const others = useMemo(() => paths.filter((p) => p.endsWith(".md") && !p.startsWith(`${folder}/`)).sort((a, b) => a.localeCompare(b)), [paths, folder]);
+  const others = useMemo(() => paths.filter((p) => p.endsWith(".md") && !isInside(folders, p)).sort((a, b) => a.localeCompare(b)), [paths, folders]);
   const isPicked = (path: string) => noteChoice[path] ?? isAboutPosts(path);
   const notes = others.filter(isPicked);
   const query = filter.trim().toLowerCase();
   const listed = query ? others.filter((p) => p.toLowerCase().includes(query)) : others.filter((p) => isAboutPosts(p) || p in noteChoice);
   const usesProject = (name: string) => !!ai && (projectChoice[name] ?? LIKELY_PROJECT.test(name));
-  const folders = (projects.data ?? []).filter((p) => usesProject(p.name)).flatMap((p) => p.folders);
-  const nothing = !notes.length && !files.length && !pasted.trim() && !folders.length;
+  const projectPaths = (projects.data ?? []).filter((p) => usesProject(p.name)).flatMap((p) => p.folders);
+  const nothing = !notes.length && !files.length && !pasted.trim() && !projectPaths.length;
 
   const find = useMutation({
-    mutationFn: () => findRules({ ai, notes, files, pasted, folders, known }),
+    mutationFn: () => findRules({ ai, notes, files, pasted, folders: projectPaths, known }),
     onSuccess: (result) => {
       if (!result.rules.length) return;
       setDropped({});

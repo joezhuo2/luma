@@ -7,13 +7,14 @@ import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { newChat, VOYAGE_CHATS, type AskChat } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { withQuote } from "@/modules/observatory/quote";
-import { vaultFolder } from "@/modules/posts/routine";
-import { readSkill, skillChoice, streamSkill } from "./skill";
+import { claudeFor, type AiTaskId } from "@/lib/settings/taskAi";
+import { readSkill, skillPlace, streamSkill } from "./skill";
 import { cardKey, cardName, changedCards } from "./tracker";
 
 const KEYS = { draft: "luna-jobs-chat-draft", quote: "luna-jobs-chat-quote", last: "luna-jobs-chat-last", images: "luna-jobs-chat-images" };
 const MAX_LINKS = 30;
 const FILLS = /^\/apply\b|\b(apply (to|for)|fill (in|out|the))\b/i;
+const taskOf = (text: string): AiTaskId => (/^\/(linkedin-)?search\b/i.test(text) ? "voyage-search" : /^\/(apply|tailor|cover-letter)\b/i.test(text) ? "voyage-apply" : "voyage-chat");
 const STOPPED = "This stopped before it was done. Ask it to go on, or start again.";
 
 interface LiveReply {
@@ -69,12 +70,12 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
   box.begin(chat, ctl);
   live();
   try {
-    const [files, vault] = await Promise.race([Promise.all([readSkill(), vaultFolder().catch(() => "")]), stopped]);
+    const [files, place] = await Promise.race([Promise.all([readSkill(), skillPlace()]), stopped]);
     ({ dir, tracker } = files);
     const once = FILLS.test(text) && (await Promise.race([offerBrowser(chat.id, "Apply needs the browser", "To fill in the forms in your Chrome. Without it, Claude does the rest.", ctl.signal), stopped]));
     say("Thinking…");
     await streamSkill(
-      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, model: skillChoice.get().model, vault, images, ...(once && { once }) },
+      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, ...claudeFor(taskOf(text)), ...place, images, ...(once && { once }) },
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;

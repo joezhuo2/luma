@@ -29,7 +29,7 @@ vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
 const applyActions = vi.hoisted(() => vi.fn());
 vi.mock("./chatAi", async (original) => ({
   ...(await original<typeof import("./chatAi")>()),
-  readStudio: async () => ({ folder: "Posts", paths: [], posts: [], answers: [], comments: [], replies: [], rules: [], lessons: "", priorities: "", facts: "", guides: [], studied: [] }),
+  readStudio: async () => ({ folders: OLD, paths: [], posts: [], answers: [], comments: [], replies: [], rules: [], lessons: "", priorities: "", facts: "", guides: [], studied: [] }),
   applyActions,
   recentWork: async () => "Merged a PR",
   draftRefs: async (_: string, paths: Iterable<string>) => [...paths].map((key) => ({ key, code: "post", label: "X draft: Hi" })),
@@ -39,6 +39,7 @@ import { signalChat } from "./chatStore";
 import { SignalChat } from "./SignalChat";
 import { EMPTY_POST, type Post } from "./model";
 import type { SyncResult } from "./syncPosts";
+import { OLD } from "./testFolders";
 
 const onApplied = vi.fn(async () => undefined);
 const onRan = vi.fn(async () => undefined);
@@ -50,7 +51,7 @@ const render = () =>
   rtlRender(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
-        <SignalChat w={3} h={2} folder="Posts" guides={[]} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
+        <SignalChat w={3} h={2} folders={OLD} guides={{ x: [], linkedin: [] }} platform="x" rules={[]} cards={cards} onApplied={onApplied} onRan={onRan} onOpen={onOpen} onRule={onRule} />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -121,7 +122,7 @@ it("gives the question back when the AI fails, and sends once for two quick pres
 
 it("keeps a new name given while the drafts finish", async () => {
   const job = {
-    folder: "Posts",
+    folders: OLD,
     onSaved: () => undefined,
     onRan: async () => void signalChat.patch("Posts", signalChat.get().chat, { title: "My name" }, () => undefined),
   };
@@ -148,7 +149,7 @@ it("lists past chats and opens one", async () => {
 
 type Run = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal: AbortSignal) => Promise<void>;
 const claude = (work: Run) => fake.run.mockImplementation(work);
-const startRun = () => act(async () => void signalChat.run({ folder: "Posts", sync, onSaved: () => undefined, onRan }));
+const startRun = () => act(async () => void signalChat.run({ folders: OLD, sync, onSaved: () => undefined, onRan }));
 
 it("runs today inside the chat, shows each step, and goes on in the same session without an API provider", async () => {
   assistantSettings.set({ aiProvider: "none" });
@@ -172,7 +173,7 @@ it("runs today inside the chat, shows each step, and goes on in the same session
   claude(async (_, onEvent) => onEvent({ type: "done", text: "Because it is Sunday" }));
   ask("Why?");
   expect(await screen.findByText("Because it is Sunday")).toBeInTheDocument();
-  expect(fake.run.mock.calls[1][0]).toMatchObject({ session: first.session, resume: true, text: expect.stringMatching(/^The user says:\nWhy\?\n\nThese rules come from Luna/) });
+  expect(fake.run.mock.calls[1][0]).toMatchObject({ session: first.session, resume: true, text: expect.stringMatching(/^The user says:\nWhy\?\n\nIt is .*These rules come from Luna/s) });
   expect(fake.stream).not.toHaveBeenCalled();
 });
 
@@ -181,8 +182,8 @@ it("starts one run for two quick presses, and leaves no empty chat when it could
   claude(async () => Promise.reject(new Error("Claude Code is not installed")));
   render();
   await act(async () => {
-    void signalChat.run({ folder: "Posts", sync, onSaved: () => undefined, onRan });
-    void signalChat.run({ folder: "Posts", sync, onSaved: () => undefined, onRan });
+    void signalChat.run({ folders: OLD, sync, onSaved: () => undefined, onRan });
+    void signalChat.run({ folders: OLD, sync, onSaved: () => undefined, onRan });
   });
   await waitFor(() => expect(signalChat.running()).toBeNull());
   expect(fake.run).toHaveBeenCalledTimes(1);
@@ -280,26 +281,31 @@ const IMAGE = "Posts/_chats/images/a1.png";
 it("answers through Claude Code on a Claude plan, and leaves the browser to the setting", async () => {
   fake.browser = "ask";
   fake.subscription = true;
-  applyActions.mockResolvedValue({ changes: [], problems: [], refs: [{ key: "Posts/r.md", code: "comment", label: "LinkedIn response to Ann" }] });
   const run = vi.fn<CodeRun>(async (_, onEvent) => {
     onEvent({ type: "text", text: "Let me look" });
     onEvent({ type: "step", text: "Looking in Chrome…" });
-    onEvent({ type: "done", text: 'Ann is waiting.\n```luna\n[{"do":"comment","platform":"linkedin","to":"Ann","text":"7.21 ms","checked":[{"number":"7.21","source":"results.md"}]}]\n```' });
+    onEvent({ type: "file", path: "Posts/r.md" });
+    onEvent({ type: "done", text: "Ann is waiting." });
   });
   fake.run.mockImplementation(run);
   render();
   ask("Check the new comments and draft responses");
-  await waitFor(() => expect(applyActions).toHaveBeenCalled());
-  await waitFor(() => expect(signalChat.get().live).toBeNull());
-  expect(screen.getByText("Ann is waiting.")).toBeInTheDocument();
+  expect(await screen.findByText("Ann is waiting.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "X draft: Hi" })).toBeInTheDocument();
   expect(screen.queryByText("Let me look")).toBeNull();
   expect(fake.chrome).not.toHaveBeenCalled();
   expect(run.mock.calls[0]![3]).toBe(signalChat.get().chat.id);
   expect(fake.stream).not.toHaveBeenCalled();
   const input = run.mock.calls[0]![0];
-  expect(input).toMatchObject({ mode: "chat", folder: "Posts", dir: "C:\\vault", images: [] });
+  expect(input).toMatchObject({ mode: "chat", folder: "Posts", dir: "C:\\vault", images: [], resume: false, model: "opus", effort: "high" });
   expect(input.text).toContain("linkedin.com/notifications");
-  expect(applyActions.mock.calls[0]![0]).toMatchObject([{ do: "comment", to: "Ann", checked: "7.21" }]);
+  expect(applyActions).not.toHaveBeenCalled();
+  ask("Make it shorter");
+  await waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+  const next = run.mock.calls[1]![0];
+  expect(next).toMatchObject({ mode: "chat", resume: true, session: input.session });
+  expect(next.text).toMatch(/^The user says:\nMake it shorter/);
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
 });
 
 it.each([["Allow this time", true], ["Not now", undefined]] as const)("offers the browser when it is off and the question needs it: %s", async (button, once) => {
@@ -366,4 +372,34 @@ it("sends attached images, shows them in the chat, enlarges them, and gives them
   expect(screen.queryByRole("button", { name: /Remove image/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Enlarge image 1" }));
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
+});
+
+it("starts a session for an older chat with what was said before", async () => {
+  fake.subscription = true;
+  fake.run.mockImplementation(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Fine" }));
+  act(() => void signalChat.patch("Posts", signalChat.get().chat, { turns: [{ role: "user", text: "Which hook?" }, { role: "assistant", text: "The first one" }] }, () => undefined));
+  render();
+  ask("Why?");
+  expect(await screen.findByText("Fine")).toBeInTheDocument();
+  expect(fake.run.mock.calls[0]![0].text).toContain("The chat so far:\n\nThe user:\nWhich hook?\n\nYou:\nThe first one");
+  expect(signalChat.get().chat).toMatchObject({ mode: "chat", session: fake.run.mock.calls[0]![0].session });
+});
+
+it("goes on in a new session when Claude no longer has the old one", async () => {
+  fake.subscription = true;
+  fake.run.mockImplementationOnce(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "The first one" }));
+  render();
+  ask("Which hook?");
+  expect(await screen.findByText("The first one")).toBeInTheDocument();
+  await waitFor(() => expect(signalChat.get().live).toBeNull());
+  fake.run.mockRejectedValueOnce(new Error("This chat can't go on any more. Start a new one."));
+  fake.run.mockImplementationOnce(async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => onEvent({ type: "done", text: "Because it is short" }));
+  ask("Why?");
+  expect(await screen.findByText("Because it is short")).toBeInTheDocument();
+  const [first, lost, again] = fake.run.mock.calls.map((c) => c[0] as ClaudeRunInput);
+  expect(lost).toMatchObject({ resume: true, session: first!.session });
+  expect(again).toMatchObject({ resume: false, mode: "chat" });
+  expect(again!.session).not.toBe(first!.session);
+  expect(again!.text).toContain("You:\nThe first one");
+  expect(signalChat.get().chat.session).toBe(again!.session);
 });

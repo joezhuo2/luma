@@ -1,47 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
+import { CheckedInput } from "@/components/views/settings/CheckedInput";
 import { isDesktop } from "@/lib/native/platform";
 import { errorText } from "@/modules/observatory/errorText";
 import { cleanDir, cleanName, dirProblem, nameProblem, reelSettings, useReelSettings } from "./settings";
-
-function Choice({ label, value, placeholder, clean, problem, onSave }: { label: string; value: string; placeholder: string; clean: (text: string) => string; problem: (value: string) => string | null; onSave: (value: string) => void }) {
-  const [draft, setDraft] = useState(value);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => setDraft(value), [value]);
-  const commit = () => {
-    const next = clean(draft);
-    const wrong = problem(next);
-    setError(wrong);
-    if (wrong) return;
-    setDraft(next);
-    if (next !== value) onSave(next);
-  };
-  return (
-    <div className="min-w-0 flex-1 space-y-1">
-      <Input
-        aria-label={label}
-        aria-invalid={error !== null}
-        placeholder={placeholder}
-        value={draft}
-        className="h-8 text-xs"
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setError(null);
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
-      />
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 export function ReelsFolder() {
   const { dir } = useReelSettings();
@@ -59,7 +23,7 @@ export function ReelsFolder() {
   };
   return (
     <div className="flex w-72 max-w-full items-start gap-2">
-      <Choice label="Reels folder" value={dir} placeholder="C:\Videos\reels" clean={cleanDir} problem={dirProblem} onSave={(next) => reelSettings.set({ dir: next })} />
+      <CheckedInput label="Reels folder" value={dir} placeholder="C:\Videos\reels" clean={cleanDir} problem={dirProblem} onSave={(next) => reelSettings.set({ dir: next })} />
       {isDesktop() && <IconButton icon={FolderOpen} label="Choose a folder" onClick={() => void pick()} />}
     </div>
   );
@@ -69,7 +33,7 @@ export function InstagramName() {
   const { name } = useReelSettings();
   return (
     <div className="w-72 max-w-full">
-      <Choice label="Instagram name" value={name} placeholder="yourname" clean={cleanName} problem={nameProblem} onSave={(next) => reelSettings.set({ name: next })} />
+      <CheckedInput label="Instagram name" value={name} placeholder="yourname" clean={cleanName} problem={nameProblem} onSave={(next) => reelSettings.set({ name: next })} />
     </div>
   );
 }

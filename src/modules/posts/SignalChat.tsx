@@ -1,9 +1,10 @@
+import type { SignalFolders } from "./folders";
 import { useMemo, useState } from "react";
 import { Check, Clapperboard, ListPlus, MessageSquareReply, PencilLine, StickyNote, type LucideIcon } from "lucide-react";
 import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import type { CardSize } from "@/lib/cards/cardLayout";
 import { isDesktop } from "@/lib/native/platform";
 import { CHAT_LINK, CHAT_LINK_BUTTON, ChatPanel, Question } from "@/modules/chat/ChatPanel";
@@ -14,7 +15,7 @@ import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { cardLabel, withoutCardText } from "./answerCards";
 import type { Applied } from "./chatAi";
 import { signalChat, useSignalChat, type LiveReply } from "./chatStore";
-import type { Post } from "./model";
+import type { Platform, Post } from "./model";
 import { INSTAGRAM, type Site } from "./reels/model";
 import { newRules } from "./rules";
 
@@ -110,15 +111,15 @@ function Live({ live }: { live: LiveReply }) {
 }
 
 interface Props extends RefProps, CardSize {
-  folder: string;
-  guides: string[];
+  folders: SignalFolders;
+  guides: Record<Platform, string[]>;
   platform: Site;
   onApplied: (done: Applied) => Promise<void>;
   onRan: () => Promise<void>;
 }
 
-export function SignalChat({ w, h, folder, guides, platform, onApplied, onRan, ...refs }: Props) {
-  const ai = useAssistantAi("signal");
+export function SignalChat({ w, h, folders, guides, platform, onApplied, onRan, ...refs }: Props) {
+  const ai = useTaskAi("signal-chat");
   const state = useSignalChat();
   const { chat, quote } = state;
   const { id, turns } = chat;
@@ -137,12 +138,12 @@ export function SignalChat({ w, h, folder, guides, platform, onApplied, onRan, .
       w={w}
       h={h}
       label="Chat about your posts"
-      folder={folder}
+      folder={folders.shared}
       scope={SIGNAL_CHATS}
       store={signalChat}
       state={state}
       canAsk={canAsk}
-      onSend={(onSaved) => void signalChat.send({ ai, folder, guides, platform, onApplied, onRan, onSaved })}
+      onSend={(onSaved) => void signalChat.send({ ai, folders, guides, platform, onApplied, onRan, onSaved })}
       renderTurn={(t, i) => <Turn key={`${id} ${i}`} turn={t} made={made[i]} {...refs} />}
       renderLive={(live) => (
         <>

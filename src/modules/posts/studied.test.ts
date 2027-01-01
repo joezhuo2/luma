@@ -12,6 +12,7 @@ vi.mock("@/lib/obsidian/noteFiles", () => ({
 
 import { addStudied, dropStudied, isOld, isPending, linksIn, loadStudied, MAX_STUDIED_TEXT, readStudied, shownStudied, studiedText, type Studied } from "./studied";
 import { lessonsOfOthers, recordRule, studyPrompt } from "./studyPrompt";
+import { OLD } from "./testFolders";
 
 const today = "2027-01-01";
 const xId = (day: string) => String((BigInt(new Date(`${day}T12:00:00`).getTime()) - 1288834974657n) << 22n);
@@ -66,11 +67,11 @@ describe("the studied list", () => {
 
   it("moves the links of the older inspiration note over once", async () => {
     files.set("Posts/_reel-inspiration.md", "---\ntype: reel-inspiration\n---\nIntro\n\n- https://www.instagram.com/reel/DEAbc_-1234/: Hook: a question\n- https://youtu.be/abcdefgh\n");
-    const list = await loadStudied("Posts");
+    const list = await loadStudied(OLD, "instagram");
     expect(list).toMatchObject([{ site: "instagram", works: "Hook: a question" }, { site: "instagram", url: "https://youtu.be/abcdefgh", works: "" }]);
     expect(files.get("Posts/_reel-inspiration.md")).not.toContain("instagram.com");
     const before = files.get("Posts/_studied.md");
-    await loadStudied("Posts");
+    await loadStudied(OLD, "instagram");
     expect(files.get("Posts/_studied.md")).toBe(before);
   });
 
@@ -85,20 +86,20 @@ describe("the study prompt", () => {
 
   it("looks only for fresh ones, near and far from the user's topics, and lists what to skip", () => {
     for (const site of ["x", "linkedin", "instagram"] as const) {
-      const text = studyPrompt({ site, folder: "Posts", known, urls: [], now });
-      for (const part of ["Only from 2026-12-02 or later", "other subjects", known[0].url, "Posts/_studied.md", "- studied: 2027-01-01", "lasts: passed"]) expect(text).toContain(part);
+      const text = studyPrompt({ site, folders: OLD, known, urls: [], now, count: 4 });
+      for (const part of ["Only from 2026-12-02 or later", "other subjects", known[0].url, "Posts/_studied.md", "- studied: 2027-01-01", "lasts: passed", "Find up to 4", "at most 16 pages"]) expect(text).toContain(part);
     }
-    expect(studyPrompt({ site: "x", folder: "Posts", known, urls: [], now })).toContain("since%3A2026-12-02");
+    expect(studyPrompt({ site: "x", folders: OLD, known, urls: [], now, count: 4 })).toContain("since%3A2026-12-02");
   });
 
   it("studies pasted links of any age in their own section", () => {
-    const text = studyPrompt({ site: "x", folder: "Posts", known, urls: ["https://x.com/b/status/1"], now });
+    const text = studyPrompt({ site: "x", folders: OLD, known, urls: ["https://x.com/b/status/1"], now, count: 4 });
     expect(text).toContain("whatever its age");
     expect(text).not.toContain("Studied before");
   });
 
   it("tells Run today to record and not to search", () => {
-    expect(recordRule("Posts", now)).toContain("do not go looking");
+    expect(recordRule(OLD, ["x", "linkedin"], now)).toContain("do not go looking");
     expect(lessonsOfOthers([{ site: "x", text: "" }, { site: "linkedin", text: "- a" }])).toMatch(/^What the user can take from posts on LinkedIn/);
   });
 });

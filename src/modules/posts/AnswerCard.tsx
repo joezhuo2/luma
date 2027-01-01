@@ -80,7 +80,7 @@ function Wordings({ answer, onPick }: { answer: Post; onPick: (text: string) => 
   );
 }
 
-function AnswerBody({ answer, linked = false, actions, editing, onEdit, sent, onPosted, onNotYet }: Omit<EditProps, "spot"> & { answer: Post; linked?: boolean }) {
+function AnswerBody({ answer, linked = false, actions, editing, onEdit, onPosted, onNotYet }: Omit<EditProps, "spot"> & { answer: Post; linked?: boolean }) {
   if (editing === answer.path) return <TextEditor id={answer.path} platform={answer.platform} text={answer.text} onSave={(text) => actions.edit(answer, text)} onClose={() => onEdit(null)} />;
   return (
     <>
@@ -102,7 +102,7 @@ function AnswerBody({ answer, linked = false, actions, editing, onEdit, sent, on
               <IconButton icon={Trash2} label="Drop" hint="Kept under Dropped" variant="ghost" onClick={() => actions.drop(answer)} />
               <IconButton icon={Pencil} label="Edit" variant="ghost" onClick={() => onEdit(answer.path)} />
               <IconButton variant="ghost" icon={Copy} label="Copy the response" doneLabel="Copied" disabled={!answer.text} action={() => actions.copy(answer)} />
-              {sent.includes(answer.path) && (
+              {answer.sent_at && (
                 <>
                   <IconButton variant="ghost" icon={CircleDashed} done={CircleCheck} label="Mark as posted" doneLabel="Posted" early action={() => morphed().then(() => onPosted(answer))} />
                   <IconButton variant="ghost" icon={Clock} done={X} label="Not posted yet" doneLabel="Not posted yet" early action={() => morphed().then(() => onNotYet(answer))} />
@@ -127,9 +127,8 @@ interface EditProps {
   editing: string | null;
   onEdit: (path: string | null) => void;
   spot: boolean;
-  sent: string[];
   onPosted: (answer: Post) => Promise<boolean>;
-  onNotYet: (answer: Post) => boolean;
+  onNotYet: (answer: Post) => Promise<boolean>;
 }
 
 export function AnswerCard({ answer, spot, ...edits }: EditProps & { answer: Post }) {

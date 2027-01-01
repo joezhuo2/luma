@@ -1,3 +1,4 @@
+import type { SignalFolders } from "../folders";
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { createNote, localNow } from "@/modules/jobs/noteBody";
@@ -7,7 +8,7 @@ import { saveCovers } from "./covers";
 import { mergeReelComments, readReelComments, reelCommentsNote, reelCommentsPath } from "./comments";
 import { addNewFiles, scanReels, type Found } from "./files";
 import { planReels, type SeenReel } from "./match";
-import { editReel, INSTAGRAM, isPost, reelNote, reelSlug, reelsHome, type Reel } from "./model";
+import { editReel, INSTAGRAM, isPost, reelNote, reelSlug, type Reel } from "./model";
 import { reelSettings } from "./settings";
 import { readStars, repoFor, repoNames, starsAround } from "./stars";
 import { loadReels } from "./useReels";
@@ -74,12 +75,12 @@ function joined(changes: NoteChange[]): NoteChange[] {
 
 let going: Promise<ReelSync> | null = null;
 
-export const syncReels = (folder: string): Promise<ReelSync> =>
-  (going ??= sync(folder).finally(() => {
+export const syncReels = (folders: SignalFolders): Promise<ReelSync> =>
+  (going ??= sync(folders).finally(() => {
     going = null;
   }));
 
-async function sync(folder: string): Promise<ReelSync> {
+async function sync(folders: SignalFolders): Promise<ReelSync> {
   const { dir, name } = reelSettings.get();
   const result: ReelSync = { changes: [], added: 0, updated: 0, comments: 0, problems: [] };
   let found: Found[] = [];
@@ -87,7 +88,7 @@ async function sync(folder: string): Promise<ReelSync> {
   if (dir) {
     try {
       found = await scanReels(dir);
-      if (signalChat.running() !== "run") result.added += await addNewFiles(folder, found);
+      if (signalChat.running() !== "run") result.added += await addNewFiles(folders, found);
     } catch (err) {
       sure = false;
       result.problems.push(`Reels folder: ${errorText(err)}`);
@@ -109,7 +110,7 @@ async function sync(folder: string): Promise<ReelSync> {
   const notes = await fetchVaultNotes();
   const paths = notes.map((n) => n.path);
   const now = new Date();
-  const { edits, adds } = planReels(await loadReels(notes), found, page.posts, localNow(now), sure);
+  const { edits, adds } = planReels(await loadReels(notes, folders), found, page.posts, localNow(now), sure);
   let failed = 0;
   for (const { reel, fields, caption } of edits) {
     try {
@@ -122,7 +123,7 @@ async function sync(folder: string): Promise<ReelSync> {
   for (const { fields, caption } of adds) {
     try {
       const after = reelNote(fields, caption);
-      const path = await createNote(reelsHome(folder), reelSlug({ ...fields, text: caption }, fields.posted_at.slice(0, 10)), after, paths);
+      const path = await createNote(folders.instagram, reelSlug({ ...fields, text: caption }, fields.posted_at.slice(0, 10)), after, paths);
       paths.push(path);
       result.changes.push({ path, before: null, after });
       result.added++;
@@ -134,7 +135,7 @@ async function sync(folder: string): Promise<ReelSync> {
   const said = page.posts.flatMap((p) => (p.said?.length ? [{ reel: p.code, said: p.said }] : []));
   if (said.length) {
     try {
-      const path = reelCommentsPath(folder);
+      const path = reelCommentsPath(folders);
       const { added, changed } = mergeReelComments(readReelComments((await readNoteOrNull(path))?.content ?? null), said);
       if (changed) result.changes.push(await changeNote(path, (raw) => reelCommentsNote(raw, mergeReelComments(readReelComments(raw), said).list)));
       result.comments = added;
@@ -143,7 +144,7 @@ async function sync(folder: string): Promise<ReelSync> {
     }
   }
   try {
-    await addStars(await loadReels(await fetchVaultNotes()), now, result);
+    await addStars(await loadReels(await fetchVaultNotes(), folders), now, result);
   } catch (err) {
     result.problems.push(`GitHub stars: ${errorText(err)}`);
   }

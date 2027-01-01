@@ -20,6 +20,7 @@ vi.mock("@/modules/jobs/noteBody", async (original) => ({
 import { applyActions, chatInput, draftRefs, parseActions, parseAnswers, settled, splitReply, type Studio } from "./chatAi";
 import { postFrom } from "./model";
 import { readReplies } from "./replies";
+import { OLD } from "./testFolders";
 
 const now = new Date(2026, 11, 26, 12, 0);
 const reply = "---\ntype: post-replies\n---\n\n## 2026-12-25T10:00 · LinkedIn · from Ann Lee\n\n[Open](https://www.linkedin.com/feed/update/urn:li:activity:7400000000000000000?commentUrn=urn%3Ali%3Acomment%3A%28activity%3A7400000000000000000%2C7400000000000000001%29)\n\n> How fast?\n";
@@ -27,7 +28,7 @@ const id = "7400000000000000001";
 
 const studio = (): Studio => {
   const all = [...files].flatMap(([path, raw]) => postFrom(path, raw) ?? []);
-  return { folder: "Posts", paths: [], posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), comments: [], replies: readReplies(reply), rules: [], lessons: "", priorities: "", facts: "luna, 2 commits", guides: [], studied: [] };
+  return { folders: OLD, paths: [], posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), comments: [], replies: readReplies(reply), rules: [], lessons: "", priorities: "", facts: "luna, 2 commits", guides: [], studied: [] };
 };
 const apply = (list: unknown[]) => applyActions(parseActions(JSON.stringify(list), "x"), studio(), "", now);
 const data = (path: string) => splitNote(files.get(path)!).data;
@@ -75,7 +76,7 @@ describe("what the chat changes", () => {
   it("links to a card by its name, and repairs a note it cannot parse", async () => {
     files.set("Posts/a.md", "---\ntype: post\nidea: cache\nfirst_comment: see: this\n---\nThe whole text\n");
     files.set("Posts/b.md", "---\ntype: post-comment\nto: Ann\n---\nHello\n");
-    expect(await draftRefs("Posts", files.keys())).toEqual([{ key: "Posts/a.md", code: "post", label: "X draft: cache" }, { key: "Posts/b.md", code: "comment", label: "X response to Ann" }]);
+    expect(await draftRefs(OLD, files.keys())).toEqual([{ key: "Posts/a.md", code: "post", label: "X draft: cache" }, { key: "Posts/b.md", code: "comment", label: "X response to Ann" }]);
     expect(data("Posts/a.md").first_comment).toBe("see: this");
   });
 

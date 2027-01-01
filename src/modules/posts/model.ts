@@ -31,6 +31,7 @@ export interface PostFields {
   status: PostStatus;
   scheduled: string;
   posted_at: string;
+  sent_at: string;
   url: string;
   views: number | null;
   likes: number | null;
@@ -66,6 +67,7 @@ export const EMPTY_POST: PostFields = {
   status: "draft",
   scheduled: "",
   posted_at: "",
+  sent_at: "",
   url: "",
   views: null,
   likes: null,
@@ -292,6 +294,7 @@ export function postFrom(path: string, raw: string): Post | null {
     status: STATUSES.includes(status) ? status : "draft",
     scheduled,
     posted_at,
+    sent_at: timeOf(data.sent_at),
     url: plain(data.url),
     views: parseCount(data.views),
     likes: parseCount(data.likes),
@@ -321,7 +324,7 @@ export const postNote = (fields: PostFields, text: string) => note({ type: field
 export function editPost(raw: string | null, fields: Partial<PostFields>, text?: string): string {
   if (raw === null) throw new Error("This post is no longer in your vault");
   const { data, body } = readNote(raw);
-  return note({ ...data, ...clean(fields) }, text === undefined ? body : `${text.trim()}\n`);
+  return note({ ...data, ...clean(fields), ...(fields.status === "posted" && { sent_at: undefined }) }, text === undefined ? body : `${text.trim()}\n`);
 }
 
 export const firstLine = (text: string, max = 80) => {

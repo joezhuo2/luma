@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { LazyList } from "@/components/ui/lazy-list";
 import { Markdown } from "@/components/Markdown";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { formatDay } from "@/lib/mail/mail";
 import { AssistantHint } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
@@ -84,7 +84,7 @@ export function Results({ posts, tables = true }: { posts: Post[]; tables?: bool
 }
 
 export function Lessons({ rules, learned, updated, rated, busy, error, onOpen, need = MIN_RATED, unit = "post", size }: { size?: CardSize; need?: number; unit?: string; rules: string[]; learned: string; updated: string; rated: number; busy: boolean; error: string | null; onOpen: () => void }) {
-  const ai = useAssistantAi("signal");
+  const ai = useTaskAi("signal-learn");
   if (size?.h === 1 && !error && (learned || rules.length)) return <ShortNote {...size} detail={busy ? `Learning from your ${unit}s...` : updated && `Updated ${formatDay(updated)}`} text={[learned, ...rules].filter(Boolean).join("\n")} />;
   return (
     <PanelBody

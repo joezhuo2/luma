@@ -4,23 +4,18 @@ import { streamEvents, type ClaudeRunEvent } from "@/lib/ai/ai";
 import { ApiError, apiRequest } from "@/lib/data/apiRequest";
 import { patchRows, type RowPatch } from "./tracker";
 import { createListeners } from "@/lib/data/store";
+import { isDesktop } from "@/lib/native/platform";
+import { getVaultStatus } from "@/lib/native/vaultNative";
 import { readStored, writeStored } from "@/lib/data/stored";
-
-export const SKILL_MODELS = [
-  { value: "", label: "Claude's default" },
-  { value: "haiku", label: "Haiku" },
-  { value: "sonnet", label: "Sonnet" },
-  { value: "opus", label: "Opus" },
-  { value: "fable", label: "Fable" },
-];
 
 export interface SkillChoice {
   dir: string;
-  model: string;
+  notes: string;
+  data: string;
 }
 
 const KEY = "luna-jobs-skill";
-const NONE: SkillChoice = { dir: "", model: "" };
+const NONE: SkillChoice = { dir: "", notes: "", data: "" };
 const { emit, subscribe } = createListeners();
 let choice: SkillChoice | null = null;
 
@@ -45,11 +40,13 @@ export interface SkillFiles {
   resume: boolean;
 }
 
-const post = <T>(route: string, body: unknown) => apiRequest<T>(`/api/ai/skill/${route}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, "Job folder error");
+export const skillPlace = async () => ({ vault: isDesktop() ? ((await getVaultStatus()).path ?? "") : "", data: skillChoice.get().data });
+
+const post = async <T>(route: string, body: object) => apiRequest<T>(`/api/ai/skill/${route}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...(await skillPlace()) }) }, "Job folder error");
 
 export const readSkill = (dir = skillChoice.get().dir) => post<SkillFiles>("read", { dir });
 export const writeSkill = (dir: string, file: "tracker" | "preferences" | "companies", before: string, text: string) => post<{ ok: true }>("write", { dir, file, before, text });
-export const sendResume = (dir: string, name: string, data: string) => post<{ path: string; ready: boolean }>("resume", { dir, name, data });
+export const sendResume = (dir: string, name: string, content: string) => post<{ path: string; ready: boolean }>("resume", { dir, name, content });
 
 export interface SkillRunInput {
   dir: string;
@@ -57,7 +54,9 @@ export interface SkillRunInput {
   session: string;
   resume: boolean;
   model: string;
+  effort: string;
   vault: string;
+  data: string;
   images?: string[];
   once?: boolean;
 }
@@ -66,9 +65,9 @@ export const streamSkill = (input: SkillRunInput, onEvent: (e: ClaudeRunEvent) =
 const SKILL = ["job-skill"];
 
 export function useSkill() {
-  const { dir } = useSkillChoice();
+  const { dir, data } = useSkillChoice();
   const client = useQueryClient();
-  const query = useQuery({ queryKey: [...SKILL, dir], queryFn: () => readSkill(dir), retry: false, refetchOnWindowFocus: true });
+  const query = useQuery({ queryKey: [...SKILL, dir, data], queryFn: () => readSkill(dir), retry: false, refetchOnWindowFocus: true });
   const missing = query.error instanceof ApiError && query.error.status === 404;
   return {
     files: query.data ?? null,

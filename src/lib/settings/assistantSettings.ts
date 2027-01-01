@@ -1,7 +1,7 @@
 import { createListeners, useStore } from "@/lib/data/store";
 import { readText, writeText } from "@/lib/data/stored";
 import { useMemo } from "react";
-import { cleanAiChoice, cleanAiModel, type AiChoice, type AiProvider } from "../ai/ai";
+import { cleanAiChoice, cleanAiModel, type AiChoice, type AiEffort, type AiProvider } from "../ai/ai";
 
 export const ASSISTANT_KEY = "luna-assistant";
 
@@ -68,6 +68,7 @@ export const assistantSettings = {
 export interface AssistantAi {
   provider: AiProvider;
   model?: string;
+  effort?: AiEffort;
 }
 
 const toAi = (settings: AssistantSettings, feature: AiFeature): AssistantAi | null => {

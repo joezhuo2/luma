@@ -1,3 +1,4 @@
+import type { SignalFolders } from "../folders";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchVaultNotes } from "@/hooks/useVault";
@@ -5,7 +6,7 @@ import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
 import { createNote } from "@/modules/jobs/noteBody";
 import { errorText } from "@/modules/observatory/errorText";
-import { EMPTY_REEL, reelNote, reelSlug, reelsHome, type Reel, type ReelFields } from "./model";
+import { EMPTY_REEL, reelNote, reelSlug, type Reel, type ReelFields } from "./model";
 import { loadReels } from "./useReels";
 
 export interface Opening {
@@ -43,15 +44,15 @@ export const reelOf = (f: Found): ReelFields => ({ ...EMPTY_REEL, project: f.pro
 
 let adding: Promise<number> | null = null;
 
-export const addNewFiles = (folder: string, found: Found[]): Promise<number> =>
+export const addNewFiles = (folders: SignalFolders, found: Found[]): Promise<number> =>
   (adding ??= (async () => {
     const notes = await fetchVaultNotes();
     const taken = notes.map((n) => n.path);
-    const fresh = newFiles(found, await loadReels(notes));
+    const fresh = newFiles(found, await loadReels(notes, folders));
     for (const f of fresh) {
       const fields = reelOf(f);
       const day = f.changed ? toLocalDateStr(new Date(f.changed)) : toLocalDateStr();
-      taken.push(await createNote(reelsHome(folder), reelSlug({ ...fields, text: "" }, day), reelNote(fields, ""), taken));
+      taken.push(await createNote(folders.instagram, reelSlug({ ...fields, text: "" }, day), reelNote(fields, ""), taken));
     }
     return fresh.length;
   })().finally(() => {

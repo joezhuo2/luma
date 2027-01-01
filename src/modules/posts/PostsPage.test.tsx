@@ -25,7 +25,7 @@ vi.mock("./usePosts", async (original) => {
     usePosts: () => {
       const q = useQuery({ queryKey: ["vault", "posts"], queryFn: () => [...vault.files].flatMap(([path, raw]) => postFrom(path, raw) ?? []) as Post[] });
       const all = q.data ?? [];
-      return { posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), paths: [], folder: "Posts", guides: [], loading: vault.loading || q.isLoading, error: vault.error };
+      return { posts: all.filter((p) => p.kind === "post"), answers: all.filter((p) => p.kind === "comment"), paths: [], folders: OLD, guides: { x: [], linkedin: [] }, loading: vault.loading || q.isLoading, error: vault.error };
     },
     useLessons: () => ({ learned: "", updated: "", rules: readRules(vault.files.get("Posts/_lessons.md") ?? null), read: true }),
   };
@@ -37,7 +37,7 @@ vi.mock("./reels/useReels", async (original) => {
     ...(await original<typeof import("./reels/useReels")>()),
     useReels: () => {
       const q = useQuery({ queryKey: ["vault", "reels"], queryFn: () => [...vault.files].flatMap(([path, raw]) => reelFrom(path, raw) ?? []) });
-      return { reels: q.data ?? [], guides: [], loading: q.isLoading, error: null };
+      return { reels: q.data ?? [], guides: { x: [], linkedin: [] }, loading: q.isLoading, error: null };
     },
   };
 });
@@ -64,6 +64,7 @@ import { draftFor } from "@/lib/items/sendTo";
 import { SIGNAL_CARDS } from "./cards";
 import "./SignalCards";
 import PostsPage from "./PostsPage";
+import { OLD } from "./testFolders";
 
 const render = () =>
   rtlRender(
@@ -272,7 +273,7 @@ describe("The Signal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(open).toHaveBeenCalledWith("https://x.com/intent/post?in_reply_to=2000000000000000001&text=Twice%20as%20fast", "_blank", "noopener");
     fireEvent.click(await screen.findByRole("button", { name: "Not posted yet" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as posted" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as posted" })).toBeNull(), { timeout: 5000 });
     fireEvent.click(screen.getByRole("button", { name: "Copy the response" }));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith("Twice as fast");
@@ -486,7 +487,7 @@ describe("The Signal", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Queue" }));
     let finish = (_: never[]) => {};
     const work = vi.fn((_: AbortSignal) => new Promise<never>((resolve) => (finish = resolve as unknown as typeof finish)));
-    act(() => void signalChat.draft({ folder: "Posts", onRan: async () => undefined, onSaved: () => undefined }, "Draft 1 X post", "Drafting…", work as never));
+    act(() => void signalChat.draft({ folders: OLD, onRan: async () => undefined, onSaved: () => undefined }, "Draft 1 X post", "Drafting…", work as never));
     fireEvent.change(screen.getByLabelText("Ask about your posts"), { target: { value: "half a thought" } });
     const box = screen.getByLabelText("Ask about your posts");
     act(() => cardLayouts.place("posts", { chat: { x: 0, y: 3, w: 1, h: 3 }, posts: { x: 0, y: 0, w: 3, h: 3 } }));

@@ -25,8 +25,9 @@ import { signalChat } from "../chatStore";
 import { lookSteps, makeSteps, todaySteps } from "./runs";
 import { reelSettings } from "./settings";
 import { reelFrom } from "./model";
+import { OLD } from "../testFolders";
 
-const job = { folder: "Posts", onSaved: () => undefined, onRan: async () => undefined };
+const job = { folders: OLD, onSaved: () => undefined, onRan: async () => undefined };
 const IDEA = "Posts/reels/2026-12-30-halo.md";
 const answer = (text: string, file?: string) => async (_: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void) => {
   if (file) onEvent({ type: "file", path: file });
@@ -35,7 +36,7 @@ const answer = (text: string, file?: string) => async (_: ClaudeRunInput, onEven
 const runs = () => fake.run.mock.calls.map(([input]) => input as ClaudeRunInput);
 const follow = async (text: string, platform: "x" | "instagram" = "instagram") => {
   signalChat.setDraft(text);
-  await signalChat.send({ ...job, ai: null, guides: [], platform, onApplied: async () => undefined });
+  await signalChat.send({ ...job, ai: null, guides: { x: [], linkedin: [] }, platform, onApplied: async () => undefined });
 };
 
 beforeEach(() => {
@@ -53,7 +54,7 @@ it("chooses in one session and films in another that never saw a web page", asyn
     await answer("Halo today.", IDEA)(input, onEvent);
   });
   fake.run.mockImplementationOnce(answer("Filmed it."));
-  await signalChat.reels(job, "Run today", todaySteps("Posts", async () => ({ problems: [] }), true));
+  await signalChat.reels(job, "Run today", todaySteps(OLD, async () => ({ problems: [] }), true));
   const [look, make] = runs();
   expect([look.mode, make.mode]).toEqual(["look", "make"]);
   expect([look.resume, make.resume]).toEqual([false, false]);
@@ -75,7 +76,7 @@ it("chooses in one session and films in another that never saw a web page", asyn
 
 it("films nothing when today is skipped or it is not allowed", async () => {
   fake.run.mockImplementation(answer("Skip today."));
-  await signalChat.reels(job, "Run today", todaySteps("Posts", async () => null, true));
+  await signalChat.reels(job, "Run today", todaySteps(OLD, async () => null, true));
   expect(fake.run).toHaveBeenCalledTimes(1);
   expect(signalChat.get().chat.turns[1].text).toBe("Skip today.");
   reelSettings.set({ film: false });
@@ -86,7 +87,7 @@ it("films nothing when today is skipped or it is not allowed", async () => {
 
 it("starts a chat of its own on the Instagram side, and gives a failed question back", async () => {
   fake.run.mockImplementationOnce(answer("Fine."));
-  await signalChat.reels(job, "Draft 5 reel ideas", lookSteps("Posts", () => "ideas"));
+  await signalChat.reels(job, "Draft 5 reel ideas", lookSteps(OLD, () => "ideas"));
   const reels = signalChat.get().chat.id;
   fake.run.mockRejectedValueOnce(new Error("No Claude"));
   await follow("how did they do?");
@@ -102,7 +103,7 @@ it("starts a chat of its own on the Instagram side, and gives a failed question 
 it("makes the reel of the card that was pressed", async () => {
   fake.files.set(IDEA, reelNote({ ...EMPTY_REEL, status: "idea", hook: "A" }, ""));
   fake.run.mockImplementationOnce(answer("Done."));
-  await signalChat.reels(job, "Make this reel: A", makeSteps("Posts", reelFrom(IDEA, fake.files.get(IDEA)!)!));
+  await signalChat.reels(job, "Make this reel: A", makeSteps(OLD, reelFrom(IDEA, fake.files.get(IDEA)!)!));
   expect(runs()[0]).toMatchObject({ mode: "make" });
   expect(runs()[0].text).toContain(IDEA);
   expect(fake.files.get("Posts/_reel-routine.md")).toContain("luna-reels");

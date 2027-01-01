@@ -1,3 +1,4 @@
+import { isInside, postFolders, type SignalFolders } from "./folders";
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { createNote } from "@/modules/jobs/noteBody";
@@ -58,12 +59,12 @@ async function readAll() {
 let going: Promise<SyncResult> | null = null;
 
 /** Reads the user's own posts and comments on both sites and brings their notes up to date. */
-export const syncPosts = (folder: string): Promise<SyncResult> =>
-  (going ??= sync(folder).finally(() => {
+export const syncPosts = (folders: SignalFolders): Promise<SyncResult> =>
+  (going ??= sync(folders).finally(() => {
     going = null;
   }));
 
-async function sync(folder: string): Promise<SyncResult> {
+async function sync(folders: SignalFolders): Promise<SyncResult> {
   const result: SyncResult = { changes: [], added: 0, updated: 0, comments: 0, replies: 0, signedOut: [], problems: [] };
   const pages = await readAll();
   const seen = [];
@@ -71,7 +72,7 @@ async function sync(folder: string): Promise<SyncResult> {
   const answered = new Set<string>();
   const notes = await fetchVaultNotes();
   const paths = notes.map((n) => n.path);
-  const posts = await loadPosts(notes.filter(isPostNote));
+  const posts = await loadPosts(notes.filter((n) => isPostNote(n) && isInside(folders, n.path)));
   for (const [i, platform] of PLATFORMS.entries()) {
     const name = PLATFORM_LABEL[platform];
     const { posts: page, comments, replies } = pages[i];
@@ -107,7 +108,7 @@ async function sync(folder: string): Promise<SyncResult> {
     for (const { fields, text } of adds) {
       try {
         const after = postNote(fields, text);
-        const path = await createNote(folder, postSlug(fields, text, fields.posted_at.slice(0, 10)), after, paths);
+        const path = await createNote(folders[platform], postSlug(fields, text, fields.posted_at.slice(0, 10)), after, paths);
         paths.push(path);
         result.changes.push({ path, before: null, after });
         result.added++;
@@ -117,25 +118,29 @@ async function sync(folder: string): Promise<SyncResult> {
     }
     if (failed) result.problems.push(`${name}: ${plural(failed, "post")} could not be saved to your vault.`);
   }
-  if (seen.length) {
-    const path = commentsPath(folder);
-    try {
-      const { added, updated } = mergeComments(readComments((await readNoteOrNull(path))?.content ?? null), seen);
-      if (added || updated) result.changes.push(await changeNote(path, (raw) => commentsNote(raw, mergeComments(readComments(raw), seen).list)));
-      result.comments = added;
-    } catch (err) {
-      result.problems.push(`Your comments could not be saved to your vault. ${errorText(err)}`);
+  for (const { sites } of postFolders(folders)) {
+    const mine = seen.filter((c) => sites.includes(c.platform));
+    if (mine.length) {
+      const path = commentsPath(folders, sites[0]!);
+      try {
+        const { added, updated } = mergeComments(readComments((await readNoteOrNull(path))?.content ?? null), mine);
+        if (added || updated) result.changes.push(await changeNote(path, (raw) => commentsNote(raw, mergeComments(readComments(raw), mine).list)));
+        result.comments += added;
+      } catch (err) {
+        result.problems.push(`Your comments could not be saved to your vault. ${errorText(err)}`);
+      }
     }
-  }
-  if (wrote.length || answered.size) {
-    const path = repliesPath(folder);
-    const now = new Date();
-    try {
-      const { added, changed } = mergeReplies(readReplies((await readNoteOrNull(path))?.content ?? null), wrote, answered, now);
-      if (changed) result.changes.push(await changeNote(path, (raw) => repliesNote(raw, mergeReplies(readReplies(raw), wrote, answered, now).list, now)));
-      result.replies = added;
-    } catch (err) {
-      result.problems.push(`The replies to you could not be saved to your vault. ${errorText(err)}`);
+    const theirs = wrote.filter((r) => sites.includes(r.platform));
+    if (theirs.length || answered.size) {
+      const path = repliesPath(folders, sites[0]!);
+      const now = new Date();
+      try {
+        const { added, changed } = mergeReplies(readReplies((await readNoteOrNull(path))?.content ?? null), theirs, answered, now);
+        if (changed) result.changes.push(await changeNote(path, (raw) => repliesNote(raw, mergeReplies(readReplies(raw), theirs, answered, now).list, now)));
+        result.replies += added;
+      } catch (err) {
+        result.problems.push(`The replies to you could not be saved to your vault. ${errorText(err)}`);
+      }
     }
   }
   return result;

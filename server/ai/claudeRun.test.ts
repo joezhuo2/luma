@@ -24,11 +24,11 @@ vi.mock("node:child_process", () => {
   return { ...mock, default: mock };
 });
 
-import { editRule, keepSettings, makeSettings, parseRunInput, projectRules, readRule, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
+import { editRule, folderRule, keepSettings, makeSettings, openProjects, parseRunInput, projectRules, readSettings, runClaude, runSettings, stepOf, type RunEvent } from "./claudeRun";
 
 const dir = mkdtempSync(path.join(tmpdir(), "luna-run-"));
 const session = "11111111-2222-4333-8444-555555555555";
-const input = { dir, folder: "career/posts", text: "Run", session, resume: false, projects: [] as string[], mode: "run" as const, model: "", images: [] as string[], reels: "" };
+const input = { dir, folder: "career/posts", folders: ["career/posts"], text: "Run", session, resume: false, projects: [] as string[], mode: "run" as const, model: "", effort: "", images: [] as string[], reels: "" };
 const run = async (resume = false) => {
   const events: RunEvent[] = [];
   await runClaude({ ...input, resume }, (e) => events.push(e), new AbortController().signal, "claude");
@@ -44,7 +44,9 @@ beforeEach(() => {
 describe("claude run", () => {
   it("refuses folders and sessions that are not plain", () => {
     expect(parseRunInput(input)).toEqual(input);
-    for (const bad of [{ dir: "vault" }, { dir: path.join(dir, "gone") }, { folder: "../x" }, { folder: "a\\b" }, { folder: "" }, { folder: ".obsidian" }, { session: "--help" }, { text: " " }]) expect(() => parseRunInput({ ...input, ...bad })).toThrow();
+    const { folders: _, ...older } = input;
+    expect(parseRunInput(older).folders).toEqual(["career/posts"]);
+    for (const bad of [{ dir: "vault" }, { dir: path.join(dir, "gone") }, { folder: "../x" }, { folder: "a\\b" }, { folder: "" }, { folder: ".obsidian" }, { folders: [] }, { folders: ["ok", "../x"] }, { folders: "career/posts" }, { effort: "huge" }, { session: "--help" }, { text: " " }]) expect(() => parseRunInput({ ...input, ...bad })).toThrow();
   });
 
   it("gives a shell only without web pages, and pages only without a shell", async () => {
@@ -66,11 +68,11 @@ describe("claude run", () => {
     expect(make.allow.some((a) => a.includes("claude-in-chrome"))).toBe(false);
     expect(make.deny).toContain(keepSettings(process.cwd()));
     if (process.platform === "win32") expect(keepSettings("C:\\Users\\Ann [x]")).toBe("Edit(//c/Users/Ann \\[x\\]/.env.local)");
-    expect(makeSettings(dir, "Posts", dir).permissions.deny).toEqual(expect.arrayContaining([keepSettings(dir), "Bash(git push*)", "PowerShell(gh *)", "WebFetch", editRule(dir, "Posts/_reel-routine.md")]));
+    expect(makeSettings({ dir, folder: "Posts", folders: ["Posts"] }, dir).permissions.deny).toEqual(expect.arrayContaining([keepSettings(dir), "Bash(git push*)", "PowerShell(gh *)", "WebFetch", editRule(dir, "Posts/_reel-routine.md")]));
   });
 
   it("lets Claude look at pages and write only the notes the routine names", () => {
-    const { permissions } = runSettings("C:\\Notes\\", "career/posts", "`career/x-scoreboard.md` `~/me/social.md` `../secret.md` `C:/x.md` `career/posts/YYYY-MM-DD-a.md` `.obsidian/a.md` `a/*.md`");
+    const { permissions } = runSettings({ dir: "C:\\Notes\\", folder: "career/posts", folders: ["career/posts"] }, "`career/x-scoreboard.md` `~/me/social.md` `../secret.md` `C:/x.md` `career/posts/YYYY-MM-DD-a.md` `.obsidian/a.md` `a/*.md`");
     expect(permissions.allow.filter((r) => /^(Edit|Read)/.test(r))).toEqual(["Edit(//c/Notes/career/posts/**)", "Edit(//c/Notes/career/x-scoreboard.md)", "Read(~/me/social.md)"]);
     expect(permissions.deny).toContain("Edit(//c/Notes/career/posts/_routine.md)");
     expect(editRule("\\\\wsl.localhost\\Ubuntu\\notes", "me", "/**")).toBe("Edit(//wsl.localhost/Ubuntu/notes/me/**)");
@@ -81,25 +83,55 @@ describe("claude run", () => {
     }
   });
 
-  it("reads only the Markdown of the project folders, and names their files", async () => {
-    expect(readRule("C:\\Projects\\app\\")).toBe("Read(//c/Projects/app/**/*.md)");
-    expect(readRule("\\\\wsl.localhost\\Ubuntu\\home\\me")).toBe("Read(//wsl.localhost/Ubuntu/home/me/**/*.md)");
-    expect(readRule("/home/me")).toBe("Read(//home/me/**/*.md)");
-    for (const bad of ["C:\\", "/home", "\\\\wsl.localhost\\Ubuntu", "C:\\a\\..\\b", "C:\\a*", "C:\\a)b"]) expect(readRule(bad)).toBeNull();
+  it("writes in the folder of every site, and keeps the routine, the chats and finished analyses as they are", () => {
+    const places = { dir: "C:\\Notes", folder: "career/signal", folders: ["career/x", "career/linkedin", "career/signal"] };
+    for (const { allow, deny } of [runSettings(places, "").permissions, readSettings([], "never", places).permissions]) {
+      expect(allow.filter((r) => r.startsWith("Edit"))).toEqual(["Edit(//c/Notes/career/x/**)", "Edit(//c/Notes/career/linkedin/**)", "Edit(//c/Notes/career/signal/**)"]);
+      expect(deny).toEqual(expect.arrayContaining(["Edit(//c/Notes/career/signal/_routine.md)", "Edit(//c/Notes/career/signal/_chats/**)", "Edit(//c/Notes/career/x/_analysis-*.md)"]));
+    }
+  });
+
+  it("reads the notes and code of the project folders by kind of file, never one that may hold a key", async () => {
+    expect(folderRule("C:\\Projects\\app\\")).toBe("//c/Projects/app/**");
+    expect(folderRule("\\\\wsl.localhost\\Ubuntu\\home\\me")).toBe("//wsl.localhost/Ubuntu/home/me/**");
+    expect(folderRule("/home/me")).toBe("//home/me/**");
+    for (const bad of ["C:\\", "/home", "\\\\wsl.localhost\\Ubuntu", "C:\\a\\..\\b", "C:\\a*", "C:\\a)b"]) expect(folderRule(bad)).toBeNull();
 
     const app = path.join(dir, "app");
-    mkdirSync(path.join(app, "docs"), { recursive: true });
-    for (const f of ["CHANGELOG.md", ".env", "docs/results.md"]) writeFileSync(path.join(app, f), "x");
+    for (const f of ["CHANGELOG.md", ".env", "docs/results.csv", "src/main.cpp", "src/secrets.py", "config.json", "key.pem", "node_modules/a/b.js", ".git/notes.txt"]) {
+      mkdirSync(path.dirname(path.join(app, f)), { recursive: true });
+      writeFileSync(path.join(app, f), "x");
+    }
     const gone = path.join(dir, "gone");
-    expect(await projectRules([app, gone])).toContain(`- ${app}: CHANGELOG.md, docs/results.md\n- ${gone}: could not be opened`);
+    expect(projectRules(await openProjects([app, gone]))).toContain(`- ${app}: CHANGELOG.md, docs/results.csv, src/main.cpp\n- ${gone}: could not be opened`);
     expect(parseRunInput({ ...input, projects: [app] }).projects).toEqual([app]);
     for (const projects of [["app"], [3], "x", Array(21).fill(app)]) expect(() => parseRunInput({ ...input, projects })).toThrow();
 
-    const events: RunEvent[] = [];
     cli.lines = [{ type: "result", is_error: false, result: "ok" }];
-    await runClaude({ ...input, projects: [app] }, (e) => events.push(e), new AbortController().signal, "claude");
-    expect(cli.args.find((a) => a.startsWith("--append-system-prompt="))).toContain("docs/results.md");
-    expect(cli.args.find((a) => a.startsWith("--settings="))).toContain(readRule(app)!);
+    const go = async (resume: boolean) => {
+      await runClaude({ ...input, projects: [app], resume }, () => undefined, new AbortController().signal, "claude");
+      const { allow, deny } = JSON.parse(cli.args.find((a) => a.startsWith("--settings="))!.slice(11)).permissions as { allow: string[]; deny: string[] };
+      return { reads: allow.filter((r) => r.startsWith("Read(//")), deny, text: JSON.parse(cli.stdin).message.content[0].text as string };
+    };
+    const first = await go(false);
+    expect(first.reads).toEqual([".md", ".csv", ".cpp"].map((kind) => `Read(${folderRule(app)}/*${kind})`));
+    expect(first.deny).toEqual(expect.arrayContaining(["Read(//**/.env*)", "Read(//**/*secret*)", "Read(//**/.git/**)"]));
+    expect(first.text).toContain("docs/results.csv");
+    expect(first.text.endsWith("\n\nRun")).toBe(true);
+    expect((await go(true)).text).toBe("Run");
+  });
+
+  it("keeps the session of a chat, which may change notes, with its model and effort", async () => {
+    cli.lines = [{ type: "result", is_error: false, result: "ok" }];
+    const chat = { ...input, mode: "chat" as const, model: "opus", effort: "high" };
+    await runClaude(chat, () => undefined, new AbortController().signal, "claude");
+    expect(cli.args).toEqual(expect.arrayContaining(["--no-chrome", "--model=opus", "--effort=high", `--session-id=${session}`]));
+    expect(cli.args).not.toContain("--no-session-persistence");
+    await runClaude({ ...chat, resume: true }, () => undefined, new AbortController().signal, "claude");
+    expect(cli.args).toContain(`--resume=${session}`);
+    cli.lines = [];
+    cli.stderr = "No conversation found with session ID";
+    await expect(runClaude({ ...chat, resume: true }, () => undefined, new AbortController().signal, "claude")).rejects.toThrow("Start a new one");
   });
 
   it("reports steps, saved notes and the last message", async () => {
@@ -149,11 +181,9 @@ describe("claude run", () => {
     expect(cli.args).toContain("--no-session-persistence");
     expect(cli.args).not.toContain("--chrome");
     const { permissions } = JSON.parse(cli.args.find((a) => a.startsWith("--settings="))!.slice(11));
-    expect(permissions.allow).toEqual(expect.arrayContaining(["Skill", readRule(app), "Bash(gh api repos/*)"]));
+    expect(permissions.allow).toEqual(expect.arrayContaining(["Skill", "Bash(gh api repos/*)"]));
     expect(permissions.allow.join()).not.toMatch(/Edit|Write/);
     expect(permissions.deny).toContain("Bash(gh api * -X*)");
-    await runClaude({ ...input, mode: "chat", model: "opus" }, () => undefined, new AbortController().signal, "claude");
-    expect(cli.args).toEqual(expect.arrayContaining(["--no-chrome", "--model=opus", "--tools=Read,Glob,Grep,Skill,Bash"]));
   });
 
   it("sends attached images, and only those of a chat", async () => {

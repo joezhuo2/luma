@@ -77,10 +77,10 @@ export function RepliesCard({ w, h, settings }: CardProps) {
   const site = useSite(settings);
   const page = useContext(SignalPage);
   const onReels = site === INSTAGRAM;
-  const { folder, loading, error } = usePosts();
+  const { folders, loading, error } = usePosts();
   const ready = !loading && !error;
-  const replies = useReplies(folder, ready && !onReels);
-  const comments = useReelComments(folder, ready && onReels);
+  const replies = useReplies(folders, ready && !onReels);
+  const comments = useReelComments(folders, ready && onReels);
   const open = onReels
     ? comments.value.filter((c) => c.state === "open").map((c) => ({ key: c.id, from: c.from, text: c.text, at: c.at }))
     : replies.replies.filter((r) => r.platform === site && r.state === "open").map((r) => ({ key: r.url, from: r.from, text: r.text, at: r.at }));
@@ -181,11 +181,11 @@ export function WeeksCard({ w, h, settings }: CardProps) {
 }
 
 export function PrioritiesCard({ w, h }: CardProps) {
-  const { folder, loading, error } = usePosts();
+  const { folders, loading, error } = usePosts();
   const openNote = useOpenNote();
   return (
     <SignalFrame icon={Flag} loading={loading} error={error}>
-      <Priorities folder={folder} onOpen={openNote} size={{ w, h }} />
+      <Priorities folders={folders} onOpen={openNote} size={{ w, h }} />
     </SignalFrame>
   );
 }
@@ -194,11 +194,11 @@ const logOf = (site: Site) => (site === INSTAGRAM ? "_reel-log.md" : undefined);
 
 export function LastRunCard({ w, h, settings }: CardProps) {
   const site = useSite(settings);
-  const { folder, loading, error } = usePosts();
+  const { folders, loading, error } = usePosts();
   const openNote = useOpenNote();
   return (
     <SignalFrame icon={History} loading={loading} error={error}>
-      <LastRun folder={folder} file={logOf(site)} onOpen={openNote} size={{ w, h }} />
+      <LastRun folders={folders} file={logOf(site)} onOpen={openNote} size={{ w, h }} />
     </SignalFrame>
   );
 }
@@ -206,18 +206,19 @@ export function LastRunCard({ w, h, settings }: CardProps) {
 function LessonsOf({ site, rules = true, size }: { site: Site; rules?: boolean; size?: { w: number; h: number } }) {
   const page = useContext(SignalPage);
   const openNote = useOpenNote();
-  const { posts, folder, loading, error } = usePosts();
+  const { posts, folders, loading, error } = usePosts();
   const { reels } = useReels();
   const onReels = site === INSTAGRAM;
   const ready = !loading && !error;
-  const ofPosts = useLessons(folder, ready && !onReels);
-  const ofReels = useReelLessons(folder, ready && onReels);
+  const platform = site === INSTAGRAM ? "x" : site;
+  const ofPosts = useLessons(folders, platform, ready && !onReels);
+  const ofReels = useReelLessons(folders, ready && onReels);
   const learning = page && (page.site === INSTAGRAM) === onReels ? page.learning : NO_LEARNING;
   if (onReels ? ofReels.loading : !ofPosts.read && !ofPosts.error) return <SkeletonLines count={4} />;
   return onReels ? (
-    <Lessons size={size} rules={[]} learned={ofReels.value.learned} updated={ofReels.value.updated} rated={ratedReels(reels).length} need={MIN_REELS} unit="reel" busy={learning.busy} error={learning.error ?? (ofReels.error ? errorText(ofReels.error) : null)} onOpen={() => openNote(reelLessonsPath(folder))} />
+    <Lessons size={size} rules={[]} learned={ofReels.value.learned} updated={ofReels.value.updated} rated={ratedReels(reels).length} need={MIN_REELS} unit="reel" busy={learning.busy} error={learning.error ?? (ofReels.error ? errorText(ofReels.error) : null)} onOpen={() => openNote(reelLessonsPath(folders))} />
   ) : (
-    <Lessons size={size} rules={rules ? ofPosts.rules : []} learned={ofPosts.learned} updated={ofPosts.updated} rated={ratedPosts(posts).length} busy={learning.busy} error={learning.error ?? (ofPosts.error ? errorText(ofPosts.error) : null)} onOpen={() => openNote(lessonsPath(folder))} />
+    <Lessons size={size} rules={rules ? ofPosts.rules : []} learned={ofPosts.learned} updated={ofPosts.updated} rated={ratedPosts(posts).length} busy={learning.busy} error={learning.error ?? (ofPosts.error ? errorText(ofPosts.error) : null)} onOpen={() => openNote(lessonsPath(folders, platform))} />
   );
 }
 
@@ -248,10 +249,10 @@ const PROBLEM: Record<string, string> = { comments: "Your comments note", replie
 
 function InfoTab({ tab, site }: { tab: Info; site: Site }) {
   const openNote = useOpenNote();
-  const { folder } = usePosts();
+  const { folders } = usePosts();
   const { posts, reels } = useItems(site);
-  if (tab === "last-run") return <LastRun folder={folder} file={logOf(site)} onOpen={openNote} />;
-  if (tab === "priorities") return <Priorities folder={folder} onOpen={openNote} />;
+  if (tab === "last-run") return <LastRun folders={folders} file={logOf(site)} onOpen={openNote} />;
+  if (tab === "priorities") return <Priorities folders={folders} onOpen={openNote} />;
   if (tab === "lessons") return <LessonsOf site={site} />;
   return site === INSTAGRAM ? <ReelResults reels={reels} /> : <Results posts={posts.filter((p) => p.platform === site)} />;
 }
@@ -272,10 +273,10 @@ function TabBody({ tab, site, note, rows, empty }: { tab: string; site: Site; no
 
 function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) {
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
-  const { posts, answers, folder } = usePosts();
-  const comments = useComments(folder, true);
-  const replies = useReplies(folder, true);
-  const studied = useStudied(folder, site, true);
+  const { posts, answers, folders } = usePosts();
+  const comments = useComments(folders, true);
+  const replies = useReplies(folders, true);
+  const studied = useStudied(folders, site, true);
   const mine = comments.comments.filter((c) => c.platform === site);
   const waiting = replies.replies.filter((r) => r.platform === site && r.state === "open");
   const inTab = (t: Tab) => [...posts, ...answers].filter((p) => p.platform === site && (p.kind === "post" ? p.status === t : p.status === "dropped" && t === "dropped"));
@@ -300,10 +301,10 @@ function PostTabs({ site, settings }: { site: Platform; settings: CardValues }) 
 function ReelTabs({ settings }: { settings: CardValues }) {
   const [saved, setTab] = useStored<string>("luna-posts-reel-tab", "idea");
   const tab = reelTabOf(saved);
-  const { folder } = usePosts();
+  const { folders } = usePosts();
   const { reels } = useReels();
-  const commentsNote = useReelComments(folder, true);
-  const studiedNote = useStudied(folder, INSTAGRAM, true);
+  const commentsNote = useReelComments(folders, true);
+  const studiedNote = useStudied(folders, INSTAGRAM, true);
   const comments = commentsNote.value.filter((c) => c.state === "open");
   const inTab = (t: ReelTab) => reels.filter((r) => tabOf(r) === t);
   const count = (t: ReelTab) => (t === "comments" ? comments.length : t === "studied" ? studiedNote.list.length : inTab(t).length);

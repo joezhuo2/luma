@@ -156,6 +156,7 @@ pub fn run() {
       portal::portal_prune,
       portal::reader::posts_read,
       portal::reader::reels_read,
+      portal::reader::reel_watch,
       portal::reader::cart_read,
       reels::reels_scan,
       reels::reels_file,

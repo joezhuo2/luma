@@ -1,20 +1,21 @@
+import { guideNotes, hasOwnFolder, isInside, postFolders, signalFolders, siteNote, useFolderChoice, type SignalFolders } from "./folders";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchRawNote, fetchVaultNotes, useVaultNotes } from "@/hooks/useVault";
 import { askAi } from "@/lib/ai/ai";
-import { useAssistantAi } from "@/lib/settings/assistantSettings";
+import { useTaskAi } from "@/lib/settings/taskAi";
 import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
 import type { VaultNote } from "@/lib/obsidian/vaultCore";
 import { readStored, writeStored } from "@/lib/data/stored";
-import { EVERY_NOTE, homeFolder } from "@/modules/jobs/useJobs";
+import { EVERY_NOTE } from "@/modules/jobs/useJobs";
 import { errorText } from "@/modules/observatory/errorText";
-import { learnDelay, lessonsNote, LESSONS_FILE, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";
-import { commentsPath, readComments } from "./comments";
-import { COMMENT_TYPE, postFrom, type Post } from "./model";
-import { readReplies, repliesPath, type Reply } from "./replies";
+import { learnDelay, lessonsNote, MIN_RATED, numbers, numbersText, readLessons, ratedPosts, rejectedText, type Lessons } from "./lessons";
+import { readComments } from "./comments";
+import { COMMENT_TYPE, postFrom, type Platform, type Post } from "./model";
+import { readReplies, type Reply } from "./replies";
 import { learnInput, parseLessons } from "./postsAi";
-import { readRules } from "./rules";
+import { readRules, rulesPath } from "./rules";
 
 type Listed = Pick<VaultNote, "path" | "mtime" | "frontmatter">;
 
@@ -22,6 +23,7 @@ const cache = new Map<string, { mtime: number; post: Post | null }>();
 
 export const isPostNote = (n: Listed) => n.frontmatter.type === "post";
 export const isAnswerNote = (n: Listed) => n.frontmatter.type === COMMENT_TYPE;
+export const cardNotes = <T extends Listed>(notes: T[], folders: SignalFolders) => notes.filter((n) => (isPostNote(n) || isAnswerNote(n)) && isInside(folders, n.path));
 
 export async function loadPosts(notes: Listed[]): Promise<Post[]> {
   const posts = await Promise.all(
@@ -43,17 +45,19 @@ const NO_REPLIES: Reply[] = [];
 export function usePosts() {
   const listing = useVaultNotes(EVERY_NOTE);
   const notes = listing.data?.notes;
-  const { listed, paths, folder, guides, signature } = useMemo(() => {
+  const choice = useFolderChoice();
+  const { listed, paths, folders, guides, signature } = useMemo(() => {
     const all = (notes ?? []).map((n) => n.path);
-    const posts = (notes ?? []).filter((n) => isPostNote(n) || isAnswerNote(n));
+    const folders = signalFolders(all, choice);
+    const posts = cardNotes(notes ?? [], folders);
     return {
       listed: posts,
       paths: all,
-      folder: homeFolder(all, "posts", "Posts"),
-      guides: all.filter((p) => /(^|\/)(x-scoreboard|post-performance-rules)\.md$/i.test(p)),
+      folders,
+      guides: { x: guideNotes(all, folders, "x"), linkedin: guideNotes(all, folders, "linkedin") },
       signature: posts.map((n) => `${n.path}:${n.mtime}`).sort().join("|"),
     };
-  }, [notes]);
+  }, [notes, choice]);
   const query = useQuery({ queryKey: ["vault", "posts", signature], queryFn: () => loadPosts(listed), enabled: !!notes, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000 });
   const { posts, answers } = useMemo(() => {
     const all = query.data ?? NO_POSTS;
@@ -63,7 +67,7 @@ export function usePosts() {
     posts,
     answers,
     paths,
-    folder,
+    folders,
     guides,
     loading: listing.isLoading || (!!notes && query.isLoading),
     error: notes ? (query.data ? null : query.error) : listing.error,
@@ -73,21 +77,31 @@ export function usePosts() {
 export const readGuides = async (paths: string[]) =>
   (await Promise.all(paths.slice(0, 4).map((path) => fetchRawNote(path).then((r) => ({ path, text: r.content }), () => null)))).filter((n): n is { path: string; text: string } => !!n);
 
-export function useComments(folder: string, enabled: boolean) {
-  const query = useQuery({ queryKey: ["vault", "comments", folder], queryFn: async () => readComments((await readNoteOrNull(commentsPath(folder)))?.content ?? null), enabled });
+const readEach = async <T extends { platform: Platform }>(folders: SignalFolders, name: "comments" | "replies", read: (raw: string | null) => T[]) =>
+  (await Promise.all(postFolders(folders).map(async ({ sites }) => read((await readNoteOrNull(siteNote(folders, sites[0]!, name)))?.content ?? null).filter((n) => sites.includes(n.platform))))).flat();
+export const loadComments = async (folders: SignalFolders) => (await readEach(folders, "comments", readComments)).sort((a, b) => b.at.localeCompare(a.at));
+export const loadReplies = async (folders: SignalFolders) => (await readEach(folders, "replies", readReplies)).sort((a, b) => b.at.localeCompare(a.at));
+
+export function useComments(folders: SignalFolders, enabled: boolean) {
+  const query = useQuery({ queryKey: ["vault", "comments", folders], queryFn: () => loadComments(folders), enabled });
   return { comments: query.data ?? [], loading: enabled && query.isLoading, error: query.data ? null : query.error };
 }
 
-export function useReplies(folder: string, enabled: boolean) {
-  const query = useQuery({ queryKey: ["vault", "post-replies", folder], queryFn: async () => readReplies((await readNoteOrNull(repliesPath(folder)))?.content ?? null), enabled });
+export function useReplies(folders: SignalFolders, enabled: boolean) {
+  const query = useQuery({ queryKey: ["vault", "post-replies", folders], queryFn: () => loadReplies(folders), enabled });
   return { replies: query.data ?? NO_REPLIES, loading: enabled && query.isLoading, error: query.data ? null : query.error };
 }
 
-export const lessonsPath = (folder: string) => `${folder}/${LESSONS_FILE}`;
+export const lessonsPath = (folders: SignalFolders, platform: Platform) => siteNote(folders, platform, "lessons");
 
-export function useLessons(folder: string, enabled: boolean) {
-  const query = useQuery({ queryKey: ["vault", "lessons", folder], queryFn: async () => (await readNoteOrNull(lessonsPath(folder)))?.content ?? null, enabled });
-  return useMemo(() => ({ ...readLessons(query.data ?? null), rules: readRules(query.data ?? null), read: query.isSuccess, error: query.data === undefined ? query.error : null }), [query.data, query.isSuccess, query.error]);
+export async function loadLessons(folders: SignalFolders, platform: Platform) {
+  const [lessons, rules] = await Promise.all([lessonsPath(folders, platform), rulesPath(folders, platform)].map(async (path) => (await readNoteOrNull(path))?.content ?? null));
+  return { lessons: lessons ?? null, rules: readRules(rules ?? null, hasOwnFolder(folders, platform)) };
+}
+
+export function useLessons(folders: SignalFolders, platform: Platform, enabled: boolean) {
+  const query = useQuery({ queryKey: ["vault", "lessons", lessonsPath(folders, platform)], queryFn: () => loadLessons(folders, platform), enabled });
+  return useMemo(() => ({ ...readLessons(query.data?.lessons ?? null), rules: query.data?.rules ?? [], read: query.isSuccess, error: query.data === undefined ? query.error : null }), [query.data, query.isSuccess, query.error]);
 }
 
 const SETTLE_OPEN_MS = 5000;
@@ -123,23 +137,28 @@ export function useLearner(name: string, ready: boolean, learn: () => Promise<st
   return { touch, ...state };
 }
 
-export function useLearning({ posts, folder, guides, ready, onLearned }: { posts: Post[]; folder: string; guides: string[]; ready: boolean; onLearned: () => void }) {
-  const ai = useAssistantAi("signal");
+export function useLearning({ posts: all, folders, guides, ready, onLearned }: { posts: Post[]; folders: SignalFolders; guides: Record<Platform, string[]>; ready: boolean; onLearned: () => void }) {
+  const ai = useTaskAi("signal-learn");
   return useLearner("posts", ready, async () => {
     let error: string | null = null;
     try {
-      let learned: Lessons | null = null;
-      const rated = ratedPosts(posts);
-      const rejected = rejectedText(posts);
-      if (ai && (rated.length >= MIN_RATED || rejected)) {
-        try {
-          const before = (await readNoteOrNull(lessonsPath(folder)))?.content ?? null;
-          learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: readLessons(before).learned, rules: readRules(before), notes: await readGuides(guides) })));
-        } catch (err) {
-          error = errorText(err);
+      for (const { sites } of postFolders(folders)) {
+        const site = sites[0]!;
+        const posts = all.filter((p) => sites.includes(p.platform));
+        let learned: Lessons | null = null;
+        const rated = ratedPosts(posts);
+        const rejected = rejectedText(posts);
+        if (!posts.length && sites.length < 2) continue;
+        if (ai && (rated.length >= MIN_RATED || rejected)) {
+          try {
+            const { lessons, rules } = await loadLessons(folders, site);
+            learned = parseLessons(await askAi(learnInput(ai, { posts: rated, numbers: numbersText(numbers(posts)), rejected, lessons: readLessons(lessons).learned, rules, notes: await readGuides(guides[site]) })));
+          } catch (err) {
+            error = errorText(err);
+          }
         }
+        await changeNote(lessonsPath(folders, site), (raw) => lessonsNote(raw, posts, learned, toLocalDateStr()));
       }
-      await changeNote(lessonsPath(folder), (raw) => lessonsNote(raw, posts, learned, toLocalDateStr()));
     } finally {
       onLearned();
     }
@@ -147,4 +166,8 @@ export function useLearning({ posts, folder, guides, ready, onLearned }: { posts
   });
 }
 
-export const queuedPosts = async () => (await loadPosts((await fetchVaultNotes()).filter((n) => isPostNote(n) && n.status === "queued"))).filter((p) => p.status === "queued");
+export async function queuedPosts() {
+  const notes = await fetchVaultNotes();
+  const folders = signalFolders(notes.map((n) => n.path));
+  return (await loadPosts(notes.filter((n) => isPostNote(n) && n.status === "queued" && isInside(folders, n.path)))).filter((p) => p.status === "queued");
+}

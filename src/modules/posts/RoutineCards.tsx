@@ -1,3 +1,4 @@
+import type { SignalFolders } from "./folders";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
@@ -68,13 +69,13 @@ export function PanelBody({ detail, open, onOpen, children }: { detail?: string;
 }
 
 interface Props {
-  folder: string;
+  folders: SignalFolders;
   onOpen: (path: string) => void;
   size?: CardSize;
 }
 
-export const LastRun = ({ folder, onOpen, size, file = LOG_FILE }: Props & { file?: string }) => (
-  <NotePanel path={`${folder}/${file}`} open="Open the log" empty="No run yet. Press Run today and what it decided shows here." size={size} onOpen={onOpen}>
+export const LastRun = ({ folders, onOpen, size, file = LOG_FILE }: Props & { file?: string }) => (
+  <NotePanel path={`${folders.shared}/${file}`} open="Open the log" empty="No run yet. Press Run today and what it decided shows here." size={size} onOpen={onOpen}>
     {(raw) => {
       const run = latestRun(raw);
       return run && { detail: formatDay(run.day), text: run.text || "Nothing was written down." };
@@ -82,8 +83,8 @@ export const LastRun = ({ folder, onOpen, size, file = LOG_FILE }: Props & { fil
   </NotePanel>
 );
 
-export const Priorities = ({ folder, onOpen, size }: Props) => (
-  <NotePanel path={`${folder}/${PRIORITIES_FILE}`} open="Open the priorities note" empty="No priorities yet. Run today makes the note, then you fill in your goal and pace." size={size} onOpen={onOpen}>
+export const Priorities = ({ folders, onOpen, size }: Props) => (
+  <NotePanel path={`${folders.shared}/${PRIORITIES_FILE}`} open="Open the priorities note" empty="No priorities yet. Run today makes the note, then you fill in your goal and pace." size={size} onOpen={onOpen}>
     {(raw) => {
       const text = bodyOf(raw);
       return text ? { text } : null;

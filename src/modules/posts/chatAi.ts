@@ -1,3 +1,4 @@
+import { isInside, type SignalFolders } from "./folders";
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { fetchGithubActivity } from "@/lib/orbit/activity";
 import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai/ai";
@@ -10,17 +11,17 @@ import { DATA_RULE, wrap } from "@/modules/jobs/prompt";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { imagePart, type AiImage } from "@/modules/observatory/aiImages";
 import { CHAT_RULE, cardLabel, withoutCardText } from "./answerCards";
-import { readComments, commentsPath, type Comment } from "./comments";
+import type { Comment } from "./comments";
 import { numbers, numbersText, readLessons } from "./lessons";
 import { editPost, EMPTY_POST, firstLine, noteId, OPENINGS, PLATFORM_LABEL, PLATFORMS, POST_LIMIT, postFrom, postNote, postSlug, repairNote, reword, siteOf, toOpening, type Opening, type Platform, type Post, type PostFields } from "./model";
-import { activityText, CHECK_RULE, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, LINKEDIN_RULE, MAX_RULES, noDashes, postLine, ruleList, sentText, SKILL_RULE, str, unknownNumbers, VOICE } from "./postsAi";
-import { reelLabel, reelsHome } from "./reels/model";
+import { activityText, checkedNumbers, CHECKED_SHAPE, extra, fitsPlatform, MAX_GUIDE, MAX_RULES, noDashes, postLine, ruleList, sentText, str, unknownNumbers, VOICE } from "./postsAi";
+import { reelLabel } from "./reels/model";
 import { readReel } from "./reels/useReels";
-import { readReplies, repliesPath, replyId, postOf, type Reply } from "./replies";
-import { NOTIFICATIONS, PRIORITIES_FILE } from "./routine";
-import { cleanRule, readRules } from "./rules";
+import { replyId, postOf, type Reply } from "./replies";
+import { PRIORITIES_FILE } from "./routine";
+import { cleanRule } from "./rules";
 import { loadStudied, MAX_STUDIED_TEXT, studiedText, type Studied } from "./studied";
-import { isAnswerNote, isPostNote, lessonsPath, loadPosts, readGuides } from "./usePosts";
+import { cardNotes, loadComments, loadLessons, loadPosts, loadReplies, readGuides } from "./usePosts";
 import { errorText } from "@/lib/values";
 
 const FENCE = "```luna";
@@ -29,7 +30,7 @@ const MAX_TURNS = 24;
 const ACTIVITY_MS = 10 * 60_000;
 
 export interface Studio {
-  folder: string;
+  folders: SignalFolders;
   paths: string[];
   posts: Post[];
   answers: Post[];
@@ -54,29 +55,28 @@ export async function recentWork(): Promise<string> {
   return facts;
 }
 
-export async function readStudio(folder: string, guides: string[]): Promise<Studio> {
-  const read = async (path: string) => (await readNoteOrNull(path))?.content ?? null;
+export async function readStudio(folders: SignalFolders, platform: Platform, guides: string[]): Promise<Studio> {
   const notes = await fetchVaultNotes();
   const [all, comments, replies, learned, priorities, facts, guideTexts, studied] = await Promise.all([
-    loadPosts(notes.filter((n) => isPostNote(n) || isAnswerNote(n))),
-    read(commentsPath(folder)),
-    read(repliesPath(folder)),
-    read(lessonsPath(folder)),
-    read(`${folder}/${PRIORITIES_FILE}`),
+    loadPosts(cardNotes(notes, folders)),
+    loadComments(folders),
+    loadReplies(folders),
+    loadLessons(folders, platform),
+    readNoteOrNull(`${folders.shared}/${PRIORITIES_FILE}`),
     recentWork(),
     readGuides(guides),
-    loadStudied(folder).catch(() => []),
+    loadStudied(folders, platform).catch(() => []),
   ]);
   return {
-    folder,
+    folders,
     paths: notes.map((n) => n.path),
     posts: all.filter((p) => p.kind === "post"),
     answers: all.filter((p) => p.kind === "comment"),
-    comments: readComments(comments),
-    replies: readReplies(replies),
-    rules: readRules(learned),
-    lessons: readLessons(learned).learned,
-    priorities: priorities ?? "",
+    comments,
+    replies,
+    rules: learned.rules,
+    lessons: readLessons(learned.lessons).learned,
+    priorities: priorities?.content ?? "",
     facts,
     guides: guideTexts,
     studied,
@@ -118,7 +118,7 @@ function studioText(s: Studio): string {
     wrap("drafts", newest(open).slice(0, 40).map(draftText).join("\n\n"), 24_000),
     waiting.length && wrap("replies", waiting.slice(0, 40).map((r) => replyText(r, s)).join("\n\n"), 16_000),
     s.comments.length && wrap("comments", s.comments.slice(0, 20).map(commentLine).join("\n\n"), 8000),
-    ...s.guides.map((n) => wrap("note", `${n.path}\n${n.text}`, 6000)),
+    ...s.guides.map((n) => wrap("note", `${n.path}\n${n.text}`, MAX_GUIDE)),
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -129,16 +129,7 @@ const studiedPart = (s: Studio, platform: Platform) => {
   return text && wrap("studied", text, MAX_STUDIED_TEXT);
 };
 
-const CODE_RULES = [
-  "What you can do before you answer:",
-  "- Read the notes of the user's vault, which is your folder, and the project folders you were given. When you have Chrome, read pages there: open, read and close them, on x.com, linkedin.com, github.com and links the user gives you. Never post, send, like, follow or submit anything there: the user does that. Read GitHub with `gh api`. You cannot change a file: the block below saves things.",
-  `- ${SKILL_RULE}`,
-  `- ${LINKEDIN_RULE}`,
-  `- When the user asks about new comments, replies, mentions or notifications, or whom to answer: ${NOTIFICATIONS} Save each answer with "reply" when the person is in <replies>, else with "comment".`,
-  "- Only your last message is shown, so write the whole answer and the block there, after your last tool.",
-];
-
-const chatSystem = (platform: Platform, now: Date, code = false) =>
+const chatSystem = (platform: Platform, now: Date) =>
   [
     "You are the chat inside The Signal, the user's own studio for X and LinkedIn posts. You answer questions about how their posts, comments and replies did, and you write posts, comments and responses with them.",
     DATA_RULE,
@@ -146,16 +137,12 @@ const chatSystem = (platform: Platform, now: Date, code = false) =>
     "How to answer:",
     "- Short and direct, in plain words. Use the real numbers and name the post you mean. Say so when the numbers are too few to tell.",
     "- <posts> are published, <drafts> are not, <replies> are people waiting for an answer, <comments> are what the user wrote under other people's posts, <facts> is their work of the last 7 days, <studied> is what other people's best posts can teach them: borrow structure from it, never words or numbers.",
-    ...(code ? CODE_RULES : []),
     "Rules for everything you write for them:",
-    code
-      ? "- Claim only what <facts>, their posts, the user in this chat, or a note, page or repository you read says. Never invent a number, a result, a reason or a feeling. When something is missing, look it up, and ask only for what the user alone can know."
-      : "- Claim only what <facts>, their posts or the user in this chat says. Never invent a number, a result, a reason or a feeling. When something is missing, ask.",
-    ...(code ? [`- ${CHECK_RULE} A number the user gave you may stay when no source has it.`] : []),
+    "- Claim only what <facts>, their posts or the user in this chat says. Never invent a number, a result, a reason or a feeling. When something is missing, ask.",
     `- ${VOICE}`,
     "- The first line of a post has to work alone.",
-    `- X posts, comments and responses: aim for under ${POST_LIMIT.x} characters. LinkedIn posts: 400 to 1300 characters with blank lines between short paragraphs. LinkedIn comments: under 600.`,
-    "- Follow <rules>, then <lessons>.",
+    `- X posts, comments and responses: aim for under ${POST_LIMIT.x} characters. LinkedIn posts: blank lines between short paragraphs. LinkedIn comments: under 600.`,
+    "- Follow <rules> and the user's own <note>s, then <lessons>. They win over the lines above about style, hooks and length.",
     "You cannot publish anything. To save or change something in The Signal, end your answer with one block like this and nothing after it:",
     `${FENCE}`,
     `[{"do": "post", "platform": "x", "idea": "label of up to 8 words", "opening": "${OPENINGS.join("|")}", "text": "...", "media": "...", "first_comment": "..."}]`,
@@ -166,7 +153,6 @@ const chatSystem = (platform: Platform, now: Date, code = false) =>
     '- {"do": "comment", "platform", "to": who, "link": link to their post when known, "about": what they wrote, "text", "options"?, "why"?, "warning"?} saves a comment on someone else\'s post.',
     '- {"do": "edit", "id": id from <drafts>, "text"?, "status"?: "draft", "queued" or "dropped", "scheduled"?: "YYYY-MM-DDTHH:MM", and any other field above that its kind has} changes a saved draft. queued needs a time that is still ahead, and only posts can be queued. options is only for comments and responses, and media, first_comment, best_time, hold_back and hold_until only for posts. text is always the whole new text.',
     '- {"do": "rule", "text": one short sentence} offers a rule for every later draft. Offer it when the user corrects your writing in a way that should last, and never for a one-off wish.',
-    ...(code ? [`- Every item that has a text with numbers in it also takes ${CHECKED_SHAPE}. List only numbers you really found at their source today.`] : []),
     "Use the block only when the user asked for something to be written or changed, or when you offer a rule. Never say something is posted.",
     CHAT_RULE,
   ].join("\n");
@@ -265,9 +251,9 @@ export async function settled(text: string, sources: AskSource[], earlier: strin
   return { text: left || "Done.", ...(all.length && { sources: all }) };
 }
 
-export async function draftRefs(folder: string, paths: Iterable<string>): Promise<AskSource[]> {
-  const drafts = [...paths].filter((p) => p.startsWith(`${folder}/`) && !p.split("/").pop()!.startsWith("_"));
-  const [cards, reels] = await Promise.all([readCards(drafts), Promise.all(drafts.filter((p) => p.startsWith(`${reelsHome(folder)}/`)).map((p) => readReel(p).catch(() => null)))]);
+export async function draftRefs(folders: SignalFolders, paths: Iterable<string>): Promise<AskSource[]> {
+  const drafts = [...paths].filter((p) => isInside(folders, p) && !p.split("/").pop()!.startsWith("_"));
+  const [cards, reels] = await Promise.all([readCards(drafts), Promise.all(drafts.filter((p) => p.startsWith(`${folders.instagram}/`)).map((p) => readReel(p).catch(() => null)))]);
   return [...cards.map((p) => draftRef(p.path, p, p.text)), ...reels.flatMap((r) => (r ? [{ key: r.path, code: "reel", label: reelLabel(r) }] : []))];
 }
 
@@ -277,7 +263,7 @@ export async function applyActions(actions: ChatAction[], s: Studio, said: strin
   let known = "";
   const add = async (fields: PostFields, text: string, slug: string) => {
     const after = postNote(fields, text);
-    const path = await createNote(s.folder, slug, after, paths);
+    const path = await createNote(s.folders[fields.platform], slug, after, paths);
     paths.push(path);
     done.changes.push({ path, before: null, after });
     done.refs.push(draftRef(path, fields, text));
@@ -373,16 +359,10 @@ export function chatInput(ai: AssistantAi, s: Studio, turns: AskTurn[], platform
   return { ...ai, system: chatSystem(platform, now), messages, maxTokens: 8000 };
 }
 
-export function chatRunPrompt(s: Studio, turns: AskTurn[], platform: Platform, now: Date): string {
-  const kept = lastTurns(turns);
-  const pictures = chatPictures(turns);
-  const line = (t: AskTurn) => {
-    const at = (t.images ?? []).flatMap((path) => (pictures.includes(path) ? [`image ${pictures.indexOf(path) + 1}`] : []));
-    return `${turnText(t)}${at.length ? `\n[Attached: ${at.join(", ")}]` : ""}`;
-  };
-  const before = kept.slice(0, -1).map((t) => `${t.role === "user" ? "The user" : "You"}:\n${line(t)}`);
-  return [chatSystem(platform, now, true), studioText(s), studiedPart(s, platform), before.length ? `The chat so far:\n\n${before.join("\n\n")}` : "", `The user says now:\n${line(kept[kept.length - 1]!)}`].filter(Boolean).join("\n\n");
-}
+export const earlierText = (turns: AskTurn[]) =>
+  lastTurns(turns)
+    .map((t) => `${t.role === "user" ? "The user" : "You"}:\n${turnText(t)}`)
+    .join("\n\n");
 
 export function answersInput(ai: AssistantAi, s: Studio, replies: Reply[], platform: Platform): AskAiInput {
   const system = [

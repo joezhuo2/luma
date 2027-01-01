@@ -17,6 +17,8 @@ const MAX_POSTS: usize = 5000;
 const MAX_TEXT: usize = 30_000;
 const MAX_COVER: usize = 200_000;
 const MAX_NAME: usize = 400;
+const MAX_FRAMES: usize = 2 * 1024 * 1024;
+const MAX_SOUND: usize = 8 * 1024 * 1024;
 const SIGNED_OUT: &str = "signed-out";
 
 const READING: &str = "reading";
@@ -97,6 +99,23 @@ pub struct ReadReels {
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct Film {
+  code: String,
+  seconds: f64,
+  frames: String,
+  #[serde(default)]
+  sound: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub struct ReadFilm {
+  state: String,
+  posts: Vec<Film>,
+  #[serde(default)]
+  found: u32,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct CartLine {
   name: String,
   #[serde(default)]
@@ -167,6 +186,26 @@ impl Read for ReadReels {
         said.retain(|c| is_id(&c.id) && c.from.len() <= MAX_NAME && c.text.len() <= MAX_TEXT);
         said.truncate(MAX_SAID);
       }
+    }
+    self
+  }
+}
+
+impl Read for ReadFilm {
+  fn state(&self) -> &str {
+    &self.state
+  }
+
+  fn found(&self) -> u32 {
+    self.found
+  }
+
+  fn checked(mut self) -> Self {
+    let plain = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='));
+    self.posts.retain(|f| is_code(&f.code) && f.seconds.is_finite() && f.seconds > 0.0 && f.frames.len() <= MAX_FRAMES && f.frames.strip_prefix("data:image/jpeg;base64,").is_some_and(plain));
+    self.posts.truncate(1);
+    for f in &mut self.posts {
+      f.sound = f.sound.take().filter(|s| s.len() <= MAX_SOUND && plain(s));
     }
     self
   }
@@ -296,6 +335,21 @@ pub async fn reels_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, P
 }
 
 #[tauri::command]
+pub async fn reel_watch<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, PortalState>, code: String) -> Result<ReadFilm, String> {
+  if !is_code(&code) {
+    return Err("That is not the address of a reel".into());
+  }
+  let url = "https://www.instagram.com/robots.txt";
+  let script = format!("window.__lunaCode = \"{code}\";\n{}", include_str!("watch_instagram.js"));
+  let open: Result<ReadFilm, String> = read_in(&app, &state, data_dir(&app, "instagram-reader")?, url, script.clone(), INSTAGRAM, "watch").await;
+  let signed_in = data_dir(&app, INSTAGRAM)?;
+  if open.as_ref().is_ok_and(|p| p.state == "done") || !signed_in.is_dir() {
+    return open;
+  }
+  read_in(&app, &state, signed_in, url, script, INSTAGRAM, "watch").await
+}
+
+#[tauri::command]
 pub async fn cart_read<R: Runtime>(app: AppHandle<R>, state: tauri::State<'_, PortalState>, id: String, url: String) -> Result<ReadCart, String> {
   check_id(&id)?;
   let home = cart_home(&url)?;
@@ -358,6 +412,16 @@ mod tests {
     assert_eq!((page.posts.len(), page.posts[0].views, page.posts[0].said.as_ref().unwrap().len()), (1, Some(181), 1));
     assert!(is_name("somename") && is_name("a.b_1"));
     assert!(["", "a/b", "a\"b", "a b", "\\n"].iter().all(|n| !is_name(n)));
+  }
+
+  #[test]
+  fn films_are_checked() {
+    let film = |code: &str, frames: &str, sound: &str| format!(r#"{{"state":"done","posts":[{{"code":"{code}","seconds":9.5,"frames":"{frames}","sound":"{sound}"}}]}}"#);
+    let read = |json: String| page_from::<ReadFilm>(&json).unwrap().posts;
+    let good = read(film("DhjEQPjI8K7", "data:image/jpeg;base64,/9j+a=", "AAA="));
+    assert_eq!(good[0].sound.as_deref(), Some("AAA="));
+    assert_eq!(read(film("DhjEQPjI8K7", "data:image/jpeg;base64,/9j", "<x>"))[0].sound, None);
+    assert!(read(film("../x", "data:image/jpeg;base64,/9j", "")).is_empty() && read(film("DhjEQPjI8K7", "https://elsewhere/x.jpg", "")).is_empty());
   }
 
   #[test]

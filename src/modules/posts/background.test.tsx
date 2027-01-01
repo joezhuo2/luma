@@ -21,6 +21,7 @@ vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
 import PostReminder from "./PostReminder";
 import { POSTS_CHANGED } from "./queue";
 import { useLearning } from "./usePosts";
+import { OLD } from "./testFolders";
 
 const posts: Post[] = [1, 2, 3, 4, 5].map((n) => ({ ...EMPTY_POST, path: `p${n}.md`, text: `Post ${n}`, date: "2026-12-20T09:00", status: "posted", views: n * 10 }));
 
@@ -38,7 +39,7 @@ afterEach(() => vi.useRealTimers());
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe("learning", () => {
-  const start = () => renderHook(() => useLearning({ posts, folder: "Posts", guides: [], ready: true, onLearned: () => undefined }));
+  const start = () => renderHook(() => useLearning({ posts, folders: OLD, guides: { x: [], linkedin: [] }, ready: true, onLearned: () => undefined }));
 
   it("writes the numbers without an AI, once, then waits an hour", async () => {
     const { result } = start();
