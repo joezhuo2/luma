@@ -18,11 +18,13 @@
 //
 // Optional:
 //   CRYSTAL_SIGN_TIMESTAMP_URL  RFC 3161 server (default DigiCert's).
+//   CRYSTAL_SIGN_LOG          File that gets the output of a failed Azure signing,
+//                             which Tauri does not print.
 //   CRYSTAL_SIGN_REQUIRED=1     Fail instead of skipping when unconfigured.
 //   SIGNTOOL                    Full path to signtool.exe, when it is not on
 //                               PATH or in the Windows SDK's default folder.
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const file = process.argv[2];
@@ -48,12 +50,15 @@ if (!thumbprint && !pfx && !azure) {
 if (azure) {
   const command = [
     "$ErrorActionPreference = 'Stop'",
-    "Invoke-ArtifactSigning -Endpoint $env:CRYSTAL_SIGN_ENDPOINT -CodeSigningAccountName $env:CRYSTAL_SIGN_ACCOUNT -CertificateProfileName $env:CRYSTAL_SIGN_PROFILE -Files $env:CRYSTAL_SIGN_FILE -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -ExcludeWorkloadIdentityCredential $true -ExcludeManagedIdentityCredential $true",
+    "Invoke-ArtifactSigning -Endpoint $env:CRYSTAL_SIGN_ENDPOINT -CodeSigningAccountName $env:CRYSTAL_SIGN_ACCOUNT -CertificateProfileName $env:CRYSTAL_SIGN_PROFILE -Files $env:CRYSTAL_SIGN_FILE -FileDigest SHA256 -TimestampRfc3161 http://timestamp.acs.microsoft.com -TimestampDigest SHA256 -ExcludeWorkloadIdentityCredential -ExcludeManagedIdentityCredential",
   ].join("; ");
   const signed = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", command], {
-    stdio: "inherit",
+    encoding: "utf8",
     env: { ...process.env, CRYSTAL_SIGN_FILE: resolve(file) },
   });
+  const output = `${signed.stdout ?? ""}${signed.stderr ?? ""}${signed.error ?? ""}`;
+  console.log(output);
+  if (signed.status !== 0 && process.env.CRYSTAL_SIGN_LOG) appendFileSync(process.env.CRYSTAL_SIGN_LOG, `${file}\n${output}\n`);
   process.exit(signed.status ?? 1);
 }
 

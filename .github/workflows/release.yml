@@ -131,6 +131,12 @@ jobs:
           CRYSTAL_SIGN_ENDPOINT: https://eus.codesigning.azure.net/
           CRYSTAL_SIGN_ACCOUNT: CrystalFlux
           CRYSTAL_SIGN_PROFILE: CrystalFlux
+          CRYSTAL_SIGN_LOG: ${{ runner.temp }}\sign.log
+
+      - name: Why signing failed
+        if: failure()
+        shell: bash
+        run: cat "$RUNNER_TEMP/sign.log" 2> /dev/null || true
 
       - name: Check the signatures of the installer and what it installs
         shell: pwsh
