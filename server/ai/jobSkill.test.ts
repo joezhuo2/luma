@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { editRule } from "./claudeRun";
-import { importResume, parseSkillRun, readSkill, skillFolder, skillRules, skillSettings, skillStep, writeSkill } from "./jobSkill";
+import { dataFolder, importResume, parseSkillRun, readSkill, skillFolder, skillRules, skillSettings, skillStep, writeSkill } from "./jobSkill";
 
 const home = mkdtempSync(path.join(tmpdir(), "luna-skill-"));
 const dir = path.join(home, "Documents", "ai-job-application");
@@ -36,7 +36,7 @@ describe("job skill folder", () => {
   });
 
   it("keeps the old master resume and hands over what Claude has to rewrite", () => {
-    const send = (name: string, text: string) => importResume({ dir, name, data: Buffer.from(text).toString("base64") });
+    const send = (name: string, text: string) => importResume({ dir, name, content: Buffer.from(text).toString("base64") });
     const tex = "\\begin{document}\n%%BEGIN skills\n%%END skills\n\\end{document}";
     expect(send("cv.tex", tex)).toEqual({ path: "me/resume.tex", ready: true });
     const pdf = send("../cv.PDF", "%PDF-1.7 x");
@@ -47,15 +47,51 @@ describe("job skill folder", () => {
     for (const [name, text] of [["cv.docx", "x"], ["cv.pdf", "x"], ["cv.tex", "x"], ["cv.tex", ""]]) expect(() => send(name, text)).toThrow();
   });
 
+  it("finds the data folder in Settings, me.path, the vault and the job folder, in that order", () => {
+    const vault = path.join(home, "vault");
+    const at = (name: string) => path.join(vault, ...name.split("/"));
+    rmSync(vault, { recursive: true, force: true });
+    mkdirSync(vault);
+    expect(dataFolder(dir, vault)).toBe(path.join(dir, "me"));
+    mkdirSync(at("career/jobs/me"), { recursive: true });
+    expect(dataFolder(dir, vault)).toBe(at("career/jobs/me"));
+    expect(dataFolder(dir, "")).toBe(path.join(dir, "me"));
+    mkdirSync(at("jobs data"));
+    writeFileSync(path.join(dir, "me.path"), `\uFEFF${at("jobs data")}\r\n`);
+    expect(dataFolder(dir, vault)).toBe(at("jobs data"));
+    expect(dataFolder(dir, vault, "career/jobs/me")).toBe(at("career/jobs/me"));
+    for (const bad of ["gone", "../Documents", "C:/", ".."]) expect(() => dataFolder(dir, vault, bad)).toThrow("Settings, The Voyage");
+    for (const bad of [home, path.join(vault, "gone"), path.parse(home).root]) {
+      writeFileSync(path.join(dir, "me.path"), bad);
+      expect(() => dataFolder(dir, vault)).toThrow("me.path");
+    }
+  });
+
+  it("reads, writes and edits in the data folder of the vault, and tells Claude where it is", () => {
+    const vault = path.join(home, "vault");
+    const data = path.join(vault, "career", "jobs", "me");
+    rmSync(vault, { recursive: true, force: true });
+    mkdirSync(data, { recursive: true });
+    writeFileSync(path.join(data, "tracker.csv"), "v\n");
+    expect(readSkill({ dir, vault })).toMatchObject({ tracker: "v\n" });
+    writeSkill({ dir, vault, file: "tracker", before: "v\n", text: "w\n" });
+    expect(readFileSync(path.join(data, "tracker.csv"), "utf-8")).toBe("w\n");
+    expect(file("me/tracker.csv")).toBe("a\n");
+    const run = parseSkillRun({ dir, vault, text: "/search", session });
+    expect(run.data).toBe(data);
+    expect(skillSettings(dir, "never", data).permissions.allow.filter((r) => r.startsWith("Edit"))).toEqual([editRule(path.dirname(data), "me", "/**")]);
+    expect(skillRules(vault, "never", data)).toContain(`job data in ${data}`);
+  });
+
   it("starts Claude with checked input, never lets it change its own tools and tells it not to submit", () => {
-    const input = { dir, text: "/search rust", session, resume: false, model: "haiku", vault: home, images: [] };
-    expect(parseSkillRun(input)).toEqual(input);
+    const input = { dir, text: "/search rust", session, resume: false, model: "haiku", effort: "low", vault: home, images: [] };
+    expect(parseSkillRun(input)).toEqual({ ...input, data: path.join(dir, "me") });
     expect(parseSkillRun({ ...input, vault: "gone", model: "" })).toMatchObject({ vault: "", model: "" });
-    for (const bad of [{ session: "x" }, { text: " " }, { model: "--help" }, { model: "a b" }, { dir: home }]) expect(() => parseSkillRun({ ...input, ...bad })).toThrow();
+    for (const bad of [{ session: "x" }, { text: " " }, { model: "--help" }, { model: "a b" }, { effort: "huge" }, { dir: home }]) expect(() => parseSkillRun({ ...input, ...bad })).toThrow();
     const { allow, deny } = skillSettings(dir).permissions;
     expect(allow.filter((r) => r.startsWith("Edit"))).toEqual([editRule(dir, "me", "/**")]);
     expect(allow).not.toContain("Bash");
-    expect(deny).toEqual(expect.arrayContaining([editRule(dir, "tools", "/**"), editRule(dir, ".claude", "/**"), "mcp__claude-in-chrome__*"]));
+    expect(deny).toEqual(expect.arrayContaining([editRule(dir, "tools", "/**"), editRule(dir, ".claude", "/**"), editRule(dir, "me.path"), "mcp__claude-in-chrome__*"]));
     expect(skillRules("")).toContain("Never submit an application");
     expect(skillRules("")).toContain("one refused part refuses the whole line");
     expect(skillRules("")).toContain("You have no browser in this chat");

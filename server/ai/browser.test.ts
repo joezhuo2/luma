@@ -49,11 +49,11 @@ mkdirSync(home);
 writeFileSync(path.join(home, process.platform === "win32" ? "claude.exe" : "claude"), "");
 const session = "11111111-2222-4333-8444-555555555555";
 const signal = new AbortController().signal;
-const run = { dir, folder: "Posts", text: "Hi", session, resume: false, projects: [], model: "", images: [], reels: "" };
+const run = { dir, folder: "Posts", folders: ["Posts"], text: "Hi", session, resume: false, projects: [], model: "", effort: "", images: [], reels: "" };
 type Write = (e: { type: string }) => void;
 
 const signalChat = (rule: BrowserRule, write: Write) => runClaude({ ...run, mode: "chat" }, write, signal, "claude", rule);
-const voyage = (rule: BrowserRule, write: Write) => runSkill({ dir, text: "/apply", session, resume: false, model: "", vault: "", images: [] }, write, signal, "claude", rule);
+const voyage = (rule: BrowserRule, write: Write) => runSkill({ dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", vault: "", images: [] }, write, signal, "claude", rule);
 const plain = (browser: boolean) => (rule: BrowserRule, write: Write) =>
   chatStream(createAiConfig({ AI_CLAUDE_SUBSCRIPTION: "1", AI_CLAUDE_BROWSER: rule }, dir), parseChatInput({ provider: "claude", messages: [{ role: "user", content: "Hi" }], browser }), write, signal);
 
@@ -128,7 +128,7 @@ it("uses the browser for one run only when Luna sends the user's yes, and asks a
   cli.asks = [CLICK];
   await runClaude({ ...run, mode: "chat", once: true }, answering(true, seen), signal, "claude", "never");
   expect(cli.args).toContain("--chrome");
-  await runSkill({ dir, text: "/apply", session, resume: false, model: "", vault: "", images: [], once: true }, answering(true, seen), signal, "claude", "never");
+  await runSkill({ dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", vault: "", images: [], once: true }, answering(true, seen), signal, "claude", "never");
   expect(cli.args).toContain("--chrome");
   expect(seen.filter((e) => e.type === "browser")).toMatchObject([{ always: false }, { always: false }]);
   await voyage("never", () => undefined);
