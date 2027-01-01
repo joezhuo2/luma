@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.5] - 2027-01-01 - Study saves what it learned.
+
+### Fixed
+
+- **Study saves what it learned again.** Claude was refused when it wrote to the Studied list, and sometimes in Run today and The Voyage too, as soon as it had changed folder while looking around.
+- **Study finds better LinkedIn posts.** It searches with Google first, which shows the reactions and the link of a post, and skips posts under 300 reactions.
+- **Luna says so when a study saved nothing,** instead of showing it as done.
+
 ## [v0.24.4] - 2027-01-01 - Claude studies what does very well, and remembers it.
 
 ### Added
