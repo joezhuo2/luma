@@ -128,7 +128,7 @@ const SPECS = {
   reflect: { label: "Reflect & export", defaultSize: { w: 1, h: 2 }, minSize: { w: 1, h: 2 }, settings: [ANY, part("prompts", "Prompts")] },
 } satisfies Record<string, Omit<CardDef, "id" | "render" | "pinnable">>;
 
-export type OrbitCardId = keyof typeof SPECS;
+type OrbitCardId = keyof typeof SPECS;
 
 export const orbitCards = (parts: Record<OrbitCardId, ComponentType<CardProps>>): CardDef[] =>
   (Object.keys(SPECS) as OrbitCardId[]).map((id) => {

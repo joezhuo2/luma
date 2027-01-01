@@ -7,7 +7,7 @@ const ROW = 20;
 export const RING = 620;
 export const RING_LABEL = 296;
 
-export interface RingDay {
+interface RingDay {
   day: string;
   x: number;
   y: number;

@@ -10,6 +10,7 @@ import { hasDaySection, mergeDay } from "@/lib/orbit/dayDraft";
 import { changeDay } from "@/lib/notes/noteFiles";
 import { estimateSlept } from "@/lib/orbit/sleep";
 import { orbitStore } from "@/lib/orbit/orbitStore";
+import { longDate } from "@/modules/orbit/bits";
 import { MoodPicker } from "@/modules/orbit/MoodPicker";
 import { SleptFields } from "@/modules/orbit/SleptFields";
 import { dayDrafts, offerLabel, type DayDraft } from "@/modules/orbit/draftDays";
@@ -18,8 +19,6 @@ import { useDayDraft, useOfferedDays } from "@/modules/orbit/useDayDraft";
 import { IconButton } from "@/components/ui/icon-button";
 import { OrbitFrame } from "@/modules/orbit/view";
 import { errorText } from "@/lib/values";
-
-const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 
 function DraftSkeleton() {
   return (
