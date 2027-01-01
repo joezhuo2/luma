@@ -582,7 +582,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Log or ask, where it shows | Hotkey window (lite) and in-app dialog | `src/components/CommandBox.tsx`, `src/components/OneBoxDialog.tsx`; the work is in `src/hooks/useOneBox.ts` | file |
 | Send to group | What the open item can become | `src/components/palette/BoxCommands.tsx` (`SendToCommands`), targets in `src/lib/items/sendTo.ts` | `targetsFor`, `sendTo` |
 | Quick add | Add note/task dialog | `src/components/QuickAddDialog.tsx` | `QuickAddDialog` |
-| Quick commands | Typed shortcuts | `src/hooks/useQuickCommands.ts`, `src/lib/search/quickCommand.ts` | files |
+| Quick commands | Typed shortcuts | `src/lib/search/quickCommand.ts` | files |
 | Not found | 404 | `src/pages/NotFound.tsx` | `NotFound` |
 
 ## Shared pieces
