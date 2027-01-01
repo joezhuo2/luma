@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.5] - 2027-01-01 - Study saves what it learned.
+
 ### Fixed
 
 - **Study saves what it learned again.** Claude was refused when it wrote to the Studied list, and sometimes in Run today and The Voyage too, as soon as it had changed folder while looking around.
