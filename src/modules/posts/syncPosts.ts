@@ -1,5 +1,5 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { createNote } from "@/modules/jobs/noteBody";
 import { commentFrom, commentsNote, commentsPath, mergeComments, readComments } from "./comments";
 import { editPost, PLATFORM_LABEL, PLATFORMS, postNote, postSlug, type Platform } from "./model";

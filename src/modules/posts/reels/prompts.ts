@@ -1,6 +1,6 @@
 import { DATA_RULE } from "@/modules/jobs/prompt";
 import { localNow } from "@/modules/jobs/noteBody";
-import { changeNote, readNoteOrNull } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { cardRules } from "../answerCards";
 import { LEARNED } from "../lessons";
 import { CHECK_RULE, SKILL_RULE } from "../postsAi";

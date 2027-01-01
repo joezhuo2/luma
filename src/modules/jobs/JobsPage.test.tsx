@@ -3,7 +3,7 @@ import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@t
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/data/apiRequest";
-import { splitNote } from "@/lib/notes/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), state: "ok" as "ok" | "loading" | "missing" | "broken" }));
 const skill = vi.hoisted(() => ({ files: null as null | Record<string, unknown> & { tracker: string }, asked: [] as string[], hold: null as Promise<void> | null, once: [] as unknown[] }));
@@ -16,7 +16,7 @@ vi.mock("@/components/MicButton", () => ({ MicButton: () => null }));
 vi.mock("@/hooks/useMail", () => ({ useMailStatus: () => ({ data: undefined }), useMailDigest: () => ({ data: inbox.items && { items: inbox.items } }) }));
 vi.mock("@/hooks/useVault", async (original) => {
   const real = await original<typeof import("@/hooks/useVault")>();
-  const { buildNote } = await import("@/lib/notes/vaultCore");
+  const { buildNote } = await import("@/lib/obsidian/vaultCore");
   const { parseFrontmatter } = await import("@/lib/native/vaultNative");
   const { useQuery } = await import("@tanstack/react-query");
   const read = (path: string) => {
@@ -40,8 +40,8 @@ vi.mock("@/hooks/useVault", async (original) => {
     useVaultNote: (path: string) => useQuery({ queryKey: ["vault", "note", path], queryFn: () => read(path) }),
   };
 });
-vi.mock("@/lib/notes/noteFiles", async (original) => {
-  const real = await original<typeof import("@/lib/notes/noteFiles")>();
+vi.mock("@/lib/obsidian/noteFiles", async (original) => {
+  const real = await original<typeof import("@/lib/obsidian/noteFiles")>();
   return {
     ...real,
     changeNote: async (path: string, change: (raw: string | null) => string) => {

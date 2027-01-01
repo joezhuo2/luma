@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { idbRequest, idbStore } from "@/lib/data/idb";
 import { isDesktop } from "@/lib/native/platform";
-import { stripMarkdown } from "@/lib/notes/vaultCore";
+import { stripMarkdown } from "@/lib/obsidian/vaultCore";
 import { listNotesNative } from "@/lib/native/vaultNative";
 import { errorText } from "@/lib/values";
 

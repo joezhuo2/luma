@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/notes/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { localNow, plain, timeOf } from "@/modules/jobs/noteBody";
 import { wordsIn } from "./model";
 

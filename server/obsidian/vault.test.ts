@@ -21,7 +21,7 @@ import {
   normalizeTags,
   searchNotes,
   upsertFrontmatterTags,
-} from "../../src/lib/notes/vaultCore";
+} from "../../src/lib/obsidian/vaultCore";
 
 let vault: string;
 

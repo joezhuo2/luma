@@ -7,8 +7,8 @@ import { toLocalDateStr } from "@/lib/utils";
 const files = vi.hoisted(() => new Map<string, string>());
 const tasks = vi.hoisted(() => ({ addTask: vi.fn(async () => "t1"), deleteTask: vi.fn() }));
 vi.mock("@/contexts/AppContext", () => ({ useAppActions: () => tasks, useTasks: () => [], useTaskCategories: () => [] }));
-vi.mock("@/lib/notes/noteFiles", async (real) => ({
-  ...(await real<typeof import("@/lib/notes/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (real) => ({
+  ...(await real<typeof import("@/lib/obsidian/noteFiles")>()),
   changeDay: async (_day: string, change: (e: object) => object, text: (raw: string) => string) => {
     const before = files.get("day") ?? null;
     change({ habits: [], mood: null, note: "" });

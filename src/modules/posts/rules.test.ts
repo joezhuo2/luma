@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { splitNote } from "@/lib/notes/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 import { section } from "@/modules/jobs/noteBody";
 
 const ai = vi.hoisted(() => ({ asked: [] as string[], reply: "" }));

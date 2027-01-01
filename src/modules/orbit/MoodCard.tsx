@@ -4,7 +4,7 @@ import { useCard } from "@/components/cards/card";
 import type { ChartData } from "@/components/charts/data";
 import { IconButton } from "@/components/ui/icon-button";
 import { GlassTip } from "@/components/ui/glass-tooltip";
-import type { TodayEntry } from "@/lib/notes/dailyNote";
+import type { TodayEntry } from "@/lib/obsidian/dailyNote";
 import { correlate, pairDays, type Correlation } from "@/lib/orbit/moodCorrelation";
 import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
 import { toLocalDateStr } from "@/lib/utils";

@@ -11,7 +11,7 @@ import {
   type VaultNoteDetail,
   type VaultNotesResponse,
   type VaultQuery,
-} from "@/lib/notes/vaultCore";
+} from "@/lib/obsidian/vaultCore";
 import {
   NativeVaultError,
   getVaultStatus,
@@ -28,7 +28,7 @@ import {
   type VaultStatus,
 } from "@/lib/native/vaultNative";
 
-export type { VaultNoteDetail, VaultNotesResponse, VaultQuery } from "@/lib/notes/vaultCore";
+export type { VaultNoteDetail, VaultNotesResponse, VaultQuery } from "@/lib/obsidian/vaultCore";
 export type { RawNote, VaultErrorCode, VaultStatus } from "@/lib/native/vaultNative";
 
 export interface VaultNote extends CoreVaultNote {

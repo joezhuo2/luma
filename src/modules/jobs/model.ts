@@ -1,6 +1,6 @@
-import { note, splitNote } from "@/lib/notes/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { addDays, toLocalDateStr } from "@/lib/utils";
-import type { VaultNote } from "@/lib/notes/vaultCore";
+import type { VaultNote } from "@/lib/obsidian/vaultCore";
 import { addLog, dayOf, formatWhen, localNow, plain, setSection, slug, timeOf } from "./noteBody";
 
 export const JOB_STATUSES = ["offer", "talking", "applied", "idea", "closed"] as const;

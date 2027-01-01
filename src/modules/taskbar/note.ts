@@ -1,4 +1,4 @@
-import { dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/notes/dailyNote";
+import { dailyNotePath, mergeToday, parseToday, pickDailyFolder } from "@/lib/obsidian/dailyNote";
 import { toLocalDateStr } from "@/lib/utils";
 import { NativeVaultError, createNoteNative, importVaultFile, listNotesNative, readRawNoteNative, saveNoteNative, type RawNote } from "@/lib/native/vaultNative";
 import { attachmentPath, composeNote, parseNoteFile } from "./snapshot";

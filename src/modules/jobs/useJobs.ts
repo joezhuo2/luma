@@ -3,7 +3,7 @@ import { useVaultNotes } from "@/hooks/useVault";
 import { useMailDigest, useMailStatus } from "@/hooks/useMail";
 import { useIsInstalled } from "@/lib/settings/installedModules";
 import { mailWasConnected, type MailItem } from "@/lib/mail/mail";
-import { findFolder } from "@/lib/notes/noteFiles";
+import { findFolder } from "@/lib/obsidian/noteFiles";
 import { usesSidecar } from "@/lib/native/platform";
 import { jobFrom, type Job } from "./model";
 

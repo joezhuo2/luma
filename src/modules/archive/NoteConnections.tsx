@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link2 } from "lucide-react";
 import { type VaultNote } from "@/hooks/useVault";
 import { RelatedList } from "@/components/links/Related";
-import { noteConnections, relatedByCategory, type RelatedNote } from "@/lib/notes/wikilinks";
+import { noteConnections, relatedByCategory, type RelatedNote } from "@/lib/obsidian/wikilinks";
 
 function ConnectionGroup({
   label,

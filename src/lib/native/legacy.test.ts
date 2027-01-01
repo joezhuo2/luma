@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { mergeToday, parseToday } from "../notes/dailyNote";
+import { mergeToday, parseToday } from "../obsidian/dailyNote";
 import { hasDaySection, mergeDay } from "../orbit/dayDraft";
 import { OLD_SLUGS, renameKeys } from "./legacy";
 

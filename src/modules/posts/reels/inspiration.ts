@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/notes/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { codeIn } from "./model";
 
 export const inspirationPath = (folder: string) => `${folder}/_reel-inspiration.md`;

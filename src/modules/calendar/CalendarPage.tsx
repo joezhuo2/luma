@@ -529,7 +529,7 @@ export default function CalendarPage({ onNavigate }: { onNavigate?: (tab: TabId)
           wrapper animates --view-fade rather than its own opacity: a fading
           ancestor becomes the glass cards' backdrop root, so their blur would
           snap on at the end (the flicker DayPanel had). Each card applies the
-          fade itself instead (.horizon-view in index.css). */}
+          fade itself instead (.horizon-view in src/styles/card-grid.css). */}
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={view}

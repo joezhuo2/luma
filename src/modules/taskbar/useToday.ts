@@ -13,7 +13,7 @@ import { useWeather, weatherAlerts } from "@/hooks/useWeather";
 import { appUi } from "@/lib/app/appUi";
 import { openEvent, openTask } from "@/lib/items/openItem";
 import { capacityWindow, useCapacitySettings } from "@/lib/settings/capacitySettings";
-import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/notes/dailyNote";
+import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, toMood } from "@/lib/obsidian/dailyNote";
 import { fetchInbox, fetchRepos } from "@/lib/search/github";
 import { isActiveOn } from "@/lib/orbit/habits";
 import { installedModuleList, installedModules, useInstalledModules } from "@/lib/settings/installedModules";

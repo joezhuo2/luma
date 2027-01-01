@@ -51,7 +51,7 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
 
-/** Length of each half of the List/Board fade: out, then in. Matches .engine-view in index.css. */
+/** Length of each half of the List/Board fade: out, then in. Matches .engine-view in src/styles/engine.css. */
 const VIEW_FADE_MS = 200;
 
 export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
@@ -226,7 +226,7 @@ export default function TasksPage({ onNavigate }: { onNavigate?: (tab: TabId) =>
           {/* Switching List/Board fades the old view out, then the new one in;
               reduced motion (OS setting or performance mode) swaps at once. The
               fade runs on each glass card and header (data-fade on .engine-view,
-              see index.css), never on this wrapper: opacity on an ancestor of a
+              see src/styles/engine.css), never on this wrapper: opacity on an ancestor of a
               backdrop-filter cuts the blur off, and it snapped back when the
               fade ended. Rows already there when a view mounts skip their own
               fade-in (initial={false} on each AnimatePresence). New tasks still

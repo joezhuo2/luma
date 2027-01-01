@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Connect, Plugin } from "vite";
-import { VaultError } from "../src/lib/notes/vaultCore";
+import { VaultError } from "../src/lib/obsidian/vaultCore";
 import { errorText } from "../src/lib/values";
 import type { RequireUser } from "./auth/requireUser";
 import { CalendarError } from "./calendar/errors";

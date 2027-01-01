@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { TodayEntry } from "@/lib/notes/dailyNote";
+import type { TodayEntry } from "@/lib/obsidian/dailyNote";
 import type { Review } from "@/lib/orbit/orbitReview";
 import { MoodBar } from "@/modules/orbit/MoodBar";
 import { moodColor } from "@/modules/orbit/moodScale";

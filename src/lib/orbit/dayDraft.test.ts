@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const askAi = vi.fn();
 vi.mock("@/lib/ai/ai", () => ({ askAi: (...args: unknown[]) => askAi(...args) }));
 
-import { mergeToday, parseToday } from "@/lib/notes/dailyNote";
+import { mergeToday, parseToday } from "@/lib/obsidian/dailyNote";
 import { gatherDay, mergeDay, plainDraft, writeDay } from "./dayDraft";
 
 const DAY = "2026-12-26";

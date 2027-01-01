@@ -9,7 +9,7 @@ import { captureInput, checkPlan, describeItem, MAX_CAPTURE, planByRules, type C
 import { isActiveOn } from "@/lib/orbit/habits";
 import { installedModules } from "@/lib/settings/installedModules";
 import { db } from "@/lib/data/localDb";
-import { changeDay, changeNote, undoNoteChange } from "@/lib/notes/noteFiles";
+import { changeDay, changeNote, undoNoteChange } from "@/lib/obsidian/noteFiles";
 import type { BoxLine } from "@/lib/ai/oneBox";
 import { orbitStore } from "@/lib/orbit/orbitStore";
 import { quickTask } from "@/lib/search/quickCommand";

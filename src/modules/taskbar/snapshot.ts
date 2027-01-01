@@ -3,7 +3,7 @@ import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { taskEndsOnDate } from "@/lib/app/notifications";
 import { awakeTasks } from "@/lib/tasks/snooze";
 import { toLocalDateStr } from "@/lib/utils";
-import { normalizeTags } from "@/lib/notes/vaultCore";
+import { normalizeTags } from "@/lib/obsidian/vaultCore";
 import type { FocusTask } from "@/lib/tasks/pomodoro";
 import type { Upcoming } from "./types";
 

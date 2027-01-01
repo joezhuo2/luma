@@ -1,4 +1,4 @@
-import { changeNote, readNoteOrNull } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { getVaultStatus } from "@/lib/native/vaultNative";
 import { localNow } from "@/modules/jobs/noteBody";
 import { ANALYSIS_FILE, MAX_TO_ANALYSE } from "./analysis";

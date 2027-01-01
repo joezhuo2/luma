@@ -73,7 +73,7 @@ fn is_pdf(name: &str) -> bool {
 }
 
 /// Normalise a caller-supplied vault-relative path to `Folder/Note.md`.
-/// Mirrors `normalizeNotePath` in src/lib/notes/vaultCore.ts, but stricter: `..`
+/// Mirrors `normalizeNotePath` in src/lib/obsidian/vaultCore.ts, but stricter: `..`
 /// is refused outright rather than resolved, since nothing legitimate sends it.
 pub(super) fn clean_relative(raw: &str) -> Result<String, VaultError> {
   let invalid = |msg: String| VaultError::new(ErrorCode::InvalidPath, msg);

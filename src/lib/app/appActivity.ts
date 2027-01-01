@@ -124,7 +124,7 @@ let started = false;
 /**
  * Starts tracking, once. Also:
  * - puts `app-hidden` / `perf-still` / `perf-backdrop-still` on <html>, which pause or stop CSS
- *   animations (index.css), `perf-no-blur`, which swaps frosted glass for solid panels,
+ *   animations (src/styles/performance.css), `perf-no-blur`, which swaps frosted glass for solid panels,
  *   `perf-reduced-blur`, which shrinks every blur radius, `perf-no-card-glow`, which stops cards
  *   lighting up under the cursor,
  *   `perf-still-buttons`, which stops the button border ring, and `privacy-mode`, which

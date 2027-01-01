@@ -11,7 +11,7 @@ import { useShortcut } from "@/hooks/useShortcut";
 import { createVaultNote } from "@/hooks/useVault";
 import { appUi } from "@/lib/app/appUi";
 import { isInstalled } from "@/lib/settings/installedModules";
-import { changeNote, readNoteOrNull, undoNoteChange, type NoteChange } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull, undoNoteChange, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { undoToast } from "@/lib/app/undo";
 import { toLocalDateStr } from "@/lib/utils";
 import { trashVaultPath } from "@/lib/native/vaultNative";

@@ -1,4 +1,4 @@
-import { buildNote, type VaultNoteDetail } from "../../src/lib/notes/vaultCore";
+import { buildNote, type VaultNoteDetail } from "../../src/lib/obsidian/vaultCore";
 import type { FxConversion, TradeEvent, TradeJournal, TradesData } from "../../src/lib/trades/trades";
 import type { MailDigest, MailStatus } from "../../src/lib/mail/mail";
 import type { AiStatus } from "../../src/lib/ai/ai";

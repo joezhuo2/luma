@@ -22,8 +22,8 @@ vi.mock("@/modules/observatory/askChats", async (original) => ({
   loadChat: async (_f: string, _s: string, head: { id: string }) => fake.saved.get(head.id) ?? null,
 }));
 const files = vi.hoisted(() => new Map<string, string>());
-vi.mock("@/lib/notes/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
 }));
 const applyActions = vi.hoisted(() => vi.fn());

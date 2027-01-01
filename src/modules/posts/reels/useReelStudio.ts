@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { fetchGithubActivity } from "@/lib/orbit/activity";
 import { askAi } from "@/lib/ai/ai";
 import { useAssistantAi } from "@/lib/settings/assistantSettings";
-import { changeNote } from "@/lib/notes/noteFiles";
+import { changeNote } from "@/lib/obsidian/noteFiles";
 import { isDesktop } from "@/lib/native/platform";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { localNow } from "@/modules/jobs/noteBody";

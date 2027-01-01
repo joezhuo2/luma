@@ -13,7 +13,7 @@ import { EMPTY_REEL } from "./reels/model";
 const state = vi.hoisted(() => ({ posts: [] as object[], reels: [] as object[], notes: {} as Record<string, string>, page: [] as string[], broken: "" }));
 vi.mock("./usePosts", async (original) => ({ ...(await original<object>()), usePosts: () => ({ posts: state.posts, answers: [], paths: [], folder: "Posts", guides: [], loading: false, error: null }) }));
 vi.mock("./reels/useReels", async (original) => ({ ...(await original<object>()), useReels: () => ({ reels: state.reels, guides: [], loading: false, error: null }) }));
-vi.mock("@/lib/notes/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => {
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => {
     if (state.broken && path.endsWith(state.broken)) throw new Error("Disk error");
     return state.notes[path] ? { content: state.notes[path], mtime: 1 } : null;
   },

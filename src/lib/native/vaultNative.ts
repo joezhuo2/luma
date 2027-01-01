@@ -19,7 +19,7 @@ import {
   sortNotesByDate,
   type QuickAddResult,
   type VaultNoteDetail,
-} from "../notes/vaultCore";
+} from "../obsidian/vaultCore";
 
 /** Emitted by Rust with a {@link VaultChange} when notes change on disk. */
 export const VAULT_CHANGED_EVENT = "vault://changed";

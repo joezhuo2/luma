@@ -10,8 +10,8 @@ vi.mock("../routine", async (original) => ({ ...(await original<typeof import(".
 vi.mock("../chatAi", async (original) => ({ ...(await original<typeof import("../chatAi")>()), recentWork: async () => "" }));
 vi.mock("@/hooks/useVault", async (original) => ({ ...(await original<typeof import("@/hooks/useVault")>()), fetchVaultNotes: async () => [] }));
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<typeof import("@/modules/observatory/askChats")>()), saveChat: async (_: string, chat: AskChat) => void fake.saved.set(chat.id, structuredClone(chat)) }));
-vi.mock("@/lib/notes/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (fake.files.has(path) ? { content: fake.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = fake.files.get(path) ?? null;

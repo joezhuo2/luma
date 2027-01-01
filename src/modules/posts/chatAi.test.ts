@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { splitNote } from "@/lib/notes/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 
 const files = vi.hoisted(() => new Map<string, string>());
-vi.mock("@/lib/notes/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (files.has(path) ? { content: files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = files.get(path) ?? null;

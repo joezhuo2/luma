@@ -12,7 +12,7 @@ import {
   sortNotesByDate,
   type QuickAddResult,
   type VaultNoteDetail,
-} from "../../src/lib/notes/vaultCore";
+} from "../../src/lib/obsidian/vaultCore";
 
 /** Directories inside a vault that are never notes. */
 const IGNORED = [

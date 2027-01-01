@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const vault = vi.hoisted(() => ({ path: "C:\\vault" as string | null }));
 const notes = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/lib/native/vaultNative", async (original) => ({ ...(await original<typeof import("@/lib/native/vaultNative")>()), getVaultStatus: async () => ({ path: vault.path }) }));
-vi.mock("@/lib/notes/noteFiles", () => ({
+vi.mock("@/lib/obsidian/noteFiles", () => ({
   readNoteOrNull: async (path: string) => (notes.has(path) ? { content: notes.get(path) } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => void notes.set(path, change(notes.get(path) ?? null)),
 }));

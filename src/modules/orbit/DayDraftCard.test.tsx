@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { mergeToday } from "@/lib/notes/dailyNote";
+import { mergeToday } from "@/lib/obsidian/dailyNote";
 
 let files: Record<string, string> = {};
 const raw = (path: string) => ({ path, content: files[path], mtime: 1 });

@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/notes/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import type { AskAiInput } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import { plural } from "@/lib/values";

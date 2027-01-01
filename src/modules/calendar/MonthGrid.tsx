@@ -173,7 +173,7 @@ function MonthDays({
                   <div
                     key={dot.key}
                     // The fade is marked data-smooth so it survives performance
-                    // mode; the cascade is switched off there (index.css).
+                    // mode; the cascade is switched off there (src/styles/horizon-dots.css).
                     data-smooth={cascade ? undefined : ""}
                     className={`horizon-dot w-2 h-2 rounded-full ${
                       cascade ? "horizon-dot-cascade" : "horizon-dot-fade"

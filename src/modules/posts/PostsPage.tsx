@@ -20,7 +20,7 @@ import { useOpenRequest } from "@/lib/items/openItem";
 import { useAssistantAi } from "@/lib/settings/assistantSettings";
 import { isDesktop } from "@/lib/native/platform";
 import { toLocalDateStr } from "@/lib/utils";
-import { changeNote } from "@/lib/notes/noteFiles";
+import { changeNote } from "@/lib/obsidian/noteFiles";
 import { readStored, useStored, writeStored } from "@/lib/data/stored";
 import { plural } from "@/lib/values";
 import { PageCards, reveal, useRevealChat, type PageSlots } from "@/modules/jobs/pageCards";

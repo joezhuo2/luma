@@ -1,5 +1,5 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { createNote, localNow } from "@/modules/jobs/noteBody";
 import { signalChat } from "../chatStore";
 import { syncProgress } from "../syncProgress";

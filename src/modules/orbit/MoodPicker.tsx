@@ -1,4 +1,4 @@
-import type { Mood } from "@/lib/notes/dailyNote";
+import type { Mood } from "@/lib/obsidian/dailyNote";
 import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { MoodBar } from "@/modules/orbit/MoodBar";
 

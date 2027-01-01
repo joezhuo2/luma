@@ -7,7 +7,7 @@ import { currencyIn, parseAmount } from "@/lib/mail/mailPurchases";
 import { subscriptions } from "@/lib/mail/subscriptions";
 import { instrumentLabel, type TradeEvent, type TradesData } from "@/lib/trades/trades";
 import { toLocalDateStr } from "@/lib/utils";
-import type { VaultNote } from "@/lib/notes/vaultCore";
+import type { VaultNote } from "@/lib/obsidian/vaultCore";
 import { lastPoint, type WishItem } from "@/modules/financials/wishlist/model";
 import { jobFrom, JOB_LABEL, type Job } from "@/modules/jobs/model";
 import { formatWhen } from "@/modules/jobs/noteBody";

@@ -1,6 +1,6 @@
 /**
  * Privacy mode, shared by Settings and src/lib/app/appActivity.ts, which puts
- * `privacy-mode` on <html> while it is on. index.css then blurs every element
+ * `privacy-mode` on <html> while it is on. src/styles/performance.css then blurs every element
  * marked `data-private`: money amounts, and Archive note names and previews
  * until the note is opened. Persisted in localStorage; on by default.
  */

@@ -1,6 +1,6 @@
 import type { AskAiInput } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
-import { MOOD_WORDS, moodWord, toMood, type Mood, type MoodWord } from "@/lib/notes/dailyNote";
+import { MOOD_WORDS, moodWord, toMood, type Mood, type MoodWord } from "@/lib/obsidian/dailyNote";
 import { readTyped } from "@/modules/taskbar/when";
 
 export type CaptureItem =

@@ -1,6 +1,6 @@
 import { writeText } from "@/lib/data/stored";
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { mergeToday, toMood, type TodayEntry } from "@/lib/notes/dailyNote";
+import { mergeToday, toMood, type TodayEntry } from "@/lib/obsidian/dailyNote";
 
 const KEY = "luna-orbit-today-drafts";
 const KEEP_DAYS = 14;

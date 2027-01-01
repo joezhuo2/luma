@@ -1,5 +1,5 @@
 import { fetchVaultNotes } from "@/hooks/useVault";
-import { changeNote, readNoteOrNull } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
 import { commentsPath, readComments, type Comment } from "./comments";
 import { lessonsNote } from "./lessons";

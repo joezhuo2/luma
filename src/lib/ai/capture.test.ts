@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MOOD_LABELS } from "../notes/dailyNote";
+import { DEFAULT_MOOD_LABELS } from "../obsidian/dailyNote";
 import { captureInput, checkPlan, describeItem, planByRules, type CaptureContext } from "./capture";
 
 const ctx: CaptureContext = {

@@ -11,7 +11,7 @@ import {
   saveNote,
   createNote,
 } from "./vault";
-import { DEFAULT_NOTE_PATH, VaultError, queryNotes } from "../../src/lib/notes/vaultCore";
+import { DEFAULT_NOTE_PATH, VaultError, queryNotes } from "../../src/lib/obsidian/vaultCore";
 
 const ROUTE_PREFIX = "/api/obsidian";
 

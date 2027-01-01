@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { fetchGithubActivity, NO_ACTIVITY } from "@/lib/orbit/activity";
 import { askAi } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
-import { readNoteOrNull } from "@/lib/notes/noteFiles";
+import { readNoteOrNull } from "@/lib/obsidian/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote } from "@/modules/jobs/noteBody";
 import type { AskSource } from "@/modules/observatory/aiAsk";

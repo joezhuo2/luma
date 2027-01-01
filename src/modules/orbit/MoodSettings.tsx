@@ -3,7 +3,7 @@ import { Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS } from "@/lib/notes/dailyNote";
+import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS } from "@/lib/obsidian/dailyNote";
 import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
 
 const TAG_MAX = 24;

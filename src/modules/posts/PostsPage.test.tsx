@@ -3,7 +3,7 @@ import { act, fireEvent, render as rtlRender, screen, waitFor, within } from "@t
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/data/apiRequest";
-import { splitNote } from "@/lib/notes/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 import { newChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { signalChat } from "./chatStore";
 import { EMPTY_POST, postNote, type Post } from "./model";
@@ -38,8 +38,8 @@ vi.mock("./reels/useReels", async (original) => {
     },
   };
 });
-vi.mock("@/lib/notes/noteFiles", async (original) => ({
-  ...(await original<typeof import("@/lib/notes/noteFiles")>()),
+vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
+  ...(await original<typeof import("@/lib/obsidian/noteFiles")>()),
   readNoteOrNull: async (path: string) => (vault.files.has(path) ? { content: vault.files.get(path), mtime: 1 } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => {
     const before = vault.files.get(path) ?? null;

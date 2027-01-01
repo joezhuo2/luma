@@ -8,7 +8,7 @@
 import { createListeners, useStore } from "@/lib/data/store";
 import { readText, writeText } from "@/lib/data/stored";
 import { REVIEW_KINDS, type ReviewKind } from "@/lib/orbit/orbitReview";
-import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS, type MoodWord } from "@/lib/notes/dailyNote";
+import { DEFAULT_MOOD_LABELS, MOOD_TAGS, MOOD_WORDS, type MoodWord } from "@/lib/obsidian/dailyNote";
 
 const AUTO_EXPORT_KEY = "luna-orbit-auto-export";
 const SEEN_KEY = "luna-orbit-seen";

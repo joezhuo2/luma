@@ -1,4 +1,4 @@
-import { note, splitNote } from "@/lib/notes/frontmatter";
+import { note, splitNote } from "@/lib/obsidian/frontmatter";
 import { localNow, timeOf } from "@/modules/jobs/noteBody";
 import { PLATFORM_LABEL, PLATFORMS, type Platform } from "./model";
 import { seenAt, type SeenPost } from "./syncPlan";

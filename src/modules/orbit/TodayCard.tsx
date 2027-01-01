@@ -14,7 +14,7 @@ import { OrbitFrame, useOrbitPage } from "@/modules/orbit/view";
 import { useHabitsData } from "@/hooks/useHabits";
 import { useToday } from "@/hooks/useToday";
 import { useCreateNote, useRawNote, useSaveNote, useVaultNotes, vaultErrorCode } from "@/hooks/useVault";
-import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/notes/dailyNote";
+import { EMPTY_ENTRY, dailyNotePath, mergeToday, parseToday, pickDailyFolder, rebaseEntry, type TodayEntry } from "@/lib/obsidian/dailyNote";
 import { isActiveOn } from "@/lib/orbit/habits";
 import { useIsInstalled } from "@/lib/settings/installedModules";
 import { estimateSlept } from "@/lib/orbit/sleep";

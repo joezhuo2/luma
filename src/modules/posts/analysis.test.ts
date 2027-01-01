@@ -5,7 +5,7 @@ vi.mock("@/hooks/useVault", async (original) => ({
   ...(await original<typeof import("@/hooks/useVault")>()),
   fetchVaultNotes: async () => [...notes.keys()].filter((p) => !p.includes("/_")).map((path) => ({ path, mtime: notes.get(path)!.length, frontmatter: { type: "post" } })),
 }));
-vi.mock("@/lib/notes/noteFiles", () => ({
+vi.mock("@/lib/obsidian/noteFiles", () => ({
   readNoteOrNull: async (path: string) => (notes.has(path) ? { content: notes.get(path) } : null),
   changeNote: async (path: string, change: (raw: string | null) => string) => void notes.set(path, change(notes.get(path) ?? null)),
 }));

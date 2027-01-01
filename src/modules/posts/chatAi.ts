@@ -3,7 +3,7 @@ import { fetchGithubActivity } from "@/lib/orbit/activity";
 import { parseJsonReply, type AiContentPart, type AiMessage, type AskAiInput } from "@/lib/ai/ai";
 import { MAX_IMAGES } from "@/lib/ai/chatImages";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
-import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/notes/noteFiles";
+import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { createNote, formatWhen, localNow, timeOf } from "@/modules/jobs/noteBody";
 import { DATA_RULE, wrap } from "@/modules/jobs/prompt";

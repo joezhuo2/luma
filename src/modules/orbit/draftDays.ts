@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { createStore, useStore } from "@/lib/data/store";
 import { writeStored } from "@/lib/data/stored";
-import { toMood, type Mood } from "@/lib/notes/dailyNote";
+import { toMood, type Mood } from "@/lib/obsidian/dailyNote";
 import type { Slept } from "@/lib/orbit/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 

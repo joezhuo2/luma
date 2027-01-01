@@ -7,7 +7,7 @@ server/
 ├── http.ts                     # Shared by every plugin: JSON replies, errors, body reading, sign-in check, Vite plugin shell
 ├── obsidian/
 │   ├── plugin.ts               # Vite middleware: /api/obsidian/* routes
-│   ├── vault.ts                # Node vault I/O (fast-glob, gray-matter) over src/lib/notes/vaultCore.ts
+│   ├── vault.ts                # Node vault I/O (fast-glob, gray-matter) over src/lib/obsidian/vaultCore.ts
 │   └── vault.test.ts           # Unit tests over vault.ts
 ├── calendar/
 │   ├── plugin.ts               # Vite middleware: /api/calendar/* routes
@@ -223,7 +223,7 @@ src/
 │   │   ├── hotkey.ts               # Hotkey parsing + combo validation
 │   │   ├── platform.ts             # isDesktop(), apiUrl(), usesSidecar(), openExternal()
 │   │   └── sidecarNative.ts        # ensureSidecar(): asks src-tauri/src/sidecar.rs to start luna-api
-│   ├── notes/                 # The Obsidian vault: notes, links and search by meaning
+│   ├── obsidian/              # The Obsidian vault: notes, links and search by meaning
 │   │   ├── vaultCore.ts            # Shared vault logic in one import: vaultNote.ts (parsing, dates, tags), vaultSearch.ts (search index), vaultEdit.ts (tag edits, quick-add)
 │   │   └── wikilinks.ts            # Archive reader: wikilink targets mapped once per listing, note connections (links to / linked from)
 │   ├── orbit/                 # Habits, mood, sleep, day draft and review

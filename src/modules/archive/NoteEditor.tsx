@@ -8,7 +8,7 @@ import { tags as t } from "@lezer/highlight";
 import { toast } from "sonner";
 import { AlertTriangle, Loader2, Save, X } from "lucide-react";
 import { useRawNote, useSaveNote, vaultErrorCode, type RawNote } from "@/hooks/useVault";
-import { attachmentPath } from "@/lib/notes/attachments";
+import { attachmentPath } from "@/lib/obsidian/attachments";
 import { keyLabel, pressed } from "@/lib/settings/keymap";
 import { isDesktop } from "@/lib/native/platform";
 import { writeVaultBinary } from "@/lib/native/vaultNative";

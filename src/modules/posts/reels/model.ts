@@ -1,4 +1,4 @@
-import { note } from "@/lib/notes/frontmatter";
+import { note } from "@/lib/obsidian/frontmatter";
 import { localNow, plain, slug, timeOf } from "@/modules/jobs/noteBody";
 import { firstLine, parseCount, readNote, REEL_TYPE, type Platform, type PostStatus } from "../model";
 

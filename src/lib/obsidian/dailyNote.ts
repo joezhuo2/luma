@@ -6,7 +6,7 @@
  * else in the note, so text written in Obsidian survives every save.
  */
 
-import { upsertFrontmatterTags } from "@/lib/notes/vaultCore";
+import { upsertFrontmatterTags } from "@/lib/obsidian/vaultCore";
 import { renameMarks } from "@/lib/native/legacy";
 import { formatSlept, parseSlept, type Slept } from "@/lib/orbit/sleep";
 

@@ -1,5 +1,5 @@
 import { createVaultNote, fetchRawNote, fetchVaultNotes, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
-import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, type TodayEntry } from "@/lib/notes/dailyNote";
+import { dailyNotePath, mergeToday, parseToday, pickDailyFolder, type TodayEntry } from "@/lib/obsidian/dailyNote";
 import { isDesktop } from "@/lib/native/platform";
 import { readDrafts, writeDraft } from "@/lib/orbit/todayDraft";
 import { trashVaultPath } from "@/lib/native/vaultNative";

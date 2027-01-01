@@ -1,4 +1,4 @@
-import { note, patchNote } from "@/lib/notes/frontmatter";
+import { note, patchNote } from "@/lib/obsidian/frontmatter";
 import { plural } from "@/lib/values";
 import { parseFrontmatter } from "../../lib/native/vaultNative";
 import type { Assessment, Exam, OutlineTopic, ParsedOutline } from "./outline";

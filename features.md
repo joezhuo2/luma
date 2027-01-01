@@ -465,7 +465,7 @@ Luna reads your vault directly off disk, through one of two backends behind the 
 - **Web** — a Vite middleware plugin. `fast-glob` and `gray-matter` are Node-only and the vault is a local directory, so that work happens server-side and the browser bundle only ever sees JSON. The vault is set with `OBSIDIAN_VAULT_PATH`.
 - **Desktop** — Rust commands in `src-tauri/src/vault.rs`, on a folder picked in the app. See [Desktop App → Vault](#the-vault-on-desktop).
 
-Parsing, search ranking, tag handling, and quick-add formatting live in `src/lib/notes/vaultCore.ts` and are shared by both, so the two behave the same.
+Parsing, search ranking, tag handling, and quick-add formatting live in `src/lib/obsidian/vaultCore.ts` and are shared by both, so the two behave the same.
 
 ### Endpoints
 
@@ -959,7 +959,7 @@ Global search over tasks, transactions, Courier mail (by subject, sender, compan
 
 - With nothing typed it shows a line saying what you can search for, then your 8 most recently opened tasks, notes and events to reopen in one step, then Vault (Quick Add).
 
-The palette is an overlay over whichever page is open. On desktop one shortcut does both jobs (`Alt+Shift+Space` by default, changed under **Settings → Keyboard shortcuts**): from any app it shows Luna and opens the palette, and while Luna is focused it opens or closes it. On the web, `Cmd/Ctrl + K` opens and closes it (not while typing in the Nebula's shell). The page behind it is lightly blurred and dimmed; `Escape` or a click outside the panel closes it, and focus goes back where it was. It renders inside the page root, so its panel, borders, selection, keys and result icons take the open page's palette (the Portal's and the Nebula's hex palettes are mapped in `.search-overlay` in `index.css`); over The Portal the native webview is swapped for a snapshot while it is open. It filters tasks and transactions locally and searches vault notes server-side (2+ characters, debounced 250 ms), and understands three natural-language prefixes:
+The palette is an overlay over whichever page is open. On desktop one shortcut does both jobs (`Alt+Shift+Space` by default, changed under **Settings → Keyboard shortcuts**): from any app it shows Luna and opens the palette, and while Luna is focused it opens or closes it. On the web, `Cmd/Ctrl + K` opens and closes it (not while typing in the Nebula's shell). The page behind it is lightly blurred and dimmed; `Escape` or a click outside the panel closes it, and focus goes back where it was. It renders inside the page root, so its panel, borders, selection, keys and result icons take the open page's palette (the Portal's and the Nebula's hex palettes are mapped in `.search-overlay` in `src/styles/search-overlay.css`); over The Portal the native webview is swapped for a snapshot while it is open. It filters tasks and transactions locally and searches vault notes server-side (2+ characters, debounced 250 ms), and understands three natural-language prefixes:
 
 | Input | Result |
 |-------|--------|
@@ -1061,7 +1061,7 @@ Whatever the switches say, hiding the window to the tray or minimising it now st
 - **The Archive.** Note names and search previews in the list, and the names of linked and related notes, until you open the note.
 - **Home.** The note names on the Archive card, event names on the Horizon card, task names and the next-task nudge on the Engine card, and the last chat's title on the Nebula card. Counts, times and app names stay readable.
 
-`src/lib/settings/privacySettings.ts` keeps the switch in `localStorage` (`luna-privacy-mode`); `src/lib/app/appActivity.ts` puts `privacy-mode` on `<html>`, and `index.css` blurs every element with `data-private` while it is there.
+`src/lib/settings/privacySettings.ts` keeps the switch in `localStorage` (`luna-privacy-mode`); `src/lib/app/appActivity.ts` puts `privacy-mode` on `<html>`, and `src/styles/performance.css` blurs every element with `data-private` while it is there.
 
 ---
 

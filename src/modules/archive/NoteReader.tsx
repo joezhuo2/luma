@@ -9,7 +9,7 @@ import { recordRecent } from "@/lib/items/recents";
 import { useVaultNote, vaultErrorCode, type VaultNote } from "@/hooks/useVault";
 import { Markdown } from "@/components/Markdown";
 import { useOpened } from "@/lib/items/openItem";
-import { resolveWikilinks } from "@/lib/notes/wikilinks";
+import { resolveWikilinks } from "@/lib/obsidian/wikilinks";
 
 // CodeMirror is only needed once someone edits, so it stays out of the main bundle.
 const NoteEditor = lazy(() => import("./NoteEditor"));

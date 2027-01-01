@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Orbit } from "lucide-react";
 import { CardLine } from "@/components/cards/CardFrame";
 import { bodyPx } from "@/components/cards/cardRows";
-import { MOOD_MAX } from "@/lib/notes/dailyNote";
+import { MOOD_MAX } from "@/lib/obsidian/dailyNote";
 import type { Review } from "@/lib/orbit/orbitReview";
 import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";

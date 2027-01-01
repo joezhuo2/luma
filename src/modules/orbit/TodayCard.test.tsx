@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { appActivity } from "@/lib/app/appActivity";
-import { EMPTY_ENTRY, mergeToday } from "@/lib/notes/dailyNote";
+import { EMPTY_ENTRY, mergeToday } from "@/lib/obsidian/dailyNote";
 import { readDrafts, writeDraft } from "@/lib/orbit/todayDraft";
 import { TodayCard } from "./TodayCard";
 

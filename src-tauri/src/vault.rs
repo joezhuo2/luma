@@ -6,7 +6,7 @@
 //! root is persisted as `vaultPath` in `settings.json` (see settings.rs).
 //!
 //! Parsing, search, and quick-add formatting stay in TypeScript
-//! (src/lib/notes/vaultCore.ts) so the web and desktop builds share one
+//! (src/lib/obsidian/vaultCore.ts) so the web and desktop builds share one
 //! implementation; this module is deliberately just bytes, paths, and events.
 
 mod paths;

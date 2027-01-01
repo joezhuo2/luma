@@ -13,7 +13,7 @@ import { useChanged } from "@/hooks/useChanged";
 import { useDraft } from "@/hooks/useDraft";
 import { transactionItem } from "@/lib/items/itemSources";
 import { useFinance, useFinanceActions } from "@/hooks/useFinance";
-import { attachmentPath } from "@/lib/notes/attachments";
+import { attachmentPath } from "@/lib/obsidian/attachments";
 import { categorise } from "@/lib/finance/finance";
 import { txCurrency, type Currency } from "@/lib/finance/fx";
 import { leaveWhen, useFormLeave, useOpened } from "@/lib/items/openItem";

@@ -3,7 +3,7 @@ import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { fetchRawNote, fetchVaultNotes } from "@/hooks/useVault";
 import { fetchGithubActivity, fetchPcTimes, sleepBefore } from "@/lib/orbit/activity";
 import { excerpt, matches, span, type LifeFact, type LifeQuery, type LifeSource } from "@/lib/ai/askLife";
-import { splitNote } from "@/lib/notes/frontmatter";
+import { splitNote } from "@/lib/obsidian/frontmatter";
 import { installedModules } from "@/lib/settings/installedModules";
 import { tradeLine } from "@/lib/trades/ledgerAi";
 import { fetchMailMessages, mailWasConnected } from "@/lib/mail/mail";
@@ -14,7 +14,7 @@ import { statRows } from "@/lib/trades/tradeStats";
 import { fetchTrades } from "@/lib/trades/trades";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import type { Task } from "@/contexts/AppContext";
-import type { VaultNote } from "@/lib/notes/vaultCore";
+import type { VaultNote } from "@/lib/obsidian/vaultCore";
 import type { TabId } from "@/modules/registry";
 import { errorText } from "@/lib/values";
 

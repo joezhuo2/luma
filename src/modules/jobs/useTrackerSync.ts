@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { changeNote } from "@/lib/notes/noteFiles";
+import { changeNote } from "@/lib/obsidian/noteFiles";
 import { toLocalDateStr } from "@/lib/utils";
 import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";
