@@ -214,7 +214,6 @@ pub fn sample() -> Stats {
   sampler().lock().map(|mut s| s.sample()).unwrap_or_default()
 }
 
-
 #[cfg(test)]
 mod tests {
   use super::*;
