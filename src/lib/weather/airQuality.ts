@@ -17,7 +17,7 @@ export interface Risk {
 /** Farthest an AQHI station can be from the city and still stand for it. */
 export const AQHI_MAX_KM = 75;
 /** Hours of AQHI forecast to look through for the peak. */
-export const AQHI_FORECAST_HOURS = 24;
+const AQHI_FORECAST_HOURS = 24;
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -64,7 +64,7 @@ export function uvRisk(index: number): Risk {
 
 // ── AQHI stations ──
 
-export interface AqhiObservation {
+interface AqhiObservation {
   stationId: string;
   stationName: string;
   lat: number;
@@ -162,7 +162,7 @@ export function forecastPeak(hours: AqhiForecastHour[]): AqhiPeak | null {
 
 // ── UV ──
 
-export interface UvOutlook {
+interface UvOutlook {
   /** The forecast's UV index for the next daytime period, e.g. "Today" or "Monday". */
   day: { name: string; index: number } | null;
   /** The hour under way, when the hourly forecast has a UV value for it. */

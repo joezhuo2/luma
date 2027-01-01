@@ -7,7 +7,7 @@ import { toRecord } from "@/lib/values";
 import type { Mode } from "./types";
 import { claudeContextUsed, type ClaudeModelUsage, type ClaudeStepUsage } from "./tokenLedger";
 
-export type ClaudeEvent =
+type ClaudeEvent =
   | { type: "init"; sessionId: string; model: string }
   | { type: "usage"; model?: string; used: number }
   | { type: "text"; text: string; model?: string }
@@ -103,7 +103,7 @@ export function userMessage(text: string): string {
   return JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text }] } });
 }
 
-export function controlRequest(requestId: string, request: Record<string, unknown>): string {
+function controlRequest(requestId: string, request: Record<string, unknown>): string {
   return JSON.stringify({ type: "control_request", request_id: requestId, request });
 }
 

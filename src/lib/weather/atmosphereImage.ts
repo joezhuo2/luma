@@ -59,7 +59,7 @@ export async function prepareImage(file: Blob): Promise<Blob> {
 }
 
 /** Longest side of the blurred copy. Blur hides detail, so this is plenty. */
-export const BLUR_SIDE = 1600;
+const BLUR_SIDE = 1600;
 /** Default for the Image blur setting, 0–100. */
 export const DEFAULT_IMAGE_BLUR = 50;
 

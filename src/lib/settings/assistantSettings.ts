@@ -12,14 +12,14 @@ export const AI_FEATURES = [
   { id: "signal", label: "The Signal", hint: "The chat, drafts, responses, lessons and rules." },
   { id: "downloads", label: "Downloads", hint: "Picks a folder when your own rules do not match. Sends the file name, its website and your folder names." },
 ] as const;
-export type AiFeature = (typeof AI_FEATURES)[number]["id"];
+type AiFeature = (typeof AI_FEATURES)[number]["id"];
 
-export interface FeatureAi {
+interface FeatureAi {
   aiProvider: AiChoice;
   aiModel: string;
 }
 
-export interface AssistantSettings extends FeatureAi {
+interface AssistantSettings extends FeatureAi {
   features: Partial<Record<AiFeature, FeatureAi>>;
 }
 

@@ -9,7 +9,7 @@
 import { invoke, listenTo } from "@/lib/native/tauri";
 
 /** Mirrors `Asset` in src-tauri/src/installer.rs. */
-export interface ReleaseAsset {
+interface ReleaseAsset {
   name: string;
   /** Bytes, as GitHub reports them. 0 when the release JSON omitted it. */
   size: number;
@@ -43,7 +43,7 @@ export interface InstallerStatus {
   downloading: boolean;
 }
 
-export interface DownloadProgress {
+interface DownloadProgress {
   tag: string;
   received: number;
   total: number;
@@ -52,7 +52,7 @@ export interface DownloadProgress {
   error: string | null;
 }
 
-export interface BuildProgress {
+interface BuildProgress {
   line: string | null;
   done: boolean;
   path: string | null;

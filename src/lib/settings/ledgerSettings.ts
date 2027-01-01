@@ -9,7 +9,7 @@ export const LEDGER_SETTINGS_KEY = "luna-ledger";
 
 export type ResultUnit = "dollars" | "r";
 
-export interface LedgerSettings {
+interface LedgerSettings {
   unit: ResultUnit;
   accountSize: number | null;
   benchmark: string;
@@ -41,7 +41,7 @@ function cleanRules(raw: unknown, base = DEFAULT_RULES): TradeRules {
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
 
-export const cleanBenchmark = (raw: string): string | null => {
+const cleanBenchmark = (raw: string): string | null => {
   const symbol = raw.trim().toUpperCase();
   return SYMBOL.test(symbol) ? symbol : null;
 };

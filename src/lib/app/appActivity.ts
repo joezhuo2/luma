@@ -23,7 +23,7 @@ import { wakeSidecar } from "@/lib/native/sidecarNative";
 export const VISIBILITY_EVENT = "app://visibility";
 export const REST_EVENT = "app://rest";
 
-export interface AppActivity {
+interface AppActivity {
   visible: boolean;
   seen: boolean;
   resting: boolean;

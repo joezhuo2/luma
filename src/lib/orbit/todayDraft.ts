@@ -10,7 +10,7 @@ export interface TodayDraft {
   entry: TodayEntry;
 }
 
-export type TodayDrafts = Record<string, TodayDraft>;
+type TodayDrafts = Record<string, TodayDraft>;
 
 export function readDrafts(): TodayDrafts {
   try {

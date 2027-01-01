@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { Task } from "@/contexts/AppContext";
-import { findFreeSlot, parseFreeSlot, parseFreeSlotQuery, planToday } from "./freeSlot";
+import { findFreeSlot, parseFreeSlot, planToday } from "./freeSlot";
 
 const WINDOW = { start: 9 * 60, end: 17 * 60 };
 const NOW = new Date(2026, 9, 5, 8, 0);
@@ -25,7 +25,9 @@ const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...over,
 });
 
-describe("parseFreeSlotQuery", () => {
+const parseFreeSlotQuery = (query: string) => parseFreeSlot(query)?.minutes ?? null;
+
+describe("parseFreeSlot minutes", () => {
   it("reads hours, decimals and spelled-out units", () => {
     expect(parseFreeSlotQuery("next 5h")).toBe(300);
     expect(parseFreeSlotQuery("Next 1.5 hours")).toBe(90);

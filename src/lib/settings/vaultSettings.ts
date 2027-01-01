@@ -13,14 +13,14 @@ export const CARD_PERIODS = [
 ] as const;
 export type CardPeriod = (typeof CARD_PERIODS)[number]["value"];
 
-export interface VaultSettings {
+interface VaultSettings {
   cardPeriod: CardPeriod;
   aiProvider: AiChoice;
   aiModel: string;
 }
 
 
-export function parseVaultSettings(raw: string | null): VaultSettings {
+function parseVaultSettings(raw: string | null): VaultSettings {
   const s = toRecord(parseJson(raw));
   return {
     cardPeriod: CARD_PERIODS.find((p) => p.value === s.cardPeriod)?.value ?? "7d",

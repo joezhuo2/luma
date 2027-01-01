@@ -27,10 +27,10 @@ export type RecentItem =
   | (RecentBase & { kind: "note" })
   | (RecentBase & { kind: "event"; calendarId: string; date: string });
 
-export type RecentKind = RecentItem["kind"];
+type RecentKind = RecentItem["kind"];
 
 /** A recent item before it is stamped with `at`. */
-export type RecentInput = RecentItem extends infer T ? (T extends RecentItem ? Omit<T, "at"> : never) : never;
+type RecentInput = RecentItem extends infer T ? (T extends RecentItem ? Omit<T, "at"> : never) : never;
 
 const KINDS: ReadonlySet<string> = new Set(["task", "note", "event"]);
 

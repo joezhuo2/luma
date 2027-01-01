@@ -30,7 +30,7 @@ const MOVED = /^(LOAN_PAYMENTS_CREDIT_CARD_PAYMENT|TRANSFER_(IN|OUT)_(SAVINGS|IN
 const CARD_CREDIT = /^(TRANSFER_IN|LOAN_PAYMENTS)/;
 
 export const isBankId = (id?: string | null) => !!id && id.startsWith(PREFIX);
-export const bankSourceId = (id: string) => `${PREFIX}${id}`;
+const bankSourceId = (id: string) => `${PREFIX}${id}`;
 export const bankAccountName = (a: Pick<BankAccount, "name" | "mask">) => (a.mask ? `${a.name} ••${a.mask}` : a.name);
 const currencyOf = (code: string | null): Currency => (code === "USD" ? "USD" : "CAD");
 const cents = (n: number) => Math.round(Math.abs(n) * 100);
@@ -39,7 +39,7 @@ type Money = Pick<Transaction, "amount" | "date" | "currency" | "sourceId">;
 
 const daysApart = (row: Money, target: Money) => Math.min(...[row.date, paymentDueDay(row.sourceId) ?? row.date].map((day) => Math.abs(daysBetween(day, target.date))));
 
-export const sameMoney = (a: Money, b: Money) =>
+const sameMoney = (a: Money, b: Money) =>
   cents(a.amount) === cents(b.amount) && txCurrency(a) === txCurrency(b) && daysApart(a, b) <= MATCH_DAYS;
 
 export const findTwin = <T extends Money>(rows: T[], target: Money, fits: (row: T) => boolean): T | undefined =>

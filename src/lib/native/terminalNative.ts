@@ -22,8 +22,8 @@ export type TerminalEvent =
   | { type: "output"; id: number; data: string; end: number }
   | { type: "exit"; id: number; code: number | null };
 
-export const TERMINAL_OUTPUT_EVENT = "terminal://output";
-export const TERMINAL_EXIT_EVENT = "terminal://exit";
+const TERMINAL_OUTPUT_EVENT = "terminal://output";
+const TERMINAL_EXIT_EVENT = "terminal://exit";
 
 /** Mirrors `TerminalSummary` in src-tauri/src/terminal.rs. */
 export interface TerminalSummary {
@@ -42,7 +42,7 @@ export function openTerminal(cols: number, rows: number, cwd?: string) {
   return invoke<TerminalInfo>("terminal_open", { cols, rows, cwd: cwd ?? null, shell: "default" });
 }
 
-export type WindowShell = "powershell" | "cmd" | "bash" | "wsl";
+type WindowShell = "powershell" | "cmd" | "bash" | "wsl";
 
 export function openTerminalWindow({ shell, dir, run }: { shell?: WindowShell; dir?: string; run?: string } = {}) {
   return invoke<void>("terminal_window", { shell: shell ?? null, dir: dir ?? null, run: run ?? null });

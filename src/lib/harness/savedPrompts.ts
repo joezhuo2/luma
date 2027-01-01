@@ -4,13 +4,13 @@ import { useSyncExternalStore } from "react";
 
 export const SAVED_PROMPTS_KEY = "luna-nebula-saved-prompts";
 
-export interface SavedPrompt {
+interface SavedPrompt {
   id: string;
   title: string;
   body: string;
 }
 
-export type PromptsByProject = Record<string, SavedPrompt[]>;
+type PromptsByProject = Record<string, SavedPrompt[]>;
 
 export function parseSavedPrompts(raw: string | null): PromptsByProject {
   if (!raw) return {};

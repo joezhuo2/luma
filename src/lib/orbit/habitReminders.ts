@@ -22,7 +22,7 @@ export interface HabitReminder {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function clampPerDay(value: unknown): number {
+function clampPerDay(value: unknown): number {
   const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
   if (!Number.isFinite(n)) return 1;
   return Math.min(MAX_HABIT_REMINDERS_PER_DAY, Math.max(0, Math.round(n)));

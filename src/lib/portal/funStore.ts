@@ -3,11 +3,11 @@ import { readText, writeText } from "@/lib/data/stored";
 import { makeResult, parseStoredResults, upsertResult, type FunResult } from "@/lib/portal/funGames";
 import { parseStoredApps, type PortalApp } from "@/lib/portal/portalApps";
 
-export const GAMES_KEY = "luna-fun-games";
+const GAMES_KEY = "luna-fun-games";
 export const ACTIVE_KEY = "luna-fun-active";
-export const RESULTS_KEY = "luna-fun-results";
+const RESULTS_KEY = "luna-fun-results";
 
-export interface FunState {
+interface FunState {
   games: PortalApp[];
   activeId: string | null;
   results: FunResult[];

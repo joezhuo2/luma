@@ -10,8 +10,8 @@ import { GOOD, WARN } from "@/lib/settings/palette";
 export const OVERDUE_COLUMN_ID = "__overdue__";
 export const DONE_COLUMN_ID = "__done__";
 
-export const OVERDUE_COLOR = WARN;
-export const DONE_COLOR = GOOD;
+const OVERDUE_COLOR = WARN;
+const DONE_COLOR = GOOD;
 
 /** The Board's rows, top to bottom. */
 export const BOARD_ROWS: readonly Priority[] = ["urgent", "high", "medium", "low"];
@@ -22,7 +22,7 @@ export const CELL_PREVIEW = 3;
 /** Columns that start folded: their cards hidden until the column is opened. */
 export const FOLDED_COLUMNS: readonly string[] = [OVERDUE_COLUMN_ID, DONE_COLUMN_ID];
 
-export type BoardColumn = {
+type BoardColumn = {
   id: string;
   label: string;
   color: string;
@@ -64,7 +64,7 @@ export function buildBoardColumns(tasks: Task[], categories: TaskCategory[], tod
   ];
 }
 
-export type BoardDrop =
+type BoardDrop =
   | { kind: "none" }
   /**
    * Complete through the app's completeTask, so repeats roll on and checklists

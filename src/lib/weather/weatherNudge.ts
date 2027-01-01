@@ -7,17 +7,17 @@ import type { HourlyForecast, WeatherData } from "@/hooks/useWeather";
  */
 
 /** Hours ahead to look for rain or snow starting or stopping. */
-export const PRECIP_HOURS = 12;
+const PRECIP_HOURS = 12;
 /** Hours ahead to look for bitter cold or heat (the whole hourly forecast). */
-export const TEMP_HOURS = 24;
+const TEMP_HOURS = 24;
 /** Windchill (or temperature) at or below this gets a nudge. */
-export const COLD_LIMIT = -20;
+const COLD_LIMIT = -20;
 /** Temperature at or above this gets a nudge. */
-export const HEAT_LIMIT = 30;
+const HEAT_LIMIT = 30;
 /** Below this chance of precipitation, a "Chance of …" hour counts as dry. */
-export const LOP_LIMIT = 40;
+const LOP_LIMIT = 40;
 
-export type PrecipKind = "thunder" | "freezing" | "snow" | "rain";
+type PrecipKind = "thunder" | "freezing" | "snow" | "rain";
 
 const HOUR_MS = 60 * 60 * 1000;
 

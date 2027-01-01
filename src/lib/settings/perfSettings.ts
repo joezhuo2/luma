@@ -12,15 +12,15 @@ export const UNLOAD_DELAY_KEY = "luna-portal-unload-delay";
 export const LAZY_VIEWS_KEY = "luna-perf-lazy-views";
 export const FREE_CACHE_KEY = "luna-perf-free-cache";
 export const CACHE_MINUTES_KEY = "luna-perf-cache-minutes";
-export const REDUCE_TRANSITIONS_KEY = "luna-perf-no-transitions";
+const REDUCE_TRANSITIONS_KEY = "luna-perf-no-transitions";
 export const STILL_BACKDROPS_KEY = "luna-perf-still-backdrops";
 export const REDUCE_BLUR_KEY = "luna-perf-reduce-blur";
 export const BACKGROUND_REFRESH_KEY = "luna-perf-background-refresh";
 export const BACKDROP_FRAME_SCALE_KEY = "luna-perf-backdrop-frame-scale";
-export const STILL_BUTTONS_KEY = "luna-perf-still-buttons";
-export const UNLOAD_COMMAND_BOX_KEY = "luna-perf-unload-command-box";
-export const NO_CARD_GLOW_KEY = "luna-perf-no-card-glow";
-export const CACHE_CALENDAR_KEY = "luna-perf-cache-calendar";
+const STILL_BUTTONS_KEY = "luna-perf-still-buttons";
+const UNLOAD_COMMAND_BOX_KEY = "luna-perf-unload-command-box";
+const NO_CARD_GLOW_KEY = "luna-perf-no-card-glow";
+const CACHE_CALENDAR_KEY = "luna-perf-cache-calendar";
 export const SMOOTH_SCROLL_KEY = "luna-perf-smooth-scroll";
 
 export type BlurLevel = "full" | "reduced" | "off";
@@ -32,9 +32,9 @@ export const MAX_UNLOAD_DELAY = 3600;
 /** Minutes unused data is kept when freeing cached data is on; CACHE_MINUTES_OFF is the time when it is off. */
 export const DEFAULT_CACHE_MINUTES = 1;
 export const MAX_CACHE_MINUTES = 60;
-export const CACHE_MINUTES_OFF = 5;
+const CACHE_MINUTES_OFF = 5;
 
-export interface PerfSettings {
+interface PerfSettings {
   /** Master switch: true only while all five frugal switches below are on. */
   performanceMode: boolean;
   /** Load the main views only when first opened, with no fetching ahead. */

@@ -1,6 +1,6 @@
-export const MIN_PAIRED_DAYS = 5;
+const MIN_PAIRED_DAYS = 5;
 
-export interface DayPair {
+interface DayPair {
   day: string;
   mood: number;
   value: number;

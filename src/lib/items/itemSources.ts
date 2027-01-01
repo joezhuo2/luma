@@ -120,7 +120,7 @@ function postItem(n: VaultNote): Item | null {
   return { kind: "post", id: n.path, title: text(hook) || text(idea) || n.title, fact: when ? `Queued for ${formatWhen(when)}` : (POST_STATUS[state] ?? state), at: when || (n.date ?? undefined), info: { date: when.slice(0, 10), time: when.slice(11, 16) } };
 }
 
-export interface NoteItems {
+interface NoteItems {
   notes: ItemSource;
   jobs: ItemSource;
   posts: ItemSource;

@@ -3,7 +3,7 @@ import { getMoonPhase, useWeather, type WeatherData } from "@/hooks/useWeather";
 import { useAtmosphere } from "@/lib/weather/atmosphereStore";
 import { isWaxing, skyPhase, skyWeather, type SkyPhase, type SkyWeather } from "@/lib/weather/atmosphereScene";
 
-export interface SkyScene {
+interface SkyScene {
   phase: SkyPhase;
   weather: SkyWeather;
   moon: { illumination: number; waxing: boolean };

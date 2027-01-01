@@ -14,7 +14,7 @@ import { wokeBy } from "@/lib/orbit/sleep";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
 export const AUTO_HABITS_KEY = "luna-habit-auto-rules";
-export const AUTO_DECIDED_KEY = "luna-habit-auto-decided";
+const AUTO_DECIDED_KEY = "luna-habit-auto-decided";
 
 const KEEP_DAYS = 14;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -22,7 +22,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export type AutoRule = { kind: "applied" } | { kind: "commit" } | { kind: "wake"; time: string; grace: number } | { kind: "focus"; minutes: number };
 export type AutoKind = AutoRule["kind"];
 /** `since` is the day the rule was picked: earlier days are left alone. */
-export type StoredRule = AutoRule & { since: string };
+type StoredRule = AutoRule & { since: string };
 
 export const DEFAULT_RULES: Record<AutoKind, AutoRule> = {
   applied: { kind: "applied" },
@@ -148,7 +148,7 @@ export interface Application {
   path?: string;
 }
 
-export interface NoteLike {
+interface NoteLike {
   path: string;
   title: string;
   frontmatter: Record<string, unknown>;
@@ -216,7 +216,7 @@ export function ruleMet(rule: AutoRule, day: string, facts: AutoFacts): string |
   }
 }
 
-export interface AutoTick {
+interface AutoTick {
   habit: Habit;
   day: string;
   why: string;

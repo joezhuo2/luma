@@ -37,7 +37,7 @@ export function modelOptionValue(candidate: Candidate): string {
 }
 
 export const DOWN_MS = 60_000;
-export const PROBE_TTL_MS = 60_000;
+const PROBE_TTL_MS = 60_000;
 
 const probeKey = (provider: Candidate["provider"]) => (provider === "nvidia-nim" ? "nvidia" : "omniroute");
 

@@ -1,4 +1,3 @@
-import { readText } from "@/lib/data/stored";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/data/localDb";
@@ -6,6 +5,7 @@ import { useAppLoading, useFinancialCategories, useTaskCategories, useTasks } fr
 import { useBaseTransactions } from "@/lib/finance/fx";
 import { budgetLines } from "@/lib/finance/finance";
 import { useHabitsData } from "@/hooks/useHabits";
+import { pickedCalendarId } from "@/hooks/useTodayCapacity";
 import { useVaultNotes } from "@/hooks/useVault";
 import { useCalendarEvents, useCalendarStatus } from "@/hooks/useGoogleCalendar";
 import {
@@ -25,13 +25,6 @@ import {
 } from "@/lib/orbit/orbitReview";
 import { useOrbitStore } from "@/lib/orbit/orbitStore";
 import { addDays, toLocalDateStr } from "@/lib/utils";
-
-/** Matches CalendarPage's key, so the review reads the calendar picked there. */
-const CALENDAR_STORAGE_KEY = "luna-google-calendar";
-
-function calendarId(): string {
-  return readText(CALENDAR_STORAGE_KEY) ?? "all";
-}
 
 /** Local midnight at the start of `day`, as an ISO instant. */
 const startOfDay = (day: string) => new Date(`${day}T00:00:00`).toISOString();
@@ -159,7 +152,7 @@ export function useOrbitReview(period: ReviewPeriod, enabled = true): OrbitRevie
 
   const next = shiftPeriod(period, 1);
   const range = useMemo(
-    () => ({ calendarId: calendarId(), timeMin: startOfDay(next.start), timeMax: startOfDay(addDays(next.end, 1)) }),
+    () => ({ calendarId: pickedCalendarId(), timeMin: startOfDay(next.start), timeMax: startOfDay(addDays(next.end, 1)) }),
     [next.start, next.end],
   );
   const events = useCalendarEvents(range, connected && enabled);

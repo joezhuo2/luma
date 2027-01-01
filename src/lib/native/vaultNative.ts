@@ -176,7 +176,7 @@ export async function readNoteNative(notePath: string): Promise<VaultNoteDetail>
  * Writing
  * ------------------------------------------------------------------ */
 
-export interface NativeQuickAddInput {
+interface NativeQuickAddInput {
   text: string;
   notePath?: string;
   tags?: string[];

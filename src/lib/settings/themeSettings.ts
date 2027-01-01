@@ -6,7 +6,7 @@ export type Theme = "default" | "orbit";
 export const THEME_KEY = "luna-theme";
 export const FLUX_LINES_KEY = "luna-flux-lines";
 
-export interface ThemeSettings {
+interface ThemeSettings {
   theme: Theme;
   fluxLines: boolean;
 }

@@ -1,11 +1,11 @@
 import { createListeners, useStore } from "@/lib/data/store";
 import { readText, writeText } from "@/lib/data/stored";
 
-export const PROJECT_INSTRUCTIONS_KEY = "luna-nebula-project-instructions";
+const PROJECT_INSTRUCTIONS_KEY = "luna-nebula-project-instructions";
 export const INSTRUCTIONS_MAX_CHARS = 8000;
 export const INSTRUCTIONS_PREAMBLE = "Project instructions from the user (follow them for this whole conversation):";
 
-export type InstructionsByProject = Record<string, string>;
+type InstructionsByProject = Record<string, string>;
 
 export function parseProjectInstructions(raw: string | null): InstructionsByProject {
   if (!raw) return {};

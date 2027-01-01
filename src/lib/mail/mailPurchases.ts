@@ -33,9 +33,9 @@ export function parseAmount(text: string | undefined): number | null {
 
 const detail = (item: MailItem, label: string) => item.details?.find((d) => d.label === label)?.value;
 
-export const mailSourceId = (item: Pick<MailItem, "id">) => `mail:${item.id}`;
+const mailSourceId = (item: Pick<MailItem, "id">) => `mail:${item.id}`;
 
-export function purchaseSourceId(item: MailItem): string {
+function purchaseSourceId(item: MailItem): string {
   const order = detail(item, "Order number");
   return order ? `order:${(item.fromAddress.split("@")[1] ?? item.from).toLowerCase()}:${order.toLowerCase()}` : mailSourceId(item);
 }
@@ -119,7 +119,7 @@ function payments(known: ReadonlySet<string>, items: MailItem[]): Payment[] {
   return out.sort((a, b) => a.paidOn.localeCompare(b.paidOn) || a.mailId.localeCompare(b.mailId));
 }
 
-export interface MailPurchase {
+interface MailPurchase {
   sourceId: string;
   name: string;
   amount: number;
@@ -205,7 +205,7 @@ export function subscriptionCharge(s: Subscription, items: MailItem[], known: Re
   return { sourceId, name: s.service.slice(0, 120), amount, date, logged, ...vaultCurrency(currency) };
 }
 
-export interface MailTransferEntry extends MailPurchase {
+interface MailTransferEntry extends MailPurchase {
   type: MailTransfer["type"];
 }
 
@@ -221,7 +221,7 @@ export function mailTransfers(transfers: MailTransfer[], known: ReadonlySet<stri
     .map((t) => ({ sourceId: mailSourceId(t), name: t.name.slice(0, 120), amount: t.amount, date: toLocalDateStr(new Date(t.receivedAt)), type: t.type, currency: t.currency }));
 }
 
-export interface MailBill {
+interface MailBill {
   sourceId: string;
   name: string;
   amount: number | null;

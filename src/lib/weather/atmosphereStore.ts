@@ -25,10 +25,10 @@ import {
 export const CITY_KEY = "luna-weather-city";
 export const WEATHER_EFFECTS_KEY = "luna-atmosphere-weather-effects";
 export const AURORA_KEY = "luna-atmosphere-aurora";
-export const AUTO_LOCATE_KEY = "luna-atmosphere-auto-locate";
+const AUTO_LOCATE_KEY = "luna-atmosphere-auto-locate";
 export const IMAGE_BLUR_KEY = "luna-atmosphere-image-blur";
 
-export interface AtmosphereSettings {
+interface AtmosphereSettings {
   cityId: string | null;
   /** Clouds, and rain, snow, fog or lightning that follow the current conditions. */
   weatherEffects: boolean;

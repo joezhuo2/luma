@@ -3,7 +3,7 @@ import { instrumentKey, ledgerFills, usdPerCad } from "./tradeLedger";
 import type { FxConversion, OptionContract, TradeEvent } from "./trades";
 import { toLocalDateStr } from "../utils";
 
-export interface AcbDisposition {
+interface AcbDisposition {
   date: string;
   security: string;
   quantity: number;
@@ -13,14 +13,14 @@ export interface AcbDisposition {
   expired?: boolean;
 }
 
-export interface AcbHolding {
+interface AcbHolding {
   security: string;
   quantity: number;
   acb: number;
   perUnit: number;
 }
 
-export interface AcbReport {
+interface AcbReport {
   year: string;
   cadPerUsd: number;
   dispositions: AcbDisposition[];

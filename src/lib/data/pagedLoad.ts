@@ -11,7 +11,7 @@ import { errorText } from "@/lib/values";
 /** Rows per request, well under Supabase's default 1000-row response cap. */
 export const PAGE_SIZE = 500;
 
-export interface PageError {
+interface PageError {
   message: string;
 }
 
@@ -25,14 +25,14 @@ export type FetchPage<T> = (
   limit: number,
 ) => PromiseLike<{ data: T[] | null; error: PageError | null }>;
 
-export interface PagedLoad {
+interface PagedLoad {
   /** Settles once the first page has been delivered, or loading has stopped. */
   firstPage: Promise<void>;
   /** Settles after the last page, with the error that stopped loading, if any. */
   done: Promise<PageError | null>;
 }
 
-export interface PagedLoadOptions {
+interface PagedLoadOptions {
   pageSize?: number;
   /** Checked before each request and delivery; false stops loading silently. */
   isActive?: () => boolean;

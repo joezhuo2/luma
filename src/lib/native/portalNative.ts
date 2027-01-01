@@ -19,34 +19,34 @@ export interface PortalBounds {
 export type PortalNavAction = "back" | "forward" | "reload" | "home";
 
 /** A page title changed. Titles carry unread counts, e.g. `(3) Discord`. */
-export interface PortalTitleEvent {
+interface PortalTitleEvent {
   id: string;
   title: string;
 }
 
-export const PORTAL_TITLE_EVENT = "portal://title";
+const PORTAL_TITLE_EVENT = "portal://title";
 
 /** A page declared its icon: an absolute https URL. */
-export interface PortalIconEvent {
+interface PortalIconEvent {
   id: string;
   icon: string;
 }
 
-export const PORTAL_ICON_EVENT = "portal://icon";
+const PORTAL_ICON_EVENT = "portal://icon";
 
 /** A tab shortcut pressed while an app page had keyboard focus. */
 export type PortalShortcut = "next" | "previous" | "close" | "reload";
 
-export const PORTAL_SHORTCUT_EVENT = "portal://shortcut";
+const PORTAL_SHORTCUT_EVENT = "portal://shortcut";
 
 export const GAME_PREFIX = "fun--";
 
-export interface PortalShareEvent {
+interface PortalShareEvent {
   id: string;
   text: string;
 }
 
-export const PORTAL_SHARE_EVENT = "portal://share";
+const PORTAL_SHARE_EVENT = "portal://share";
 
 /**
  * Show and hide run strictly in call order. Otherwise a slow `portal_show`

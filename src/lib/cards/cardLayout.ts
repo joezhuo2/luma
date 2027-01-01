@@ -133,7 +133,7 @@ export const moveCard = (cards: Placed, id: string, x: number, y: number): Place
   return settle({ ...cards, [id]: { ...card, x: clamp(x, 0, COLS - card.w), y: clamp(y, 0, lowest) } }, id);
 };
 
-export function resizeRect(card: CardRect, edge: Edge, dx: number, dy: number, min: CardSize = ONE): CardRect {
+function resizeRect(card: CardRect, edge: Edge, dx: number, dy: number, min: CardSize = ONE): CardRect {
   const next = { ...card };
   if (edge.includes("e")) next.w = clamp(card.w + dx, min.w, COLS - card.x);
   if (edge.includes("s")) next.h = clamp(card.h + dy, min.h, Math.max(MAX_H, min.h));

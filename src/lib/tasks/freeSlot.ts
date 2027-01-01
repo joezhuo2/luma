@@ -13,11 +13,6 @@ import { toLocalDateStr } from "@/lib/utils";
 /** How many days ahead, today included, the finder looks. */
 export const FREE_SLOT_DAYS = 14;
 
-/** "next 5h", "next 1.5 hours" → minutes, or null when the query is not one. */
-export function parseFreeSlotQuery(query: string): number | null {
-  return parseFreeSlot(query)?.minutes ?? null;
-}
-
 export function parseFreeSlot(query: string): { minutes: number; days: number } | null {
   const q = query.trim();
   const match =
@@ -30,7 +25,7 @@ export function parseFreeSlot(query: string): { minutes: number; days: number } 
   return minutes > 0 ? { minutes, days: Math.min(FREE_SLOT_DAYS, Math.max(1, within)) } : null;
 }
 
-export type FreeSlot = { date: string; start: number; end: number };
+type FreeSlot = { date: string; start: number; end: number };
 
 /**
  * The first free `minutes` from `now` on, within the work window of each day,
@@ -65,7 +60,7 @@ export function findFreeSlot({
   return null;
 }
 
-export type PlannedBlock = { task: Task; start: number; end: number };
+type PlannedBlock = { task: Task; start: number; end: number };
 
 export function planToday({
   tasks,

@@ -197,7 +197,7 @@ const RULES: Record<HintKind, (input: HintInput) => Hint[]> = {
   "purchase-wish": purchaseWish,
 };
 
-export const PER_PAGE = 2;
+const PER_PAGE = 2;
 
 export interface HintIndex {
   byItem: Map<string, Hint>;

@@ -51,7 +51,7 @@ export function startHarnessSession() {
 }
 
 /** Loads a chat's transcript from disk the first time it is opened. */
-export async function ensureChatLoaded(chatId: string) {
+async function ensureChatLoaded(chatId: string) {
   if (harness.getState().runtime[chatId]?.loaded) return;
   harness.loadChat(chatId, await harnessNative.chatLoad(chatId).catch(() => null));
 }

@@ -24,7 +24,7 @@ export const taskDrag: { id: string | null } = { id: null };
 /** Longest note kept, in characters. */
 export const MAX_NOTES = 10000;
 /** Longest checklist item kept, in characters. */
-export const MAX_ITEM_TEXT = 500;
+const MAX_ITEM_TEXT = 500;
 
 /** A note worth storing: trimmed and capped, or undefined when blank. */
 export function cleanNotes(raw: unknown): string | undefined {
@@ -52,7 +52,7 @@ export function cleanChecklist(raw: unknown): ChecklistItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-export function newItemId(): string {
+function newItemId(): string {
   return crypto.randomUUID();
 }
 
@@ -85,7 +85,7 @@ export function moveItem(list: ChecklistItem[], from: number, to: number): Check
  * Whether a task shows at the top level. A child whose parent is gone (deleted
  * elsewhere, or not loaded) counts as top-level, so it never goes missing.
  */
-export function isTopLevel(task: TaskLike, ids: ReadonlySet<string>): boolean {
+function isTopLevel(task: TaskLike, ids: ReadonlySet<string>): boolean {
   return !task.parentId || !ids.has(task.parentId);
 }
 
@@ -104,12 +104,6 @@ export function splitByParent<T extends TaskLike>(tasks: T[]): { top: T[]; child
     }
   }
   return { top, children };
-}
-
-/** Only the top-level tasks. */
-export function topLevelTasks<T extends TaskLike>(tasks: T[]): T[] {
-  const ids = new Set(tasks.map((t) => t.id));
-  return tasks.filter((t) => isTopLevel(t, ids));
 }
 
 /** Whether `childId` may be nested under `parentId`, keeping nesting one level deep. */

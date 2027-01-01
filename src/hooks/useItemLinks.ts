@@ -5,7 +5,7 @@ import { isItemKind, itemKey, noteRef, toRef, type ItemKind, type ItemRef } from
 import { db } from "@/lib/data/localDb";
 import { undoToast } from "@/lib/app/undo";
 
-export interface ItemLink {
+interface ItemLink {
   key: string;
   row: { kind: string; itemId: string };
   a: ItemRef;
@@ -17,7 +17,7 @@ export interface RelatedLink {
   other: ItemRef;
 }
 
-export const ITEM_LINKS_KEY = ["item-links"];
+const ITEM_LINKS_KEY = ["item-links"];
 const PAIR = "pair";
 const WITH_NOTE: ReadonlySet<ItemKind> = new Set(["event", "transaction", "trade", "mail"]);
 

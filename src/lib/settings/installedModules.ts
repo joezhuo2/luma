@@ -11,7 +11,7 @@ import { MODULES, isModuleId, moduleById, type TabId } from "@/modules/registry"
 
 export const INSTALLED_MODULES_KEY = "luna-modules";
 
-export interface InstalledModules {
+interface InstalledModules {
   uninstalled: TabId[];
 }
 

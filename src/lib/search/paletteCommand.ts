@@ -66,7 +66,7 @@ export function parsePaletteCommand<T extends TaskLike>(input: string, tasks: re
   return null;
 }
 
-export const RECENT_COMMANDS_KEY = "luna-recent-commands";
+const RECENT_COMMANDS_KEY = "luna-recent-commands";
 export const MAX_RECENT_COMMANDS = 5;
 
 export function readRecentCommands(): string[] {

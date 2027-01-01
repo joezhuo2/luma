@@ -8,7 +8,7 @@ import { fuzzyRank, fuzzyScore } from "@/lib/search/fuzzy";
 import { KEYMAP, KEYMAP_CATEGORY_LABELS, type KeymapCategory } from "@/lib/settings/keymap";
 import type { TabId } from "@/modules/registry";
 
-export interface SettingsSectionEntry {
+interface SettingsSectionEntry {
   id: string;
   title: string;
   /** Shown under the title in the palette. */
@@ -23,14 +23,14 @@ export interface SettingsSectionEntry {
   children?: readonly SettingsChildEntry[];
 }
 
-export interface SettingsChildEntry {
+interface SettingsChildEntry {
   id: string;
   title: string;
   desktopOnly?: boolean;
   module?: TabId;
 }
 
-export interface SettingsNavEntry {
+interface SettingsNavEntry {
   id: string;
   title: string;
   children: SettingsChildEntry[];

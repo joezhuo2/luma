@@ -12,7 +12,7 @@ export interface RoomEntry {
   date: string;
 }
 
-export interface RoomSummary {
+interface RoomSummary {
   room: number | null;
   deposited: number;
   withdrawn: number;

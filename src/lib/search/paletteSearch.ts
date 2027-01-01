@@ -27,9 +27,9 @@ export function searchEvents(events: CalendarEvent[], query: string, today: stri
   return [...upcoming, ...past].slice(0, LIMIT);
 }
 
-export type SearchType = "task" | "transaction" | "event" | "mail" | "note" | "chat";
+type SearchType = "task" | "transaction" | "event" | "mail" | "note" | "chat";
 
-export interface SearchFilters {
+interface SearchFilters {
   text: string;
   type: SearchType | null;
   dueBy: string | null;

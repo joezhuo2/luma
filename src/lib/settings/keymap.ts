@@ -53,7 +53,7 @@ export const KEYMAP: KeymapAction[] = [
   ...SETTINGS_KEYS,
 ];
 
-export const KEYMAP_KEY = "luna-keymap";
+const KEYMAP_KEY = "luna-keymap";
 
 const MODIFIER_CODES = new Set([
   "ControlLeft", "ControlRight", "AltLeft", "AltRight",
@@ -81,7 +81,7 @@ export function shortcutBlocked(e: Pick<KeyboardEvent, "target" | "defaultPreven
   return document.querySelector("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']") !== null;
 }
 
-export const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
+const hasModifier = (binding: string) => /(Ctrl|Alt|Super)\+/.test(binding) || /(^|\+)F\d+$/.test(binding);
 
 const BINDING = /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Super\+)?([A-Z][A-Za-z0-9]*)$/;
 const PAGE_KEY = /^(Shift\+)?(Enter|Space|Tab|Escape)$/;

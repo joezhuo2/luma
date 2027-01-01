@@ -25,9 +25,9 @@ type ByKind = Partial<Record<ReviewKind, string>>;
  * Where the next visit to The Orbit should open, set by the Home card just
  * before it navigates: this week so far, or the Today card. Not persisted.
  */
-export type OrbitLanding = "current" | "today" | "finished" | null;
+type OrbitLanding = "current" | "today" | "finished" | null;
 
-export interface OrbitState {
+interface OrbitState {
   autoExport: boolean;
   /** Newest period key opened on The Orbit, per kind. */
   seen: ByKind;

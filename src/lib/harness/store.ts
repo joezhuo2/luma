@@ -30,7 +30,7 @@ export const THEME_KEY = "luna-nebula-theme";
 export const PREFS_KEY = "luna-nebula-prefs";
 export const ACTIVE_KEY = "luna-nebula-active-chat";
 
-export interface ChatRuntime {
+interface ChatRuntime {
   loaded: boolean;
   messages: ChatMessage[];
   tokens: Ledger;
@@ -43,7 +43,7 @@ export interface ChatRuntime {
   context: ContextUsage | null;
 }
 
-export interface Prefs {
+interface Prefs {
   tier: Tier;
   effort: Effort;
   mode: Mode;
@@ -68,7 +68,7 @@ export interface HarnessState {
   installLog: string[];
 }
 
-export interface Persistence {
+interface Persistence {
   saveState(json: string): Promise<void>;
   saveChat(id: string, json: string): Promise<void>;
   deleteChat(id: string): Promise<void>;
@@ -115,7 +115,7 @@ function parsePrefs(raw: string | null): Prefs {
   }
 }
 
-export function projectPrefs(project: ProjectRecord | undefined, prefs: Prefs): Prefs {
+function projectPrefs(project: ProjectRecord | undefined, prefs: Prefs): Prefs {
   const d = project?.defaults ?? {};
   return {
     tier: d.tier && TIER_IDS.includes(d.tier) ? d.tier : prefs.tier,
@@ -124,7 +124,7 @@ export function projectPrefs(project: ProjectRecord | undefined, prefs: Prefs): 
   };
 }
 
-export interface ParsedState extends Pick<StateFile, "projects" | "chats" | "tokens"> {
+interface ParsedState extends Pick<StateFile, "projects" | "chats" | "tokens"> {
   dailyTokens: DailyTokens;
   /** null when the file predates per-project totals and they must be rebuilt. */
   projectTokens: Record<string, Ledger> | null;
@@ -479,7 +479,7 @@ export function selectProjectChats(s: HarnessState, projectId: string): ChatMeta
 }
 
 /** A chat nobody has typed into yet (safe to reuse instead of creating another). */
-export function isUnusedChat(s: HarnessState, chat: ChatMeta): boolean {
+function isUnusedChat(s: HarnessState, chat: ChatMeta): boolean {
   const rt = s.runtime[chat.id];
   return chat.title === "New chat" && !chat.pinned && chat.updatedAt === chat.createdAt && !rt?.running && !rt?.messages.length;
 }

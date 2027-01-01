@@ -9,7 +9,7 @@ import { seededRandom } from "@/lib/weather/seededRandom";
 
 export type SkyPhase = "dawn" | "day" | "dusk" | "night";
 
-export type Precip = "none" | "rain" | "snow" | "sleet";
+type Precip = "none" | "rain" | "snow" | "sleet";
 
 export interface SkyWeather {
   /** 0 (clear) to 1 (overcast). */

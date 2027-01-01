@@ -3,9 +3,9 @@ import { pad2 } from "@/lib/values";
 const MINUTES_PER_DAY = 24 * 60;
 
 
-export const toClock = (minutes: number) => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+const toClock = (minutes: number) => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
 
-export const QUARTER_HOURS: string[] = Array.from({ length: MINUTES_PER_DAY / 15 }, (_, i) => toClock(i * 15));
+const QUARTER_HOURS: string[] = Array.from({ length: MINUTES_PER_DAY / 15 }, (_, i) => toClock(i * 15));
 
 /**
  * "HH:mm" from what someone typed: `930`, `9:30`, `9.30pm`, `21:05`, `9a`.

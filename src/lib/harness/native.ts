@@ -29,7 +29,7 @@ export interface KeyStatus {
   omniroute: boolean;
 }
 
-export interface McpServerSummary {
+interface McpServerSummary {
   name: string;
   source: string;
   transport: "stdio" | "http";
@@ -48,7 +48,7 @@ export interface Started {
   reused: boolean;
 }
 
-export interface ClaudeStartOpts {
+interface ClaudeStartOpts {
   chatId: string;
   cwd: string;
   model: string;

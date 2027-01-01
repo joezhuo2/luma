@@ -22,7 +22,7 @@ export interface DaySources {
   pc?: () => Promise<PcTimes>;
 }
 
-export interface DayFacts {
+interface DayFacts {
   commits: { repo: string; count: number; titles: string[] }[];
   releases: string[];
   merged: string[];
@@ -145,7 +145,7 @@ export async function aiDraft(day: string, facts: DayFacts, ai: AssistantAi): Pr
   }
 }
 
-export interface WrittenDraft {
+interface WrittenDraft {
   text: string;
   by: "ai" | "plain";
   /** The AI was asked and did not answer usefully. */

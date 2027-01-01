@@ -12,7 +12,7 @@ import { readStored, writeStored } from "@/lib/data/stored";
 export const DEFAULT_WORK = 25 * 60;
 export const DEFAULT_BREAK = 5 * 60;
 
-export type PomodoroPhase = "focus" | "break";
+type PomodoroPhase = "focus" | "break";
 
 /** The task a focus run counts toward. The title is kept for the history row. */
 export interface FocusTask {
@@ -41,7 +41,7 @@ const INITIAL: PomodoroState = {
 };
 
 /** A finished stretch of focus, for The Orbit's focus totals. */
-export interface FocusSession {
+interface FocusSession {
   startedAt: Date;
   endedAt: Date;
   seconds: number;
@@ -50,7 +50,7 @@ export interface FocusSession {
 }
 
 /** Focus shorter than this is not logged when a run is reset or resized. */
-export const MIN_LOGGED_FOCUS = 60;
+const MIN_LOGGED_FOCUS = 60;
 
 const STORE_KEY = "luna-pomodoro";
 const MAX_DURATION = 1439 * 60;

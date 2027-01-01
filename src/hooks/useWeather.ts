@@ -49,7 +49,7 @@ export function resolveSuggestions(cities: CityOption[] | undefined): CityOption
   );
 }
 
-export interface CurrentConditions {
+interface CurrentConditions {
   temperature: number | null;
   condition: string;
   iconCode: number;
@@ -110,7 +110,7 @@ export interface HourlyForecast {
   uv?: number | null;
 }
 
-export interface SunTimes {
+interface SunTimes {
   sunrise: string;
   sunset: string;
 }

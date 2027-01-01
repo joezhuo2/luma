@@ -106,7 +106,7 @@ export function makeId(name: string, taken: Iterable<string>): string {
   return id;
 }
 
-export type NewAppResult = { ok: true; app: PortalApp } | { ok: false; error: string };
+type NewAppResult = { ok: true; app: PortalApp } | { ok: false; error: string };
 
 /** Validates the Add custom app form. */
 export function createCustomApp(name: string, url: string, existing: PortalApp[]): NewAppResult {

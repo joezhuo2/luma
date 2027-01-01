@@ -15,8 +15,8 @@ import { addDays, isTaskOverdue, taskFallsOnDate } from "@/lib/utils";
 export const TASK_VIEW_KEY = "luna-task-view";
 
 export const SORT_KEYS = ["default", "due", "start", "priority", "estimate", "name", "created"] as const;
-export type SortKey = (typeof SORT_KEYS)[number];
-export type SortDir = "asc" | "desc";
+type SortKey = (typeof SORT_KEYS)[number];
+type SortDir = "asc" | "desc";
 
 export const SORT_LABELS: Record<SortKey, string> = {
   default: "Default",
@@ -199,7 +199,7 @@ function sortValue(t: Task, key: Exclude<SortKey, "default">): string | number |
   }
 }
 
-export function compareTasks(sort: TaskViewPrefs["sort"]): (a: Task, b: Task) => number {
+function compareTasks(sort: TaskViewPrefs["sort"]): (a: Task, b: Task) => number {
   const sign = sort.dir === "desc" ? -1 : 1;
   if (sort.key === "default") return (a, b) => sign * defaultCompare(a, b);
   const key = sort.key;

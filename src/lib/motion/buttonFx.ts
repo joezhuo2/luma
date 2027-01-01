@@ -1,4 +1,4 @@
-export type IconEffectName =
+type IconEffectName =
   | "ring"
   | "shake"
   | "turn"

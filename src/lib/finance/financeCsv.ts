@@ -1,7 +1,7 @@
 import { pad2 } from "@/lib/values";
 import type { Transaction } from "@/contexts/AppContext";
 
-export interface CsvTransaction {
+interface CsvTransaction {
   date: string;
   name: string;
   amount: number;
@@ -80,7 +80,7 @@ const COLUMNS = {
   credit: /credit|deposit|paid in|money in/i,
 };
 
-export interface CsvImport {
+interface CsvImport {
   rows: CsvTransaction[];
   skipped: number;
   dateOrder: "month/day" | "day/month" | null;
@@ -116,7 +116,7 @@ export function csvTransactions(text: string, flipSigns = false): CsvImport {
   return { rows, skipped, dateOrder: slashDates.length ? (dayFirst ? "day/month" : "month/day") : null };
 }
 
-export const dedupeKey = (t: Pick<Transaction, "date" | "amount" | "type" | "name">) =>
+const dedupeKey = (t: Pick<Transaction, "date" | "amount" | "type" | "name">) =>
   `${t.date}|${t.amount.toFixed(2)}|${t.type}|${t.name.trim().toLowerCase()}`;
 
 export function newCsvRows(rows: CsvTransaction[], existing: Transaction[]): CsvTransaction[] {

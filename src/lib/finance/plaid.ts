@@ -1,7 +1,7 @@
 import { apiRequest } from "@/lib/data/apiRequest";
 import type { BankAccount, BankTransaction } from "@/lib/finance/bank";
 
-export interface BankStatus {
+interface BankStatus {
   configured: boolean;
   banks: { id: string; institution: string; needsLogin: boolean }[];
 }

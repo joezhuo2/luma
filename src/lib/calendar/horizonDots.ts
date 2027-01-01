@@ -3,7 +3,7 @@ import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { taskFallsOnDate } from "@/lib/utils";
 import { BAD, HIGH, WARN } from "@/lib/settings/palette";
 
-export type HorizonDot = { key: string; time: string; color: string };
+type HorizonDot = { key: string; time: string; color: string };
 
 export const TASK_DOT_COLORS: Record<Priority, string> = {
   urgent: BAD,

@@ -30,7 +30,7 @@ export function upcomingDates(today: string): string[] {
   });
 }
 
-export type UpcomingTask = { task: Task; date: string };
+type UpcomingTask = { task: Task; date: string };
 
 /**
  * Each open task's next date within UPCOMING_DAYS of `today`, highest priority

@@ -1,6 +1,6 @@
-export const MAX_FOCUS_MINUTES = 180;
+const MAX_FOCUS_MINUTES = 180;
 
-export type QuickCommand =
+type QuickCommand =
   | { kind: "task"; name: string }
   | { kind: "note"; text: string }
   | { kind: "focus"; minutes?: number }

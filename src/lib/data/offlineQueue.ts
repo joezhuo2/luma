@@ -13,7 +13,7 @@ import { readStored, writeText } from "@/lib/data/stored";
 import { createListeners } from "@/lib/data/store";
 
 export type QueueTable = "tasks" | "transactions" | "task_completions";
-export type QueueRow = Record<string, unknown>;
+type QueueRow = Record<string, unknown>;
 
 export type QueuedWrite =
   | { op: "insert"; table: QueueTable; id: string; row: QueueRow; queuedAt: string }
@@ -96,7 +96,7 @@ export function pendingInserts(queue: QueuedWrite[], table: QueueTable): Array<Q
     .map((w) => ({ created_at: w.queuedAt, ...w.row, id: w.id }));
 }
 
-export type FlushResult = {
+type FlushResult = {
   /** Writes the server accepted. */
   sent: QueuedWrite[];
   /** Writes the server rejected; they are dropped from the queue. */

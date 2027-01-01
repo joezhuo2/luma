@@ -39,9 +39,9 @@ import type { Block, ChatMessage, ChatMeta, Effort, Engine, Mode, ToolStatus } f
 import { engineFor } from "./types";
 import { errorText } from "@/lib/values";
 
-export const OPEN_SESSION_TIMEOUT_MS = 20_000;
-export const STOP_GRACE_MS = 3_000;
-export const STOP_FORCE_MS = 2_000;
+const OPEN_SESSION_TIMEOUT_MS = 20_000;
+const STOP_GRACE_MS = 3_000;
+const STOP_FORCE_MS = 2_000;
 
 class StoppedError extends Error {
   constructor() {

@@ -26,9 +26,9 @@ import { toLocalDateStr } from "../utils";
 export const TRADE_NOTE_CHARS = 1500;
 export const JOURNAL_NOTE_CHARS = 240;
 export const JOURNAL_TRADES = 50;
-export const JOURNAL_MISSED = 20;
-export const MAX_PROMPT_CHARS = 40_000;
-export const MAX_FEEDBACK_CHARS = 8000;
+const JOURNAL_MISSED = 20;
+const MAX_PROMPT_CHARS = 40_000;
+const MAX_FEEDBACK_CHARS = 8000;
 
 type Ai = { provider: AiProvider; model: string };
 type Journal = Omit<TradeJournal, "updatedAt"> | undefined;
@@ -111,7 +111,7 @@ export const JOURNAL_SYSTEM = [
   DATA_RULE("<stats>, <trades> and <missed>"),
 ].join(" ");
 
-export function tradePrompt(p: Position, j: Journal): string {
+function tradePrompt(p: Position, j: Journal): string {
   return `Give me feedback on this trade from my journal.\n\n<trade>\n${tradeFacts(p, j)}\n</trade>`;
 }
 
@@ -123,7 +123,7 @@ export function missedFeedbackInput(ai: Ai, m: MissedTrade, today: string): AskA
   return tradeFeedbackInput(ai, missedPosition(m, today), m.journal);
 }
 
-export interface JournalSummaryInput {
+interface JournalSummaryInput {
   rows: StatRow[];
   missed: MissedTrade[];
   currency: TradeCurrency;
@@ -142,7 +142,7 @@ const BREAKDOWNS: { kind: BreakdownKind; label: string }[] = [
   { kind: "weekday", label: "By weekday entered" },
 ];
 
-export function journalStats({ rows, missed, currency, usdPerCad, accountSize }: JournalSummaryInput): string {
+function journalStats({ rows, missed, currency, usdPerCad, accountSize }: JournalSummaryInput): string {
   const usd = (v: number) => money(v, currency);
   const r = rStats(rows);
   const dd = drawdown(rows, "dollars");
@@ -199,7 +199,7 @@ export function tradeLine(row: StatRow): string {
   return `${day(row.closedAt)} ${clip(instrumentLabel(p), 60)} ${p.direction}, held ${p.holdDays}d, entry ${price(p.avgEntry)}${p.avgExit === undefined ? "" : ` exit ${price(p.avgExit)}`}, P/L ${money(row.pnl, row.currency)}${row.r === null ? ", no stop" : `, ${rText(row.r)}`}, ${facts(row.journal)}${notes(row.journal)}`;
 }
 
-export function missedLine(m: MissedTrade): string {
+function missedLine(m: MissedTrade): string {
   const pnl = missedPnl(m);
   const r = missedR(m);
   return `${m.enteredAt} ${clip(m.symbol, 20)} ${m.side === "buy" ? "long" : "short"}, ${KIND_LABEL[m.kind]}, entry ${price(m.entryPrice)}${m.exitPrice === undefined ? ", still open" : ` exit ${price(m.exitPrice)}, would-be ${money(pnl ?? 0, m.currency)}`}${r === null ? "" : `, ${rText(r)}`}, ${facts(m.journal)}${notes(m.journal)}`;

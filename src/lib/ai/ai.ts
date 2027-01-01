@@ -97,7 +97,7 @@ export interface PlanAccount {
   plan?: string;
 }
 
-export type AiPlansState = { next: boolean } & Record<AiPlan, { installed: boolean; accounts: PlanAccount[] }>;
+type AiPlansState = { next: boolean } & Record<AiPlan, { installed: boolean; accounts: PlanAccount[] }>;
 type AccountAction = { action: "add"; plan: AiPlan; name: string } | { action: "first" | "remove"; plan: AiPlan; id: string } | { action: "next"; on: boolean };
 
 const PLANS_KEY = ["ai", "plans"];

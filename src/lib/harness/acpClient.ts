@@ -18,7 +18,7 @@ export class AcpError extends Error {
 
 export type PermissionOutcome = { outcome: "selected"; optionId: string } | { outcome: "cancelled" };
 
-export interface SessionHandler {
+interface SessionHandler {
   onUpdate(update: Record<string, unknown>): void;
   onPermission(params: Record<string, unknown>, respond: (outcome: PermissionOutcome) => void): void;
 }
@@ -29,7 +29,7 @@ interface Pending {
   timer?: ReturnType<typeof setTimeout>;
 }
 
-export interface AcpClientOptions {
+interface AcpClientOptions {
   send: (line: string) => Promise<void>;
   /** Default request timeout; `session/prompt` passes its own (none). */
   timeoutMs?: number;

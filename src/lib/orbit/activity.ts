@@ -2,7 +2,7 @@ import { isDesktop } from "@/lib/native/platform";
 import { invoke } from "@/lib/native/setup";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 
-export interface RepoCommits {
+interface RepoCommits {
   repo: string;
   count: number;
   titles: string[];
@@ -75,7 +75,7 @@ export async function fetchPcTimes(): Promise<PcTimes> {
 }
 
 /** "C:\\...\\nova.exe" and "Chrome" as a name a person reads. */
-export const appName = (app: string) => (app.split("\\").pop() ?? app).split("!").pop()!.replace(/\.exe$/i, "");
+const appName = (app: string) => (app.split("\\").pop() ?? app).split("!").pop()!.replace(/\.exe$/i, "");
 
 export function topApps(times: PcTimes, day: string, limit = 5): { app: string; seconds: number }[] {
   const sums = new Map<string, number>();

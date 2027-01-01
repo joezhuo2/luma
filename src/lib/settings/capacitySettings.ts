@@ -11,7 +11,7 @@ import { timeToMinutes, type CapacityWindow } from "@/lib/tasks/capacity";
 
 export const CAPACITY_SETTINGS_KEY = "luna-capacity";
 
-export interface CapacitySettings {
+interface CapacitySettings {
   /** "HH:MM", when the work window opens. */
   dayStart: string;
   /** "HH:MM", when it closes. Always after dayStart. */

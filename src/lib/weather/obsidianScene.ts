@@ -9,7 +9,7 @@ import { seededRandom } from "@/lib/weather/seededRandom";
 /** A point inside a crystal's box, as percentages of its width and height. */
 type Point = readonly [x: number, y: number];
 
-export interface CrystalShape {
+interface CrystalShape {
   /** Outline, clockwise from the tip. The tip is at the top, the base along the bottom. */
   outline: readonly Point[];
   /** Facet lines drawn inside the outline, as an SVG path in a 0–100 box. */
@@ -18,7 +18,7 @@ export interface CrystalShape {
   aspect: readonly [min: number, max: number];
 }
 
-export type CrystalShapeId = "prism" | "shard" | "gem" | "obelisk" | "twin";
+type CrystalShapeId = "prism" | "shard" | "gem" | "obelisk" | "twin";
 
 export const CRYSTAL_SHAPES: Record<CrystalShapeId, CrystalShape> = {
   prism: {
@@ -50,7 +50,7 @@ export const CRYSTAL_SHAPES: Record<CrystalShapeId, CrystalShape> = {
 
 const SHAPE_IDS = Object.keys(CRYSTAL_SHAPES) as CrystalShapeId[];
 
-export interface CrystalSpec {
+interface CrystalSpec {
   shape: CrystalShapeId;
   /** Point on a screen edge or corner the crystal grows from, in viewport %. */
   x: number;
@@ -217,7 +217,7 @@ export function svgPoints(outline: readonly Point[]): string {
   return outline.map(([x, y]) => `${x},${y}`).join(" ");
 }
 
-export interface CrystalFrame {
+interface CrystalFrame {
   /** Centre on screen, in px. The centre of the element's bounding rect. */
   cx: number;
   cy: number;
@@ -228,7 +228,7 @@ export interface CrystalFrame {
   angle: number;
 }
 
-export interface CrystalLight {
+interface CrystalLight {
   /** 0 when the cursor is out of reach, 1 when it is over the crystal. */
   lit: number;
   /** Cursor position in the crystal's own (unrotated) box, from its top-left, in px. */

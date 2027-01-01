@@ -4,7 +4,7 @@ import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import { amountLabel } from "@/lib/finance/finance";
 
 export const SNAPSHOT_EVENT_DAYS = 14;
-export const SNAPSHOT_TRANSACTION_DAYS = 60;
+const SNAPSHOT_TRANSACTION_DAYS = 60;
 export const SNAPSHOT_PREAMBLE =
   "Snapshot of the user's Luna data, read-only. Answer the question from it; do not edit files or run commands for this. If the snapshot does not hold the answer, say so.";
 
@@ -13,7 +13,7 @@ const MAX_EVENTS = 60;
 const MAX_TRANSACTIONS = 80;
 const MAX_NOTES = 5;
 
-export interface SnapshotNote {
+interface SnapshotNote {
   path: string;
   title: string;
   matchContext?: string;

@@ -32,8 +32,8 @@ export const DEFAULT_LOOK: Look = { ...NO_COLOURS, font: null, mono: null, radiu
 export const RADIUS_RANGE = { min: 0, max: 20, step: 1 } as const;
 export const GLASS_RANGE = { min: 0, max: 150, step: 5 } as const;
 export const TEXT_RANGE = { min: 90, max: 125, step: 5 } as const;
-export const SPACING_SCALE: Record<Spacing, number> = { compact: 0.85, normal: 1, roomy: 1.2 };
-export const MOTION_SCALE: Record<MotionSpeed, number> = { off: 1, slow: 1.6, normal: 1, fast: 0.6 };
+const SPACING_SCALE: Record<Spacing, number> = { compact: 0.85, normal: 1, roomy: 1.2 };
+const MOTION_SCALE: Record<MotionSpeed, number> = { off: 1, slow: 1.6, normal: 1, fast: 0.6 };
 
 const inRange = (value: unknown, { min, max }: { min: number; max: number }) =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
@@ -51,7 +51,7 @@ function paletteOf(value: unknown): string[] | undefined {
   return colours.every((c) => c !== undefined) ? (colours as string[]) : undefined;
 }
 
-export function parseLookPatch(raw: unknown): LookPatch {
+function parseLookPatch(raw: unknown): LookPatch {
   if (!isObject(raw)) return {};
   const patch: LookPatch = {
     accent: colour(raw.accent),
@@ -236,7 +236,7 @@ function surfaceVars(hex: string): Record<string, string> {
   return Object.fromEntries(Object.entries(SURFACE_STEPS).map(([name, step]) => [name, `${h} ${Math.round(Math.min(s, 60) * (1 - step / 40))}% ${(base + step).toFixed(1)}%`]));
 }
 
-export const paletteFor = (l: Look): string[] => (l.palette ?? DEFAULT_PALETTE).map((hex) => `hsl(${hslToken(rgbOf(hex))})`);
+const paletteFor = (l: Look): string[] => (l.palette ?? DEFAULT_PALETTE).map((hex) => `hsl(${hslToken(rgbOf(hex))})`);
 
 export const currentPalette = (): string[] => paletteFor(lookFor(section));
 
@@ -301,7 +301,7 @@ export function lookCss(id: string | null, from: LookState = state): string {
   return `${rule(APP_ROOT, from.app)}\n${rule(PAGE_ROOT, page)}`;
 }
 
-export function applyLook() {
+function applyLook() {
   const css = lookCss(section);
   let style = document.getElementById("luna-look") as HTMLStyleElement | null;
   if (!style && !css) return;

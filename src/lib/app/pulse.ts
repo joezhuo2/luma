@@ -15,7 +15,7 @@ import { getPosition } from "@/hooks/useWeather";
 import { appActivity } from "@/lib/app/appActivity";
 import { perfSettings } from "@/lib/settings/perfSettings";
 
-export interface LatLon {
+interface LatLon {
   lat: number;
   lon: number;
 }

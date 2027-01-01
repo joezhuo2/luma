@@ -47,7 +47,7 @@ function holdsSecret(value: unknown): boolean {
 
 export const isSettingKey = (key: string) => SETTINGS.has(key) || SETTING_GROUP.test(key);
 
-export type SettingsMap = Record<string, string>;
+type SettingsMap = Record<string, string>;
 type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
 
 const seconds = (value: unknown, fallback: number) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback);
@@ -124,7 +124,7 @@ export interface ImportPlan {
 
 const looksLikeJson = (value: string) => /^\s*[[{]/.test(value);
 
-export function settingName(key: string): string {
+function settingName(key: string): string {
   if (PARTS[key]) return PARTS[key].name;
   const words = key.replace(/^luna-/, "").replace(/-/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);

@@ -23,7 +23,7 @@ export function journalPrompt(date: Date): string {
   return PROMPTS[dayOfYear % PROMPTS.length];
 }
 
-export const SECOND_ZONE_KEY = "luna-home-second-zone";
+const SECOND_ZONE_KEY = "luna-home-second-zone";
 
 export function isTimeZone(zone: string): boolean {
   if (!zone) return false;
@@ -79,7 +79,7 @@ export function runningTotal(values: readonly number[]): number[] {
 }
 
 
-export const HOME_BACKDROPS_KEY = "luna-home-backdrops";
+const HOME_BACKDROPS_KEY = "luna-home-backdrops";
 
 function loadBackdrops(): boolean {
   return readText(HOME_BACKDROPS_KEY) === "1";

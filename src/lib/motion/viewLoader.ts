@@ -19,7 +19,7 @@ import { perfSettings } from "@/lib/settings/perfSettings";
 import { isInstalled } from "@/lib/settings/installedModules";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 
-export interface ViewProps {
+interface ViewProps {
   onNavigate?: (tab: TabId) => void;
 }
 

@@ -15,11 +15,11 @@ export const DEFAULT_EVENT_LEAD = 30;
 /** A day: reminders further ahead than this are not useful as toasts. */
 export const MAX_EVENT_LEAD = 1440;
 /** Minutes before a task's end time that its "Due soon" reminder shows, by default. */
-export const DEFAULT_TASK_LEAD = 30;
+const DEFAULT_TASK_LEAD = 30;
 
 type Flag = "sounds" | "doNotDisturb" | "dndSchedule" | "tasks" | "calendar" | "pomodoro" | "portal" | "reviews" | "taskReminders" | "habitReminders" | "habitReminderStartup" | "pulse" | "weatherAlerts" | "budgetAlerts" | "billReminders" | "wishlistAlerts" | "jobFollowUps" | "loginAlerts";
 
-export interface NotifySettings {
+interface NotifySettings {
   sounds: boolean;
   soundKinds: Record<string, boolean>;
   /** Silences every notification without changing the per-kind switches. */

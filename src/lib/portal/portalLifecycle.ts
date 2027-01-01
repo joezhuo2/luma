@@ -15,7 +15,7 @@
 
 import type { PortalApp } from "@/lib/portal/portalApps";
 
-export interface UnloaderDeps {
+interface UnloaderDeps {
   getApps: () => PortalApp[];
   /** Seconds. */
   getDelay: () => number;
@@ -98,5 +98,3 @@ export function createPortalUnloader(deps: UnloaderDeps) {
     _loaded: () => [...loaded],
   };
 }
-
-export type PortalUnloader = ReturnType<typeof createPortalUnloader>;

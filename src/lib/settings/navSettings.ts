@@ -12,14 +12,14 @@ import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 export const NAV_SETTINGS_KEY = "luna-nav";
 
 /** Every page, in the default order. */
-export const NAV_TABS: readonly TabId[] = MODULE_IDS.filter((id) => !moduleById[id].noNav);
+const NAV_TABS: readonly TabId[] = MODULE_IDS.filter((id) => !moduleById[id].noNav);
 
 const DEFAULT_BOTTOM: readonly TabId[] = NAV_TABS.filter((id) => moduleById[id].bottom);
 
 /** Settings can move but never hide, or there would be no way back to this switch. */
 export const ALWAYS_SHOWN: TabId = "settings";
 
-export interface NavSettings {
+interface NavSettings {
   order: TabId[];
   hidden: TabId[];
   /** Pages in the group pinned to the bottom of the sidebar. */

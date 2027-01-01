@@ -1,6 +1,6 @@
 import type { DailyTokens, Ledger, TokenCounts } from "./types";
 
-export const EMPTY_COUNTS: TokenCounts = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, estimated: false };
+const EMPTY_COUNTS: TokenCounts = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, estimated: false };
 
 export function addCounts(ledger: Ledger, model: string, delta: Partial<TokenCounts>): Ledger {
   const prev = ledger[model] ?? EMPTY_COUNTS;

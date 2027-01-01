@@ -11,14 +11,14 @@ export interface TradeRules {
   lastEntry: string | null;
 }
 
-export interface RulesToday {
+interface RulesToday {
   trades: number;
   maxTrades: number;
   losses: number;
   alerts: { id: string; text: string }[];
 }
 
-export interface RulesDetail extends RulesToday {
+interface RulesDetail extends RulesToday {
   risk: number | null;
   riskLimit: number | null;
 }

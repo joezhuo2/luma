@@ -18,7 +18,7 @@ export interface CategoryRow {
   color: string;
 }
 
-export interface DefaultCategory {
+interface DefaultCategory {
   name: string;
   color: string;
 }

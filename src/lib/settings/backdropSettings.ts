@@ -22,7 +22,7 @@ export const CARD_BACKDROP_BLUR = 25;
 /** Default image opacity, 0–100. */
 export const DEFAULT_BACKDROP_OPACITY = 100;
 
-export interface BackdropConfig {
+interface BackdropConfig {
   /** Object URL of the user's own image, or null for the bundled one. */
   customUrl: string | null;
   /** Blur behind the page, 0–100. */
@@ -33,7 +33,7 @@ export interface BackdropConfig {
   opacity: number;
 }
 
-export type BackdropSettings = Record<BackdropImage, BackdropConfig>;
+type BackdropSettings = Record<BackdropImage, BackdropConfig>;
 
 type Amount = "pageBlur" | "cardBlur" | "opacity";
 

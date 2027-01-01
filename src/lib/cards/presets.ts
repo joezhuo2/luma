@@ -30,7 +30,7 @@ export interface PresetSchedule {
   since: number;
 }
 
-export type PresetLook = LookState & { still: boolean };
+type PresetLook = LookState & { still: boolean };
 
 export interface Preset extends Arrangement {
   id: string;

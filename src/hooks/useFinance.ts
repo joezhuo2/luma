@@ -21,7 +21,7 @@ interface Rows {
   goals: SavingsGoal;
 }
 
-export type FinanceTable = keyof Rows;
+type FinanceTable = keyof Rows;
 
 export interface FinanceData extends Record<FinanceTable, unknown[]> {
   accounts: Account[];

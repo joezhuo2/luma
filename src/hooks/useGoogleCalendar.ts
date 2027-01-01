@@ -39,7 +39,7 @@ export interface CalendarEvent {
   color?: string;
 }
 
-export interface CalendarSummary {
+interface CalendarSummary {
   id: string;
   summary: string;
   primary: boolean;
@@ -188,7 +188,7 @@ function loadEventsCache(): EventsCache {
 const cacheKey = (p: EventsQuery) => `${p.calendarId}|${p.timeMin}|${p.timeMax}`;
 
 /** The last events fetched for this range, kept on disk so the calendar shows at once on launch. */
-export function cachedCalendarEvents(params: EventsQuery) {
+function cachedCalendarEvents(params: EventsQuery) {
   if (!perfSettings.getState().cacheCalendar) return undefined;
   const hit = loadEventsCache()[cacheKey(params)];
   return hit && Array.isArray(hit.data?.events) && typeof hit.at === "number" ? hit : undefined;
@@ -339,7 +339,7 @@ export function usePrefetchCalendarEvents(ranges: EventsQuery[], enabled: boolea
 
 /* ── Mutations ── */
 
-export interface CreateEventVars {
+interface CreateEventVars {
   calendarId: string;
   input: EventInput;
 }
@@ -359,7 +359,7 @@ export function useCreateEvent() {
   });
 }
 
-export interface UpdateEventVars extends CreateEventVars {
+interface UpdateEventVars extends CreateEventVars {
   eventId: string;
   scope: EventScope;
   /** Required for scope "all" on an instance — the series master's id. */
