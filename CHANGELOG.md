@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.6] - 2027-01-01 - A vault folder for each site, and an AI for each task.
+
 ### Added
 
 - **Study watches the reels.** On Instagram, Claude now sees frames of each reel it studies, most closely the first seconds, and reads what is said in it. Before, it only had the text of the page. The words are written down on your computer, and the first time downloads the speech model, about 80 MB.
@@ -19,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Signal writes the way your notes say.** Claude reads the guide of the site first, then the rules and findings it names, and your notes win over Luna's own ideas. It writes with Opus and high effort unless you pick something else.
 - **The Signal's chat remembers.** On your Claude plan it is now one conversation instead of a fresh start with every message. It can show you hooks and ask, and it saves drafts, corrections and lessons straight into your notes.
-- **Claude may read the code in your project folders,** not only the Markdown files. Files that may hold keys or passwords stay closed.
+- **Claude may read the code in your project folders,** not only the Markdown files. Files named like a secret or a password stay closed, and so do `.env`, JSON and YAML files.
 - **Posts you sent but did not confirm** are remembered in the note itself, so other tools can see it too.
 
 ### Fixed

@@ -41,7 +41,7 @@ export function SignalSettings() {
         </Row>
       ))}
       <TaskAis area="signal" />
-      <Row title="Project folders" description="Claude may read the notes, results and source code in them, and change nothing. Files with keys or passwords stay closed. For WSL, paste the \\wsl.localhost path.">
+      <Row title="Project folders" description="Claude may read the notes, results and source code in them, and change nothing. Files named like a secret or a password stay closed. For WSL, paste the \\wsl.localhost path.">
         <ProjectFolders />
       </Row>
       <Row title="Skills Claude follows" description="The writing and video skills from github.com/joezhuo2/skills. Update gets the newest ones and installs what is missing.">
