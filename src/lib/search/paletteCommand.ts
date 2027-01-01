@@ -1,3 +1,4 @@
+import { readStored, writeText } from "@/lib/data/stored";
 import { fuzzyRank } from "./fuzzy";
 import { snoozePresets } from "../tasks/snooze";
 
@@ -69,21 +70,13 @@ export const RECENT_COMMANDS_KEY = "luna-recent-commands";
 export const MAX_RECENT_COMMANDS = 5;
 
 export function readRecentCommands(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_COMMANDS_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter((c): c is string => typeof c === "string").slice(0, MAX_RECENT_COMMANDS) : [];
-  } catch {
-    return [];
-  }
+  const parsed = readStored<unknown>(RECENT_COMMANDS_KEY, null);
+  return Array.isArray(parsed) ? parsed.filter((c): c is string => typeof c === "string").slice(0, MAX_RECENT_COMMANDS) : [];
 }
 
 export function recordRecentCommand(command: string) {
   const text = command.trim();
   if (!text) return;
   const next = [text, ...readRecentCommands().filter((c) => c.toLowerCase() !== text.toLowerCase())].slice(0, MAX_RECENT_COMMANDS);
-  try {
-    localStorage.setItem(RECENT_COMMANDS_KEY, JSON.stringify(next));
-  } catch {
-    return;
-  }
+  writeText(RECENT_COMMANDS_KEY, JSON.stringify(next));
 }

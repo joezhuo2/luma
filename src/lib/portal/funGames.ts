@@ -1,5 +1,5 @@
 import type { PortalPreset } from "@/lib/portal/portalApps";
-import { toLocalDateStr } from "@/lib/utils";
+import { toLocalDateStr, addDays } from "@/lib/utils";
 
 export const GAME_PRESETS: PortalPreset[] = [
   { id: "wordle", name: "Wordle", url: "https://www.nytimes.com/games/wordle/index.html", color: "#6AAA64" },
@@ -39,11 +39,6 @@ export function upsertResult(results: FunResult[], next: FunResult): FunResult[]
   if (index === -1) return [...results, next];
   if (next.score === null && results[index].score !== null) return results;
   return results.map((r, i) => (i === index ? next : r));
-}
-
-export function addDays(date: string, days: number): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return toLocalDateStr(new Date(y, m - 1, d + days));
 }
 
 export function streak(results: FunResult[], game: string, today: string): number {

@@ -1,3 +1,4 @@
+import { isDay } from "@/lib/ai/capture";
 import type { AskAiInput } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";
 import type { BoxTarget } from "@/lib/ai/oneBox";
@@ -45,7 +46,6 @@ export function planInput(ai: AssistantAi, question: string, today: string, turn
   return { ...ai, system: PLAN, maxTokens: 2000, effort: "low", messages: [...said(turns), { role: "user", content: `Today is ${today}, ${weekday(today)}.\n\n${data("question", question)}` }] };
 }
 
-const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
 const COMMON = new Set("a an and are at been better between can could day days did do does for from had has have how i in is it last many me more most much my of on or should so than that the their them then there these this to up was week were what when where which who why will with would you".split(" "));
 
 export const wordsOf = (question: string) => [...new Set(question.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'.-]*/gu)?.filter((w) => w.length > 1 && !COMMON.has(w)) ?? [])].slice(0, 8);

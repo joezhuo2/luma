@@ -1,3 +1,4 @@
+import { writeText } from "@/lib/data/stored";
 import { createVaultNote, fetchRawNote, saveVaultNote, vaultErrorCode } from "@/hooks/useVault";
 import { mergeToday, toMood, type TodayEntry } from "@/lib/notes/dailyNote";
 
@@ -27,11 +28,7 @@ export function writeDraft(day: string, draft: TodayDraft | null, now = new Date
   const cutoff = new Date(now.getTime() - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
   const drafts = Object.fromEntries(Object.entries(readDrafts()).filter(([d]) => d !== day && d >= cutoff));
   if (draft) drafts[day] = draft;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(drafts));
-  } catch {
-    // Storage blocked: the entry lives only until the card closes.
-  }
+  writeText(KEY, JSON.stringify(drafts));
 }
 
 export async function saveDraft(day: string, { path, entry }: TodayDraft) {

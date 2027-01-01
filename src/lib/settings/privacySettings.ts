@@ -5,7 +5,8 @@
  * until the note is opened. Persisted in localStorage; on by default.
  */
 
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export const PRIVACY_MODE_KEY = "luna-privacy-mode";
 
@@ -14,39 +15,24 @@ export function parsePrivacyMode(raw: string | null): boolean {
   return raw !== "false";
 }
 
-function load(): boolean {
-  try {
-    return parsePrivacyMode(localStorage.getItem(PRIVACY_MODE_KEY));
-  } catch {
-    return true;
-  }
-}
+const load = (): boolean => parsePrivacyMode(readText(PRIVACY_MODE_KEY));
 
 let state = load();
 let peeking = false;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 export const PEEK_HOLD_MS = 400;
 
 export const privacySettings = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setEnabled(on: boolean) {
     if (on === state) return;
     state = on;
-    try {
-      localStorage.setItem(PRIVACY_MODE_KEY, String(on));
-    } catch {
-      // Storage blocked: the change still applies for this session.
-    }
-    listeners.forEach((l) => l());
+    writeText(PRIVACY_MODE_KEY, String(on));
+    emit();
   },
 
   blurred: () => state && !peeking,
@@ -54,14 +40,14 @@ export const privacySettings = {
   setPeek(on: boolean) {
     if (on === peeking) return;
     peeking = on;
-    listeners.forEach((l) => l());
+    emit();
   },
 
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
     peeking = false;
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
@@ -88,5 +74,5 @@ export function createPrivacyKey(now: () => number = Date.now) {
 }
 
 export function usePrivacyMode() {
-  return useSyncExternalStore(privacySettings.subscribe, privacySettings.getState);
+  return useStore(privacySettings);
 }

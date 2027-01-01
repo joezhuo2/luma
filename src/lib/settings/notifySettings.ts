@@ -4,7 +4,9 @@
  * every change applies at once.
  */
 
-import { useSyncExternalStore } from "react";
+import { parseJson, toRecord } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export const NOTIFY_SETTINGS_KEY = "luna-notifications";
 
@@ -121,13 +123,7 @@ export function isQuiet(settings: Pick<NotifySettings, "doNotDisturb" | "dndSche
 
 /** Reads stored settings, keeping the default for any field that is missing or malformed. */
 export function parseNotifySettings(raw: string | null): NotifySettings {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
-  const stored = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const stored = toRecord(parseJson(raw));
   const flag = (key: Flag) =>
     typeof stored[key] === "boolean" ? (stored[key] as boolean) : DEFAULT_NOTIFY_SETTINGS[key];
   return {
@@ -159,25 +155,15 @@ export function parseNotifySettings(raw: string | null): NotifySettings {
   };
 }
 
-function load(): NotifySettings {
-  try {
-    return parseNotifySettings(localStorage.getItem(NOTIFY_SETTINGS_KEY));
-  } catch {
-    return { ...DEFAULT_NOTIFY_SETTINGS };
-  }
-}
+const load = (): NotifySettings => parseNotifySettings(readText(NOTIFY_SETTINGS_KEY));
 
 let state: NotifySettings = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: NotifySettings) {
   state = next;
-  try {
-    localStorage.setItem(NOTIFY_SETTINGS_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(NOTIFY_SETTINGS_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const notifySettings = {
@@ -186,12 +172,7 @@ export const notifySettings = {
     set({ ...state, soundKinds: { ...state.soundKinds, [kind]: on } });
   },
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   /** Turns one switch on or off. */
   setFlag(key: Flag, on: boolean) {
@@ -227,10 +208,10 @@ export const notifySettings = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useNotifySettings() {
-  return useSyncExternalStore(notifySettings.subscribe, notifySettings.getState);
+  return useStore(notifySettings);
 }

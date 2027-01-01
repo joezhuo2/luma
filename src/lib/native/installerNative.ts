@@ -6,6 +6,8 @@
  * this module is called.
  */
 
+import { invoke, listenTo } from "@/lib/native/tauri";
+
 /** Mirrors `Asset` in src-tauri/src/installer.rs. */
 export interface ReleaseAsset {
   name: string;
@@ -78,18 +80,6 @@ export const DOWNLOAD_EVENT = "installer://download";
 export const BUILD_EVENT = "installer://build";
 export const UPDATE_EVENT = "installer://update";
 
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw err instanceof Error ? err : new Error(String(err));
-  }
-}
-
 export function installerStatus() {
   return invoke<InstallerStatus>("installer_status");
 }
@@ -146,35 +136,16 @@ export function reinstall() {
   return invoke<void>("update_reinstall");
 }
 
-/**
- * Subscribes to one installer event. The unsubscribe is safe to call before
- * the listener has finished registering.
- */
-function subscribe<T>(event: string, cb: (payload: T) => void): () => void {
-  let cancelled = false;
-  let unlisten: (() => void) | null = null;
-  import("@tauri-apps/api/event").then(({ listen }) =>
-    listen<T>(event, ({ payload }) => cb(payload)).then((fn) => {
-      if (cancelled) fn();
-      else unlisten = fn;
-    }),
-  );
-  return () => {
-    cancelled = true;
-    unlisten?.();
-  };
-}
-
 export function onDownloadProgress(cb: (progress: DownloadProgress) => void) {
-  return subscribe<DownloadProgress>(DOWNLOAD_EVENT, cb);
+  return listenTo<DownloadProgress>(DOWNLOAD_EVENT, cb);
 }
 
 export function onBuildProgress(cb: (progress: BuildProgress) => void) {
-  return subscribe<BuildProgress>(BUILD_EVENT, cb);
+  return listenTo<BuildProgress>(BUILD_EVENT, cb);
 }
 
 export function onUpdateProgress(cb: (progress: UpdateProgress) => void) {
-  return subscribe<UpdateProgress>(UPDATE_EVENT, cb);
+  return listenTo<UpdateProgress>(UPDATE_EVENT, cb);
 }
 
 /** `12.3 MB`, or an em dash when the size is unknown. */

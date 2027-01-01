@@ -7,6 +7,8 @@
  * localStorage. Badges and loaded webviews last for the session only.
  */
 
+import { createListeners } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { badgeTotal, parseBadge, parseStoredApps, type PortalApp, type PortalBadge } from "@/lib/portal/portalApps";
 
 export const APPS_KEY = "luna-portal-apps";
@@ -31,26 +33,9 @@ export interface PortalState {
   onScreen: boolean;
 }
 
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-}
-
 function load(): PortalState {
-  const apps = parseStoredApps(read(APPS_KEY));
-  const active = read(ACTIVE_KEY);
+  const apps = parseStoredApps(readText(APPS_KEY));
+  const active = readText(ACTIVE_KEY);
   return {
     apps,
     activeId: apps.some((app) => app.id === active) ? active : (apps[0]?.id ?? null),
@@ -62,17 +47,17 @@ function load(): PortalState {
 }
 
 let state: PortalState = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: PortalState) {
   state = next;
-  listeners.forEach((l) => l());
+  emit();
 }
 
 function saveApps(apps: PortalApp[]) {
   // The flags are left out at their defaults, so apps that never changed them
   // are stored exactly as they were before the settings existed.
-  write(
+  writeText(
     APPS_KEY,
     JSON.stringify(
       apps.map(({ id, name, url, keepLive, keepLoaded, notify, icon }) => ({
@@ -89,18 +74,13 @@ function saveApps(apps: PortalApp[]) {
 }
 
 function saveActive(id: string | null) {
-  write(ACTIVE_KEY, id);
+  writeText(ACTIVE_KEY, id);
 }
 
 export const portal = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   /** Connects an app and makes it active. Ignored if the id is already used. */
   add(app: PortalApp) {

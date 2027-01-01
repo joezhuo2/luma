@@ -1,3 +1,4 @@
+import { pad2 } from "@/lib/values";
 import type { Transaction } from "@/contexts/AppContext";
 
 export interface CsvTransaction {
@@ -37,13 +38,12 @@ export function parseCsv(text: string): string[][] {
   return rows.map((r) => r.map((v) => v.trim())).filter((r) => r.some(Boolean));
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 const SLASH_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/;
 
 export function parseCsvDate(raw: string, dayFirst = false): string | null {
   const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(raw);
-  if (iso) return `${iso[1]}-${pad(Number(iso[2]))}-${pad(Number(iso[3]))}`;
+  if (iso) return `${iso[1]}-${pad2(Number(iso[2]))}-${pad2(Number(iso[3]))}`;
   const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(raw);
   if (compact) return `${compact[1]}-${compact[2]}-${compact[3]}`;
   const slash = SLASH_DATE.exec(raw);
@@ -51,10 +51,10 @@ export function parseCsvDate(raw: string, dayFirst = false): string | null {
     const [a, b] = [Number(slash[1]), Number(slash[2])];
     const [month, day] = a > 12 || (dayFirst && b <= 12) ? [b, a] : [a, b];
     const year = Number(slash[3]) < 100 ? 2000 + Number(slash[3]) : Number(slash[3]);
-    return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? `${year}-${pad(month)}-${pad(day)}` : null;
+    return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? `${year}-${pad2(month)}-${pad2(day)}` : null;
   }
   const named = /[a-z]{3}/i.test(raw) ? new Date(`${raw} 12:00`) : null;
-  return named && !Number.isNaN(named.getTime()) ? `${named.getFullYear()}-${pad(named.getMonth() + 1)}-${pad(named.getDate())}` : null;
+  return named && !Number.isNaN(named.getTime()) ? `${named.getFullYear()}-${pad2(named.getMonth() + 1)}-${pad2(named.getDate())}` : null;
 }
 
 export function parseCsvAmount(raw: string | undefined): number | null {

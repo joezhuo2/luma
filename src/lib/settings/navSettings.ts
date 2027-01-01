@@ -4,7 +4,9 @@
  * object, per device; every change applies at once.
  */
 
-import { useSyncExternalStore } from "react";
+import { parseJson, toRecord } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { MODULE_IDS, moduleById, type TabId } from "@/modules/registry";
 
 export const NAV_SETTINGS_KEY = "luna-nav";
@@ -31,13 +33,7 @@ const tabList = (v: unknown): TabId[] | null => (Array.isArray(v) ? [...new Set(
 
 /** Reads stored settings. Unknown pages are dropped; pages missing from the order go back in their default place. */
 export function parseNavSettings(raw: string | null): NavSettings {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
-  const stored = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const stored = toRecord(parseJson(raw));
   const order = tabList(stored.order) ?? [];
   for (const id of NAV_TABS) {
     if (order.includes(id)) continue;
@@ -73,25 +69,15 @@ export function moveTab(settings: NavSettings, id: TabId, delta: -1 | 1): NavSet
   return { ...settings, order };
 }
 
-function load(): NavSettings {
-  try {
-    return parseNavSettings(localStorage.getItem(NAV_SETTINGS_KEY));
-  } catch {
-    return parseNavSettings(null);
-  }
-}
+const load = (): NavSettings => parseNavSettings(readText(NAV_SETTINGS_KEY));
 
 let state: NavSettings = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: NavSettings) {
   state = next;
-  try {
-    localStorage.setItem(NAV_SETTINGS_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(NAV_SETTINGS_KEY, JSON.stringify(next));
+  emit();
 }
 
 const toggle = (list: TabId[], id: TabId, on: boolean) => (on ? [...list.filter((t) => t !== id), id] : list.filter((t) => t !== id));
@@ -99,12 +85,7 @@ const toggle = (list: TabId[], id: TabId, on: boolean) => (on ? [...list.filter(
 export const navSettings = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   move(id: TabId, delta: -1 | 1) {
     const next = moveTab(state, id, delta);
@@ -129,10 +110,10 @@ export const navSettings = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useNavSettings() {
-  return useSyncExternalStore(navSettings.subscribe, navSettings.getState);
+  return useStore(navSettings);
 }

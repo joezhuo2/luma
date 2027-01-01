@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/utils";
 import type { MailItem } from "@/lib/mail/mail";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 
@@ -45,12 +46,6 @@ const TYPE_ALIASES: Record<string, SearchType> = {
   note: "note", notes: "note",
   chat: "chat", chats: "chat",
 };
-
-function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 export function parseSearchFilters(query: string, today: string): SearchFilters {
   const filters: SearchFilters = { text: "", type: null, dueBy: null, overdue: false, tag: null, active: false };

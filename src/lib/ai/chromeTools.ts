@@ -1,3 +1,5 @@
+import { toRecord } from "../values";
+
 export const CHROME_TOOLS = "mcp__claude-in-chrome__";
 
 type Input = Record<string, unknown>;
@@ -10,13 +12,12 @@ interface Block {
   content?: unknown;
 }
 
-const obj = (v: unknown): Input => (v && typeof v === "object" ? (v as Input) : {});
-const blocks = (v: unknown): Block[] => (Array.isArray(v) ? v.map(obj) : []);
+const blocks = (v: unknown): Block[] => (Array.isArray(v) ? v.map(toRecord) : []);
 
 function steps(tool: string, input: Input): [string, Input][] {
   if (tool !== "browser_batch") return [[tool, input]];
   const actions = Array.isArray(input.actions) ? input.actions : [null];
-  return [[tool, {}], ...actions.map(obj).map(({ name, input }): [string, Input] => [typeof name === "string" && name !== tool ? name : "", obj(input)])];
+  return [[tool, {}], ...actions.map(toRecord).map(({ name, input }): [string, Input] => [typeof name === "string" && name !== tool ? name : "", toRecord(input)])];
 }
 
 export const toolsIn = (tool: string, input: Input): string[] => steps(tool, input).map(([name]) => name);
@@ -48,9 +49,9 @@ export function chromeTabs() {
       }
     },
     see(line: unknown) {
-      const { type, message } = obj(line);
+      const { type, message } = toRecord(line);
       if (type !== "assistant" && type !== "user") return;
-      for (const b of blocks(obj(message).content)) {
+      for (const b of blocks(toRecord(message).content)) {
         if (b.type === "tool_use" && b.id && b.name?.startsWith(CHROME_TOOLS)) calls.add(b.id);
         if (b.type !== "tool_result" || !b.tool_use_id || !calls.delete(b.tool_use_id)) continue;
         const last = blocks(b.content).filter((c) => c.type === "text" && !REMINDER.test(c.text ?? "")).pop()?.text ?? "";

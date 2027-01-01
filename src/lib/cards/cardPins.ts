@@ -1,4 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { readStored, writeText } from "@/lib/data/stored";
+import { createListeners, useStore } from "@/lib/data/store";
+import { useEffect, useState } from "react";
 import type { CardDef } from "@/components/cards/card";
 import { cardLayouts, COLS, MAX_H, type CardSize } from "@/lib/cards/cardLayout";
 import { isModuleId, moduleById, type TabId } from "@/modules/registry";
@@ -24,35 +26,20 @@ export function readPins(raw: unknown): Pin[] {
   return pins.filter((p, i) => pins.findIndex((o) => pinId(o) === pinId(p)) === i);
 }
 
-function load(): Pin[] {
-  try {
-    return readPins(JSON.parse(localStorage.getItem(PINS_KEY) ?? "[]"));
-  } catch {
-    return [];
-  }
-}
+const load = () => readPins(readStored<unknown>(PINS_KEY, null));
 
 let pins = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: Pin[]) {
   pins = next;
-  try {
-    localStorage.setItem(PINS_KEY, JSON.stringify(next));
-  } catch {
-    /* storage full or blocked: the pin lasts for this session */
-  }
-  listeners.forEach((l) => l());
+  writeText(PINS_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const cardPins = {
   getState: () => pins,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
   find: (homeId: string) => pins.find((p) => pinId(p) === homeId) ?? null,
   replace: set,
   add(pin: Pin) {
@@ -64,11 +51,11 @@ export const cardPins = {
   },
   _reset() {
     pins = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
-export const usePins = () => useSyncExternalStore(cardPins.subscribe, cardPins.getState);
+export const usePins = () => useStore(cardPins);
 
 export type PageCards = readonly CardDef[] | "failed" | undefined;
 

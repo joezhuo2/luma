@@ -1,3 +1,4 @@
+import { createListeners } from "@/lib/data/store";
 import { cardSettings, cardTitle, type CardDef } from "@/components/cards/card";
 import { arrange, type CardLayout } from "@/lib/cards/cardLayout";
 import type { Pin } from "@/lib/cards/cardPins";
@@ -11,7 +12,7 @@ export interface Arrangement {
 
 const NO_LAYOUT: CardLayout = { cards: {}, hidden: [], settings: {} };
 const known = new Map<string, readonly CardDef[]>();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 export const layoutOf = ({ layouts }: Pick<Arrangement, "layouts">, page: string) => (Object.prototype.hasOwnProperty.call(layouts, page) ? layouts[page] : NO_LAYOUT);
 export const pagesOf = (...all: Arrangement[]) => [...new Set(all.flatMap((a) => Object.keys(a.layouts)))];
@@ -49,16 +50,11 @@ const samePage = (page: string, a: Arrangement, b: Arrangement) => printPage(pag
 export const sameCards = (a: Arrangement, b: Arrangement) => print(a.pins) === print(b.pins) && pagesOf(a, b).every((page) => samePage(page, a, b));
 
 export const cardLists = {
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
   know(page: string, cards: readonly CardDef[]) {
     if (known.get(page) === cards) return;
     known.set(page, cards);
-    listeners.forEach((l) => l());
+    emit();
   },
   learn(a: Arrangement, b: Arrangement) {
     for (const page of pagesOf(a, b)) {

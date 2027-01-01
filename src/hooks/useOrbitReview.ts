@@ -1,3 +1,4 @@
+import { readText } from "@/lib/data/stored";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/data/localDb";
@@ -29,11 +30,7 @@ import { addDays, toLocalDateStr } from "@/lib/utils";
 const CALENDAR_STORAGE_KEY = "luna-google-calendar";
 
 function calendarId(): string {
-  try {
-    return localStorage.getItem(CALENDAR_STORAGE_KEY) ?? "all";
-  } catch {
-    return "all";
-  }
+  return readText(CALENDAR_STORAGE_KEY) ?? "all";
 }
 
 /** Local midnight at the start of `day`, as an ISO instant. */

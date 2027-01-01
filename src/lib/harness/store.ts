@@ -4,6 +4,8 @@
  * `portalStore.ts`. Engines are driven by `session.ts`; this module only holds
  * and persists state.
  */
+import { createListeners } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { toLocalDateStr } from "@/lib/utils";
 import { addCounts, addDaily, mergeLedgers } from "./tokenLedger";
 import type {
@@ -73,23 +75,6 @@ export interface Persistence {
 }
 
 const DEFAULT_PREFS: Prefs = { tier: "medium", effort: "high", mode: "auto" };
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-}
 
 const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const clamp = (n: unknown, min: number, max: number, fallback: number) =>
@@ -204,20 +189,20 @@ function initial(): HarnessState {
     dailyTokens: {},
     activeChatId: null,
     runtime: {},
-    prefs: parsePrefs(read(PREFS_KEY)),
-    theme: parseTheme(read(THEME_KEY)),
+    prefs: parsePrefs(readText(PREFS_KEY)),
+    theme: parseTheme(readText(THEME_KEY)),
     installing: false,
     installLog: [],
   };
 }
 
 let state: HarnessState = initial();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 let persistence: Persistence | null = null;
 
 function set(next: HarnessState) {
   state = next;
-  listeners.forEach((l) => l());
+  emit();
 }
 
 function patchRuntime(id: string, fn: (rt: ChatRuntime) => ChatRuntime) {
@@ -234,12 +219,7 @@ function saveState() {
 export const harness = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setPersistence(p: Persistence | null) {
     persistence = p;
@@ -248,7 +228,7 @@ export const harness = {
   /** Returns true when per-project totals must be rebuilt with `backfillProjectTokens`. */
   hydrate(raw: string | null): boolean {
     const parsed = parseStateFile(raw);
-    const active = read(ACTIVE_KEY);
+    const active = readText(ACTIVE_KEY);
     set({
       ...state,
       hydrated: true,
@@ -337,7 +317,7 @@ export const harness = {
       activeChatId: chat.id,
       runtime: { ...state.runtime, [chat.id]: { loaded: true, messages: [], tokens: {}, running: false, stopping: false, banner: null, context: null } },
     });
-    write(ACTIVE_KEY, chat.id);
+    writeText(ACTIVE_KEY, chat.id);
     saveState();
     return chat;
   },
@@ -352,7 +332,7 @@ export const harness = {
 
   setActiveChat(id: string | null) {
     set({ ...state, activeChatId: id });
-    write(ACTIVE_KEY, id);
+    writeText(ACTIVE_KEY, id);
   },
 
   loadChat(id: string, raw: string | null) {
@@ -384,7 +364,7 @@ export const harness = {
       runtime,
       activeChatId: state.activeChatId === id ? null : state.activeChatId,
     });
-    if (state.activeChatId === null) write(ACTIVE_KEY, null);
+    if (state.activeChatId === null) writeText(ACTIVE_KEY, null);
     persistence?.deleteChat(id).catch(() => undefined);
     saveState();
   },
@@ -397,7 +377,7 @@ export const harness = {
     const running = id ? Boolean(state.runtime[id]?.running) : false;
     if (running && (options.tier !== undefined || options.effort !== undefined)) return false;
     const prefs = { ...state.prefs, ...options };
-    write(PREFS_KEY, JSON.stringify(prefs));
+    writeText(PREFS_KEY, JSON.stringify(prefs));
     const projectId = state.chats.find((c) => c.id === id)?.projectId;
     set({ ...state, prefs, projects: state.projects.map((p) => (p.id === projectId ? { ...p, defaults: { ...p.defaults, ...options } } : p)) });
     if (id) harness.updateChat(id, options);
@@ -472,12 +452,12 @@ export const harness = {
 
   setTheme(patch: Partial<NebulaTheme>) {
     const theme = parseTheme(JSON.stringify({ ...state.theme, ...patch, stars: { ...state.theme.stars, ...(patch.stars ?? {}) } }));
-    write(THEME_KEY, JSON.stringify(theme));
+    writeText(THEME_KEY, JSON.stringify(theme));
     set({ ...state, theme });
   },
 
   resetTheme() {
-    write(THEME_KEY, null);
+    writeText(THEME_KEY, null);
     set({ ...state, theme: DEFAULT_THEME });
   },
 
@@ -485,7 +465,7 @@ export const harness = {
   _reset() {
     persistence = null;
     state = initial();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 

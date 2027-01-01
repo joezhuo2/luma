@@ -6,6 +6,7 @@
  * per interval, so a throttled background webview does not drift.
  */
 
+import { createListeners } from "@/lib/data/store";
 import { readStored, writeStored } from "@/lib/data/stored";
 
 export const DEFAULT_WORK = 25 * 60;
@@ -64,7 +65,7 @@ let recorder: ((session: FocusSession) => void) | null = null;
 let finishedWhileClosed: FocusSession | null = null;
 const focusListeners = new Set<(session: FocusSession) => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 // One wake-up per second, timed for the moment the shown second changes
 // (when the time to the deadline crosses a whole second), so the display never
@@ -88,7 +89,7 @@ function withPending(next: PomodoroState): PomodoroState {
 function set(next: PomodoroState, keep = true) {
   state = withPending(next);
   if (keep) writeStored(STORE_KEY, { ...state, endsAt, focusStartedAt, focusLogged, ...(pending && { pending }) });
-  listeners.forEach((l) => l());
+  emit();
 }
 
 function durationOf(phase: PomodoroPhase) {
@@ -205,12 +206,7 @@ export const pomodoro = {
   getState: () => state,
   endsAt: () => endsAt,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   start() {
     if (state.running || state.remaining <= 0) return;

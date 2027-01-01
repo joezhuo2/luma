@@ -5,6 +5,7 @@
  * here is called.
  */
 
+import { invoke, listenTo } from "@/lib/native/tauri";
 import type { PortalApp } from "@/lib/portal/portalApps";
 
 /** Mirrors `Bounds` in src-tauri/src/portal.rs. CSS pixels in the main window. */
@@ -46,18 +47,6 @@ export interface PortalShareEvent {
 }
 
 export const PORTAL_SHARE_EVENT = "portal://share";
-
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw err instanceof Error ? err : new Error(String(err));
-  }
-}
 
 /**
  * Show and hide run strictly in call order. Otherwise a slow `portal_show`
@@ -233,19 +222,4 @@ export function onPortalShortcut(cb: (shortcut: PortalShortcut) => void): () => 
 
 export function onPortalShare(cb: (event: PortalShareEvent) => void): () => void {
   return listenTo(PORTAL_SHARE_EVENT, cb);
-}
-
-function listenTo<T>(event: string, cb: (payload: T) => void): () => void {
-  let cancelled = false;
-  let unlisten: (() => void) | undefined;
-  import("@tauri-apps/api/event")
-    .then(({ listen }) => listen<T>(event, ({ payload }) => cb(payload)))
-    .then((fn) => {
-      if (cancelled) fn();
-      else unlisten = fn;
-    });
-  return () => {
-    cancelled = true;
-    unlisten?.();
-  };
 }

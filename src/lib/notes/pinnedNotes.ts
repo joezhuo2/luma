@@ -1,3 +1,5 @@
+import { readText, writeText } from "@/lib/data/stored";
+
 const KEY = "luna-pinned-notes";
 
 export function parsePinned(raw: string | null): string[] {
@@ -12,17 +14,9 @@ export function parsePinned(raw: string | null): string[] {
 export const togglePinned = (list: string[], path: string) => (list.includes(path) ? list.filter((p) => p !== path) : [...list, path]);
 
 export function readPinned(): string[] {
-  try {
-    return parsePinned(localStorage.getItem(KEY));
-  } catch {
-    return [];
-  }
+  return parsePinned(readText(KEY));
 }
 
 export function writePinned(list: string[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* ignore localStorage errors */
-  }
+  writeText(KEY, JSON.stringify(list));
 }

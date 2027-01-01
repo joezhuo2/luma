@@ -1,3 +1,5 @@
+import { readText, writeText } from "@/lib/data/stored";
+
 export async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const core = await import("@tauri-apps/api/core");
   return core.invoke<T>(cmd, args);
@@ -20,19 +22,11 @@ export const writeEnv = (values: Partial<Record<SetupKey, string>>) => invoke<En
 const DISMISSED_KEY = "luna-onboarding-dismissed";
 
 export function onboardingDismissed(): boolean {
-  try {
-    return localStorage.getItem(DISMISSED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readText(DISMISSED_KEY) === "1";
 }
 
 export function dismissOnboarding() {
-  try {
-    localStorage.setItem(DISMISSED_KEY, "1");
-  } catch {
-    // Storage blocked: the card comes back next launch.
-  }
+  writeText(DISMISSED_KEY, "1");
 }
 
 export type ChecklistId = "keys" | "vault" | "calendar" | "nim" | "login";

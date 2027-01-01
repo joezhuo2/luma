@@ -7,7 +7,9 @@
  * (atmosphereImage.ts); every change applies at once.
  */
 
-import { useSyncExternalStore } from "react";
+import { clampPercent } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { isCityId } from "@/hooks/useWeather";
 import defaultImageSrc from "@/assets/atmosphere-backdrop.webp";
 import {
@@ -52,49 +54,29 @@ export interface AtmosphereSettings {
 }
 
 /** Whole number 0–100. Anything unreadable falls back to the default. */
-export function clampImageBlur(value: unknown): number {
-  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
-  if (!Number.isFinite(n)) return DEFAULT_IMAGE_BLUR;
-  return Math.min(100, Math.max(0, Math.round(n)));
-}
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-}
+export const clampImageBlur = (value: unknown) => clampPercent(value, DEFAULT_IMAGE_BLUR);
 
 function load(): AtmosphereSettings {
-  const city = read(CITY_KEY);
+  const city = readText(CITY_KEY);
   return {
     cityId: isCityId(city) ? city : null,
     // Both on unless turned off.
-    weatherEffects: read(WEATHER_EFFECTS_KEY) !== "0",
-    aurora: read(AURORA_KEY) !== "0",
-    autoLocate: read(AUTO_LOCATE_KEY) === "1",
+    weatherEffects: readText(WEATHER_EFFECTS_KEY) !== "0",
+    aurora: readText(AURORA_KEY) !== "0",
+    autoLocate: readText(AUTO_LOCATE_KEY) === "1",
     imageUrl: null,
     customImage: false,
     backdropUrl: null,
-    imageBlur: clampImageBlur(read(IMAGE_BLUR_KEY)),
+    imageBlur: clampImageBlur(readText(IMAGE_BLUR_KEY)),
   };
 }
 
 let state: AtmosphereSettings = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: AtmosphereSettings) {
   state = next;
-  listeners.forEach((l) => l());
+  emit();
 }
 
 // The user's image, kept so a new blur can be baked from it.
@@ -183,34 +165,29 @@ restoreImage();
 export const atmosphere = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setCity(cityId: string) {
     if (!isCityId(cityId) || cityId === state.cityId) return;
-    write(CITY_KEY, cityId);
+    writeText(CITY_KEY, cityId);
     set({ ...state, cityId });
   },
 
   setWeatherEffects(on: boolean) {
     if (on === state.weatherEffects) return;
-    write(WEATHER_EFFECTS_KEY, on ? "1" : "0");
+    writeText(WEATHER_EFFECTS_KEY, on ? "1" : "0");
     set({ ...state, weatherEffects: on });
   },
 
   setAurora(on: boolean) {
     if (on === state.aurora) return;
-    write(AURORA_KEY, on ? "1" : "0");
+    writeText(AURORA_KEY, on ? "1" : "0");
     set({ ...state, aurora: on });
   },
 
   setAutoLocate(on: boolean) {
     if (on === state.autoLocate) return;
-    write(AUTO_LOCATE_KEY, on ? "1" : "0");
+    writeText(AUTO_LOCATE_KEY, on ? "1" : "0");
     set({ ...state, autoLocate: on });
   },
 
@@ -218,7 +195,7 @@ export const atmosphere = {
   setImageBlur(value: unknown) {
     const imageBlur = clampImageBlur(value);
     if (imageBlur === state.imageBlur) return;
-    write(IMAGE_BLUR_KEY, String(imageBlur));
+    writeText(IMAGE_BLUR_KEY, String(imageBlur));
     set({ ...state, imageBlur });
     bake();
   },
@@ -258,5 +235,5 @@ export const atmosphere = {
 };
 
 export function useAtmosphere() {
-  return useSyncExternalStore(atmosphere.subscribe, atmosphere.getState);
+  return useStore(atmosphere);
 }

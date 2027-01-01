@@ -5,6 +5,8 @@
  * here is called.
  */
 
+import { invoke } from "@/lib/native/tauri";
+
 /** Mirrors `TerminalInfo` in src-tauri/src/terminal.rs. */
 export interface TerminalInfo {
   id: number;
@@ -22,18 +24,6 @@ export type TerminalEvent =
 
 export const TERMINAL_OUTPUT_EVENT = "terminal://output";
 export const TERMINAL_EXIT_EVENT = "terminal://exit";
-
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw err instanceof Error ? err : new Error(String(err));
-  }
-}
 
 /** Mirrors `TerminalSummary` in src-tauri/src/terminal.rs. */
 export interface TerminalSummary {

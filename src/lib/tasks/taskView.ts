@@ -6,7 +6,9 @@
  * keeps all of its subtasks.
  */
 
-import { useSyncExternalStore } from "react";
+import { parseJson, toRecord } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import type { Priority, Task } from "@/contexts/AppContext";
 import { addDays, isTaskOverdue, taskFallsOnDate } from "@/lib/utils";
 
@@ -73,22 +75,15 @@ export const DEFAULT_TASK_VIEW: TaskViewPrefs = {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T =>
   typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : fallback;
-const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 
 /** Reads stored prefs. Each malformed field falls back to its default on its own. */
 export function parseTaskView(raw: string | null): TaskViewPrefs {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
-  const stored = obj(data);
-  const sort = obj(stored.sort);
-  const f = obj(stored.filters);
-  const est = obj(f.estimate);
-  const status = obj(f.status);
-  const due = obj(f.due);
+  const stored = toRecord(parseJson(raw));
+  const sort = toRecord(stored.sort);
+  const f = toRecord(stored.filters);
+  const est = toRecord(f.estimate);
+  const status = toRecord(f.status);
+  const due = toRecord(f.due);
   const minutes = typeof est.minutes === "number" && Number.isFinite(est.minutes) && est.minutes >= 0 ? Math.round(est.minutes) : null;
   const date = (v: unknown) => (typeof v === "string" && DATE_RE.test(v) ? v : "");
   return {
@@ -232,36 +227,21 @@ export function applyTaskView(
 
 /* ── persisted store ── */
 
-function load(): TaskViewPrefs {
-  try {
-    return parseTaskView(localStorage.getItem(TASK_VIEW_KEY));
-  } catch {
-    return DEFAULT_TASK_VIEW;
-  }
-}
+const load = (): TaskViewPrefs => parseTaskView(readText(TASK_VIEW_KEY));
 
 let state: TaskViewPrefs = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: TaskViewPrefs) {
   state = next;
-  try {
-    localStorage.setItem(TASK_VIEW_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(TASK_VIEW_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const taskView = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setSort(sort: Partial<TaskViewPrefs["sort"]>) {
     set({ ...state, sort: { ...state.sort, ...sort } });
@@ -282,10 +262,10 @@ export const taskView = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useTaskView() {
-  return useSyncExternalStore(taskView.subscribe, taskView.getState);
+  return useStore(taskView);
 }

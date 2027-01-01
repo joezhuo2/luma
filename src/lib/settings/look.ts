@@ -1,7 +1,9 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { readText, writeText } from "@/lib/data/stored";
+import { createListeners, useStore } from "@/lib/data/store";
+import { useMemo } from "react";
 import { HEX_COLOR } from "@/lib/settings/hsv";
 import { DEFAULT_PALETTE, DEFAULT_STATUS, FONT_NAME, NO_COLOURS, PALETTE_SIZE, STATUSES, type Colours } from "@/lib/settings/palette";
-import { isObject } from "@/lib/values";
+import { isObject, parseJson } from "@/lib/values";
 
 export const LOOK_KEY = "luna-look";
 
@@ -68,12 +70,7 @@ export function parseLookPatch(raw: unknown): LookPatch {
 }
 
 export function parseLook(raw: string | null): LookState {
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(raw ?? "null");
-  } catch {
-    parsed = null;
-  }
+  const parsed = parseJson(raw);
   if (!isObject(parsed)) return { app: DEFAULT_LOOK, sections: {} };
   const app = parseLookPatch(parsed.app);
   const sections = isObject(parsed.sections) ? parsed.sections : {};
@@ -88,44 +85,29 @@ export function parseLook(raw: string | null): LookState {
 }
 
 function read(): LookState {
-  try {
-    return parseLook(localStorage.getItem(LOOK_KEY));
-  } catch {
-    return parseLook(null);
-  }
+  return parseLook(readText(LOOK_KEY));
 }
 
 let state = read();
 let section: string | null = null;
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((l) => l());
+const { emit, subscribe } = createListeners();
 
 function save(next: LookState) {
   state = next;
-  try {
-    localStorage.setItem(LOOK_KEY, JSON.stringify(next));
-  } catch {
-    notify();
-    return;
-  }
-  notify();
+  writeText(LOOK_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const look = {
   getState: () => state,
   getSection: () => section,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setSection(id: string | null) {
     if (id === section) return;
     section = id;
-    notify();
+    emit();
   },
 
   set(id: string | null, patch: LookPatch) {
@@ -157,12 +139,12 @@ export const look = {
   _reset() {
     state = read();
     section = null;
-    notify();
+    emit();
   },
 };
 
 export function useLook(): LookState {
-  return useSyncExternalStore(look.subscribe, look.getState);
+  return useStore(look);
 }
 
 export function lookFor(id: string | null, from: LookState = state): Look {
@@ -345,6 +327,6 @@ export function installLook() {
   window.addEventListener("storage", (e) => {
     if (e.key !== LOOK_KEY) return;
     state = read();
-    notify();
+    emit();
   });
 }

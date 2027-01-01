@@ -1,3 +1,4 @@
+import { round2 } from "@/lib/values";
 import type { Dividend, FxConversion, MissedKind, OptionContract, TradeCurrency, TradeEvent, TradeJournal } from "./trades";
 
 export interface Position {
@@ -65,7 +66,6 @@ const CURRENCIES: TradeCurrency[] = ["USD", "CAD"];
 
 const ms = (iso: string) => Date.parse(iso);
 const day = (iso: string) => iso.slice(0, 10);
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const daysBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
 
 export const instrumentKey = (e: { symbol: string; option?: OptionContract }) =>

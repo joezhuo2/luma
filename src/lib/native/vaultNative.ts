@@ -8,6 +8,7 @@
  * `@tauri-apps/*` is imported at module level.
  */
 
+import { invoke as invokeTauri, listenTo } from "@/lib/native/tauri";
 import yaml from "js-yaml";
 import {
   DEFAULT_NOTE_PATH,
@@ -80,17 +81,7 @@ function toVaultError(err: unknown): Error {
 }
 
 /** Loaded once; a listing fires many reads at the same time. */
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw toVaultError(err);
-  }
-}
+const invoke = <T>(cmd: string, args?: Record<string, unknown>) => invokeTauri<T>(cmd, args, toVaultError);
 
 /* ------------------------------------------------------------------ *
  * Parsing
@@ -362,24 +353,11 @@ export async function pickVault(): Promise<VaultStatus | null> {
 
 /** Subscribe to on-disk changes. Returns an unsubscribe function. */
 export function onVaultChanged(listener: (change: VaultChange) => void): () => void {
-  let cancelled = false;
-  let unlisten: (() => void) | undefined;
-
-  import("@tauri-apps/api/event").then(({ listen }) =>
-    listen<VaultChange>(VAULT_CHANGED_EVENT, (event) => {
-      for (const path of event.payload.paths) noteCache.delete(path);
-      if (event.payload.rootMissing) noteCache.clear();
-      listener(event.payload);
-    }).then((fn) => {
-      if (cancelled) fn();
-      else unlisten = fn;
-    }),
-  );
-
-  return () => {
-    cancelled = true;
-    unlisten?.();
-  };
+  return listenTo<VaultChange>(VAULT_CHANGED_EVENT, (change) => {
+    for (const path of change.paths) noteCache.delete(path);
+    if (change.rootMissing) noteCache.clear();
+    listener(change);
+  });
 }
 
 /** Test hook: drop every parsed note. */

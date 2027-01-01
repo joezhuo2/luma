@@ -2,23 +2,13 @@
  * Webview side of the Nebula native module (src-tauri/src/harness/). Desktop
  * only: nothing from `@tauri-apps/*` loads until a function here is called.
  */
+import { invoke } from "@/lib/native/tauri";
 import type { BrowserRule } from "@/lib/ai/claudeBrowser";
 import type { ChangedFile } from "./diffReview";
 import type { ProbeResult } from "./modelRouter";
 import type { Effort, Mode, NebulaConfig } from "./types";
 
-let tauriCore: Promise<typeof import("@tauri-apps/api/core")> | undefined;
 let tauriEvent: Promise<typeof import("@tauri-apps/api/event")> | undefined;
-
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  tauriCore ??= import("@tauri-apps/api/core");
-  const core = await tauriCore;
-  try {
-    return await core.invoke<T>(cmd, args);
-  } catch (err) {
-    throw err instanceof Error ? err : new Error(String(err));
-  }
-}
 
 async function listen<T>(event: string, handler: (payload: T) => void): Promise<() => void> {
   tauriEvent ??= import("@tauri-apps/api/event");

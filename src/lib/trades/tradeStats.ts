@@ -1,3 +1,4 @@
+import { round2 } from "@/lib/values";
 import type { FxConversion, MissedKind, MissedTrade, TradeCurrency, TradeEvent, TradeEventDay, TradeJournal } from "./trades";
 import { ledgerFills, type Position } from "./tradeLedger";
 import type { ResultUnit } from "../settings/ledgerSettings";
@@ -25,7 +26,6 @@ export interface Summary {
 }
 
 const DAY_MS = 86_400_000;
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const mean = (values: number[]) => (values.length ? sum(values) / values.length : null);
 const ms = (iso: string) => Date.parse(iso);

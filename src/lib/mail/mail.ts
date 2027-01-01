@@ -1,3 +1,4 @@
+import { readText, writeText } from "@/lib/data/stored";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { AiChoice } from "@/lib/ai/ai";
 import { apiRequest } from "@/lib/data/apiRequest";
@@ -99,21 +100,12 @@ const request = <T,>(url: string, init?: RequestInit) => apiRequest<T>(url, init
 const CONNECTED_KEY = "luna:mail-connected";
 
 export function mailWasConnected(): boolean {
-  try {
-    return localStorage.getItem(CONNECTED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readText(CONNECTED_KEY) === "1";
 }
 
 export async function fetchMailStatus(): Promise<MailStatus> {
   const status = await request<MailStatus>("/api/mail/status");
-  try {
-    if (status.accounts.length) localStorage.setItem(CONNECTED_KEY, "1");
-    else localStorage.removeItem(CONNECTED_KEY);
-  } catch {
-    // Storage blocked: the Home card just keeps checking.
-  }
+  writeText(CONNECTED_KEY, status.accounts.length ? "1" : null);
   return status;
 }
 

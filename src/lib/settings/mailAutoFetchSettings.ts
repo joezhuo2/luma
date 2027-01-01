@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export const MAIL_AUTO_FETCH_KEY = "luna-mail-auto-fetch";
 export const MAX_MAIL_AUTO_FETCH_MINUTES = 1440;
@@ -9,47 +10,32 @@ export function parseMailAutoFetchMinutes(raw: string | null): number | null {
   return Math.min(Number(text), MAX_MAIL_AUTO_FETCH_MINUTES);
 }
 
-function load(): number {
-  try {
-    return parseMailAutoFetchMinutes(localStorage.getItem(MAIL_AUTO_FETCH_KEY)) ?? 0;
-  } catch {
-    return 0;
-  }
-}
+const load = (): number => parseMailAutoFetchMinutes(readText(MAIL_AUTO_FETCH_KEY)) ?? 0;
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 export const mailAutoFetchSettings = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   setMinutes(draft: string): boolean {
     const minutes = parseMailAutoFetchMinutes(draft);
     if (minutes === null) return false;
     if (minutes === state) return true;
     state = minutes;
-    try {
-      localStorage.setItem(MAIL_AUTO_FETCH_KEY, String(minutes));
-    } catch {
-      // Storage blocked: the change still applies for this session.
-    }
-    listeners.forEach((l) => l());
+    writeText(MAIL_AUTO_FETCH_KEY, String(minutes));
+    emit();
     return true;
   },
 
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useMailAutoFetchMinutes() {
-  return useSyncExternalStore(mailAutoFetchSettings.subscribe, mailAutoFetchSettings.getState);
+  return useStore(mailAutoFetchSettings);
 }

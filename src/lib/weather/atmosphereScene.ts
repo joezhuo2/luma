@@ -5,6 +5,8 @@
  * Nothing here touches the DOM, so it is all unit tested.
  */
 
+import { seededRandom } from "@/lib/weather/seededRandom";
+
 export type SkyPhase = "dawn" | "day" | "dusk" | "night";
 
 export type Precip = "none" | "rain" | "snow" | "sleet";
@@ -178,25 +180,13 @@ export function isWaxing(phaseName: string): boolean {
   return phaseName.startsWith("Waxing") || phaseName === "First Quarter";
 }
 
-/** Small seeded generator so the treeline is the same on every visit. */
-function mulberry32(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * A pine-tree ridge as a closed SVG path across a `width`×100 box, filled
  * from the bottom edge. Tree tips reach between y=8 and y=60; the ground line
  * sits near y=78. Same seed, same ridge.
  */
 export function pineRidge(seed: number, width = 1000, trees = 70): string {
-  const rand = mulberry32(seed);
+  const rand = seededRandom(seed);
   const step = width / trees;
   const round = (n: number) => Math.round(n * 10) / 10;
   const parts = [`M 0 100 L 0 ${78}`];

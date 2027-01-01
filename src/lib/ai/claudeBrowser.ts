@@ -1,3 +1,4 @@
+import { createListeners } from "@/lib/data/store";
 import { useSyncExternalStore } from "react";
 import { toolsIn } from "./chromeTools";
 import { isDesktop } from "../native/platform";
@@ -79,13 +80,13 @@ const looked = new Set<string>();
 const queues = new Map<string, Promise<unknown>>();
 const states = new Map<string, BrowserState>();
 const pending = new Map<string, { chat: string; settle: (allow: boolean) => void }>();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function show(chat: string, patch: Partial<BrowserState>) {
   const next = { ...(states.get(chat) ?? IDLE), ...patch };
   if (next.ask || next.problem) states.set(chat, next);
   else states.delete(chat);
-  listeners.forEach((l) => l());
+  emit();
 }
 
 export function decideBrowser(chat: string, tool: string, input: BrowserInput, always: boolean, ask: (title: string, detail: string) => Promise<boolean>, live: () => boolean, site = ""): Promise<BrowserAnswer> {
@@ -109,10 +110,7 @@ export function decideBrowser(chat: string, tool: string, input: BrowserInput, a
 }
 
 export const browserDesk = {
-  subscribe: (listener: () => void) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  },
+  subscribe,
   get: (chat: string) => states.get(chat) ?? IDLE,
   answer(id: string, allow: boolean) {
     const waiting = pending.get(id);

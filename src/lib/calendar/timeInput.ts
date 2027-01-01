@@ -1,8 +1,9 @@
+import { pad2 } from "@/lib/values";
+
 const MINUTES_PER_DAY = 24 * 60;
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
-export const toClock = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+export const toClock = (minutes: number) => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
 
 export const QUARTER_HOURS: string[] = Array.from({ length: MINUTES_PER_DAY / 15 }, (_, i) => toClock(i * 15));
 
@@ -26,7 +27,7 @@ export function parseTimeInput(text: string, current = ""): string | null {
     const pm = Number(current.slice(0, 2)) >= 12;
     hour = hour === 12 ? 12 : hour + (pm ? 12 : 0);
   }
-  return `${pad(hour)}:${pad(minute)}`;
+  return `${pad2(hour)}:${pad2(minute)}`;
 }
 
 /** Quarter-hour slots that start with what has been typed, in `label` form or 24-hour form. */

@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 
 export const PROJECT_INSTRUCTIONS_KEY = "luna-nebula-project-instructions";
 export const INSTRUCTIONS_MAX_CHARS = 8000;
@@ -26,37 +27,22 @@ export function withInstructions(instructions: string | undefined, prompt: strin
   return text ? `${INSTRUCTIONS_PREAMBLE}\n${text}\n\n${prompt}` : prompt;
 }
 
-function load(): InstructionsByProject {
-  try {
-    return parseProjectInstructions(localStorage.getItem(PROJECT_INSTRUCTIONS_KEY));
-  } catch {
-    return {};
-  }
-}
+const load = (): InstructionsByProject => parseProjectInstructions(readText(PROJECT_INSTRUCTIONS_KEY));
 
 let state = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function commit(next: InstructionsByProject) {
   state = next;
-  try {
-    localStorage.setItem(PROJECT_INSTRUCTIONS_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(PROJECT_INSTRUCTIONS_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const projectInstructions = {
   getState: () => state,
   forProject: (projectId: string) => state[projectId] ?? "",
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   set(projectId: string, text: string) {
     const t = text.trim().slice(0, INSTRUCTIONS_MAX_CHARS);
@@ -73,10 +59,10 @@ export const projectInstructions = {
 
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export function useProjectInstructions() {
-  return useSyncExternalStore(projectInstructions.subscribe, projectInstructions.getState);
+  return useStore(projectInstructions);
 }

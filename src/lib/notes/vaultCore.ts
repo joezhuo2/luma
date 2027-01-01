@@ -7,6 +7,8 @@
  * imports this by relative path), and no filesystem access — callers own I/O.
  */
 
+import { pad2 } from "../values";
+
 const MAX_TEXT_LENGTH = 10_000;
 const MAX_TAGS = 12;
 const MAX_TAG_LENGTH = 60;
@@ -162,7 +164,6 @@ function buildExcerpt(content: string): string {
     : text;
 }
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
 
 function localDay(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -569,13 +570,11 @@ export function assertQuickAddText(text: unknown): string {
 }
 
 function formatDay(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
 function formatTime(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 /** True when the last "## YYYY-MM-DD" heading in the file is already today. */

@@ -12,6 +12,8 @@
  * the first time it is opened.
  */
 
+import { toRecord } from "@/lib/values";
+import { readStored, writeText } from "@/lib/data/stored";
 import { lazy, type ComponentType } from "react";
 import { perfSettings } from "@/lib/settings/perfSettings";
 import { isInstalled } from "@/lib/settings/installedModules";
@@ -46,26 +48,14 @@ const DEFAULT_PRELOAD: TabId[] = ["tasks", "calendar"];
 /** Wait this long after mount before even asking for an idle moment. */
 const SETTLE_MS = 1500;
 
-function readVisits(): Partial<Record<TabId, number>> {
-  try {
-    const raw = localStorage.getItem(VISITS_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+const readVisits = (): Partial<Record<TabId, number>> => toRecord(readStored<unknown>(VISITS_KEY, null));
 
 /** Counts an opened tab, so the next startup fetches the views used most. */
 export function recordVisit(tab: TabId) {
   if (!(tab in loaders)) return;
   const visits = readVisits();
   visits[tab] = (visits[tab] ?? 0) + 1;
-  try {
-    localStorage.setItem(VISITS_KEY, JSON.stringify(visits));
-  } catch {
-    /* storage full or blocked: preload falls back to the defaults */
-  }
+  writeText(VISITS_KEY, JSON.stringify(visits));
 }
 
 /** The views to fetch ahead: the most visited first, never `current`. */

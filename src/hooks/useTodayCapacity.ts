@@ -1,3 +1,4 @@
+import { readText } from "@/lib/data/stored";
 import { useEffect, useMemo, useState } from "react";
 import { useTasks } from "@/contexts/AppContext";
 import { calendarWasConnected, useCalendarEvents, useCalendarStatus, type CalendarEvent } from "@/hooks/useGoogleCalendar";
@@ -11,11 +12,7 @@ import { toLocalDateStr } from "@/lib/utils";
 const CALENDAR_STORAGE_KEY = "luna-google-calendar";
 
 export function pickedCalendarId(): string {
-  try {
-    return localStorage.getItem(CALENDAR_STORAGE_KEY) ?? "all";
-  } catch {
-    return "all";
-  }
+  return readText(CALENDAR_STORAGE_KEY) ?? "all";
 }
 
 /** The device clock, ticking at the start of each minute while the window can be seen. */

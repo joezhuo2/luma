@@ -4,6 +4,8 @@
  * geometry is testable.
  */
 
+import { seededRandom } from "@/lib/weather/seededRandom";
+
 /** A point inside a crystal's box, as percentages of its width and height. */
 type Point = readonly [x: number, y: number];
 
@@ -128,18 +130,6 @@ const CLUSTERS: readonly Cluster[] = [
 
 /** How far past the edge the base sits, in vmin. Covers the float and the rim stroke. */
 export const BASE_MARGIN = 2;
-
-/** Small seeded PRNG (mulberry32), so the layout is the same on every visit. */
-export function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const round = (n: number, places = 1) => Math.round(n * 10 ** places) / 10 ** places;
 

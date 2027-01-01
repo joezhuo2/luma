@@ -4,7 +4,9 @@
  * Uninstalling keeps the module's data; installing it again brings it back.
  */
 
-import { useSyncExternalStore } from "react";
+import { parseJson } from "@/lib/values";
+import { createListeners, useStore } from "@/lib/data/store";
+import { readText, writeText } from "@/lib/data/stored";
 import { MODULES, isModuleId, moduleById, type TabId } from "@/modules/registry";
 
 export const INSTALLED_MODULES_KEY = "luna-modules";
@@ -16,47 +18,27 @@ export interface InstalledModules {
 const removable = (id: TabId) => !moduleById[id].core;
 
 export function parseInstalledModules(raw: string | null): InstalledModules {
-  let data: unknown = null;
-  try {
-    data = raw ? JSON.parse(raw) : null;
-  } catch {
-    data = null;
-  }
+  const data = parseJson(raw);
   const list = data && typeof data === "object" ? (data as Record<string, unknown>).uninstalled : null;
   const ids = Array.isArray(list) ? list.filter(isModuleId).filter(removable) : [];
   return { uninstalled: [...new Set(ids)] };
 }
 
-function load(): InstalledModules {
-  try {
-    return parseInstalledModules(localStorage.getItem(INSTALLED_MODULES_KEY));
-  } catch {
-    return parseInstalledModules(null);
-  }
-}
+const load = (): InstalledModules => parseInstalledModules(readText(INSTALLED_MODULES_KEY));
 
 let state: InstalledModules = load();
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 function set(next: InstalledModules) {
   state = next;
-  try {
-    localStorage.setItem(INSTALLED_MODULES_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked: the change still applies for this session.
-  }
-  listeners.forEach((l) => l());
+  writeText(INSTALLED_MODULES_KEY, JSON.stringify(next));
+  emit();
 }
 
 export const installedModules = {
   getState: () => state,
 
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
 
   isInstalled: (id: TabId) => !state.uninstalled.includes(id),
 
@@ -73,14 +55,14 @@ export const installedModules = {
   /** Test hook: reload from storage. */
   _reset() {
     state = load();
-    listeners.forEach((l) => l());
+    emit();
   },
 };
 
 export const isInstalled = installedModules.isInstalled;
 
 export function useInstalledModules() {
-  return useSyncExternalStore(installedModules.subscribe, installedModules.getState);
+  return useStore(installedModules);
 }
 
 /** Re-renders when `id` is installed or uninstalled. */

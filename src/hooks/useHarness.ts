@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useStore } from "@/lib/data/store";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isDesktop } from "@/lib/native/platform";
@@ -70,7 +71,7 @@ export async function installHarnessRuntime() {
 
 /** Subscribe a component to the shared Nebula store. */
 export function useHarness() {
-  return useSyncExternalStore(harness.subscribe, harness.getState);
+  return useStore(harness);
 }
 
 /** Loads the active chat's transcript when it changes. */

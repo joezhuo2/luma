@@ -11,7 +11,7 @@
  * "Backdrop still" is the OS setting, or the backdrops switch.
  */
 
-import { useSyncExternalStore } from "react";
+import { createListeners, useStore } from "@/lib/data/store";
 import { focusManager } from "@tanstack/react-query";
 import { perfSettings } from "@/lib/settings/perfSettings";
 import { privacySettings } from "@/lib/settings/privacySettings";
@@ -38,7 +38,7 @@ let trimTimer = 0;
 let windowShown = typeof window === "undefined" || !("__LUNA_IN_TRAY__" in window);
 let seen = windowShown;
 let rested = !windowShown;
-const listeners = new Set<() => void>();
+const { emit, subscribe } = createListeners();
 
 const osReducedMotion = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -60,17 +60,12 @@ function update() {
   const next = compute();
   if (next.visible === state.visible && next.seen === state.seen && next.resting === state.resting && next.still === state.still && next.backdropStill === state.backdropStill) return;
   state = next;
-  listeners.forEach((l) => l());
+  emit();
 }
 
 export const appActivity = {
   getState: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+  subscribe,
   /** Test hook. */
   _setWindowShown(shown: boolean, rest = false, everSeen = true) {
     [windowShown, rested, seen] = [shown, rest, everSeen];
@@ -79,7 +74,7 @@ export const appActivity = {
 };
 
 export function useAppActivity() {
-  return useSyncExternalStore(appActivity.subscribe, appActivity.getState);
+  return useStore(appActivity);
 }
 
 function trimSoon() {

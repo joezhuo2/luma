@@ -7,6 +7,7 @@
  * "YYYY-MM-DD" strings throughout, compared as strings.
  */
 
+import { round2, pad2 } from "@/lib/values";
 import type { ItemRef } from "@/lib/items/items";
 import type { BudgetLine } from "@/lib/finance/finance";
 import { habitDay, indexChecks, overallRate, summarizeHabits, type Habit, type HabitCheck, type HabitSummary } from "@/lib/orbit/habits";
@@ -35,7 +36,6 @@ export interface ReviewPeriod {
   key: string;
 }
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
 const parseDay = (day: string) => new Date(`${day}T12:00:00`);
 
 /** Monday of the week holding `day`. */
@@ -294,7 +294,6 @@ export interface PeriodStats {
 const habitSummaries = (period: { start: string; end: string }, data: ReviewData) =>
   summarizeHabits(period, data.habits ?? [], data.habitChecks ?? [], data.today ?? toLocalDateStr());
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The headline numbers for one period, also used for the trend baselines. */
 export function periodStats(period: { start: string; end: string }, data: ReviewData): PeriodStats {

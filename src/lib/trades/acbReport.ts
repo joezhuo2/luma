@@ -1,3 +1,4 @@
+import { round2 } from "@/lib/values";
 import { instrumentKey, ledgerFills, usdPerCad } from "./tradeLedger";
 import type { FxConversion, OptionContract, TradeEvent } from "./trades";
 import { toLocalDateStr } from "../utils";
@@ -29,7 +30,6 @@ export interface AcbReport {
 }
 
 const EPS = 1e-9;
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export const isTaxable = (account: string) => /non-registered/i.test(account);
 
