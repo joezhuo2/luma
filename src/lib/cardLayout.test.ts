@@ -21,8 +21,13 @@ describe("collisions", () => {
   });
 
   it("keeps the gap a card leaves behind", () => {
-    const next = moveCard({ a: at(0, 0), b: at(0, 1) }, "a", 2, 4);
-    expect(next).toEqual({ a: at(2, 4), b: at(0, 1) });
+    const next = moveCard({ a: at(0, 0), b: at(0, 1) }, "a", 2, 3);
+    expect(next).toEqual({ a: at(2, 3), b: at(0, 1) });
+  });
+
+  it("leaves at most one empty row under the lowest other card", () => {
+    expect(moveCard({ a: at(0, 0), b: at(0, 1) }, "a", 0, 40).a).toEqual(at(0, 3));
+    expect(moveCard({ a: at(0, 9), b: at(0, 1) }, "a", 1, 40).a).toEqual(at(1, 9));
   });
 
   it("keeps a move inside the grid", () => {

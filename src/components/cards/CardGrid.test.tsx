@@ -225,6 +225,53 @@ describe("CardGrid", () => {
     expect(screen.getByText(/Box a 2x2/)).toBeInTheDocument();
   });
 
+  it("previews a resize at the size it will get, never at the pointer", async () => {
+    view();
+    edit();
+    pointer("pointerdown", tile("a").querySelector('[data-resize="se"]')!, 290, 230);
+    const ghost = () => document.querySelector<HTMLElement>("[data-card-ghost]")!;
+    pointer("pointermove", window, 350, 300);
+    expect(ghost()).toHaveTextContent("1 × 1");
+    pointer("pointermove", window, 5000, 400);
+    await waitFor(() => expect(ghost()).toHaveTextContent("3 × 2"));
+    expect(ghost().style.gridColumn).toBe("1 / span 3");
+    expect(tile("a").style.transform).toBe("");
+    pointer("pointerup", window, 5000, 400);
+    expect(saved().cards.a).toEqual({ x: 0, y: 0, w: 3, h: 2 });
+  });
+
+  it("scrolls at the edge only after a pause, slowly, and not past the cards", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const scroller = document.scrollingElement ?? document.documentElement;
+    Object.defineProperty(document, "scrollingElement", { value: scroller, configurable: true });
+    scroller.scrollTop = 0;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const [top, height] = this === scroller ? [0, 700] : [-scroller.scrollTop, 900];
+      return { left: 0, top, width: 884, height, right: 884, bottom: top + height } as DOMRect;
+    });
+    const run = (at: number) => act(() => frames.splice(0).forEach((f) => f(at)));
+    vi.stubGlobal("innerHeight", 700);
+    try {
+      view();
+      pointer("pointerdown", screen.getByText(/Box a/), 10);
+      pointer("pointermove", window, 10, 699);
+      for (let at = 1000; at <= 1280; at += 16) run(at);
+      expect(scroller.scrollTop).toBe(0);
+      for (let at = 1290; at <= 1390; at += 10) run(at);
+      expect(scroller.scrollTop).toBeGreaterThan(0);
+      expect(scroller.scrollTop).toBeLessThan(60);
+      for (let at = 1400; at <= 9000; at += 16) run(at);
+      expect(scroller.scrollTop).toBe(256);
+      expect(frames).toHaveLength(0);
+      pointer("pointerup", window, 10, 699);
+    } finally {
+      scroller.scrollTop = 0;
+      Reflect.deleteProperty(document, "scrollingElement");
+    }
+  });
+
   it("glides a card into its new size, and the card it pushes, with transforms only", () => {
     const animate = vi.fn();
     Object.defineProperty(HTMLElement.prototype, "animate", { value: animate, configurable: true });

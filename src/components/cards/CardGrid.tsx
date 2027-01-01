@@ -31,7 +31,8 @@ import { useColumns } from "./useColumns";
 
 const DRAG_THRESHOLD_PX = 6;
 const SCROLL_EDGE_PX = 56;
-const SCROLL_STEP_PX = 12;
+const SCROLL_DELAY_MS = 300;
+const SCROLL_PX_PER_MS = 0.45;
 const GLIDE: KeyframeAnimationOptions = { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", composite: "add" };
 
 const HANDLES: [Edge, string][] = [
@@ -61,6 +62,9 @@ interface Drag {
   y: number;
   active: boolean;
   raf: number;
+  edgeAt: number;
+  frameAt: number;
+  owed: number;
   unit: number;
   scroller: Element | null;
   start: Placed;
@@ -127,7 +131,6 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
 
   const grid = useRef<HTMLDivElement>(null);
-  const rubber = useRef<HTMLDivElement>(null);
   const tiles = useRef(new Map<string, HTMLDivElement>());
   const drag = useRef<Drag | null>(null);
   const stop = useRef<(() => void) | null>(null);
@@ -201,6 +204,9 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
       y: e.clientY,
       active: false,
       raf: 0,
+      edgeAt: 0,
+      frameAt: 0,
+      owed: 0,
       unit: unitOf(box.width, cols),
       scroller: grid.current.closest("main") ?? document.scrollingElement,
       start: placed,
@@ -213,17 +219,37 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
       return { dx: d.x - now.left - d.gridX, dy: d.y - now.top - d.gridY };
     };
 
-    const frame = () => {
+    const autoScroll = (now: number) => {
+      const view = d.scroller?.getBoundingClientRect();
+      if (!d.scroller || !view?.height) return;
+      const top = Math.max(view.top, 0) + SCROLL_EDGE_PX;
+      const bottom = Math.min(view.bottom, window.innerHeight);
+      const past = d.y < top ? d.y - top : Math.max(0, d.y - bottom + SCROLL_EDGE_PX);
+      if (!past) {
+        d.edgeAt = 0;
+        d.owed = 0;
+        return;
+      }
+      if (!d.edgeAt) d.edgeAt = d.frameAt = now;
+      const since = Math.min(now - d.frameAt, 50);
+      d.frameAt = now;
+      if (now - d.edgeAt >= SCROLL_DELAY_MS) {
+        const depth = Math.max(-1, Math.min(1, past / SCROLL_EDGE_PX));
+        d.owed += depth * Math.abs(depth) * SCROLL_PX_PER_MS * since;
+      }
+      const room = Math.max(0, grid.current!.getBoundingClientRect().bottom + SCROLL_EDGE_PX - bottom);
+      const step = Math.min(Math.trunc(d.owed), Math.ceil(room));
+      d.owed -= Math.trunc(d.owed);
+      const before = d.scroller.scrollTop;
+      if (step) d.scroller.scrollTop = before + step;
+      if (past > 0 ? room > 0 : before > 0) schedule();
+    };
+
+    const frame = (now?: number) => {
       d.raf = 0;
       if (drag.current !== d || !d.active || !grid.current) return;
       const { dx, dy } = offset();
-      const view = d.scroller?.getBoundingClientRect();
-      if (d.edge) {
-        if (rubber.current) {
-          const side = (on: string, by: number) => (d.edge!.includes(on) ? by : 0);
-          rubber.current.style.inset = `${side("n", dy)}px ${side("e", -dx)}px ${side("s", -dy)}px ${side("w", dx)}px`;
-        }
-      } else {
+      if (!d.edge) {
         const tile = tiles.current.get(id);
         if (tile) tile.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`;
       }
@@ -235,12 +261,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
         d.next = next;
         setPreview({ id, edge: d.edge, placed: next });
       }
-      if (!d.scroller || !view?.height) return;
-      const step = d.y < Math.max(view.top, 0) + SCROLL_EDGE_PX ? -SCROLL_STEP_PX : d.y > Math.min(view.bottom, window.innerHeight) - SCROLL_EDGE_PX ? SCROLL_STEP_PX : 0;
-      if (!step) return;
-      const top = d.scroller.scrollTop;
-      d.scroller.scrollTop = top + step;
-      if (d.scroller.scrollTop !== top) schedule();
+      if (now !== undefined) autoScroll(now);
     };
     const schedule = () => {
       d.raf ||= requestAnimationFrame(frame);
@@ -320,7 +341,7 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
   return (
     <div ref={grid} onScrollCapture={(e) => scrolls.current.set(e.target as Element, [(e.target as Element).scrollTop, (e.target as Element).scrollLeft])} className="relative grid" style={{ gap: GAP_PX, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: row }}>
       {ghost && (
-        <div aria-hidden className="pointer-events-none flex items-end justify-end rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 p-3 text-xs font-medium tabular-nums text-primary" style={cell(ghost)} data-card-ghost>
+        <div aria-hidden className={cn("pointer-events-none flex items-end justify-end rounded-xl border-2 border-primary/60 bg-primary/10 p-3 text-xs font-medium tabular-nums text-primary", preview.edge ? "z-40" : "border-dashed")} style={cell(ghost)} data-card-ghost>
           {ghost.w} × {ghost.h}
         </div>
       )}
@@ -338,7 +359,6 @@ export function CardGrid({ page, cards }: { page: string; cards: readonly CardDe
             editing={editing}
             wide={wide}
             dragging={preview?.id === id}
-            rubber={preview?.id === id && preview.edge ? rubber : undefined}
             tiles={tiles.current}
             settingsOpen={settingsFor === id}
             onSettings={setSettingsFor}
@@ -360,7 +380,6 @@ function CardTile({
   editing,
   wide,
   dragging,
-  rubber,
   tiles,
   settingsOpen,
   onSettings,
@@ -375,7 +394,6 @@ function CardTile({
   editing: boolean;
   wide: boolean;
   dragging: boolean;
-  rubber?: React.RefObject<HTMLDivElement>;
   tiles: Map<string, HTMLDivElement>;
   settingsOpen: boolean;
   onSettings: (id: string | null) => void;
@@ -431,7 +449,6 @@ function CardTile({
               </div>
             </>
           )}
-          {rubber && <div ref={rubber} aria-hidden className="pointer-events-none absolute inset-0 z-20 rounded-xl border-2 border-primary" />}
         </div>
       </CardMenu>
       <Popover open={settingsOpen} onOpenChange={(open) => onSettings(open ? id : null)}>
