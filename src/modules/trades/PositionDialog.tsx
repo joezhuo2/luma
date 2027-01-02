@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useDialogExit } from "@/hooks/useDialogExit";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { AlertTriangle, ChevronDown, Pencil, Plus, Trash2, X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";

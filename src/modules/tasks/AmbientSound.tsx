@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Plus, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BUILT_IN, ambient, customSoundId, useAmbient } from "@/lib/app/ambient";

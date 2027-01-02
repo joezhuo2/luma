@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useMailStatus, useSaveMailAi, useSaveMailCache } from "@/hooks/useMail";
 import type { AiChoice } from "@/lib/ai/ai";
 import { AiModelInput, AiProviderSelect } from "@/components/AiAreaFields";

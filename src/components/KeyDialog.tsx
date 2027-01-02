@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { acceleratorFromEvent, formatAccelerator } from "@/lib/native/hotkey";
 import { takenInside } from "@/lib/settings/keymapConflicts";
 import { Keyboard, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { errorText } from "@/lib/values";
 
 interface KeyDialogProps {

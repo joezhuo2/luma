@@ -3,7 +3,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { m } from "framer-motion";
 import { ArrowLeft, Flame, FolderOpen, GraduationCap, Inbox, Plus } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { GlideEffect } from "@/components/crystal/GlideEffect";

@@ -5,7 +5,7 @@ import { presets } from "@/lib/cards/presets";
 import { privacySettings } from "@/lib/settings/privacySettings";
 import { notifySettings } from "@/lib/settings/notifySettings";
 import { themeSettings } from "@/lib/settings/themeSettings";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { appUi } from "@/lib/app/appUi";
 import type { TabId } from "@/components/layout/Navigation";
 import { CommandItem } from "@/components/ui/command";

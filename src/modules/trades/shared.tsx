@@ -7,7 +7,7 @@ import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { IconLink } from "@/components/ui/icon-button";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { isDesktop, openExternal } from "@/lib/native/platform";
 import { BAD, GOOD } from "@/lib/settings/palette";
 import { errorText } from "@/lib/values";

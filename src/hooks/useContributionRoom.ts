@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROOM_ACCOUNTS, type RoomAccount, type RoomEntry, type RoomKind } from "@/lib/finance/contributionRoom";
 import { db, type DbError } from "@/lib/data/localDb";

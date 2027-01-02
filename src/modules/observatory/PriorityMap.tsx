@@ -2,7 +2,7 @@ import { useState, type MouseEvent } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, ExternalLink, Sparkles, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { useAppActivity } from "@/lib/app/appActivity";
 import { isDesktop, openExternal } from "@/lib/native/platform";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, FileText, FolderInput } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { isDesktop } from "@/lib/native/platform";

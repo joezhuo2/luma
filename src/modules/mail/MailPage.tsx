@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCheck, Mail, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { HeaderActions } from "@/components/layout/HeaderActions";

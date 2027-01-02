@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BookOpen, Check, FileQuestion, FolderInput, FolderOpen, Library, Play, Presentation, RefreshCw, Trash2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   AlertDialog,

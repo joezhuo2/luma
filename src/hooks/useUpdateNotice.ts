@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { isDesktop } from "@/lib/native/platform";
 import { TRAY_CHECK_UPDATE_EVENT, TRAY_INSTALL_UPDATE_EVENT } from "@/lib/native/tray";
 import { errorText } from "@/lib/values";

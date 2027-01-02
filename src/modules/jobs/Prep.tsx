@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Sparkles, Square } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Markdown } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";

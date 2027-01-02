@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { VaultImage } from "@/components/Markdown";
 import { readVaultBinary } from "@/lib/native/vaultNative";
 import { errorText } from "./errorText";

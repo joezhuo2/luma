@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { changeNote, undoNoteChange, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { undoToast } from "@/lib/app/undo";
 import { errorText } from "@/modules/observatory/errorText";

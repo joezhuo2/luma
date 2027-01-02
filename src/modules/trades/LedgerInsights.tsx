@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useState, type ReactNode } from "react";
 import { Lightbulb } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import type { CardProps } from "@/components/cards/card";
 import { ThemedSelect } from "@/components/ui/field-controls";
 import { Input } from "@/components/ui/input";

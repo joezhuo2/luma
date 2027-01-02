@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ComponentProps } from 
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Check, CheckCheck, Image, ImageOff, ListChecks, ListX, Pencil, Save, Sparkles, Undo2, X, XCircle } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Markdown } from "@/components/Markdown";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { ThemedSelect } from "@/components/ui/field-controls";

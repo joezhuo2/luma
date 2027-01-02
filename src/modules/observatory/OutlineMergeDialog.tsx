@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mergeOutline, type Course } from "./model";

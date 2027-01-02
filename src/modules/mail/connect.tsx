@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { SetupKeysButton } from "@/components/SetupKeysButton";
 import { Button } from "@/components/ui/button";
 import { PROVIDER_LABEL, startMailAuth, type MailAccount, type MailProvider, type MailStatus } from "@/lib/mail/mail";

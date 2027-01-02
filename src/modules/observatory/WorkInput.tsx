@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { FileText, Paperclip, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { ClipboardPaste, Flame, Gamepad2, Plus, RotateCw, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import AddPortalAppDialog from "@/components/portal/AddPortalAppDialog";
 import { AppIcon } from "@/components/portal/PortalNavbar";
 import { GlassTip } from "@/components/ui/glass-tooltip";

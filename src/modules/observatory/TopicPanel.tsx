@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { RelatedList } from "@/components/links/Related";
 import { useOpened } from "@/lib/items/openItem";
 import { Markdown } from "@/components/Markdown";

@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { pomodoro, type FocusTask } from "@/lib/tasks/pomodoro";
 import { appendFocus } from "./focusLog";
 import { readObservatorySettings } from "./settings";

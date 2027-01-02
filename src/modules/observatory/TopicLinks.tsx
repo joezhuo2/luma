@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ListTodo, Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { ThemedCombobox, type ComboboxOption } from "@/components/ui/field-controls";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";

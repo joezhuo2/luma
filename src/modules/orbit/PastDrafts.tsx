@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useVaultNotes } from "@/hooks/useVault";
 import { pastDrafts, readDrafts, saveDraft, writeDraft, type TodayDraft } from "@/lib/orbit/todayDraft";
 import { longDate } from "@/modules/orbit/bits";

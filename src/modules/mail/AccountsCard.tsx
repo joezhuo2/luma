@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AtSign, RefreshCw, Unplug } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import {
   AlertDialog,
   AlertDialogAction,

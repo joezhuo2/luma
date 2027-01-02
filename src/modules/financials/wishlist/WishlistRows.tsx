@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { m } from "framer-motion";
 import { Check, ImageOff, Pencil, Plus, RefreshCw, ShoppingBag, Trash2, Undo2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { type CardValues } from "@/lib/cards/cardLayout";
 import { money } from "@/lib/finance/finance";

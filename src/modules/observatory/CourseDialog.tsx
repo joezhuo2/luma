@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useDialogExit } from "@/hooks/useDialogExit";
 import { Plus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";

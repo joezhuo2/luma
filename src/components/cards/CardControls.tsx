@@ -1,5 +1,5 @@
 import { Check, Eye, LayoutGrid, Plus, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { arrange, cardLayouts, COLS, isHidden, useCardEditing, useCardLayout } from "@/lib/cards/cardLayout";

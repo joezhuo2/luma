@@ -1,5 +1,5 @@
 import type { SignalFolders } from "../folders";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { MAX_IMAGES, saveImage } from "@/lib/ai/chatImages";
 import { transcribeSamples } from "@/lib/ai/voice";
 import { trashVaultPath } from "@/lib/native/vaultNative";

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Scale } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useCard, type CardProps } from "@/components/cards/card";
 import { isBeside } from "@/components/cards/cardRows";
 import { Chart } from "@/components/charts/Chart";

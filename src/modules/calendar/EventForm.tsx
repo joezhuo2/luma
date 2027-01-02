@@ -7,7 +7,7 @@ import { AlertTriangle, Loader2, X, Copy } from "lucide-react";
 import { RelatedList } from "@/components/links/Related";
 import { leaveWhen, useFormLeave, useOpened } from "@/lib/items/openItem";
 import { eventItem } from "@/lib/items/itemSources";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { undoToast } from "@/lib/app/undo";
 import { fromMinutes, toMinutes } from "@/lib/calendar/timeGrid";
 import { withStartTime } from "@/lib/tasks/autoEndTime";

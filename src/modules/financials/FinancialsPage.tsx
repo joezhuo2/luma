@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { AnimatePresence } from "framer-motion";
 import { FileSpreadsheet, Plus, RefreshCw, Repeat, Settings, Wand2 } from "lucide-react";
 import { CardControls } from "@/components/cards/CardControls";

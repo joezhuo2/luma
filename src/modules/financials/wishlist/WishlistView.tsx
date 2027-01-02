@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Check, Copy, Heart, Plus, RefreshCw, ShoppingCart, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardFrame } from "@/components/cards/CardFrame";
 import { CardGrid } from "@/components/cards/CardGrid";

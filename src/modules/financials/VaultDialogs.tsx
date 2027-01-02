@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { VaultImage } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";

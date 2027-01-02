@@ -1,5 +1,5 @@
 import { PackageCheck } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import type { FinishedGroup, FinishedItem } from "@/lib/orbit/finished";
 import { bodyPx } from "@/components/cards/cardRows";

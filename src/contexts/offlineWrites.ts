@@ -4,7 +4,7 @@ import { db } from "@/lib/data/localDb";
 import { isRetryable, offlineQueue, type QueuedWrite, type QueueTable, type WriteResult } from "@/lib/data/offlineQueue";
 import { ORBIT_QUERY_KEY } from "@/lib/orbit/orbitReview";
 import { plural } from "@/lib/values";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 
 /**
  * Reports a failed write instead of discarding it. Every mutation below used to

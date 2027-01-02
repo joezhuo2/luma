@@ -1,5 +1,5 @@
 import type { SignalFolders } from "./folders";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { fetchGithubActivity, NO_ACTIVITY } from "@/lib/orbit/activity";
 import { askAi } from "@/lib/ai/ai";
 import type { AssistantAi } from "@/lib/settings/assistantSettings";

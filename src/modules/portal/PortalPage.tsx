@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MonitorSmartphone, Orbit, Plus } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import PortalNavbar, { AppIcon, type Confirm } from "@/components/portal/PortalNavbar";
 import AddPortalAppDialog from "@/components/portal/AddPortalAppDialog";
 import PortalSkeleton from "@/components/portal/PortalSkeleton";
