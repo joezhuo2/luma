@@ -9,15 +9,16 @@ export const AI_TASKS = [
   { id: "signal-chat", area: "signal", any: true, label: "Chat", hint: "Answers questions and works on posts with you." },
   { id: "signal-drafts", area: "signal", any: true, label: "Drafts and responses", hint: "The Draft button, and answers to people." },
   { id: "signal-learn", area: "signal", any: true, label: "Lessons and rules", hint: "Runs by itself after new results, and for Import rules." },
-  { id: "signal-today", area: "signal", any: false, label: "Run today", hint: "Reads pages in Chrome and changes your notes." },
+  { id: "signal-today", area: "signal", any: false, label: "Run today", hint: "Reads pages in the browser and changes your notes." },
   { id: "signal-study", area: "signal", any: false, label: "Study" },
   { id: "signal-reels", area: "signal", any: false, label: "Reel ideas and reel chat" },
   { id: "signal-film", area: "signal", any: false, label: "Filming reels" },
   { id: "voyage-chat", area: "voyage", any: false, label: "Chat", hint: "Also every command without a row of its own." },
-  { id: "voyage-search", area: "voyage", any: false, label: "Job search" },
-  { id: "voyage-apply", area: "voyage", any: false, label: "Resumes, letters and forms" },
+  { id: "voyage-search", area: "voyage", any: false, label: "Job search", hint: "Finding, reading and scoring postings." },
+  { id: "voyage-apply", area: "voyage", any: false, label: "Resumes, letters and answers", hint: "Also leads Apply, and hands the forms to the row below." },
+  { id: "voyage-forms", area: "voyage", any: false, label: "Filling in forms", hint: "One agent for each form, all at the same time.", helper: true },
   { id: "voyage-calls", area: "voyage", any: true, label: "Call prep and debriefs", hint: "Reads the posting, your mails and your notes on a call." },
-] as const satisfies readonly { id: string; area: "signal" | "voyage"; any: boolean; label: string; hint?: string }[];
+] as const satisfies readonly { id: string; area: "signal" | "voyage"; any: boolean; label: string; hint?: string; helper?: boolean }[];
 
 export type AiTask = (typeof AI_TASKS)[number];
 export type AiTaskId = AiTask["id"];
@@ -67,6 +68,7 @@ export function taskAi(id: AnyAiTask): AssistantAi | null {
   return { provider, model, ...(own.effort && { effort: own.effort }) };
 }
 
+const VOYAGE_MODELS: Partial<Record<AiTaskId, string>> = { "voyage-search": "haiku", "voyage-apply": "opus", "voyage-forms": "haiku" };
 const savedVoyageModel = () => cleanAiModel(readStored<{ model?: unknown } | null>("luna-jobs-skill", null)?.model);
 
 export function claudeFor(id: AiTaskId): { model: string; effort: string } {
@@ -76,7 +78,7 @@ export function claudeFor(id: AiTaskId): { model: string; effort: string } {
   const usual = assistantAi("signal");
   const model = any ? ((own.provider ?? usual?.provider) === "claude" && own.model) || undefined : own.model;
   return {
-    model: model ?? (signal ? (usual?.provider === "claude" && usual.model) || "opus" : savedVoyageModel()),
+    model: model ?? (signal ? (usual?.provider === "claude" && usual.model) || "opus" : (VOYAGE_MODELS[id] ?? savedVoyageModel())),
     effort: own.effort ?? (signal ? "high" : ""),
   };
 }

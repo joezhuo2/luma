@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Luna",
-  "version": "0.24.6",
+  "version": "0.24.7",
   "identifier": "com.luna.desktop",
   "build": {
     "frontendDist": "../dist",

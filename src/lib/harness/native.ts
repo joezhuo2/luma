@@ -57,6 +57,7 @@ interface ClaudeStartOpts {
   sessionId: string;
   resume: boolean;
   browser: BrowserRule;
+  vela?: string;
 }
 
 export interface LineEvent {

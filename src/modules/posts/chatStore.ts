@@ -216,7 +216,7 @@ const withBrowser =
   (chat: AskChat, ask: string, step: () => RunStep): NextStep =>
   async (_say, _files, signal) => {
     if (chat.mode !== "chat") return step();
-    const once = NEEDS_PAGES.test(ask) && (await Promise.race([offerBrowser(chat.id, "This needs the browser", "To read pages on X and LinkedIn in your Chrome. Without it, Claude answers from your notes.", signal), aborted(signal)]));
+    const once = NEEDS_PAGES.test(ask) && (await Promise.race([offerBrowser(chat.id, "This needs the browser", "To read pages on X and LinkedIn in the browser. Without it, Claude answers from your notes.", signal), aborted(signal)]));
     return { ...step(), mode: "chat", ...(once && { once }) };
   };
 

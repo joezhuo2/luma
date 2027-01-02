@@ -18,7 +18,7 @@ afterAll(async () => {
 describe("ai config", () => {
   it("falls back to the defaults with an empty env", () => {
     expect(createAiConfig({}).status()).toEqual({
-      claude: { configured: false, hasKey: false, subscription: false, browser: "never", model: "claude-sonnet-5-6" },
+      claude: { configured: false, hasKey: false, subscription: false, browser: "never", browserApp: "chrome", vela: "", model: "claude-sonnet-5-6" },
       codex: { configured: true, model: "" },
       gemini: { configured: true, model: "" },
       nim: { configured: false, baseUrl: "https://integrate.api.nvidia.com/v1", model: "moonshotai/kimi-k3" },
@@ -60,14 +60,14 @@ describe("ai config", () => {
       claude: { apiKey: "sk-ant-test-key-123", model: "claude-haiku-5-5" },
       omniroute: { baseUrl: "http://127.0.0.1:9000/v1/", model: "auto/coding" },
     });
-    expect(ai.status().claude).toEqual({ configured: true, hasKey: true, subscription: false, browser: "never", model: "claude-haiku-5-5" });
+    expect(ai.status().claude).toEqual({ configured: true, hasKey: true, subscription: false, browser: "never", browserApp: "chrome", vela: "", model: "claude-haiku-5-5" });
     expect(ai.status().omniroute.baseUrl).toBe("http://127.0.0.1:9000/v1");
     let env = await readFile(path.join(dir, ".env.local"), "utf-8");
     expect(env).toContain("ANTHROPIC_API_KEY=sk-ant-test-key-123");
     expect(env).toContain("OMNIROUTE_BASE_URL=http://127.0.0.1:9000/v1");
 
     await ai.update({ claude: { apiKey: null, model: "" }, omniroute: { baseUrl: "" } });
-    expect(ai.status().claude).toEqual({ configured: false, hasKey: false, subscription: false, browser: "never", model: "claude-sonnet-5-6" });
+    expect(ai.status().claude).toEqual({ configured: false, hasKey: false, subscription: false, browser: "never", browserApp: "chrome", vela: "", model: "claude-sonnet-5-6" });
     expect(ai.status().omniroute.baseUrl).toBe("http://localhost:20128/v1");
     env = await readFile(path.join(dir, ".env.local"), "utf-8");
     expect(env).not.toContain("ANTHROPIC_API_KEY");

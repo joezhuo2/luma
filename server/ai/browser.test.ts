@@ -8,6 +8,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 const CLICK = { type: "control_request", request_id: "r1", request: { subtype: "can_use_tool", tool_name: "mcp__claude-in-chrome__computer", input: { action: "left_click" } } };
 const SHELL = { type: "control_request", request_id: "r2", request: { subtype: "can_use_tool", tool_name: "Bash", input: { command: "del *" } } };
 
+vi.mock("./vela", async (original) => {
+  const real = await original<typeof import("./vela")>();
+  return { ...real, startVela: async (vela: string) => (vela ? "" : real.NO_VELA) };
+});
 const cli = vi.hoisted(() => ({ args: [] as string[], asks: [] as unknown[], replies: [] as { response: { request_id: string; response: { behavior: string; message?: string } } }[] }));
 vi.mock("node:child_process", () => {
   const mock = {
@@ -53,7 +57,7 @@ const run = { dir, folder: "Posts", folders: ["Posts"], text: "Hi", session, res
 type Write = (e: { type: string }) => void;
 
 const signalChat = (rule: BrowserRule, write: Write) => runClaude({ ...run, mode: "chat" }, write, signal, "claude", rule);
-const voyage = (rule: BrowserRule, write: Write) => runSkill({ dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", vault: "", images: [] }, write, signal, "claude", rule);
+const voyage = (rule: BrowserRule, write: Write) => runSkill({ dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", fill: "", write: "", vault: "", images: [] }, write, signal, "claude", rule);
 const plain = (browser: boolean) => (rule: BrowserRule, write: Write) =>
   chatStream(createAiConfig({ AI_CLAUDE_SUBSCRIPTION: "1", AI_CLAUDE_BROWSER: rule }, dir), parseChatInput({ provider: "claude", messages: [{ role: "user", content: "Hi" }], browser }), write, signal);
 
@@ -128,7 +132,7 @@ it("uses the browser for one run only when Luna sends the user's yes, and asks a
   cli.asks = [CLICK];
   await runClaude({ ...run, mode: "chat", once: true }, answering(true, seen), signal, "claude", "never");
   expect(cli.args).toContain("--chrome");
-  await runSkill({ dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", vault: "", images: [], once: true }, answering(true, seen), signal, "claude", "never");
+  await runSkill({ dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", fill: "", write: "", vault: "", images: [], once: true }, answering(true, seen), signal, "claude", "never");
   expect(cli.args).toContain("--chrome");
   expect(seen.filter((e) => e.type === "browser")).toMatchObject([{ always: false }, { always: false }]);
   await voyage("never", () => undefined);
@@ -195,5 +199,52 @@ describe("a request", () => {
     const third = open();
     answerBrowser({ id: third.id, allow: "true" });
     expect(third.said()).toContain('"behavior":"deny"');
+  });
+});
+
+describe("with Vela picked", () => {
+  const ACT = { type: "control_request", request_id: "r1", request: { subtype: "can_use_tool", tool_name: "mcp__vela__act", input: { steps: [{ do: "click" }] } } };
+  const servers = () => JSON.parse(cli.args.find((a) => a.startsWith("--mcp-config="))?.slice(13) ?? "{}").mcpServers;
+  const prompt = () => cli.args.find((a) => a.startsWith("--append-system-prompt=")) ?? "";
+  const skill = { dir, data: path.join(dir, "me"), text: "/apply", session, resume: false, model: "", effort: "", fill: "", write: "", vault: "", images: [] };
+
+  it.each([
+    ["The Signal's chat", (rule: BrowserRule, write: Write) => runClaude({ ...run, mode: "chat" }, write, signal, "claude", rule, dir, "C:/vela.exe")],
+    ["The Voyage", (rule: BrowserRule, write: Write) => runSkill(skill, write, signal, "claude", rule, "C:/vela.exe")],
+  ])("%s gets Vela instead of Chrome", async (_name, go) => {
+    cli.asks = [ACT, SHELL];
+    const seen: { type: string }[] = [];
+    await go("ask", answering(true, seen));
+    expect(servers()).toEqual({ vela: { command: "C:/vela.exe", args: ["mcp"] } });
+    expect(cli.args).toContain("--no-chrome");
+    expect(cli.args).not.toContain("--chrome");
+    expect(permissions()?.ask).toEqual(["mcp__vela__*"]);
+    expect(permissions()?.deny).toContain("mcp__claude-in-chrome__*");
+    expect(prompt()).toContain("use Vela");
+    expect(seen.filter((e) => e.type === "browser")).toMatchObject([{ tool: "vela:act" }]);
+    expect(Object.fromEntries(cli.replies.map((r) => [r.response.request_id, r.response.response.behavior]))).toEqual({ r1: "allow", r2: "deny" });
+    cli.asks = [];
+    await go("never", () => undefined);
+    expect(servers()).toBeUndefined();
+  });
+
+  it("lets Run today and reels only read", async () => {
+    for (const mode of ["run", "look"] as const) {
+      await runClaude({ ...run, mode }, () => undefined, signal, "claude", "never", dir, "C:/vela.exe");
+      expect(servers()).toEqual({ vela: { command: "C:/vela.exe", args: ["mcp", "--tools", "open,look,tabs"] } });
+      expect(permissions()?.allow).toContain("mcp__vela__open");
+      expect(permissions()?.deny).toContain("mcp__vela__act");
+      expect(cli.args).not.toContain("--chrome");
+    }
+  });
+
+  it("goes on without a browser and says why when Vela is not there", async () => {
+    await runClaude({ ...run, mode: "run" }, () => undefined, signal, "claude", "always", dir, "");
+    expect(cli.args).not.toContain("--chrome");
+    expect(prompt()).toContain("Vela was not found");
+    await runSkill(skill, () => undefined, signal, "claude", "always", "");
+    expect(cli.args).toContain("--no-chrome");
+    expect(prompt()).toContain("Vela was not found");
+    expect(servers()).toBeUndefined();
   });
 });

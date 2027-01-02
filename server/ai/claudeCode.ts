@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { browserArgs, browserPermissions, browserPrompt, hostPrompts, type BrowserEvent } from "./browser";
+import { browserArgs, browserPermissions, browserPrompt, hostPrompts, type Browser, type BrowserEvent } from "./browser";
 import { AiError } from "./errors";
 
 interface ClaudeLogin {
@@ -17,7 +17,7 @@ interface ClaudeCodeInput {
   effort?: string;
   system?: string;
   content: unknown[];
-  browser?: { rule: "ask" | "always"; write: (e: BrowserEvent) => void };
+  browser?: Browser & { write: (e: BrowserEvent) => void };
 }
 
 type Env = Record<string, string | undefined>;
@@ -47,14 +47,14 @@ function claudeArgs(input: Pick<ClaudeCodeInput, "model" | "effort" | "browser">
     "--output-format=stream-json",
     "--include-partial-messages",
     "--verbose",
-    "--safe-mode",
+    ...(input.browser?.vela ? [] : ["--safe-mode"]),
     "--strict-mcp-config",
     "--disable-slash-commands",
     "--no-session-persistence",
     "--setting-sources=",
     "--tools=",
     `--system-prompt-file=${systemFile}`,
-    ...(input.browser ? [...browserArgs(input.browser.rule), `--settings=${JSON.stringify({ disableAllHooks: true, permissions: browserPermissions(input.browser.rule) })}`] : []),
+    ...(input.browser ? [...browserArgs(input.browser), `--settings=${JSON.stringify({ disableAllHooks: true, permissions: browserPermissions(input.browser) })}`] : []),
     `--model=${input.model}`,
     ...(input.effort ? [`--effort=${input.effort}`] : []),
   ];
@@ -111,7 +111,7 @@ export async function askClaudeCode(input: ClaudeCodeInput, signal?: AbortSignal
     if (signal?.aborted) throw new AiError("Stopped");
     dir = await mkdtemp(path.join(tmpdir(), "luna-claude-"));
     const systemFile = path.join(dir, "system.txt");
-    await writeFile(systemFile, [input.system || "Answer the user.", browser && browserPrompt(browser.rule)].filter(Boolean).join("\n\n"), { mode: 0o600 });
+    await writeFile(systemFile, [input.system || "Answer the user.", browser && browserPrompt(browser)].filter(Boolean).join("\n\n"), { mode: 0o600 });
 
     const child = spawn(bin, claudeArgs(input, systemFile), { cwd: dir, env: { ...claudeEnv(), ...extra } as NodeJS.ProcessEnv, windowsHide: true, timeout: browser ? BROWSER_TIMEOUT : TIMEOUT, signal });
     const asks = browser ? hostPrompts(child.stdin, browser.rule === "always", browser.write) : null;

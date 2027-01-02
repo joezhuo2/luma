@@ -15,8 +15,8 @@
  * and STOP_FORCE_MS after that the chat is released even if no exit arrived.
  * Pressing Stop a second time skips straight to the kill.
  */
-import { fetchAiStatus } from "@/lib/ai/ai";
-import { CHROME_TOOLS, chromeTabs } from "@/lib/ai/chromeTools";
+import { fetchAiStatus, startVela, usesVela } from "@/lib/ai/ai";
+import { browserTabs, browserTool, CHROME_TOOLS, VELA_TOOLS } from "@/lib/ai/chromeTools";
 import { browserDesk, decideBrowser, type BrowserInput, type BrowserRule } from "@/lib/ai/claudeBrowser";
 import { AcpClient, AcpError, type PermissionOutcome } from "./acpClient";
 import {
@@ -82,7 +82,8 @@ interface ClaudeProc {
   effort: Effort;
   mode: Mode;
   browser: BrowserRule;
-  tabs: ReturnType<typeof chromeTabs>;
+  vela?: string;
+  tabs: ReturnType<typeof browserTabs>;
   sessionId: string;
   usage: Record<string, ClaudeModelUsage>;
   turn: { messageId: string; resolve: (result: { isError: boolean; text: string }) => void; reject: (err: Error) => void } | null;
@@ -562,10 +563,18 @@ export class HarnessSession {
    * claude (High)
    * ---------------------------------------------------------------- */
 
+  private openBrowser = async (chatId: string, rule: BrowserRule): Promise<{ browser: BrowserRule; vela?: string }> => {
+    if (!(await usesVela())) return { browser: rule };
+    const { vela, problem } = await startVela().catch((err: unknown) => ({ vela: "", problem: errorText(err) }));
+    if (problem) this.pushNotice(chatId, "warning", problem);
+    return problem ? { browser: "never" } : { browser: rule, ...(vela && { vela }) };
+  };
+
   private async claudeFor(chat: ChatMeta, workspace: string, model: string): Promise<ClaudeProc> {
-    const browser = await this.browserRule();
+    const rule = await this.browserRule();
+    const { browser, vela } = rule === "never" ? { browser: rule } : await this.openBrowser(chat.id, rule);
     const existing = this.claudeByChat.get(chat.id);
-    if (existing && existing.model === model && existing.effort === chat.effort && existing.browser === browser) {
+    if (existing && existing.model === model && existing.effort === chat.effort && existing.browser === browser && existing.vela === vela) {
       if (existing.mode !== chat.mode) {
         existing.mode = chat.mode;
         await this.native.send(existing.procId, setPermissionModeRequest(`mode-${newId()}`, chat.mode));
@@ -576,8 +585,8 @@ export class HarnessSession {
 
     const resume = Boolean(chat.claudeSessionId);
     const sessionId = chat.claudeSessionId ?? globalThis.crypto.randomUUID();
-    const started = await this.native.claudeStart({ chatId: chat.id, cwd: workspace, model, effort: chat.effort, mode: chat.mode, sessionId, resume, browser });
-    const proc: ClaudeProc = { procId: started.procId, chatId: chat.id, model, effort: chat.effort, mode: chat.mode, browser, tabs: chromeTabs(), sessionId, usage: {}, turn: null };
+    const started = await this.native.claudeStart({ chatId: chat.id, cwd: workspace, model, effort: chat.effort, mode: chat.mode, sessionId, resume, browser, ...(vela && { vela }) });
+    const proc: ClaudeProc = { procId: started.procId, chatId: chat.id, model, effort: chat.effort, mode: chat.mode, browser, vela, tabs: browserTabs(), sessionId, usage: {}, turn: null };
     this.claudeByChat.set(chat.id, proc);
     this.claudeByProc.set(started.procId, proc);
     if (!resume) harness.updateChat(chat.id, { claudeSessionId: sessionId });
@@ -622,7 +631,7 @@ export class HarnessSession {
         this.cards.set(`${chatId}:${blockId}`, { engine: "claude", respond: resolve, cancel: no, drop: no });
         harness.persistChat(chatId);
       });
-    const tool = toolName.slice(CHROME_TOOLS.length);
+    const tool = browserTool(toolName) ?? "";
     const asked = (input ?? {}) as BrowserInput;
     void decideBrowser(chatId, tool, asked, proc.browser === "always", ask, live, proc.tabs.site(tool, asked))
       .then(({ allow, message }) => {
@@ -675,7 +684,7 @@ export class HarnessSession {
             void this.native.send(proc.procId, permissionResponse(event.requestId, false, event.input, "No turn is running."));
             break;
           }
-          if (event.toolName.startsWith(CHROME_TOOLS)) {
+          if (event.toolName.startsWith(CHROME_TOOLS) || (proc.vela && event.toolName.startsWith(VELA_TOOLS))) {
             this.askBrowser(proc, target, blockId, event);
             break;
           }

@@ -1,6 +1,7 @@
 import { createAccounts, type Accounts } from "./accounts";
 import { BROWSER_RULES, browserRule, type BrowserRule } from "./browser";
 import { AiError } from "./errors";
+import { cleanVela, findVela } from "./vela";
 import { removeEnvValue, upsertEnvValue } from "../calendar/envFile";
 import { errorText } from "../../src/lib/values";
 
@@ -8,10 +9,12 @@ export { AiError };
 
 export type AiProvider = "claude" | "codex" | "gemini" | "nim" | "omniroute";
 export type AiChoice = AiProvider | "none";
+export const BROWSER_APPS = ["chrome", "vela"] as const;
+export type BrowserApp = (typeof BROWSER_APPS)[number];
 export const AI_PROVIDERS: readonly AiProvider[] = ["claude", "codex", "gemini", "nim", "omniroute"];
 
 const ENV_NAMES = {
-  claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL", subscription: "AI_CLAUDE_SUBSCRIPTION", browser: "AI_CLAUDE_BROWSER" },
+  claude: { apiKey: "ANTHROPIC_API_KEY", model: "AI_CLAUDE_MODEL", subscription: "AI_CLAUDE_SUBSCRIPTION", browser: "AI_CLAUDE_BROWSER", browserApp: "AI_CLAUDE_BROWSER_APP", vela: "VELA_PATH" },
   codex: { model: "AI_CODEX_MODEL" },
   gemini: { model: "AI_GEMINI_MODEL" },
   nim: { apiKey: "NVIDIA_API_KEY", baseUrl: "NVIDIA_BASE_URL", model: "NVIDIA_MODEL" },
@@ -37,10 +40,12 @@ interface ProviderConfig {
   model: string;
   subscription?: boolean;
   browser?: BrowserRule;
+  browserApp?: BrowserApp;
+  vela?: string;
 }
 
 export interface AiStatus {
-  claude: { configured: boolean; hasKey: boolean; subscription: boolean; browser: BrowserRule; model: string };
+  claude: { configured: boolean; hasKey: boolean; subscription: boolean; browser: BrowserRule; browserApp: BrowserApp; vela: string; model: string };
   codex: { configured: boolean; model: string };
   gemini: { configured: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
@@ -114,7 +119,7 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
       apiKey: ("apiKey" in names && env[names.apiKey]?.trim()) || undefined,
       baseUrl: baseUrl || AI_DEFAULTS[provider].baseUrl,
       model: env[names.model]?.trim() || AI_DEFAULTS[provider].model,
-      ...("subscription" in names ? { subscription: env[names.subscription] === "1", browser: browserRule(env[names.browser]) } : {}),
+      ...("subscription" in names ? { subscription: env[names.subscription] === "1", browser: browserRule(env[names.browser]), browserApp: env[names.browserApp] === "vela" ? ("vela" as const) : ("chrome" as const), vela: env[names.vela]?.trim() } : {}),
     };
   };
   let state: Record<AiProvider, ProviderConfig> = { claude: seed("claude"), codex: seed("codex"), gemini: seed("gemini"), nim: seed("nim"), omniroute: seed("omniroute") };
@@ -124,7 +129,7 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
 
   function status(): AiStatus {
     return {
-      claude: { configured: configured("claude"), hasKey: Boolean(state.claude.apiKey), subscription: Boolean(state.claude.subscription), browser: state.claude.browser ?? "never", model: state.claude.model },
+      claude: { configured: configured("claude"), hasKey: Boolean(state.claude.apiKey), subscription: Boolean(state.claude.subscription), browser: state.claude.browser ?? "never", browserApp: state.claude.browserApp ?? "chrome", vela: state.claude.browserApp === "vela" ? findVela(state.claude.vela) : "", model: state.claude.model },
       codex: { configured: true, model: state.codex.model },
       gemini: { configured: true, model: state.gemini.model },
       nim: { configured: configured("nim"), baseUrl: state.nim.baseUrl, model: state.nim.model },
@@ -166,6 +171,17 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
         next[provider].browser = rule;
         changes.push([names.browser, rule === "never" ? null : rule]);
       }
+      if ("browserApp" in names && p.browserApp !== undefined) {
+        const app = BROWSER_APPS.find((a) => a === p.browserApp);
+        if (!app) throw new AiError(`browserApp must be one of ${BROWSER_APPS.join(", ")}`);
+        next[provider].browserApp = app;
+        changes.push([names.browserApp, app === "chrome" ? null : app]);
+      }
+      const vela = "vela" in names ? cleanVela(p.vela) : undefined;
+      if (vela !== undefined && "vela" in names) {
+        next[provider].vela = vela || undefined;
+        changes.push([names.vela, vela || null]);
+      }
     }
     state = next;
     return saveEnv(rootDir, changes);
@@ -175,6 +191,7 @@ export function createAiConfig(env: AiEnv, rootDir = process.cwd(), accounts: Ac
     rootDir,
     accounts,
     get: (provider: AiProvider): ProviderConfig => ({ ...state[provider] }),
+    vela: () => (state.claude.browserApp === "vela" ? findVela(state.claude.vela) : undefined),
     configured,
     status,
     update,

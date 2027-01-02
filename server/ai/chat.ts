@@ -1,4 +1,4 @@
-import type { BrowserEvent } from "./browser";
+import { openBrowser, type BrowserEvent } from "./browser";
 import { askClaudeCode } from "./claudeCode";
 import type { Account, Plan } from "./accounts";
 import { AI_PROVIDERS, AiError, LABELS, type AiConfig, type AiProvider } from "./config";
@@ -140,7 +140,7 @@ async function send(ai: AiConfig, input: ChatInput, stream: boolean, signal?: Ab
   if (!ai.configured(provider, input.apiKey)) throw new AiError(MISSING[provider]);
   const model = input.model || config.model;
   const rule = config.browser ?? "never";
-  const browser = input.browser && emit && rule !== "never" ? { rule, write: emit } : undefined;
+  const browser = input.browser && emit && rule !== "never" ? { ...(await openBrowser(rule, ai.vela())), write: emit } : undefined;
   if (account) return askClaudeCode({ model, effort: input.effort, system: input.system, content: oneTurn(input.messages), browser }, signal, ai.accounts.env(account));
   const maxTokens = Math.min(MAX_TOKENS, Math.max(1, input.maxTokens ?? DEFAULT_TOKENS));
 

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { browserPermissions, browserPrompt, CHROME, ruleFor, type BrowserRule } from "./browser";
+import { browserPermissions, browserPrompt, CHROME, NO_BROWSER, openBrowser, ruleFor, VELA_TOOLS, type Browser, type BrowserRule } from "./browser";
 import { editRule, EFFORTS, GITHUB, GITHUB_WRITES, MODEL, modelArgs, parseImages, runArgs, runCli, SESSION, stepOf, type RunEvent } from "./claudeRun";
 import { AiError } from "./errors";
 
@@ -15,6 +15,8 @@ const MAX_TEXT = 60_000;
 const MAX_FILE = 8 * 1024 * 1024;
 const FILL = ["computer", "browser_batch", "form_input", "file_upload"];
 const RUNS = ["node tools/fetch-jobs.mjs", "node tools/cache.mjs", "tectonic", "tools/tectonic/tectonic.exe", "./tools/tectonic/tectonic.exe", "tools/tectonic/tectonic", "./tools/tectonic/tectonic"];
+const TOGETHER = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
+const HELPER = /^(haiku|sonnet|opus|fable)$/;
 const TOO_OLD = "This chat can't go on any more. Start a new one.";
 
 const NO_SKILL = "Pick your ai-job-application folder in Settings, The Voyage";
@@ -117,22 +119,26 @@ interface SkillRun {
   resume: boolean;
   model: string;
   effort: string;
+  fill: string;
+  write: string;
   vault: string;
   images: string[];
   once?: boolean;
 }
 
+const helper = (model: unknown) => (typeof model === "string" && HELPER.test(model) ? model : "");
+
 export function parseSkillRun(body: unknown): SkillRun {
-  const { dir, text, session, resume, model = "", effort = "", vault: given, data, images, once } = obj(body);
+  const { dir, text, session, resume, model = "", effort = "", vault: given, data, images, once, fill, write } = obj(body);
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) throw new AiError("The message is empty or too long");
   if (typeof session !== "string" || !SESSION.test(session)) throw new AiError("That chat is not known");
   if (typeof model !== "string" || !MODEL.test(model) || !EFFORTS.includes(effort as string)) throw new AiError("That model name can't be used. Change it in Settings, The Voyage");
   const vault = vaultOf(given);
   const folder = skillFolder(dir);
-  return { dir: folder, data: dataFolder(folder, vault, data), text, session, resume: resume === true, model, effort: effort as string, vault, images: vault ? parseImages(images) : [], ...(once === true && { once }) };
+  return { dir: folder, data: dataFolder(folder, vault, data), text, session, resume: resume === true, model, effort: effort as string, fill: helper(fill), write: helper(write), vault, images: vault ? parseImages(images) : [], ...(once === true && { once }) };
 }
 
-export const skillSettings = (dir: string, browser: BrowserRule = "never", data = path.join(dir, "me")) => ({
+export const skillSettings = (dir: string, browser: Browser = NO_BROWSER, data = path.join(dir, "me")) => ({
   disableAllHooks: true,
   permissions: {
     allow: [
@@ -155,11 +161,16 @@ export const skillSettings = (dir: string, browser: BrowserRule = "never", data 
   },
 });
 
-export const skillRules = (vault: string, browser: BrowserRule = "never", data = "") =>
+const asModel = (model: string) => (model ? `, with \`model: "${model}"\`` : "");
+
+export const skillRules = (vault: string, browser: Browser = NO_BROWSER, data = "", { fill, write }: Pick<SkillRun, "fill" | "write"> = { fill: "", write: "" }) =>
   [
     "You run inside The Voyage, a page of the Luna app. The user sees only your last message, as Markdown in a chat. Nobody can answer while you work: finish what you can, then ask in that last message, and the user's next message is the answer.",
     "Keep the last message short, at most 8 lines, even where a command asks for a table or a full report. Luna puts a link to the card of every posting you added or changed under your message, and the card shows its score, state, date and `notes`. So never list or table postings, and never repeat what a card shows: put the biggest gap or the reason for a score in `notes`, in one short sentence. Say only the result, what is blank or needs a look, and the question you have. The answers you wrote for a form are in the open form and in `answers.md`; do not repeat them.",
-    "Never submit an application, even when a command says to or the user approves one. Fill in the form, leave it open in Chrome, set the row to `prepared`, and tell the user to check it and press submit. Never press a button that sends, applies or finishes, such as Submit, Send, Apply now or Easy Apply, and never press Enter in a form. When the user says they submitted one, set its row to `submitted`.",
+    "Never submit an application, even when a command says to or the user approves one. Fill in the form, leave it open in the browser, set the row to `prepared`, and tell the user to check it and press submit. Never press a button that sends, applies or finishes, such as Submit, Send, Apply now or Easy Apply, and never press Enter in a form. When the user says they submitted one, set its row to `submitted`.",
+    `Split browser and reading work over subagents, all sent in one message so that they run at the same time. Filling in forms: one subagent for each form${asModel(fill)}, given the address of the form, the finished answers, the path of the resume, the profile, the "Form answers" and the rule above; it reports what it filled and left blank. Searching: one subagent for each site that needs a browser, and one for about every five postings to read and score, without a model of their own; they only report, and you alone write me/tracker.csv. Check what comes back before you use it.`,
+    `Tailoring a resume, writing a cover letter and free-text answers are never for the subagents that fill in forms.${write ? ` Do them yourself when you are ${write}, else hand them to subagents${asModel(write)}.` : ""}`,
+    browser.vela && "In Vela, open a form by its own address where it has one, since Vela holds back a button named Apply until the user says yes. In a field with suggestions, type, then click the suggestion. Read the form once more when it is filled. Every filled form has to be handed over by the one who filled it, with user and an ask such as `Check this form and press Submit`, and no step after it: otherwise its tab closes.",
     "In the shell only `node tools/fetch-jobs.mjs`, `node tools/cache.mjs`, tectonic, reading GitHub with `gh`, and plain reading such as cat, head, grep, sort and wc work. Python, `node -e`, awk, curl, mkdir, rm and heredocs (`<<`) are refused, and one refused part refuses the whole line. To hand over data, save it in `me/` with Write and pass the file, as in `node tools/cache.mjs filter < me/feed.json > me/new.json`, and use these two names again each time. Change me/tracker.csv with Edit, and count or compare its rows by reading them.",
     "When a tool is refused, first do the same thing in a way that is allowed here, such as the allowed parts of a line on their own. Only when nothing allowed does it, go on without it and say what was left out.",
     data && `The user keeps their job data in ${data}. Wherever a command, a file or a line here says \`me/\`, use that folder by its whole path, and never the \`me\` folder beside the commands. So that the tools use it too, always add \`--companies "${path.join(data, "companies.json")}"\` to fetch-jobs.mjs and \`--cache "${path.join(data, "cache.json")}"\` to cache.mjs, whatever the command.`,
@@ -184,13 +195,14 @@ export function skillStep(name: string, input: Record<string, unknown>): string 
   }
   if (name === "Write" || name === "Edit") return "Saving to your job folder…";
   if (name === "Read" || name === "Glob" || name === "Grep") return "Reading your job folder…";
+  if (name === `${VELA_TOOLS}act`) return "Working in Vela…";
   if (name.startsWith(CHROME) && FILL.includes(name.slice(CHROME.length))) return "Working in Chrome…";
   return stepOf(name, input);
 }
 
-export function runSkill(input: SkillRun, write: (e: RunEvent) => void, signal: AbortSignal, bin?: string | null, setting: BrowserRule = "never"): Promise<void> {
-  const browser = ruleFor(setting, input.once);
-  const more = [`--append-system-prompt=${skillRules(input.vault, browser, input.data === path.join(input.dir, "me") ? "" : input.data)}`, ...(input.vault ? [`--add-dir=${input.vault}`] : []), ...modelArgs(input)];
+export async function runSkill(input: SkillRun, write: (e: RunEvent) => void, signal: AbortSignal, bin?: string | null, setting: BrowserRule = "never", vela?: string): Promise<void> {
+  const browser = await openBrowser(ruleFor(setting, input.once), vela);
+  const more = [`--append-system-prompt=${skillRules(input.vault, browser, input.data === path.join(input.dir, "me") ? "" : input.data, input)}`, ...(input.vault ? [`--add-dir=${input.vault}`] : []), ...modelArgs(input)];
   const args = runArgs(input, skillSettings(input.dir, browser, input.data), { browser, sources: "user,project", tools: "Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch,Skill,Agent", more });
-  return runCli({ dir: input.dir, text: input.text, vault: input.vault, images: input.images, args, step: skillStep, tooOld: TOO_OLD, browser }, write, signal, bin);
+  return runCli({ dir: input.dir, text: input.text, vault: input.vault, images: input.images, args, step: skillStep, tooOld: TOO_OLD, browser: browser.rule, env: TOGETHER }, write, signal, bin);
 }

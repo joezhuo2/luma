@@ -72,10 +72,10 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
   try {
     const [files, place] = await Promise.race([Promise.all([readSkill(), skillPlace()]), stopped]);
     ({ dir, tracker } = files);
-    const once = FILLS.test(text) && (await Promise.race([offerBrowser(chat.id, "Apply needs the browser", "To fill in the forms in your Chrome. Without it, Claude does the rest.", ctl.signal), stopped]));
+    const once = FILLS.test(text) && (await Promise.race([offerBrowser(chat.id, "Apply needs the browser", "To fill in the forms in the browser. Without it, Claude does the rest.", ctl.signal), stopped]));
     say("Thinking…");
     await streamSkill(
-      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, ...claudeFor(taskOf(text)), ...place, images, ...(once && { once }) },
+      { dir, text: promptOf(text, quote), session, resume: before.turns.length > 0, ...claudeFor(taskOf(text)), fill: claudeFor("voyage-forms").model, write: claudeFor("voyage-apply").model, ...place, images, ...(once && { once }) },
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;

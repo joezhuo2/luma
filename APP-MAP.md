@@ -480,7 +480,7 @@ Section ids: shortcuts, keymap, modules, navbar, startup, taskbar, files, conver
 | Backgrounds | Image, blur, opacity | `src/components/views/settings/BackgroundsSettings.tsx`, `inputs.tsx` | `BackgroundsSettings`, `ImagePicker`, `PercentSlider` |
 | In-app shortcuts | Keymap editor, asks when a key is taken | `src/components/views/settings/KeymapSettings.tsx` | `KeymapSettings` |
 | Data | Export, import with a list of changes, undo | `src/components/views/settings/DataSettings.tsx` | `DataSettings` |
-| AI / API keys | Provider settings, Claude may use the browser | `src/components/views/settings/AiSettings.tsx`, `CourierSettings.tsx`, `StartupSettings.tsx` | `AiSettings`, `CourierSettings`, `SetupKeysRow` |
+| AI / API keys | Provider settings, Claude may use the browser, Browser for Claude (Chrome or Vela), Vela program | `src/components/views/settings/AiSettings.tsx`, `CourierSettings.tsx`, `StartupSettings.tsx` | `AiSettings`, `CourierSettings`, `SetupKeysRow` |
 | AI plans and accounts | Claude, Codex and Gemini plans, the accounts of each | `src/components/AiPlans.tsx` | `AiPlans`, `PlanRow` |
 | AI per feature | An AI and model for each assistant feature | `src/components/AssistantFeatures.tsx` | `AssistantFeatures` |
 | Notifications | Reminders, DND | `src/components/views/settings/NotificationSettings.tsx` | `NotificationSettings`, `TestNotificationButton` |
@@ -579,7 +579,7 @@ Bottom or top of every screen. It draws itself; no web page is involved.
 | Command palette | Ctrl+K search overlay inside main window | `src/components/CommandPalette.tsx` | `CommandPalette`, `SearchOverlay` |
 | Palette entries | Items/commands | `src/components/palette/` (one file per group: `SettingsCommands`, `TaskCommands`, `SearchResults`, `NebulaCommands`, `AppCommands`, `TradeCommands`, `GitHubCommands`, `BoxCommands`, `RunCommand`, `RecentItems`, `QuickActions`, `FreeSlotCommand`; shared rows in `parts.tsx`), `src/lib/search/paletteCommand.ts`, `src/lib/search/paletteSearch.ts` | files |
 | Log or ask | Text field, Log/Ask switch, microphone, what was saved, answer with sources, browser request | `src/components/OneBox.tsx` | `OneBox` |
-| Browser request | Allow and Deny for Claude in Chrome, Allow this time and Not now when the setting is Never, or what to do when Chrome is missing; shown in The Signal, The Voyage, Observatory chats and the log or ask box (The Nebula uses its own permission card) | `src/components/BrowserAsk.tsx`; rules in `src/lib/ai/claudeBrowser.ts` and `server/ai/browser.ts`, tools and tab sites in `src/lib/ai/chromeTools.ts` | `BrowserAskCard`, `BrowserAsk` |
+| Browser request | Allow and Deny for Claude in Chrome or Vela, Allow this time and Not now when the setting is Never, or what to do when Chrome is missing; shown in The Signal, The Voyage, Observatory chats and the log or ask box (The Nebula uses its own permission card) | `src/components/BrowserAsk.tsx`; rules in `src/lib/ai/claudeBrowser.ts` and `server/ai/browser.ts`, tools and tab sites in `src/lib/ai/chromeTools.ts` | `BrowserAskCard`, `BrowserAsk` |
 | Log or ask, where it shows | Hotkey window (lite) and in-app dialog | `src/components/CommandBox.tsx`, `src/components/OneBoxDialog.tsx`; the work is in `src/hooks/useOneBox.ts` | file |
 | Send to group | What the open item can become | `src/components/palette/BoxCommands.tsx` (`SendToCommands`), targets in `src/lib/items/sendTo.ts` | `targetsFor`, `sendTo` |
 | Quick add | Add note/task dialog | `src/components/QuickAddDialog.tsx` | `QuickAddDialog` |

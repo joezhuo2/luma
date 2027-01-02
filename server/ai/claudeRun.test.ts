@@ -85,7 +85,7 @@ describe("claude run", () => {
 
   it("writes in the folder of every site, and keeps the routine, the chats and finished analyses as they are", () => {
     const places = { dir: "C:\\Notes", folder: "career/signal", folders: ["career/x", "career/linkedin", "career/signal"] };
-    for (const { allow, deny } of [runSettings(places, "").permissions, readSettings([], "never", places).permissions]) {
+    for (const { allow, deny } of [runSettings(places, "").permissions, readSettings([], { rule: "never" }, places).permissions]) {
       expect(allow.filter((r) => r.startsWith("Edit"))).toEqual(["Edit(//c/Notes/career/x/**)", "Edit(//c/Notes/career/linkedin/**)", "Edit(//c/Notes/career/signal/**)"]);
       expect(deny).toEqual(expect.arrayContaining(["Edit(//c/Notes/career/signal/_routine.md)", "Edit(//c/Notes/career/signal/_chats/**)", "Edit(//c/Notes/career/x/_analysis-*.md)"]));
     }

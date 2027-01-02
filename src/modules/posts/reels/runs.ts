@@ -81,7 +81,7 @@ export function followSteps(folders: SignalFolders, before: AskChat, said: strin
       const mode = modeFor(said, before.mode === "chat" ? undefined : before.mode, film);
       const fresh = before.mode !== mode || !before.turns.length;
       if (mode === "look" && (PAGES.test(said) || LOOKS.test(said))) {
-        say("Opening Chrome…");
+        say("Opening the browser…");
         await showChrome();
       }
       const text = followUpPrompt(await readFacts(folders), said, {
