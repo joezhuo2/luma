@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.7] - 2027-01-01 - Vela as the browser for Claude.
+
 ### Added
 
 - **Vela as the browser for Claude.** Under **Settings → AI → Browser for Claude**, pick [Vela](https://github.com/joezhuo2/vela) instead of Chrome. Every chat and run that opens pages then uses it: The Voyage, The Signal with Run today and reels, The Nebula on High, asking in The Observatory, and the log or ask box. Vela has its own sign-ins, so sign in there once to the sites Claude should read. Chrome stays the default.
