@@ -196,3 +196,16 @@ it("says what to do when Chrome or its extension is missing, and tries once in a
   invoke.mockRejectedValue(new Error("not found"));
   expect((await act(() => decideBrowser("a", "navigate", PAGE, true, vi.fn(), live))).message).toContain("Install Google Chrome");
 });
+
+it("tells reading from acting in Vela, and never opens Chrome for it", async () => {
+  const steps = (...names: string[]) => ({ steps: names.map((name) => ({ do: name })) });
+  for (const [tool, input] of [["vela:open", PAGE], ["vela:look", {}], ["vela:tabs", {}], ["vela:user", { ask: "Sign in" }], ["vela:act", steps("scroll", "wait")]] as const) expect(browserActs(tool, input)).toBe(false);
+  for (const [tool, input] of [["vela:open", { ...PAGE, rules: [] }], ["vela:flow", {}], ["vela:act", {}], ["vela:act", steps("scroll", "click")]] as const) expect(browserActs(tool, input)).toBe(true);
+  const titles: string[] = [];
+  const ask = async (title: string) => titles.push(title) > 0;
+  invoke.mockClear();
+  for (const input of [steps("click"), steps("fill", "press"), steps("fill", "upload"), steps("upload"), steps("drag")]) expect(await decideBrowser("v", "vela:act", input, false, ask, () => true)).toEqual({ allow: true });
+  expect(titles).toEqual(["click", "type", "do several things", "upload a file", "act"].map((what) => `Claude wants to ${what} in Vela`));
+  expect(await decideBrowser("v", "vela:erase", {}, true, ask, () => true)).toMatchObject({ allow: false });
+  expect(invoke).not.toHaveBeenCalled();
+});

@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { browserArgs, browserPermissions, ruleFor, browserPrompt, CHROME, hostPrompts, type BrowserEvent, type BrowserRule } from "./browser";
+import { browserArgs, browserPermissions, browserPrompt, CHROME, hostPrompts, NO_BROWSER, noBrowser, openBrowser, ruleFor, VELA_READS, VELA_TOOLS, velaArgs, type Browser, type BrowserEvent, type BrowserRule } from "./browser";
 import { claudeEnv, findClaude, NOT_INSTALLED, SIGNED_OUT } from "./claudeCode";
 import { AiError } from "./errors";
 
@@ -49,6 +49,8 @@ const ROUTINE_FILE = "_routine.md";
 const REEL_ROUTINE_FILE = "_reel-routine.md";
 const LOOK = ["navigate", "read_page", "get_page_text", "find", "tabs_context_mcp", "tabs_create_mcp", "tabs_close_mcp", "list_connected_browsers", "select_browser"];
 const ACT = ["computer", "browser_batch", "form_input", "javascript_tool", "file_upload", "upload_image", "gif_creator"];
+const VELA_LOOK = ["open", "look", "tabs"];
+const VELA_ACT = ["act", "user", "flow"];
 const TOO_OLD = "This run can't go on any more. Press Run today to start a new one.";
 const CHAT_TOO_OLD = "This chat can't go on any more. Start a new one.";
 
@@ -165,13 +167,13 @@ export function runSettings({ dir, folder, folders }: Places, routine: string, p
   return {
     disableAllHooks: true,
     permissions: {
-      allow: ["Skill", ...GITHUB, ...folders.map((f) => editRule(dir, f, "/**")), ...vault.map((p) => editRule(dir, p)), ...home.map((p) => `Read(${p})`), ...projectReads(projects), ...(reels ? [`Read(${folderRule(reels)})`] : []), ...LOOK.map((t) => CHROME + t)],
-      deny: [...GITHUB_WRITES, ...SECRETS, ...ownNotes(dir, folder, folders), ...ACT.map((t) => CHROME + t)],
+      allow: ["Skill", ...GITHUB, ...folders.map((f) => editRule(dir, f, "/**")), ...vault.map((p) => editRule(dir, p)), ...home.map((p) => `Read(${p})`), ...projectReads(projects), ...(reels ? [`Read(${folderRule(reels)})`] : []), ...LOOK.map((t) => CHROME + t), ...VELA_LOOK.map((t) => VELA_TOOLS + t)],
+      deny: [...GITHUB_WRITES, ...SECRETS, ...ownNotes(dir, folder, folders), ...ACT.map((t) => CHROME + t), ...VELA_ACT.map((t) => VELA_TOOLS + t)],
     },
   };
 }
 
-export const readSettings = (projects: Project[], browser: BrowserRule = "never", chat?: Places) => ({
+export const readSettings = (projects: Project[], browser: Browser = NO_BROWSER, chat?: Places) => ({
   disableAllHooks: true,
   permissions: {
     allow: ["Skill", ...GITHUB, ...projectReads(projects), ...(chat?.folders ?? []).map((f) => editRule(chat!.dir, f, "/**"))],
@@ -204,14 +206,14 @@ export const SESSION = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 interface RunOptions {
   sources?: string;
   tools?: string;
-  chrome?: boolean;
-  browser?: BrowserRule;
+  reads?: string[];
+  browser?: Browser;
   more?: string[];
 }
 
-export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill,Bash", chrome = true, browser, more = [] }: RunOptions = {}): string[] => [
+export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume">, settings: unknown, { sources = "user", tools = "Read,Glob,Grep,Edit,Write,Skill,Bash", reads = ["--chrome"], browser, more = [] }: RunOptions = {}): string[] => [
   "-p",
-  ...(browser ? browserArgs(browser) : [...(chrome ? ["--chrome"] : []), "--permission-mode=dontAsk"]),
+  ...(browser ? browserArgs(browser) : [...reads, "--permission-mode=dontAsk"]),
   "--input-format=stream-json",
   "--output-format=stream-json",
   "--include-partial-messages",
@@ -225,12 +227,13 @@ export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume"
 ];
 
 export function stepOf(name: string, input: Record<string, unknown>): string {
-  if (name === `${CHROME}navigate`) {
+  if (name === `${CHROME}navigate` || name === `${VELA_TOOLS}open`) {
     const url = typeof input.url === "string" ? input.url : "";
     const host = /^(?:https?:\/\/)?(?:www\.)?([\w.-]+\.[a-z]+)/i.exec(url)?.[1];
     return host ? `Opening ${host}…` : "Opening a page…";
   }
   if (name.startsWith(CHROME)) return "Looking in Chrome…";
+  if (name.startsWith(VELA_TOOLS)) return "Looking in Vela…";
   if (name === "Bash" || name === "PowerShell") {
     const about = typeof input.description === "string" ? input.description.replace(/\s+/g, " ").trim() : "";
     return /^gh /.test(typeof input.command === "string" ? input.command : "gh ") || !about ? "Checking GitHub…" : `${about.slice(0, 80)}…`;
@@ -261,27 +264,30 @@ interface Line {
 
 export const modelArgs = ({ model, effort }: Pick<RunInput, "model" | "effort">) => [...(model ? [`--model=${model}`] : []), ...(effort ? [`--effort=${effort}`] : [])];
 
-export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), setting: BrowserRule = "never", root = process.cwd()): Promise<void> {
-  const rule = ruleFor(setting, input.once);
+export async function runClaude(input: RunInput, write: (e: RunEvent) => void, signal: AbortSignal, bin = findClaude(), setting: BrowserRule = "never", root = process.cwd(), vela?: string): Promise<void> {
+  const browser = input.mode === "chat" ? await openBrowser(ruleFor(setting, input.once), vela) : NO_BROWSER;
   const projects = await openProjects(input.projects);
   const text = projects.length && !input.resume ? `${projectRules(projects)}\n\n${input.text}` : input.text;
-  const more = [...(input.mode === "chat" ? [`--append-system-prompt=${browserPrompt(rule)}`] : []), ...modelArgs(input)];
+  const more = [...(input.mode === "chat" ? [`--append-system-prompt=${browserPrompt(browser)}`] : []), ...modelArgs(input)];
   const cli = { dir: input.dir, text, vault: input.dir, images: input.images, step: stepOf, tooOld: TOO_OLD };
   if (input.mode === "make") {
-    const args = runArgs(input, makeSettings(input, root), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", chrome: false, more });
+    const args = runArgs(input, makeSettings(input, root), { tools: "Read,Glob,Grep,Edit,Write,Skill,Bash,PowerShell", reads: [], more });
     return runCli({ ...cli, args, timeout: MAKE_TIMEOUT, env: MAKE_ENV }, write, signal, bin);
   }
   if (input.mode === "chat") {
-    const args = runArgs(input, readSettings(projects, rule, input), { browser: rule, more });
-    return runCli({ ...cli, args, browser: rule, tooOld: CHAT_TOO_OLD }, write, signal, bin);
+    const args = runArgs(input, readSettings(projects, browser, input), { browser, more });
+    return runCli({ ...cli, args, browser: browser.rule, tooOld: CHAT_TOO_OLD }, write, signal, bin);
   }
   if (input.mode === "draft") {
-    const args = runArgs({ session: input.session, resume: false }, readSettings(projects), { tools: "Read,Glob,Grep,Skill,Bash", browser: "never", more: [...more, "--no-session-persistence"] });
+    const args = runArgs({ session: input.session, resume: false }, readSettings(projects), { tools: "Read,Glob,Grep,Skill,Bash", browser: NO_BROWSER, more: [...more, "--no-session-persistence"] });
     return runCli({ ...cli, args, browser: "never" }, write, signal, bin);
   }
   const routine = path.join(input.dir, input.folder, input.mode === "look" ? REEL_ROUTINE_FILE : ROUTINE_FILE);
   const settings = runSettings(input, existsSync(routine) ? readFileSync(routine, "utf-8") : "", projects, input.reels);
-  await runCli({ ...cli, args: runArgs(input, settings, { more }) }, write, signal, bin);
+  const pages = await openBrowser("always", vela);
+  const reads = pages.vela ? velaArgs(pages.vela, VELA_LOOK.join()) : pages.problem ? [] : ["--chrome"];
+  const told = pages.vela ? VELA_READS : pages.problem && noBrowser(pages.problem);
+  await runCli({ ...cli, args: runArgs(input, settings, { reads, more: [...(told ? [`--append-system-prompt=${told}`] : []), ...more] }) }, write, signal, bin);
 }
 
 interface CliRun {

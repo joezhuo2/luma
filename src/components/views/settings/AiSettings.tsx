@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { AiPlans } from "@/components/AiPlans";
 import { type AiConfigPatch, type AiProvider, CLAUDE_MODELS, useAiStatus, useSaveAiConfig } from "@/lib/ai/ai";
-import type { BrowserRule } from "@/lib/ai/claudeBrowser";
+import type { BrowserApp, BrowserRule } from "@/lib/ai/claudeBrowser";
 import { CommitInput } from "@/components/AiAreaFields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -52,7 +52,7 @@ export function AiSettings() {
       />
       <Row
         title="Claude may use the browser"
-        description="In every chat that runs on Claude Code, through Chrome with the Claude extension. Ask shows Allow and Deny in the chat, and again before each click, entry or upload. The Signal's Run today and reels always use Chrome."
+        description="In every chat that runs on Claude Code. Ask shows Allow and Deny in the chat, and again before each click, entry or upload. The Signal's Run today and reels always use it, for reading only."
       >
         <Select value={ai?.claude.browser} onValueChange={(browser) => submit({ claude: { browser: browser as BrowserRule } }, "Browser setting saved")} disabled={disabled}>
           <SelectTrigger className="h-8 w-36" aria-label="Claude may use the browser">
@@ -65,6 +65,22 @@ export function AiSettings() {
           </SelectContent>
         </Select>
       </Row>
+      <Row title="Browser for Claude" description="Chrome needs the Claude extension. Vela keeps its own sign-ins, asks in its own window before it sends anything, and works on many pages at once.">
+        <Select value={ai?.claude.browserApp} onValueChange={(app) => submit({ claude: { browserApp: app as BrowserApp } }, "Browser saved")} disabled={disabled}>
+          <SelectTrigger className="h-8 w-36" aria-label="Browser for Claude">
+            <SelectValue placeholder="Loading..." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="chrome">Chrome</SelectItem>
+            <SelectItem value="vela">Vela</SelectItem>
+          </SelectContent>
+        </Select>
+      </Row>
+      {ai?.claude.browserApp === "vela" && (
+        <Row title="Vela program" description={ai.claude.vela ? "The vela.exe that Luna starts." : "Vela was not found. Enter the whole path of vela.exe, the file next to vela-app.exe."}>
+          <CommitInput value={ai.claude.vela} label="Vela program" disabled={disabled} onCommit={(vela) => submit({ claude: { vela } }, "Vela program saved")} />
+        </Row>
+      )}
       <Row title="Codex model" description="Leave empty to use the model your Codex picks.">
         {textInput("codex", "model", "Codex model", ai?.codex.model)}
       </Row>

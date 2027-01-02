@@ -154,7 +154,7 @@ export default function PostsPage() {
     const job = { folders, onRan: refresh, onSaved };
     const steps: NextStep[] = [
       async (say) => {
-        say("Opening Chrome…");
+        say("Opening the browser…");
         await showChrome();
         return { text: text(new Date()) };
       },

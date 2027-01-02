@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiRequest, apiResponse } from "@/lib/data/apiRequest";
-import { browserDesk, type BrowserEvent, type BrowserRule } from "@/lib/ai/claudeBrowser";
+import { browserDesk, type BrowserApp, type BrowserEvent, type BrowserRule } from "@/lib/ai/claudeBrowser";
 
 export const AI_PLANS = ["claude", "codex", "gemini"] as const;
 export type AiPlan = (typeof AI_PLANS)[number];
@@ -31,7 +31,7 @@ export const CLAUDE_MODELS = [
 ];
 
 export interface AiStatus {
-  claude: { configured: boolean; hasKey: boolean; subscription: boolean; browser: BrowserRule; model: string };
+  claude: { configured: boolean; hasKey: boolean; subscription: boolean; browser: BrowserRule; browserApp: BrowserApp; vela: string; model: string };
   codex: { configured: boolean; model: string };
   gemini: { configured: boolean; model: string };
   nim: { configured: boolean; baseUrl: string; model: string };
@@ -44,6 +44,8 @@ interface ProviderPatch {
   model?: string;
   subscription?: boolean;
   browser?: BrowserRule;
+  browserApp?: BrowserApp;
+  vela?: string;
 }
 
 export type AiConfigPatch = Partial<Record<AiProvider, ProviderPatch>>;
@@ -79,6 +81,9 @@ const post = <T,>(url: string, body: unknown) =>
   request<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 const STATUS_KEY = ["ai", "status"];
+
+export const startVela = () => post<{ vela: string; problem: string }>("/api/ai/vela", {});
+export const usesVela = () => fetchAiStatus().then((s) => s.claude.browserApp === "vela", () => false);
 
 export const fetchAiStatus = () => request<AiStatus>("/api/ai/status");
 
