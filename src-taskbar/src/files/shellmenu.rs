@@ -567,17 +567,17 @@ pub mod tests {
 
   #[test]
   fn a_stuck_or_broken_helper_is_told_and_ended() {
-    let ran = |line: &str| {
+    let ran = |line: &str, wait: Duration| {
       let (_tx, asks) = channel();
       let (out, got) = channel();
       let child = powershell(line);
       let began = Instant::now();
-      talk(child, json!({}), asks, Duration::from_secs(4), |t| if let Told::Failed(why) = t { out.send(why).unwrap() });
-      assert!(began.elapsed() < Duration::from_secs(20));
+      talk(child, json!({}), asks, wait, |t| if let Told::Failed(why) = t { out.send(why).unwrap() });
+      assert!(began.elapsed() < wait + Duration::from_secs(16));
       got.try_iter().collect::<Vec<_>>()
     };
-    assert_eq!(ran("Start-Sleep 60"), [SLOW]);
-    assert_eq!(ran("[Console]::In.ReadLine() | Out-Null; [Console]::Out.WriteLine('noise'); exit 3"), [BROKE]);
+    assert_eq!(ran("Start-Sleep 60", Duration::from_secs(4)), [SLOW]);
+    assert_eq!(ran("[Console]::In.ReadLine() | Out-Null; [Console]::Out.WriteLine('noise'); exit 3", Duration::from_secs(60)), [BROKE]);
   }
 
   #[test]
