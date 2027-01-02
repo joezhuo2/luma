@@ -25,20 +25,20 @@ const examples = (text: string) => [...text.matchAll(/```\n([\s\S]+?)```/g)].map
 describe("routine", () => {
   it("shows note formats The Signal can read", () => {
     expect(postFrom("Posts/2026-12-26-a.md", examples(routineNote(OLD))[0])).toMatchObject({ platform: "x", status: "draft", opening: "list", drafted_by: "assistant", media: "The image or recording to make, in one or two sentences", first_comment: "The first comment the user adds under the post right after posting", hold_until: "When to post that answer" });
-    const prompt = runPrompt(OLD, "", new Date(2026, 11, 27, 9), { result: synced, items: [] });
+    const prompt = runPrompt(OLD, "x", "", new Date(2026, 11, 27, 9), { result: synced, items: [] });
     expect(prompt).toContain("Follow Posts/_routine.md in this vault. It is Sunday 2026-12-27T09:00.");
     expect(postFrom("Posts/2026-12-26-b.md", examples(prompt)[1])).toMatchObject({ kind: "comment", status: "draft", to: "@name", about: "What they wrote, on one line", options: ["The other wording, whole"] });
   });
 
   it("sends every run and follow-up to the writing skills first", () => {
-    for (const prompt of [runPrompt(OLD, "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp(OLD, "Why?", "x")]) {
+    for (const prompt of [runPrompt(OLD, "x", "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp(OLD, "Why?", "x")]) {
       expect(prompt).toContain("load the writing skills with the Skill tool");
       expect(prompt).toContain("Posts/_lessons.md, with its Rules section first");
     }
   });
 
   it("puts Luna's card rules above the user's own routine, in a run and in every follow-up", () => {
-    for (const prompt of [runPrompt(OLD, "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp(OLD, "Why?", "x")]) {
+    for (const prompt of [runPrompt(OLD, "x", "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), followUp(OLD, "Why?", "x")]) {
       expect(prompt).toContain("They win wherever the routine note");
       expect(prompt).toContain("Your message in the chat holds only what belongs to no card");
       expect(examples(prompt)).toHaveLength(2);
@@ -46,16 +46,28 @@ describe("routine", () => {
   });
 
   it("asks for an analysis of only what is new, and says what the sync missed", () => {
-    const prompt = (items: string[], result: Parameters<typeof runPrompt>[3]["result"] = synced) => runPrompt(OLD, "", new Date(2026, 11, 27, 9), { result, items });
+    const prompt = (items: string[], result: Parameters<typeof runPrompt>[4]["result"] = synced) => runPrompt(OLD, "x", "", new Date(2026, 11, 27, 9), { result, items });
     expect(prompt(["- `1 · 5 views`: new"])).toContain("To analyse:\n\n- `1 · 5 views`: new");
     expect(prompt(["- a"])).toContain('Update the "What I learned" section of Posts/_lessons.md');
     expect(prompt([])).toContain("Do not analyse them again");
     expect(prompt([])).toContain("Do not open Chrome to read them again");
-    expect(prompt([], { ...synced, signedOut: ["x"], problems: ["LinkedIn comments: too slow"] })).toContain("- X: not signed in, so nothing was read.\n- LinkedIn comments: too slow");
+    const missed = prompt([], { ...synced, signedOut: ["x", "linkedin"], problems: ["X comments: too slow", "LinkedIn comments: too slow"] });
+    expect(missed).toContain("- X: not signed in, so nothing was read.\n- X comments: too slow");
+    expect(missed).not.toContain("LinkedIn comments: too slow");
     expect(prompt([], null)).toContain("The sync failed");
     const many = prompt(Array.from({ length: MAX_TO_ANALYSE + 2 }, (_, i) => `- item ${i};`));
     expect(many).not.toContain(`- item ${MAX_TO_ANALYSE};`);
     expect(many).toContain("2 older ones wait for the next run.");
+  });
+
+  it("keeps a run to its own site, next to a run of the other one", () => {
+    const prompt = runPrompt(OWN, "linkedin", "", new Date(2026, 11, 27, 9), { result: synced, items: ["- a"] });
+    expect(prompt).toContain("What should today's LinkedIn posts and comments be");
+    expect(prompt).toContain("This run is only for LinkedIn. X has a run of its own");
+    expect(prompt).toContain("begin each line you add with **LinkedIn**");
+    expect(prompt).toContain("https://www.linkedin.com/notifications/");
+    expect(prompt).not.toContain("x.com/notifications");
+    expect(prompt).not.toContain("career/x/_");
   });
 
   it("makes the notes once and keeps the user's own steps", async () => {
@@ -81,7 +93,7 @@ describe("routine", () => {
 describe("the vault has a folder per site", () => {
   it("sends every prompt to the guide of its site, and where to keep what it learns", () => {
     const chat = chatPrompt(OWN, "Write one", "linkedin", new Date(2026, 11, 27, 9), "The user:\nEarlier");
-    for (const prompt of [runPrompt(OWN, "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), chat, followUp(OWN, "Why?", "linkedin")]) {
+    for (const prompt of [runPrompt(OWN, "linkedin", "", new Date(2026, 11, 27, 9), { result: synced, items: [] }), chat, followUp(OWN, "Why?", "linkedin")]) {
       expect(prompt).toContain("career/linkedin/_guide.md first");
       expect(prompt).toContain("rules in career/linkedin/_rules.md");
       expect(prompt).not.toContain("[object");
@@ -89,6 +101,6 @@ describe("the vault has a folder per site", () => {
     expect(chat).toContain("wait for the answer");
     expect(chat).toContain("The chat so far:\n\nThe user:\nEarlier");
     expect(chat.endsWith("The user says:\nWrite one")).toBe(true);
-    expect(runPrompt(OWN, "", new Date(2026, 11, 27, 9), { result: synced, items: [] })).toContain("Follow career/signal/_routine.md");
+    expect(runPrompt(OWN, "linkedin", "", new Date(2026, 11, 27, 9), { result: synced, items: [] })).toContain("Follow career/signal/_routine.md");
   });
 });

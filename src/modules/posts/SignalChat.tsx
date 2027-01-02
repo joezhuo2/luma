@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useTaskAi } from "@/lib/settings/taskAi";
 import type { CardSize } from "@/lib/cards/cardLayout";
 import { isDesktop } from "@/lib/native/platform";
+import { StepList } from "@/modules/chat/StepList";
 import { CHAT_LINK, CHAT_LINK_BUTTON, ChatPanel, Question } from "@/modules/chat/ChatPanel";
 import { AssistantHint } from "@/modules/jobs/shared";
 import { PROSE } from "@/modules/jobs/ui";
@@ -14,7 +15,7 @@ import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { cardLabel, withoutCardText } from "./answerCards";
 import type { Applied } from "./chatAi";
-import { signalChat, useSignalChat, type LiveReply } from "./chatStore";
+import { signalChats, useSignalChat, type LiveReply } from "./chatStore";
 import type { Platform, Post } from "./model";
 import { INSTAGRAM, type Site } from "./reels/model";
 import { newRules } from "./rules";
@@ -74,6 +75,7 @@ function Turn({ turn, made, ...refs }: RefProps & { turn: AskTurn; made: string 
   const links: AskSource[] = [...sources, ...cards.filter((c) => used.includes(c.path) && !sources.some((s) => s.key === c.path)).map((c) => ({ key: c.path, code: c.kind, label: cardLabel(c) }))];
   return (
     <div className="space-y-2">
+      {turn.steps && <StepList steps={turn.steps} />}
       {shown && (
         <div className={PROSE}>
           <Markdown>{shown}</Markdown>
@@ -96,6 +98,7 @@ function Turn({ turn, made, ...refs }: RefProps & { turn: AskTurn; made: string 
 function Live({ live }: { live: LiveReply }) {
   return (
     <div className="space-y-2">
+      <StepList live steps={live.steps} />
       {live.text && (
         <div className={PROSE}>
           <Markdown>{live.text}</Markdown>
@@ -103,7 +106,7 @@ function Live({ live }: { live: LiveReply }) {
       )}
       {(live.saving || live.writing || !live.text) && (
         <p role="status" className="text-shimmer text-xs">
-          {live.saving ? "Writing it into your lists…" : live.writing ? "Writing the cards…" : (live.step ?? live.doing ?? (live.thinking ? "Thinking…" : "Reading your posts…"))}
+          {live.saving ? "Writing it into your lists…" : live.writing ? "Writing the cards…" : (live.step ?? live.doing ?? (live.steps.length ? "Thinking…" : "Reading your posts…"))}
         </p>
       )}
     </div>
@@ -120,11 +123,12 @@ interface Props extends RefProps, CardSize {
 
 export function SignalChat({ w, h, folders, guides, platform, onApplied, onRan, ...refs }: Props) {
   const ai = useTaskAi("signal-chat");
-  const state = useSignalChat();
+  const signalChat = signalChats[platform];
+  const state = useSignalChat(platform);
   const { chat, quote } = state;
   const { id, turns } = chat;
   const onReels = platform === INSTAGRAM;
-  const canAsk = onReels ? isDesktop() : !!ai || (!!chat.session && !chat.site);
+  const canAsk = onReels ? isDesktop() : !!ai || !!chat.session;
   const made = useMemo(() => {
     const paths = new Set<string>();
     return turns.map((t) => {
@@ -135,15 +139,17 @@ export function SignalChat({ w, h, folders, guides, platform, onApplied, onRan, 
 
   return (
     <ChatPanel
+      key={platform}
       w={w}
       h={h}
       label="Chat about your posts"
       folder={folders.shared}
       scope={SIGNAL_CHATS}
+      site={platform}
       store={signalChat}
       state={state}
       canAsk={canAsk}
-      onSend={(onSaved) => void signalChat.send({ ai, folders, guides, platform, onApplied, onRan, onSaved })}
+      onSend={(onSaved) => void signalChat.send({ ai, folders, guides, onApplied, onRan, onSaved })}
       renderTurn={(t, i) => <Turn key={`${id} ${i}`} turn={t} made={made[i]} {...refs} />}
       renderLive={(live) => (
         <>
@@ -154,7 +160,7 @@ export function SignalChat({ w, h, folders, guides, platform, onApplied, onRan, 
       box={{
         label: "Ask about your posts",
         maxLength: 8000,
-        placeholder: quote ? "Ask about this" : turns.length && !!chat.site === onReels ? "Ask a follow-up" : onReels ? "Ask how your reels did, or say which ideas to make" : "Ask how your posts did, or for new posts, comments and responses",
+        placeholder: quote ? "Ask about this" : turns.length ? "Ask a follow-up" : onReels ? "Ask how your reels did, or say which ideas to make" : "Ask how your posts did, or for new posts, comments and responses",
       }}
       stopLabel="Stop the answer"
     >

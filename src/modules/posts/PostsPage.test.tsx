@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/data/apiRequest";
 import { splitNote } from "@/lib/obsidian/frontmatter";
 import { newChat, SIGNAL_CHATS } from "@/modules/observatory/askChats";
-import { signalChat } from "./chatStore";
+import { signalChats } from "./chatStore";
 import { EMPTY_POST, postNote, type Post } from "./model";
 
 const vault = vi.hoisted(() => ({ files: new Map<string, string>(), error: null as Error | null, loading: false, saving: null as Promise<void> | null }));
@@ -108,7 +108,7 @@ describe("Studied", () => {
   it("starts one study of the open platform, names what to skip, and shows the list when it is done", async () => {
     desktop.on = true;
     vault.files.set("Posts/_studied.md", STUDIED);
-    const posts = vi.spyOn(signalChat, "posts").mockResolvedValue(true);
+    const posts = vi.spyOn(signalChats.x, "work").mockResolvedValue(true);
     const warned = vi.spyOn(toast, "warning");
     render();
     const button = await screen.findByRole("button", { name: "Study X posts that do very well" });
@@ -432,25 +432,26 @@ describe("The Signal", () => {
     vault.files.set("Posts/_replies.md", "---\ntype: post-replies\n---\nIntro\n\n## 2026-12-20T10:00 · X · from @ann\n\n[Open](https://x.com/i/status/2000000000000000001)\n\n> How fast?\n");
     vault.files.set("Posts/r.md", postNote({ ...EMPTY_POST, kind: "comment", platform: "linkedin", to: "@ann", target: "https://x.com/i/status/2000000000000000001" }, "Twice as fast"));
     localStorage.setItem("luna-posts-platform", JSON.stringify("linkedin"));
-    signalChat.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "One card", sources: [{ key: "Posts/r.md", code: "comment", label: "r" }] }] });
+    signalChats.linkedin.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "One card", sources: [{ key: "Posts/r.md", code: "comment", label: "r" }] }] });
     render();
     fireEvent.click(await screen.findByRole("button", { name: /response to @ann/ }));
     expect((await screen.findByText("Twice as fast")).closest("li[data-path]")).toHaveClass("ring-2");
     expect(screen.getByRole("radio", { name: "X" })).toHaveAttribute("aria-checked", "true");
-    act(() => signalChat.start());
+    act(() => signalChats.linkedin.start());
   });
 
   it("opens a posted comment and a dropped post on the other site from the chat", async () => {
     vault.files.set("Posts/c.md", postNote({ ...EMPTY_POST, kind: "comment", platform: "linkedin", status: "posted", to: "Ann" }, "Sent already"));
     vault.files.set("Posts/d.md", postNote({ ...EMPTY_POST, status: "dropped", idea: "cache" }, "Not this one"));
-    signalChat.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "Two cards", sources: [{ key: "Posts/c.md", code: "comment", label: "c" }, { key: "Posts/d.md", code: "post", label: "d" }] }] });
+    signalChats.x.show({ ...newChat(SIGNAL_CHATS), turns: [{ role: "user", text: "Hi" }, { role: "assistant", text: "Two cards", sources: [{ key: "Posts/c.md", code: "comment", label: "c" }, { key: "Posts/d.md", code: "post", label: "d" }] }] });
     render();
     fireEvent.click(await screen.findByRole("button", { name: "LinkedIn response to Ann" }));
     expect((await screen.findByText("Sent already")).closest("li[data-path]")).toHaveClass("ring-2");
     expect(screen.getByRole("tab", { name: /Comments/ })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("button", { name: "X draft: cache" }));
+    fireEvent.click(screen.getByRole("radio", { name: "X" }));
+    fireEvent.click(await screen.findByRole("button", { name: "X draft: cache" }));
     expect((await screen.findByText("Not this one")).closest("li")).toHaveClass("ring-2");
-    act(() => signalChat.start());
+    act(() => signalChats.x.start());
   });
 
   it("shows the newest run and the priorities from their notes", async () => {
@@ -487,14 +488,14 @@ describe("The Signal", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Queue" }));
     let finish = (_: never[]) => {};
     const work = vi.fn((_: AbortSignal) => new Promise<never>((resolve) => (finish = resolve as unknown as typeof finish)));
-    act(() => void signalChat.draft({ folders: OLD, onRan: async () => undefined, onSaved: () => undefined }, "Draft 1 X post", "Drafting…", work as never));
+    act(() => void signalChats.x.draft({ folders: OLD, onRan: async () => undefined, onSaved: () => undefined }, "Draft 1 X post", "Drafting…", work as never));
     fireEvent.change(screen.getByLabelText("Ask about your posts"), { target: { value: "half a thought" } });
     const box = screen.getByLabelText("Ask about your posts");
     act(() => cardLayouts.place("posts", { chat: { x: 0, y: 3, w: 1, h: 3 }, posts: { x: 0, y: 0, w: 3, h: 3 } }));
     expect(screen.getByLabelText("Ask about your posts")).toBe(box);
     act(() => cardLayouts.hide("posts", "chat", {}));
     expect(screen.queryByLabelText("Ask about your posts")).toBeNull();
-    expect(signalChat.running()).toBeTruthy();
+    expect(signalChats.x.running()).toBeTruthy();
     act(() => cardLayouts.show("posts", "chat", {}));
     expect(screen.getByLabelText("Ask about your posts")).toHaveValue("half a thought");
     expect(screen.getByRole("button", { name: "Stop the answer" })).toBeInTheDocument();
@@ -502,7 +503,7 @@ describe("The Signal", () => {
     expect(work).toHaveBeenCalledTimes(1);
     expect(work.mock.calls[0][0].aborted).toBe(false);
     await act(async () => finish([]));
-    act(() => signalChat.stop());
+    act(() => signalChats.x.stop());
   });
 
   it("brings a hidden card back when something in it is asked for", async () => {
@@ -510,9 +511,9 @@ describe("The Signal", () => {
     render();
     await screen.findByText("Hello world");
     act(() => cardLayouts.hide("posts", "chat", {}));
-    act(() => signalChat.attach("Hello world"));
+    act(() => signalChats.x.attach("Hello world"));
     await waitFor(() => expect(screen.getByLabelText("Ask about your posts")).toHaveFocus());
-    act(() => signalChat.detach());
+    act(() => signalChats.x.detach());
     act(() => cardLayouts.show("posts", "results", {}, SIGNAL_CARDS.find((c) => c.id === "results")!.defaultSize));
     expect(await screen.findByText(/No results yet/)).toBeInTheDocument();
   });

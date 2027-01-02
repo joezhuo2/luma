@@ -2,7 +2,7 @@ import type { SignalFolders } from "../folders";
 import { fetchVaultNotes } from "@/hooks/useVault";
 import { changeNote, readNoteOrNull, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { createNote, localNow } from "@/modules/jobs/noteBody";
-import { signalChat } from "../chatStore";
+import { signalChats } from "../chatStore";
 import { syncProgress } from "../syncProgress";
 import { saveCovers } from "./covers";
 import { mergeReelComments, readReelComments, reelCommentsNote, reelCommentsPath } from "./comments";
@@ -88,7 +88,7 @@ async function sync(folders: SignalFolders): Promise<ReelSync> {
   if (dir) {
     try {
       found = await scanReels(dir);
-      if (signalChat.running() !== "run") result.added += await addNewFiles(folders, found);
+      if (signalChats.instagram.running() !== "run") result.added += await addNewFiles(folders, found);
     } catch (err) {
       sure = false;
       result.problems.push(`Reels folder: ${errorText(err)}`);

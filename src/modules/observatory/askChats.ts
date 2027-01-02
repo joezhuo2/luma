@@ -10,6 +10,10 @@ import { readOrNull } from "./resources/process";
 import { readObservatorySettings } from "./settings";
 import { isObject } from "@/lib/values";
 
+const CHAT_SITES = ["x", "linkedin", "instagram"] as const;
+type ChatSite = (typeof CHAT_SITES)[number];
+const siteOf = (v: unknown) => CHAT_SITES.find((s) => s === v);
+
 export interface AskChat {
   id: string;
   scope: string;
@@ -24,11 +28,14 @@ export interface AskChat {
   created: number;
   used: number;
   session?: string;
-  site?: "instagram";
+  site?: ChatSite;
   mode?: "look" | "make" | "chat";
   path?: string;
 }
-export interface ChatHead { id: string; title: string; pinned: boolean; used: number; text: string; path?: string }
+export interface ChatHead { id: string; title: string; pinned: boolean; used: number; text: string; path?: string; site?: ChatSite }
+
+/** Chats from before v0.24.8 that name no site were about X or LinkedIn, so both list them. */
+export const isOnSite = (chat: Pick<ChatHead, "site">, site: ChatSite) => (chat.site ? chat.site === site : site !== "instagram")
 
 export const ALL_TOPICS = "_all";
 export const SIGNAL_CHATS = "_signal";
@@ -37,6 +44,7 @@ const KEY = "luna-observatory-ask-chats";
 const TYPE = "observatory-chat";
 const MAX_CHARS = 2_500_000;
 const MAX_TITLE = 60;
+const OLD_REEL_CHAT = '"site":"instagram"';
 const DATA = /%%\n```json\n([^\n]+)\n```\n%%\s*$/;
 
 export const newChat = (scope: string, ai: AskAi | null = null): AskChat => ({
@@ -76,7 +84,7 @@ export function cleanChat(v: unknown): AskChat | null {
     created: num(v.created),
     used: num(v.used),
     ...(typeof v.session === "string" && { session: v.session }),
-    ...(v.site === "instagram" && { site: v.site }),
+    ...(siteOf(v.site) && { site: siteOf(v.site) }),
     ...((v.mode === "look" || v.mode === "make" || v.mode === "chat") && { mode: v.mode }),
   };
 }
@@ -94,7 +102,7 @@ export function serializeChat({ path: _path, ...chat }: AskChat): string {
   const data = JSON.stringify(chat).replace(/%/g, "\\u0025").replace(/`/g, "\\u0060");
   const side = chat.side.length ? `\n\n# Side questions\n\n${transcript(chat.side)}` : "";
   return patchNote(`\n# ${chat.title}\n\n${transcript(chat.turns)}${side}\n\n%%\n\`\`\`json\n${data}\n\`\`\`\n%%\n`, {
-    type: TYPE, title: chat.title, pinned: chat.pinned, used: chat.used,
+    type: TYPE, title: chat.title, pinned: chat.pinned, used: chat.used, ...(chat.site && { site: chat.site }),
   });
 }
 
@@ -156,13 +164,14 @@ export const listChats = (folder: string, scope: string): Promise<ChatHead[]> =>
 async function readHeads(folder: string, scope: string): Promise<ChatHead[]> {
   const heads: ChatHead[] = readApp()
     .filter((c) => c.scope === scope)
-    .map((c) => ({ id: c.id, title: c.title, pinned: c.pinned, used: c.used, text: searchText(c) }));
+    .map((c) => ({ id: c.id, title: c.title, pinned: c.pinned, used: c.used, text: searchText(c), ...(c.site && { site: c.site }) }));
   if (await vaultReady()) {
     const dir = `${chatDir(folder, scope)}/`;
     for (const n of await listNotesNative()) {
       if (!n.path.startsWith(dir) || n.frontmatter.type !== TYPE) continue;
       const id = /-([a-z0-9]+)\.md$/.exec(n.path)?.[1];
-      if (id) heads.push({ id, title: String(n.frontmatter.title ?? n.title), pinned: n.frontmatter.pinned === true, used: num(n.frontmatter.used), text: (n.content.split("\n%%\n")[0] ?? "").toLowerCase(), path: n.path });
+      const site = siteOf(n.frontmatter.site) ?? (n.content.includes(OLD_REEL_CHAT) ? "instagram" : undefined);
+      if (id) heads.push({ id, ...(site && { site }), title: String(n.frontmatter.title ?? n.title), pinned: n.frontmatter.pinned === true, used: num(n.frontmatter.used), text: (n.content.split("\n%%\n")[0] ?? "").toLowerCase(), path: n.path });
     }
   }
   return heads.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.used - a.used);

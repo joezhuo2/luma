@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { Input } from "@/components/ui/input";
 import { LazyList } from "@/components/ui/lazy-list";
 import { undoToast } from "@/lib/app/undo";
-import { deleteChat, listChats, loadChat, type AskChat, type ChatHead } from "./askChats";
+import { deleteChat, isOnSite, listChats, loadChat, type AskChat, type ChatHead } from "./askChats";
 import { ChatRow } from "./ChatRow";
 import { errorText } from "./errorText";
 
@@ -18,7 +18,7 @@ export interface ChatStore {
 
 export const chatsKey = (scope: string, folder: string) => ["ask-chats", scope, folder];
 
-export function PastChats({ folder, scope, store, shown, onClose }: { folder: string; scope: string; store: ChatStore; shown: string; onClose: () => void }) {
+export function PastChats({ folder, scope, site, store, shown, onClose }: { folder: string; scope: string; site?: AskChat["site"]; store: ChatStore; shown: string; onClose: () => void }) {
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const { data: heads, isLoading, error } = useQuery({ queryKey: chatsKey(scope, folder), queryFn: () => listChats(folder, scope) });
@@ -38,7 +38,7 @@ export function PastChats({ folder, scope, store, shown, onClose }: { folder: st
       undoToast(`Deleted ${head.title}`, () => tryTo("Could not restore the chat", () => undo().then(relist)));
     });
   const query = search.trim().toLowerCase();
-  const found = (heads ?? []).filter((h) => !query || h.title.toLowerCase().includes(query) || h.text.includes(query));
+  const found = (heads ?? []).filter((h) => (!site || isOnSite(h, site)) && (!query || h.title.toLowerCase().includes(query) || h.text.includes(query)));
   return (
     <div className="space-y-2 rounded-lg border border-border/50 bg-background/20 p-3">
       <Input autoFocus className="h-8 text-xs" aria-label="Search chats" placeholder="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} />

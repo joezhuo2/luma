@@ -138,6 +138,8 @@ describe("claude run", () => {
     const use = (id: string, name: string, tool: object) => ({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input: tool }] } });
     const result = (id: string, is_error = false) => ({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, is_error }] } });
     cli.lines = [
+      { type: "assistant", message: { content: [{ type: "thinking", thinking: " Look first " }, { type: "thinking", thinking: "" }] } },
+      { ...use("0", "Read", { file_path: path.join(dir, "..", "far.md") }), parent_tool_use_id: "9" },
       use("1", "mcp__claude-in-chrome__navigate", { url: "https://x.com/me" }),
       use("2", "Write", { file_path: path.join(dir, "career/posts/a.md") }),
       result("2"),
@@ -147,15 +149,22 @@ describe("claude run", () => {
       { type: "result", is_error: false, result: "Skip today" },
     ];
     expect(await run()).toEqual([
+      { type: "thought", text: "Look first" },
+      { type: "tool", id: "0", name: "Read", text: path.join(dir, "..", "far.md"), sub: true },
+      { type: "step", text: "Reading your notes…" },
+      { type: "tool", id: "1", name: "chrome navigate", text: "https://x.com/me" },
       { type: "step", text: "Opening x.com…" },
+      { type: "tool", id: "2", name: "Write", text: "career/posts/a.md" },
       { type: "step", text: "Writing it into your notes…" },
       { type: "file", path: "career/posts/a.md" },
+      { type: "tool", id: "3", name: "Edit", text: "other.md" },
       { type: "step", text: "Writing it into your notes…" },
+      { type: "failed", id: "3" },
       { type: "text", text: "Skip" },
       { type: "done", text: "Skip today" },
     ]);
     expect(cli.cwd).toBe(dir);
-    expect(cli.args).toEqual(expect.arrayContaining(["-p", "--chrome", "--permission-mode=dontAsk", `--session-id=${session}`]));
+    expect(cli.args).toEqual(expect.arrayContaining(["-p", "--chrome", "--thinking-display=summarized", "--permission-mode=dontAsk", `--session-id=${session}`]));
     expect(cli.args.find((a) => a.startsWith("--tools="))).not.toMatch(/ToolSearch/);
     expect(JSON.parse(cli.stdin).message.content[0].text).toBe("Run");
   });

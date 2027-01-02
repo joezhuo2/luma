@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { offerBrowser } from "@/lib/ai/browserOffer";
 import { ONLY_IMAGES } from "@/lib/ai/chatImages";
+import { recordSteps, type AgentStep } from "@/modules/chat/steps";
 import { aborted, createChatBox, dayTitle, paced, withQuestion } from "@/modules/chat/chatBox";
 import type { AskSource, AskTurn } from "@/modules/observatory/aiAsk";
 import { newChat, VOYAGE_CHATS, type AskChat } from "@/modules/observatory/askChats";
@@ -21,6 +22,7 @@ interface LiveReply {
   chat: string;
   text: string;
   step: string;
+  steps: AgentStep[];
 }
 
 export interface ChatJob {
@@ -52,9 +54,10 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
   const chat = withQuestion(before, withQuote(quote, text), images);
   const ctl = new AbortController();
   let [said, answer, step, began] = ["", "", "Starting Claude…", false];
+  const steps = recordSteps();
   let dir = "";
   let tracker: string | null = null;
-  const live = () => set({ live: { chat: chat.id, text: said, step } });
+  const live = () => set({ live: { chat: chat.id, text: said, step, steps: steps.all() } });
   const say = (now: string) => {
     step = now;
     if (!ctl.signal.aborted) live();
@@ -65,7 +68,7 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
     const after = await readSkill(dir).catch(() => null);
     const sources = after && tracker !== null ? linksTo(tracker, after.tracker) : [];
     await job.onRan().catch(() => undefined);
-    box.answer(job, chat, { ...turn, ...(sources.length && { sources }) });
+    box.answer(job, chat, { ...turn, ...steps.kept(), ...(sources.length && { sources }) });
   };
   box.begin(chat, ctl);
   live();
@@ -79,10 +82,11 @@ async function ask(job: ChatJob, before: AskChat, text: string, quote: string, r
       (e) => {
         if (!began) void save(job.folder, chat, job.onSaved);
         began = true;
-        if (e.type === "text") said += e.text;
+        if (steps.hear(e, said)) said = e.type === "tool" ? "" : said;
+        else if (e.type === "text") said += e.text;
         else if (e.type === "file") void job.onRan().catch(() => undefined);
         else if (e.type === "done") answer = e.text;
-        else [said, step] = ["", e.text];
+        else if (e.type === "step") [said, step] = ["", e.text];
         paint();
       },
       ctl.signal,

@@ -5,6 +5,7 @@ import { Markdown } from "@/components/Markdown";
 import type { CardProps } from "@/components/cards/card";
 import { Button } from "@/components/ui/button";
 import { CHAT_LINK_BUTTON, ChatPanel, Question } from "@/modules/chat/ChatPanel";
+import { StepList } from "@/modules/chat/StepList";
 import type { AskTurn } from "@/modules/observatory/aiAsk";
 import { VOYAGE_CHATS } from "@/modules/observatory/askChats";
 import { useVoyageChat, voyageChat } from "./chatStore";
@@ -20,6 +21,7 @@ function Turn({ turn, onOpen }: { turn: AskTurn; onOpen: (key: string) => void }
   if (turn.role === "user") return <Question turn={turn} />;
   return (
     <div className="space-y-2">
+      {turn.steps && <StepList steps={turn.steps} />}
       <div className={PROSE}>
         <Markdown>{turn.text}</Markdown>
       </div>
@@ -57,6 +59,7 @@ export function VoyageChat({ w, h, settings, folder, ready, setup, onRan, onOpen
       renderTurn={(t, i) => <Turn key={`${chat.id} ${i}`} turn={t} onOpen={onOpen} />}
       renderLive={(live) => (
         <div className="space-y-2">
+          <StepList live steps={live.steps} />
           {live.text ? (
             <div className={PROSE}>
               <Markdown>{live.text}</Markdown>

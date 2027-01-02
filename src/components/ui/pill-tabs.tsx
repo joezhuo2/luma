@@ -10,7 +10,7 @@ export function PillTabs<T extends string>({
   even,
   className = "flex-wrap",
 }: {
-  items: { id: T; label: string; count?: number }[];
+  items: { id: T; label: string; count?: number; note?: string }[];
   value: T;
   onChange: (id: T) => void;
   label: string;
@@ -42,6 +42,7 @@ export function PillTabs<T extends string>({
           >
             {s.label}
             {!!s.count && <span className="ml-1.5 text-xs opacity-70">{s.count}</span>}
+            {s.note && <span role="img" aria-label={s.note} title={s.note} className="ml-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-current align-middle" />}
           </button>
         );
       })}

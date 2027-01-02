@@ -11,7 +11,7 @@ import { ONLY_IMAGES, useChatImages } from "@/lib/ai/chatImages";
 import type { CardSize } from "@/lib/cards/cardLayout";
 import { stickBottom } from "@/lib/motion/stickBottom";
 import type { AskTurn } from "@/modules/observatory/aiAsk";
-import { listChats, loadChat, type AskChat } from "@/modules/observatory/askChats";
+import { isOnSite, listChats, loadChat, type AskChat } from "@/modules/observatory/askChats";
 import { chatsKey, PastChats } from "@/modules/observatory/PastChats";
 import { splitQuote } from "@/modules/observatory/quote";
 import type { ChatState, createChatBox } from "./chatBox";
@@ -36,6 +36,7 @@ interface Props<Live> extends CardSize {
   label: string;
   folder: string;
   scope: string;
+  site?: AskChat["site"];
   store: ReturnType<typeof createChatBox>["actions"] & { show: (chat: AskChat) => void };
   state: ChatState<Live>;
   canAsk: boolean;
@@ -51,7 +52,7 @@ interface Props<Live> extends CardSize {
   children?: ReactNode;
 }
 
-export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, scope, store, state, canAsk, onSend, renderTurn, renderLive, box, stopLabel, commands, caretToEnd, children }: Props<Live>) {
+export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, scope, site, store, state, canAsk, onSend, renderTurn, renderLive, box, stopLabel, commands, caretToEnd, children }: Props<Live>) {
   const client = useQueryClient();
   const { chat, live, draft, quote, images, focus } = state;
   const [past, setPast] = useState(false);
@@ -72,7 +73,7 @@ export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, 
     client
       .fetchQuery({ queryKey: chatsKey(scope, folder), queryFn: () => listChats(folder, scope) })
       .then(async (heads) => {
-        const head = heads.find((h) => h.id === last);
+        const head = heads.find((h) => h.id === last && (!site || isOnSite(h, site)));
         const saved = head && (await loadChat(folder, scope, head));
         if (saved && !gone && store.lastId() === last && !store.get().chat.turns.length) store.show(saved);
       })
@@ -80,7 +81,7 @@ export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, 
     return () => {
       gone = true;
     };
-  }, [client, folder, scope, store]);
+  }, [client, folder, scope, site, store]);
 
   useLayoutEffect(() => {
     stick.reset();
@@ -162,7 +163,7 @@ export function ChatPanel<Live extends { chat: string }>({ w, h, label, folder, 
           <AnimatePresence initial={false}>
             {past && (
               <m.div key="past" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={EASE} className="shrink-0 overflow-hidden">
-                <PastChats folder={folder} scope={scope} store={store} shown={id} onClose={() => setPast(false)} />
+                <PastChats folder={folder} scope={scope} site={site} store={store} shown={id} onClose={() => setPast(false)} />
               </m.div>
             )}
           </AnimatePresence>
