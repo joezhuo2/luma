@@ -15,12 +15,14 @@ describe("the AI of each task", () => {
     expect(claudeFor("signal-today")).toEqual({ model: "opus", effort: "high" });
   });
 
-  it("keeps the model picked for The Voyage before", () => {
-    localStorage.setItem("luna-jobs-skill", JSON.stringify({ dir: "", model: "haiku" }));
-    expect(claudeFor("voyage-apply")).toEqual({ model: "haiku", effort: "" });
-    taskChoices.set("voyage-apply", { model: "opus" });
+  it("searches and fills in forms with Haiku, writes with Opus, and keeps the old model for the chat", () => {
+    localStorage.setItem("luna-jobs-skill", JSON.stringify({ dir: "", model: "sonnet" }));
+    expect(claudeFor("voyage-search")).toEqual({ model: "haiku", effort: "" });
+    expect(claudeFor("voyage-forms").model).toBe("haiku");
     expect(claudeFor("voyage-apply").model).toBe("opus");
-    expect(claudeFor("voyage-search").model).toBe("haiku");
+    expect(claudeFor("voyage-chat").model).toBe("sonnet");
+    taskChoices.set("voyage-search", { model: "" });
+    expect(claudeFor("voyage-search").model).toBe("");
   });
 
   it("gives a task its own provider, without the model of another one", () => {

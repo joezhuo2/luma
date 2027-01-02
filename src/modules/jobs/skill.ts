@@ -55,6 +55,8 @@ export interface SkillRunInput {
   resume: boolean;
   model: string;
   effort: string;
+  fill: string;
+  write: string;
   vault: string;
   data: string;
   images?: string[];

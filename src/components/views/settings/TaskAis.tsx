@@ -52,7 +52,7 @@ export const TaskAis = ({ area }: { area: AiTask["area"] }) =>
     <Row key={task.id} title={`AI: ${task.label}`} description={[!task.any && "Runs on Claude Code.", "hint" in task && task.hint].filter(Boolean).join(" ")}>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {task.any ? <AnyAi task={task} /> : <ClaudeModel task={task} />}
-        <Effort task={task} />
+        {!("helper" in task) && <Effort task={task} />}
       </div>
     </Row>
   ));
