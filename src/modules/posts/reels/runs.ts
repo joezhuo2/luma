@@ -1,5 +1,5 @@
 import type { SignalFolders } from "../folders";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import type { AskChat } from "@/modules/observatory/askChats";
 import { recentWork } from "../chatAi";
 import { showChrome } from "../chrome";

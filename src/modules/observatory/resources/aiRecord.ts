@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { fetchRawNote } from "@/hooks/useVault";
 import { saveAiOutput, setAiOutputStatus, type AiOutput, type AiOutputStatus } from "../aiLog";
 import { errorText } from "../errorText";

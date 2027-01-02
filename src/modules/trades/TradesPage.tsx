@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCheck, FileUp, Mail, Plus, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardGrid } from "@/components/cards/CardGrid";
 import { HeaderActions } from "@/components/layout/HeaderActions";

@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Copy } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Row } from "@/components/views/settings/rows";

@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Dices, FolderSearch, GraduationCap, Plus, Sparkles, Star, ThumbsDown, X, FolderInput } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";

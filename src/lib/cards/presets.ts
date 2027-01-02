@@ -1,7 +1,7 @@
 import { createListeners, useStore } from "@/lib/data/store";
 import { readText, writeText } from "@/lib/data/stored";
 import { useSyncExternalStore } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { cardLayouts, layoutKey, readLayout, type CardLayout } from "@/lib/cards/cardLayout";
 import { cardPins, PINS_KEY, readPins } from "@/lib/cards/cardPins";
 import { bindingFor, formatBinding, KEYMAP, presetKeyId, setBinding, setPresetKeys } from "@/lib/settings/keymap";

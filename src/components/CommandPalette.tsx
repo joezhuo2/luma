@@ -6,7 +6,7 @@ import { type PaletteCommand, parsePaletteCommand, readRecentCommands, recordRec
 import { quickTask } from "@/lib/search/quickCommand";
 import { pomodoro } from "@/lib/tasks/pomodoro";
 import { canSnooze, snoozeTitle, snoozeUpdates, UNSNOOZE } from "@/lib/tasks/snooze";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { appUi } from "@/lib/app/appUi";
 import { openEvent, openTask, openTransaction } from "@/lib/items/openItem";
 import { targetsFor } from "@/lib/items/sendTo";

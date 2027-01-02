@@ -2,7 +2,7 @@ import { GlideEffect } from "@/components/crystal/GlideEffect";
 import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Coins, Download, Folder, Gauge, Settings2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { nebula } from "@/hooks/useHarness";

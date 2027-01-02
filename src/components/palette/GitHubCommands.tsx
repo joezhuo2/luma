@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CircleDot, ExternalLink, FolderGit2, GitPullRequest, ListPlus, Timer, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { LineItem, ResultGroup } from "@/components/palette/parts";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { useAppActions, useTaskCategories, useTasks } from "@/contexts/AppContext";

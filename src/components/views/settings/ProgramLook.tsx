@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ColorSwatchButton } from "@/components/ui/color-picker";
 import { GlassTip } from "@/components/ui/glass-tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { FontChoice, LookRow, SWATCH } from "@/components/views/settings/lookControls";
 import { Row } from "@/components/views/settings/rows";
 import { isDesktop } from "@/lib/native/platform";

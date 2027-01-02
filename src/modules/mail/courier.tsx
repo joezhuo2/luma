@@ -1,6 +1,6 @@
 import { useMemo, type MouseEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardFrame, CardSections } from "@/components/cards/CardFrame";
 import type { CardProps } from "@/components/cards/card";
 import { AnimatedNumber } from "@/components/ui/animated-number";

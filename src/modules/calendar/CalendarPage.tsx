@@ -30,7 +30,7 @@ import { CardGrid } from "@/components/cards/CardGrid";
 import { isHidden, useCardEditing, useCardLayout } from "@/lib/cards/cardLayout";
 import { DAY_CARD } from "@/components/day/card";
 import { leaveForm } from "@/lib/items/openItem";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { addDays, toLocalDateStr } from "@/lib/utils";
 import { undoToast } from "@/lib/app/undo";
 import { formatEstimate } from "@/lib/tasks/capacity";

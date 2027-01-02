@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { AmbientSoundManager } from "@/modules/tasks/AmbientSound";
 import { Switch } from "@/components/ui/switch";
 import { Row } from "@/components/views/settings/rows";

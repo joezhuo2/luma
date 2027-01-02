@@ -1,7 +1,7 @@
 import { CalendarPlus, Gauge } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useTasks, type Task } from "@/contexts/AppContext";
 import { localTimeZone, useCreateEvent } from "@/hooks/useGoogleCalendar";
 import { formatEstimate, suggestNextTask, suggestUpcomingTask, todaysOpenTasks } from "@/lib/tasks/capacity";

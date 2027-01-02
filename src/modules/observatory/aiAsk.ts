@@ -1,3 +1,4 @@
+import type { AgentStep } from "@/modules/chat/steps";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { askAiWithUsage, parseJsonReply, streamAi, type AiContentPart, type AiEffort, type AiMessage, type AiProvider, type AiStreamEvent } from "@/lib/ai/ai";
 import { parseFrontmatter, readVaultBinary } from "@/lib/native/vaultNative";
@@ -39,7 +40,7 @@ export interface Picks { pages: { id: string; page: number }[]; topics: string[]
 export interface AskResource { pdf: string; sidecar: string; title: string; type: string; code: string }
 export interface AskScope { courses: MapCourse[]; topics: Pick<Topic, "slug" | "course" | "title" | "pages">[]; resources: AskResource[] }
 export interface AskSource { key: string; label: string; code: string; pdf?: string; page?: number; topic?: string }
-export type AskTurn = CaptureTurn & { sources?: AskSource[]; images?: string[] };
+export type AskTurn = CaptureTurn & { sources?: AskSource[]; images?: string[]; steps?: AgentStep[] };
 export interface AskAi { provider: AiProvider; model: string; effort?: AiEffort }
 export interface AskOptions { extraSystem?: string; ai?: AskAi; files?: string[]; map?: boolean; visuals?: boolean; browser?: string }
 

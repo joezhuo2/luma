@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Loader2, Mic, Square } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { VOICE_LABEL, useVoice } from "@/lib/ai/voice";

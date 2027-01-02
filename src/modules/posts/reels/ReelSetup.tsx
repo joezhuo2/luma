@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FolderOpen } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import { CheckedInput } from "@/components/views/settings/CheckedInput";
 import { isDesktop } from "@/lib/native/platform";

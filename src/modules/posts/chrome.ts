@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { errorText } from "@/modules/observatory/errorText";
 import { usesVela } from "@/lib/ai/ai";
 import { openChrome } from "./routine";

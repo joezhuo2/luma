@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useNow } from "@/hooks/useOrbitReview";
 import { notify, playNotificationSound } from "@/lib/app/notifications";
+import { staysInLuna } from "@/lib/app/outside";
 import { isQuiet, useNotifySettings } from "@/lib/settings/notifySettings";
 import { periodLabel, readyTitle, reviewsToAnnounce } from "@/lib/orbit/orbitReview";
 import { orbitStore, useOrbitStore } from "@/lib/orbit/orbitStore";
@@ -55,7 +56,7 @@ export default function OrbitReadyNotifier({ onOpen }: { onOpen: () => void }) {
       },
     });
     // While the window has focus the toast and the nav dot already say it.
-    if (!document.hasFocus()) void notify({ title, body, key: "review" });
+    if (!document.hasFocus() && !staysInLuna()) void notify({ title, body, key: "review" });
     else playNotificationSound("review");
     // `dueKey` names `due`; a fresh array with the same periods is not news.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,7 +84,7 @@ export default function OrbitReadyNotifier({ onOpen }: { onOpen: () => void }) {
         },
       },
     });
-    if (!document.hasFocus()) void notify({ title, body, key: "review" });
+    if (!document.hasFocus() && !staysInLuna()) void notify({ title, body, key: "review" });
     else playNotificationSound("review");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);

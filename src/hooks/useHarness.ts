@@ -1,7 +1,7 @@
 import { useStore } from "@/lib/data/store";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { isDesktop } from "@/lib/native/platform";
 import { harnessNative } from "@/lib/harness/native";
 import { HarnessSession } from "@/lib/harness/session";

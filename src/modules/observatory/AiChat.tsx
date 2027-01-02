@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Send, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { BrowserAsk } from "@/components/BrowserAsk";
 import { Markdown } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";

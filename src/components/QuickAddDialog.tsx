@@ -19,7 +19,7 @@ import {
   X,
   Tag as TagIcon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 
 const DEFAULT_NOTE_PATH = "Inbox.md";
 const DEFAULT_TAG = "inbox";

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import type { Task, Transaction } from "@/contexts/AppContext";
 import { appUi, useAppUi, type AppUiState, type OpenedItem } from "@/lib/app/appUi";
 import { KINDS, toRef, type Item, type ItemKind, type ItemRef } from "@/lib/items/items";

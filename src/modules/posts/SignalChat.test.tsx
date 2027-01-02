@@ -35,12 +35,13 @@ vi.mock("./chatAi", async (original) => ({
   draftRefs: async (_: string, paths: Iterable<string>) => [...paths].map((key) => ({ key, code: "post", label: "X draft: Hi" })),
 }));
 
-import { signalChat } from "./chatStore";
+import { signalChats } from "./chatStore";
 import { SignalChat } from "./SignalChat";
 import { EMPTY_POST, type Post } from "./model";
 import type { SyncResult } from "./syncPosts";
 import { OLD } from "./testFolders";
 
+const signalChat = signalChats.x;
 const onApplied = vi.fn(async () => undefined);
 const onRan = vi.fn(async () => undefined);
 const onOpen = vi.fn();
@@ -175,6 +176,33 @@ it("runs today inside the chat, shows each step, and goes on in the same session
   expect(await screen.findByText("Because it is Sunday")).toBeInTheDocument();
   expect(fake.run.mock.calls[1][0]).toMatchObject({ session: first.session, resume: true, text: expect.stringMatching(/^The user says:\nWhy\?\n\nIt is .*These rules come from Luna/s) });
   expect(fake.stream).not.toHaveBeenCalled();
+});
+
+it("runs the agents of two sites at once, each in a chat and history of its own, with what it thought", async () => {
+  const answers: (() => void)[] = [];
+  claude((input, onEvent, signal) => new Promise((ok, fail) => {
+    signal.addEventListener("abort", () => fail(new Error("Stopped")));
+    onEvent({ type: "thought", text: "Weigh it up" });
+    onEvent({ type: "tool", id: "1", name: "Read", text: "a.md" });
+    answers.push(() => (onEvent({ type: "done", text: input.text.includes("only for X") ? "X answer" : "LinkedIn answer" }), ok()));
+  }));
+  const job = { folders: OLD, sync, onSaved: () => undefined, onRan };
+  render();
+  await act(async () => {
+    void signalChats.x.run(job);
+    void signalChats.linkedin.run(job);
+  });
+  await waitFor(() => expect(answers).toHaveLength(2));
+  expect([signalChats.x.running(), signalChats.linkedin.running(), signalChats.instagram.running()]).toEqual(["run", "run", null]);
+  act(() => signalChats.linkedin.stop());
+  await waitFor(() => expect(signalChats.linkedin.running()).toBeNull());
+  expect(signalChats.x.running()).toBe("run");
+  await act(async () => answers[0]!());
+  expect(await screen.findByText("X answer")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "1 thought, 1 tool call" })).toHaveAttribute("aria-expanded", "false");
+  expect(signalChats.x.get().chat).toMatchObject({ site: "x", turns: [{}, { steps: [{ kind: "thought", text: "Weigh it up" }, { kind: "tool", name: "Read" }] }] });
+  expect(signalChats.linkedin.get().chat.id).not.toBe(signalChats.x.get().chat.id);
+  signalChats.linkedin.start();
 });
 
 it("starts one run for two quick presses, and leaves no empty chat when it could not start", async () => {

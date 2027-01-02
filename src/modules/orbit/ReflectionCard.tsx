@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import {
   AlertDialog,
   AlertDialogAction,

@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { createListeners, useStore } from "@/lib/data/store";
 import { isDesktop } from "@/lib/native/platform";
 import { TASKBAR_CHANGED_EVENT, taskbarApi } from "./api";

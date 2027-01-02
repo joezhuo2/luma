@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FolderOpen, SquareTerminal, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { NebulaIconButton } from "@/components/nebula/NebulaTip";
 import { Button } from "@/components/ui/button";
 import { harnessNative } from "@/lib/harness/native";

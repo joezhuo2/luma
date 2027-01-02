@@ -7,7 +7,7 @@ import { seedDefaultCategories, shouldSeedCategories, type CategoryClient, type 
 import { cleanSnoozeDate } from "@/lib/tasks/snooze";
 import { cleanChecklist, cleanNotePath, cleanNotes, type ChecklistItem } from "@/lib/tasks/subtasks";
 import { cleanRepeat, normalizeRepeat, type RepeatRule } from "@/lib/utils";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 
 // ── helpers to map between stored snake_case rows and app camelCase ──
 

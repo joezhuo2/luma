@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { Archive, ArchiveRestore, ArrowLeft, ChevronRight, Pencil, Save, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   AlertDialog,

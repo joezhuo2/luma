@@ -1,3 +1,4 @@
+import { notifySettings } from "@/lib/settings/notifySettings";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 const job: FindJob = { resource: resources[0]! as FindJob["resource"], code: "MATH117", topics: [topics[0]!] };
 
 beforeEach(() => {
+  notifySettings.setShow("luna");
   vi.clearAllMocks();
   setObservatoryAiProvider("claude");
 });

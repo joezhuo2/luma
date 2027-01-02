@@ -45,11 +45,11 @@ it("makes the note, refreshes the numbers, keeps the lessons and survives a brok
   notes.set("Posts/a.md", `---\ntype: post\nplatform: x\nstatus: posted\nurl: https://x.com/i/status/${X}\nviews: 100\n---\nHi`);
   notes.set("Posts/_lessons.md", "---\ntype: post-lessons\n---\n## What I learned\n\nNumbers first.\n");
   notes.set("Posts/_comments.md", commentsNote(null, [{ platform: "x", at: "2026-12-28T12:00", to: "@a", text: "yo", views: 3, likes: 0, replies: 0, url: "https://x.com/i/status/2000000000000000002" }]));
-  expect(await readyAnalysis(OLD)).toHaveLength(2);
+  expect(await readyAnalysis(OLD, "x")).toHaveLength(2);
   expect(notes.get("Posts/_analysis.md")).toContain("type: post-analysis");
   expect(notes.get("Posts/_lessons.md")).toContain("1 post with views, median 100 views.");
   expect(notes.get("Posts/_lessons.md")).toContain("Numbers first.");
   notes.set("Posts/_comments.md", "---\na: [\n---\n");
   notes.set("Posts/_lessons.md", "---\na: [\n---\n");
-  expect(await readyAnalysis(OLD)).toHaveLength(1);
+  expect(await readyAnalysis(OLD, "x")).toHaveLength(1);
 });

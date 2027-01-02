@@ -1,7 +1,7 @@
 import type { SignalFolders } from "./folders";
 import { guideRule } from "./guide";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { askAi } from "@/lib/ai/ai";
 import { type AssistantAi } from "@/lib/settings/assistantSettings";
 import { useTaskAi } from "@/lib/settings/taskAi";
@@ -12,7 +12,7 @@ import { openLink } from "@/modules/jobs/ui";
 import type { NoteActions } from "@/modules/jobs/useNoteActions";
 import type { AnswerActions } from "./AnswerCard";
 import { answerFields, answersInput, answerTo, applyActions, parseAnswers, readStudio } from "./chatAi";
-import { signalChat } from "./chatStore";
+import { signalChats } from "./chatStore";
 import { answerUrl, editPost, noteId, PLATFORM_LABEL, postNote, postSlug, reword, wordings, type Platform, type Post } from "./model";
 import { CHECK_RULE } from "./postsAi";
 import { replyId, repliesPath, setReplyState, type Reply, type ReplyState } from "./replies";
@@ -23,8 +23,8 @@ export const MAX_AT_ONCE = 20;
 
 const counts = (p: Post) => (p.views === null ? "" : `, ${p.views} views, ${p.likes ?? "?"} likes, ${p.comments ?? "?"} comments`);
 
-export const askAboutPost = (p: Post) => signalChat.attach(`${PLATFORM_LABEL[p.platform]} ${p.kind}, ${p.status}${counts(p)}, id ${noteId(p.path)}\n${p.text}`);
-const askAboutReply = (r: Reply) => signalChat.attach(`${r.from} wrote on ${PLATFORM_LABEL[r.platform]}, id ${replyId(r)}\n${r.text}`);
+export const askAboutPost = (p: Post) => signalChats[p.platform].attach(`${PLATFORM_LABEL[p.platform]} ${p.kind}, ${p.status}${counts(p)}, id ${noteId(p.path)}\n${p.text}`);
+const askAboutReply = (r: Reply) => signalChats[r.platform].attach(`${r.from} wrote on ${PLATFORM_LABEL[r.platform]}, id ${replyId(r)}\n${r.text}`);
 
 interface Request {
   ai: AssistantAi;

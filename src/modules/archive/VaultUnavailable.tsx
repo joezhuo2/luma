@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { AlertTriangle, FolderOpen, RotateCw } from "lucide-react";
 import { usePickVault, vaultErrorCode } from "@/hooks/useVault";
 import { isDesktop } from "@/lib/native/platform";

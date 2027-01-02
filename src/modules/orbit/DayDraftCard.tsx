@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, NotebookPen, X, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import type { CardProps } from "@/components/cards/card";
 import { useRawNote } from "@/hooks/useVault";
 import { dailyNotePath, parseToday, pickDailyFolder } from "@/lib/obsidian/dailyNote";

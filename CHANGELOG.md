@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.24.8] - 2027-01-01 - Agents side by side, and what they thought.
+
+### Added
+
+- **The Signal's agents run at the same time.** X, LinkedIn and Instagram each have a chat of their own, with its own history, and one no longer waits for the other. A dot on the platform switch shows where Claude is at work or waits for your answer.
+- **See what Claude thought and did.** The chats of The Signal and The Voyage list its thoughts, tool calls and file changes above each answer. They show while it works, then fold to one line such as "2 thoughts, 5 tool calls". Click a line to read all of it. They are saved with the chat.
+- **Notifications in Windows or in Luna.** **Settings → Notifications → Show notifications in** sends every message to Windows, which is now the default, or keeps them all inside the Luna window. Messages with a button, such as Undo, and running progress always show inside Luna. So do messages during Do Not Disturb.
+
+### Changed
+
+- **Run today is for the platform you are on.** Press it on X and on LinkedIn to run both. Each run keeps to its own site and adds its part to the shared log.
+- Older chats that name no platform are listed under both X and LinkedIn, until you write in one.
+
 ## [v0.24.7] - 2027-01-01 - Vela as the browser for Claude.
 
 ### Added

@@ -1,6 +1,6 @@
 import { Field } from "./Field";
 import { useId, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Check, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button, buttonVariants } from "@/components/ui/button";

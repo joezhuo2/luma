@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useAppActions, useFinancialCategories } from "@/contexts/AppContext";
 import { FINANCE_QUERY_KEY } from "@/hooks/useFinance";
 import { useUsdCad } from "@/lib/finance/fx";

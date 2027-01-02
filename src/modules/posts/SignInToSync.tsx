@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { isInstalled } from "@/lib/settings/installedModules";

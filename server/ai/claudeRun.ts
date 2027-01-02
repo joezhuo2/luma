@@ -25,7 +25,7 @@ interface RunInput {
   once?: boolean;
 }
 
-export type RunEvent = { type: "step" | "text"; text: string } | { type: "file"; path: string } | { type: "done"; text: string } | BrowserEvent;
+export type RunEvent = { type: "step" | "text" | "thought"; text: string } | { type: "tool"; id: string; name: string; text: string; sub?: true } | { type: "failed"; id: string } | { type: "file"; path: string } | { type: "done"; text: string } | BrowserEvent;
 
 const TIMEOUT = 60 * 60 * 1000;
 const MAKE_TIMEOUT = 4 * TIMEOUT;
@@ -217,6 +217,7 @@ export const runArgs = ({ session, resume }: Pick<RunInput, "session" | "resume"
   "--input-format=stream-json",
   "--output-format=stream-json",
   "--include-partial-messages",
+  "--thinking-display=summarized",
   "--verbose",
   "--strict-mcp-config",
   `--setting-sources=${sources}`,
@@ -244,8 +245,24 @@ export function stepOf(name: string, input: Record<string, unknown>): string {
   return "Thinking…";
 }
 
+const DETAILS = ["description", "file_path", "url", "query", "pattern", "skill", "command", "prompt"];
+const MAX_DETAIL = 300;
+
+/** What a tool call works on, in one line. */
+export function toolDetail(input: Record<string, unknown>, dir: string): string {
+  const key = DETAILS.find((k) => typeof input[k] === "string" && (input[k] as string).trim());
+  if (!key) return "";
+  const value = input[key] as string;
+  const inside = key === "file_path" ? path.relative(dir, path.resolve(dir, value)) : "";
+  const text = inside && !inside.startsWith("..") && !path.isAbsolute(inside) ? inside.replaceAll("\\", "/") : value;
+  return text.replace(/\s+/g, " ").trim().slice(0, MAX_DETAIL);
+}
+
+const toolName = (name: string) => name.replace(/^mcp__(.+?)__/, (_, server: string) => `${server.replace(/^claude-in-/, "")} `);
+
 interface Block {
   type?: string;
+  thinking?: string;
   name?: string;
   id?: string;
   input?: Record<string, unknown>;
@@ -255,6 +272,7 @@ interface Block {
 
 interface Line {
   type?: string;
+  parent_tool_use_id?: string | null;
   event?: { type?: string; delta?: { type?: string; text?: string } };
   message?: { content?: Block[] | string };
   error?: unknown;
@@ -335,7 +353,9 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
     if (d.type === "assistant") {
       if (d.error === "authentication_failed") signedOut = true;
       for (const b of blocks) {
+        if (b.type === "thinking" && b.thinking?.trim() && !d.parent_tool_use_id) write({ type: "thought", text: b.thinking.trim() });
         if (b.type !== "tool_use" || !b.name) continue;
+        write({ type: "tool", id: b.id ?? "", name: toolName(b.name), text: toolDetail(b.input ?? {}, input.dir), ...(d.parent_tool_use_id && { sub: true as const }) });
         write({ type: "step", text: input.step(b.name, b.input ?? {}) });
         const file = b.input?.file_path;
         if ((b.name === "Write" || b.name === "Edit") && b.id && typeof file === "string") writing.set(b.id, path.relative(input.dir, path.resolve(input.dir, file)).replaceAll("\\", "/"));
@@ -345,6 +365,7 @@ export async function runCli(input: CliRun, write: (e: RunEvent) => void, signal
       for (const b of blocks) {
         const file = b.type === "tool_result" && !b.is_error && b.tool_use_id ? writing.get(b.tool_use_id) : undefined;
         if (file) write({ type: "file", path: file });
+        if (b.type === "tool_result" && b.is_error && b.tool_use_id) write({ type: "failed", id: b.tool_use_id });
       }
     }
     if (d.type !== "result") return;

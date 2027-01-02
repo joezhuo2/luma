@@ -21,7 +21,7 @@ vi.mock("@/lib/obsidian/noteFiles", async (original) => ({
   },
 }));
 
-import { signalChat } from "../chatStore";
+import { signalChats } from "../chatStore";
 import { lookSteps, makeSteps, todaySteps } from "./runs";
 import { reelSettings } from "./settings";
 import { reelFrom } from "./model";
@@ -34,9 +34,9 @@ const answer = (text: string, file?: string) => async (_: ClaudeRunInput, onEven
   onEvent({ type: "done", text });
 };
 const runs = () => fake.run.mock.calls.map(([input]) => input as ClaudeRunInput);
-const follow = async (text: string, platform: "x" | "instagram" = "instagram") => {
-  signalChat.setDraft(text);
-  await signalChat.send({ ...job, ai: null, guides: { x: [], linkedin: [] }, platform, onApplied: async () => undefined });
+const follow = async (text: string) => {
+  signalChats.instagram.setDraft(text);
+  await signalChats.instagram.send({ ...job, ai: null, guides: { x: [], linkedin: [] }, onApplied: async () => undefined });
 };
 
 beforeEach(() => {
@@ -45,7 +45,7 @@ beforeEach(() => {
   localStorage.clear();
   reelSettings._reset();
   reelSettings.set({ dir: "C:\\reels", name: "me", film: true });
-  signalChat.start();
+  signalChats.instagram.start();
 });
 
 it("chooses in one session and films in another that never saw a web page", async () => {
@@ -54,14 +54,14 @@ it("chooses in one session and films in another that never saw a web page", asyn
     await answer("Halo today.", IDEA)(input, onEvent);
   });
   fake.run.mockImplementationOnce(answer("Filmed it."));
-  await signalChat.reels(job, "Run today", todaySteps(OLD, async () => ({ problems: [] }), true));
+  await signalChats.instagram.work(job, "Run today", todaySteps(OLD, async () => ({ problems: [] }), true));
   const [look, make] = runs();
   expect([look.mode, make.mode]).toEqual(["look", "make"]);
   expect([look.resume, make.resume]).toEqual([false, false]);
   expect(make.session).not.toBe(look.session);
   expect(make.text).toContain(IDEA);
   expect(make.reels).toBe("C:\\reels");
-  const { chat } = signalChat.get();
+  const { chat } = signalChats.instagram.get();
   expect(chat).toMatchObject({ site: "instagram", mode: "make", session: make.session });
   expect(chat.turns[1]).toMatchObject({ text: "Halo today.\n\nFilmed it.", sources: [{ key: IDEA, code: "reel", label: "Reel idea for halo: Don't blink" }] });
 
@@ -76,9 +76,9 @@ it("chooses in one session and films in another that never saw a web page", asyn
 
 it("films nothing when today is skipped or it is not allowed", async () => {
   fake.run.mockImplementation(answer("Skip today."));
-  await signalChat.reels(job, "Run today", todaySteps(OLD, async () => null, true));
+  await signalChats.instagram.work(job, "Run today", todaySteps(OLD, async () => null, true));
   expect(fake.run).toHaveBeenCalledTimes(1);
-  expect(signalChat.get().chat.turns[1].text).toBe("Skip today.");
+  expect(signalChats.instagram.get().chat.turns[1].text).toBe("Skip today.");
   reelSettings.set({ film: false });
   await follow("make 1 and 3");
   expect(runs()[1]).toMatchObject({ mode: "look" });
@@ -87,23 +87,23 @@ it("films nothing when today is skipped or it is not allowed", async () => {
 
 it("starts a chat of its own on the Instagram side, and gives a failed question back", async () => {
   fake.run.mockImplementationOnce(answer("Fine."));
-  await signalChat.reels(job, "Draft 5 reel ideas", lookSteps(OLD, () => "ideas"));
-  const reels = signalChat.get().chat.id;
+  await signalChats.instagram.work(job, "Draft 5 reel ideas", lookSteps(OLD, () => "ideas"));
+  const reels = signalChats.instagram.get().chat.id;
   fake.run.mockRejectedValueOnce(new Error("No Claude"));
   await follow("how did they do?");
-  expect(signalChat.get()).toMatchObject({ draft: "how did they do?", chat: { id: reels } });
-  expect(signalChat.get().chat.turns).toHaveLength(2);
-  signalChat.setDraft("");
-  await signalChat.draft(job, "Draft 1 X post", "Drafting…", async () => [{ key: "Posts/a.md", code: "post", label: "X draft: a" }]);
-  const { chat } = signalChat.get();
-  expect(chat.site).toBeUndefined();
+  expect(signalChats.instagram.get()).toMatchObject({ draft: "how did they do?", chat: { id: reels } });
+  expect(signalChats.instagram.get().chat.turns).toHaveLength(2);
+  await signalChats.x.draft(job, "Draft 1 X post", "Drafting…", async () => [{ key: "Posts/a.md", code: "post", label: "X draft: a" }]);
+  const { chat } = signalChats.x.get();
+  expect(chat.site).toBe("x");
+  expect(signalChats.instagram.get().chat.id).toBe(reels);
   expect(chat.turns).toMatchObject([{ text: "Draft 1 X post" }, { text: "1 draft is ready.", sources: [{ key: "Posts/a.md" }] }]);
 });
 
 it("makes the reel of the card that was pressed", async () => {
   fake.files.set(IDEA, reelNote({ ...EMPTY_REEL, status: "idea", hook: "A" }, ""));
   fake.run.mockImplementationOnce(answer("Done."));
-  await signalChat.reels(job, "Make this reel: A", makeSteps(OLD, reelFrom(IDEA, fake.files.get(IDEA)!)!));
+  await signalChats.instagram.work(job, "Make this reel: A", makeSteps(OLD, reelFrom(IDEA, fake.files.get(IDEA)!)!));
   expect(runs()[0]).toMatchObject({ mode: "make" });
   expect(runs()[0].text).toContain(IDEA);
   expect(fake.files.get("Posts/_reel-routine.md")).toContain("luna-reels");

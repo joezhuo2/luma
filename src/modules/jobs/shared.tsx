@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, FolderOpen, RotateCw, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { usePickVault, vaultErrorCode } from "@/hooks/useVault";

@@ -5,7 +5,7 @@ import { EditorView } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { AlertTriangle, Loader2, Save, X } from "lucide-react";
 import { useRawNote, useSaveNote, vaultErrorCode, type RawNote } from "@/hooks/useVault";
 import { attachmentPath } from "@/lib/obsidian/attachments";

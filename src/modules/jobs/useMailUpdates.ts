@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { changeNote, type NoteChange } from "@/lib/obsidian/noteFiles";
 import { plural } from "@/lib/values";
 import { errorText } from "@/modules/observatory/errorText";

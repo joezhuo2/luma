@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { createListeners } from "@/lib/data/store";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { apiRequest } from "@/lib/data/apiRequest";
 import { applyRead, EMPTY, failRead, parseWishlist, type Cart, type ProductDetails, type WishItem, type Wishlist } from "./model";
 import { errorText } from "@/lib/values";

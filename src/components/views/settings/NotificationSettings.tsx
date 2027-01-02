@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { BellRing } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import { Row } from "@/components/views/settings/rows";
 import { changelogSettings, useShowChangelog } from "@/lib/settings/changelogSettings";
 import { MAX_EVENT_LEAD, notifySettings, useNotifySettings } from "@/lib/settings/notifySettings";
 import { notify } from "@/lib/app/notifications";
+import { isDesktop } from "@/lib/native/platform";
 import { TimeField } from "@/components/ui/field-controls";
 import { NumberInput } from "@/components/views/settings/inputs";
 
@@ -31,6 +32,19 @@ export function NotificationSettings() {
   const notifications = useNotifySettings();
   return (
     <>
+      {isDesktop() && (
+        <Row title="Show notifications in" description="Messages with a button, such as Undo, and running progress always show inside Luna.">
+          <Select value={notifications.show} onValueChange={(v) => notifySettings.setShow(v as "windows" | "luna")}>
+            <SelectTrigger className="h-8 w-44" aria-label="Where notifications show">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="windows">Windows</SelectItem>
+              <SelectItem value="luna">Luna</SelectItem>
+            </SelectContent>
+          </Select>
+        </Row>
+      )}
       <Row title="Notification sounds" description="Play a chime when a notification arrives.">
         <Switch checked={notifications.sounds} onCheckedChange={(on) => notifySettings.setFlag("sounds", on)} />
       </Row>

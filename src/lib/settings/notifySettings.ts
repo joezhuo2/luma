@@ -20,6 +20,7 @@ const DEFAULT_TASK_LEAD = 30;
 type Flag = "sounds" | "doNotDisturb" | "dndSchedule" | "tasks" | "calendar" | "pomodoro" | "portal" | "reviews" | "taskReminders" | "habitReminders" | "habitReminderStartup" | "pulse" | "weatherAlerts" | "budgetAlerts" | "billReminders" | "wishlistAlerts" | "jobFollowUps" | "loginAlerts";
 
 interface NotifySettings {
+  show: "windows" | "luna";
   sounds: boolean;
   soundKinds: Record<string, boolean>;
   /** Silences every notification without changing the per-kind switches. */
@@ -66,6 +67,7 @@ interface NotifySettings {
 }
 
 export const DEFAULT_NOTIFY_SETTINGS: NotifySettings = {
+  show: "windows",
   sounds: true,
   soundKinds: {},
   doNotDisturb: false,
@@ -127,6 +129,7 @@ export function parseNotifySettings(raw: string | null): NotifySettings {
   const flag = (key: Flag) =>
     typeof stored[key] === "boolean" ? (stored[key] as boolean) : DEFAULT_NOTIFY_SETTINGS[key];
   return {
+    show: stored.show === "luna" ? "luna" : "windows",
     sounds: flag("sounds"),
     soundKinds: stored.soundKinds && typeof stored.soundKinds === "object" ? Object.fromEntries(Object.entries(stored.soundKinds).filter(([, v]) => typeof v === "boolean")) : {},
     doNotDisturb: flag("doNotDisturb"),
@@ -178,6 +181,10 @@ export const notifySettings = {
   setFlag(key: Flag, on: boolean) {
     if (state[key] === on) return;
     set({ ...state, [key]: on });
+  },
+
+  setShow(show: NotifySettings["show"]) {
+    if (show !== state.show) set({ ...state, show });
   },
 
   setEventLead(value: unknown) {

@@ -1,3 +1,4 @@
+import { notifySettings } from "@/lib/settings/notifySettings";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
@@ -68,6 +69,7 @@ const importFile = (html: string | Promise<string>) => {
 };
 
 beforeEach(() => {
+  notifySettings.setShow("luna");
   courses = [];
   state = { loading: false, error: null };
   vaultNotes = [];

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { useTasks, useTransactions } from "@/contexts/AppContext";
 import { appUi, useAppUi } from "@/lib/app/appUi";
 import { isInstalled } from "@/lib/settings/installedModules";

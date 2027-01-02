@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { appUi } from "@/lib/app/appUi";
 import { isInstalled } from "@/lib/settings/installedModules";
 import { isDesktop, openExternal } from "@/lib/native/platform";

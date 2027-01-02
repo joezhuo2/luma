@@ -12,11 +12,13 @@
  * in); the Pomodoro and Portal bridges start with the page (main.tsx).
  */
 
+import { toast as inLuna } from "sonner";
 import type { Task } from "@/contexts/AppContext";
 import type { CalendarEvent } from "@/hooks/useGoogleCalendar";
 import type { HabitReminder } from "@/lib/orbit/habitReminders";
 import { indexChecks, isDueOn, sortHabits, type Habit, type HabitCheck } from "@/lib/orbit/habits";
 import { isQuiet, notifySettings } from "@/lib/settings/notifySettings";
+import { showOutside } from "@/lib/app/outside";
 import { isDesktop } from "@/lib/native/platform";
 import { pomodoro, selectFocusMuted, type PomodoroState } from "@/lib/tasks/pomodoro";
 import { portal, type PortalState } from "@/lib/portal/portalStore";
@@ -261,6 +263,7 @@ export function portalAlerts(prev: PortalState, next: PortalState, inApp: string
 
 // ── Delivery ──
 
+export const IN_LUNA_MS = 30_000;
 const SENT_KEY = "luna-notified";
 /** Sent keys are forgotten after this, keeping the log small. */
 const SENT_TTL_MS = 2 * 24 * 60 * 60 * 1000;
@@ -321,51 +324,17 @@ export function playNotificationSound(key?: string) {
   }
 }
 
-type Permission = "granted" | "denied" | "default";
-
-let permission: Promise<boolean> | null = null;
-
-/** Asks once per session; a refusal is remembered by the OS or browser. */
-function ensurePermission(): Promise<boolean> {
-  permission ??= (async () => {
-    if (isDesktop()) {
-      const { isPermissionGranted, requestPermission } = await import("@tauri-apps/plugin-notification");
-      if (await isPermissionGranted()) return true;
-      return (await requestPermission()) === "granted";
-    }
-    if (typeof Notification === "undefined") return false;
-    if (Notification.permission === "granted") return true;
-    if (Notification.permission === "denied") return false;
-    return ((await Notification.requestPermission()) as Permission) === "granted";
-  })().catch((err) => {
-    console.warn("[notifications] permission check failed:", err);
-    permission = null;
-    return false;
-  });
-  return permission;
-}
-
 /**
- * Shows a desktop notification, unless Do Not Disturb is on or scheduled now. `force` skips
+ * Shows a notification in Windows, or inside Luna when Settings says so, unless Do Not Disturb is on or scheduled now. `force` skips
  * that check, for the test button in Settings. Resolves false when nothing
  * was shown.
  */
 export async function notify(alert: Pick<PlannedAlert, "title" | "body"> & { key?: string }, force = false): Promise<boolean> {
   if (!force && isQuiet(notifySettings.getState(), new Date())) return false;
-  if (!(await ensurePermission())) return false;
-  try {
-    if (isDesktop()) {
-      const { sendNotification } = await import("@tauri-apps/plugin-notification");
-      sendNotification({ title: alert.title, body: alert.body });
-    } else {
-      new Notification(alert.title, { body: alert.body });
-    }
-    playNotificationSound(alert.key);
-    return true;
-  } catch (err) {
-    console.warn("[notifications] could not show:", err);
-    return false;
-  }
+  if (isDesktop() && notifySettings.getState().show === "luna") inLuna(alert.title, { description: alert.body, duration: IN_LUNA_MS });
+  else if (!(await showOutside(alert.title, alert.body))) return false;
+  playNotificationSound(alert.key);
+  return true;
 }
 
 /** Shows each alert that has not been shown before. */

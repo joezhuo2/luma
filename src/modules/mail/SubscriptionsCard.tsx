@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { m } from "framer-motion";
 import { Check, EyeOff, Repeat, Trash2, Wallet } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardLine } from "@/components/cards/CardFrame";
 import { ItemActions } from "@/components/links/Related";
 import type { CardProps } from "@/components/cards/card";

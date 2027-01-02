@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { createVaultNote } from "@/hooks/useVault";
 import { UNDO_MS } from "@/lib/app/undo";
 import { importVaultFile, listNotesNative, readVaultBinary, trashVaultPath } from "@/lib/native/vaultNative";

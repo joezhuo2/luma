@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { markAi, recordAi } from "./resources/aiRecord";
 import { DraftCard } from "./DraftCard";
 import { DRAFT_TAGS, draftedTopic, draftTopics, type DraftTopic } from "./draft";

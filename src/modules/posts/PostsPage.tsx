@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { GraduationCap, Import, Loader2, Play, Plus, RadioTower, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CardControls } from "@/components/cards/CardControls";
 import { CardFrame } from "@/components/cards/CardFrame";
 import { CardGrid } from "@/components/cards/CardGrid";
@@ -36,7 +36,7 @@ import { AddResults } from "./AddResults";
 import { AnswerCard, ReplyCard } from "./AnswerCard";
 import { SIGNAL_CARDS } from "./cards";
 import { answerTo, type Applied } from "./chatAi";
-import { signalChat, useSignalRunning } from "./chatStore";
+import { signalChats, useSignalRunning } from "./chatStore";
 import { CommentCard } from "./CommentCard";
 import { draftPosts } from "./draftPosts";
 import { ImportRulesDialog } from "./ImportRulesDialog";
@@ -64,10 +64,11 @@ import { hasOwnFolder } from "./folders";
 import { addRules, rulesPath } from "./rules";
 import { SignalChat } from "./SignalChat";
 import { SignInToSync } from "./SignInToSync";
+import { SitePicker } from "./SitePicker";
 import { SyncButton } from "./SyncButton";
 import { syncPosts } from "./syncPosts";
 import { studyCount, useDraftCount } from "./settings";
-import { countedTabs, REEL_TABS, reelTabOf, SignalPage, SITE_KEY, SITES, TABS, type ReelTab, type Tab } from "./tabs";
+import { countedTabs, REEL_TABS, reelTabOf, SignalPage, SITE_KEY, TABS, type ReelTab, type Tab } from "./tabs";
 import { askAboutPost, MAX_AT_ONCE, useAnswers } from "./useAnswers";
 import { useSentMove } from "./useSentMove";
 import { lessonsPath, useComments, useLearning, useLessons, usePosts, useReplies } from "./usePosts";
@@ -102,6 +103,11 @@ export default function PostsPage() {
   const reelTab = reelTabOf(savedReelTab);
   const studied = useStudied(folders, site, ready);
   const gridCards = onReels ? REEL_CARDS : SIGNAL_CARDS;
+  const signalChat = signalChats[site];
+  const openSite = useRef(site);
+  useEffect(() => {
+    openSite.current = site;
+  }, [site]);
   useRevealChat(signalChat, "posts", SIGNAL_CARDS);
   const amount = useDraftCount();
   const [tab, setTab] = useStored<Tab>("luna-posts-tab", "draft");
@@ -124,7 +130,7 @@ export default function PostsPage() {
 
   const navigate = useContext(NoteNavigateContext);
   const client = useQueryClient();
-  const running = useSignalRunning();
+  const running = useSignalRunning(site);
   const onSaved = () => void client.invalidateQueries({ queryKey: chatsKey(SIGNAL_CHATS, folders.shared) });
   const runToday = () => {
     if (!running) void signalChat.run({ folders, sync: async () => (syncing ? syncPosts(folders) : ((await sync.mutateAsync("posts"))?.posts ?? null)), onRan: refresh, onSaved });
@@ -137,8 +143,9 @@ export default function PostsPage() {
     void signalChat
       .draft({ folders, onRan: refresh, onSaved }, idea ? `Draft ${name} about: ${idea}` : `Draft ${name}`, `Drafting ${name}…`, (signal) => draftPosts({ count: amount, ai, platform, idea, posts, paths, folders, guides, signal }))
       .then((done) => {
-        if (done) setTab("draft");
-        else if (!signalChat.get().draft) signalChat.setDraft(idea);
+        if (done) {
+          if (openSite.current === platform) setTab("draft");
+        } else if (!signalChat.get().draft) signalChat.setDraft(idea);
       });
   };
 
@@ -160,7 +167,7 @@ export default function PostsPage() {
       },
     ];
     const film = onReels ? watchSteps(folders, lookSteps(folders, (f) => text(f.now))[0]!, list, picked, count) : null;
-    void (film ? signalChat.reels(job, said, film.steps, "signal-study").finally(film.clean) : signalChat.posts(job, said, steps, "signal-study")).then(async (done) => {
+    void (film ? signalChat.work(job, said, film.steps, "signal-study").finally(film.clean) : signalChat.work(job, said, steps, "signal-study")).then(async (done) => {
       if (!done) return;
       const before = new Map(list.map((s) => [s.key, s.works]));
       const now = await loadStudied(folders, site).catch(() => null);
@@ -169,6 +176,7 @@ export default function PostsPage() {
         return;
       }
       toast.success("The Signal is done", { description: picked.length ? "What it learned is under Studied." : said });
+      if (openSite.current !== site) return;
       if (onReels) setReelTab("studied");
       else setTab("studied");
     });
@@ -486,13 +494,13 @@ export default function PostsPage() {
         </div>
         {ready && (
           <div className="flex flex-wrap items-center gap-2">
-            <PillTabs<Site> radio label="Platform" value={site} onChange={setSite} items={SITES.map((s) => ({ ...s, count: s.id === INSTAGRAM ? 0 : due(s.id) }))} />
+            <SitePicker site={site} onPick={setSite} due={due} />
             {isDesktop() && (
               <IconButton
                 icon={running === "run" ? Loader2 : Play}
                 spinning={running === "run"}
                 label={running === "run" ? "Claude is working in the chat" : "Run today"}
-                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : onReels ? "Syncs your reels, picks the best idea for today and makes the finished reel, or says to skip" : "Syncs your posts and comments, learns from what is new, then drafts for today or says to skip"}
+                hint={running === "chat" ? "Wait for the answer in the chat first" : running ? undefined : onReels ? "Syncs your reels, picks the best idea for today and makes the finished reel, or says to skip" : `Syncs your posts and comments, learns from what is new on ${PLATFORM_LABEL[platform]}, then drafts for it or says to skip`}
                 aria-disabled={!!running}
                 className={running === "chat" ? "opacity-50" : ""}
                 onClick={() => (onReels ? !running && studio.runToday() : runToday())}

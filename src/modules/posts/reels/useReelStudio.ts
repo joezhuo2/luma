@@ -1,7 +1,7 @@
 import type { SignalFolders } from "../folders";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { fetchGithubActivity } from "@/lib/orbit/activity";
 import { askAi } from "@/lib/ai/ai";
 import { useTaskAi, type AiTaskId } from "@/lib/settings/taskAi";
@@ -16,19 +16,20 @@ import type { NoteActions } from "@/modules/jobs/useNoteActions";
 import { SIGNAL_CHATS } from "@/modules/observatory/askChats";
 import { errorText } from "@/modules/observatory/errorText";
 import { chatsKey } from "@/modules/observatory/PastChats";
-import { signalChat, useSignalRunning } from "../chatStore";
+import { signalChats, useSignalRunning } from "../chatStore";
 import { draftCount } from "../settings";
 import { parseReelAnswers, reelAnswersInput } from "./answers";
 import { editReelComments, reelCommentsPath, type ReelComment } from "./comments";
 import { addNewFiles, FILES_KEY, newFiles, showFile, useReelFiles } from "./files";
 import { MIN_REELS, ratedReels } from "./lessons";
-import { editReel, reelLabel, reelTitle, type Reel, type ReelFields } from "./model";
+import { editReel, INSTAGRAM, reelLabel, reelTitle, type Reel, type ReelFields } from "./model";
 import { ideasPrompt, missingPrompt, releasePrompt, remixPrompt, reusePrompt } from "./prompts";
 import { lookSteps, makeSteps, todaySteps, type NextStep } from "./runs";
 import { canFilm, reelSettings, useReelSettings } from "./settings";
 import { useReelComments, useReelLearning, useReelLessons, useReels } from "./useReels";
 
 const RELEASE_DAYS = 7;
+const signalChat = signalChats[INSTAGRAM];
 
 function useReleases(enabled: boolean) {
   const today = toLocalDateStr();
@@ -51,7 +52,7 @@ export function useReelStudio({ folders, ready, active, notes, sync }: { folders
   const comments = useReelComments(folders, on);
   const lessons = useReelLessons(folders, on);
   const learning = useReelLearning({ reels, folders, guides, ready: ready && !loading, onLearned: () => void refresh() });
-  const running = useSignalRunning();
+  const running = useSignalRunning(INSTAGRAM);
   useSentMove("luna-posts-reels-sent", ready && !loading, reels, markSent);
   const [ask, setAsk] = useState<Ask | null>(null);
   const releases = useReleases(on);
@@ -66,7 +67,7 @@ export function useReelStudio({ folders, ready, active, notes, sync }: { folders
       toast("The chat is busy", { description: "Wait for it to finish, or stop it there." });
       return false;
     }
-    const done = await signalChat.reels(job, said, steps, task);
+    const done = await signalChat.work(job, said, steps, task);
     if (done) toast.success("The Signal is done", { description: said });
     return done;
   };

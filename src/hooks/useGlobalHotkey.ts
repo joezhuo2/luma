@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { isDesktop } from "@/lib/native/platform";
 import type { HotkeyAction } from "@/lib/native/hotkey";
 import { notifySettings } from "@/lib/settings/notifySettings";

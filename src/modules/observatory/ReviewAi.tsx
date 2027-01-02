@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ClipboardCheck, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { Markdown } from "@/components/Markdown";
 import { ActionButton } from "./ActionButton";
 import { AiHistory } from "./AiHistory";

@@ -73,16 +73,16 @@ function commentsIn(raw: string | null): Comment[] {
   }
 }
 
-export async function readyAnalysis(folders: SignalFolders): Promise<string[]> {
+export async function readyAnalysis(folders: SignalFolders, platform: Platform): Promise<string[]> {
   const all = await loadPosts((await fetchVaultNotes()).filter((n) => isPostNote(n) && isInside(folders, n.path)));
   const items = await Promise.all(
-    postFolders(folders).map(async ({ sites }) => {
+    postFolders(folders).filter(({ sites }) => sites.includes(platform)).map(async ({ sites }) => {
       const at = (name: "analysis" | "comments" | "lessons") => siteNote(folders, sites[0]!, name);
       const posts = all.filter((p) => sites.includes(p.platform));
       await changeNote(at("lessons"), (raw) => lessonsNote(raw, posts, null, toLocalDateStr())).catch(() => null);
       await changeNote(at("analysis"), (raw) => raw ?? ANALYSIS_NOTE);
       const [comments, analysed] = await Promise.all([at("comments"), at("analysis")].map(async (p) => (await readNoteOrNull(p))?.content ?? null));
-      return toAnalyse(posts, commentsIn(comments), analysed);
+      return toAnalyse(posts.filter((p) => p.platform === platform), commentsIn(comments).filter((c) => c.platform === platform), analysed);
     }),
   );
   return items.flat();

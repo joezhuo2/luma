@@ -11,7 +11,7 @@ vi.mock("../routine", async (original) => ({ ...(await original<object>()), vaul
 vi.mock("@/modules/observatory/askChats", async (original) => ({ ...(await original<object>()), saveChat: async () => undefined }));
 vi.mock("@/lib/obsidian/noteFiles", async (original) => ({ ...(await original<object>()), readNoteOrNull: async (path: string) => (fake.files.has(path) ? { content: fake.files.get(path), mtime: 1 } : null) }));
 
-import { signalChat } from "../chatStore";
+import { signalChats } from "../chatStore";
 import { readStudied } from "../studied";
 import { samplesOf, watchSteps } from "./watch";
 import { OLD } from "../testFolders";
@@ -30,7 +30,7 @@ const study = async (count: number, added: string[], picked: string[] = []) => {
     onEvent({ type: "done", text: "ok" });
   });
   const { steps, clean } = watchSteps(OLD, find, before, picked, count);
-  await signalChat.reels(job, "Study", steps).finally(clean);
+  await signalChats.instagram.work(job, "Study", steps).finally(clean);
 };
 
 beforeEach(() => {
@@ -38,7 +38,7 @@ beforeEach(() => {
   fake.files.clear();
   fake.images = 0;
   fake.invoke.mockImplementation(async (_: string, { code }: { code: string }) => film(code));
-  signalChat.start();
+  signalChats.instagram.start();
 });
 
 it("shows Claude the frames and words of the new reels only, in the same session, and clears them away", async () => {

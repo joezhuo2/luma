@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, X } from "lu
 import { VaultImage } from "@/components/Markdown";
 import { IconButton } from "@/components/ui/icon-button";
 import { ModalDialog } from "@/components/ui/modal-dialog";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { revealVaultPath } from "@/lib/native/vaultNative";
 
 const GONE = <span className="flex h-full w-full items-center justify-center p-1 text-center text-[10px] text-muted-foreground">Image not found</span>;

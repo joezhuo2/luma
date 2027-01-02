@@ -1,5 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type DragEvent } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import type { AiImage } from "@/modules/observatory/aiImages";
 import { canvasImage, imageFromFile, isAiImage } from "@/modules/observatory/aiImages";
 import { uid } from "@/modules/observatory/marks";

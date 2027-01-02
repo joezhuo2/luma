@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { CircleArrowUp, Download, FolderOpen, Hammer, RefreshCw, HardDriveDownload, Square, FolderSearch } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";

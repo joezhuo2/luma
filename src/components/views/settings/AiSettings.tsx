@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { AiPlans } from "@/components/AiPlans";
 import { type AiConfigPatch, type AiProvider, CLAUDE_MODELS, useAiStatus, useSaveAiConfig } from "@/lib/ai/ai";
 import type { BrowserApp, BrowserRule } from "@/lib/ai/claudeBrowser";

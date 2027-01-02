@@ -1,4 +1,4 @@
-import { toast, type ExternalToast } from "sonner";
+import { toast, type ExternalToast } from "@/lib/app/toast";
 
 /** How long the Undo button stays up after a delete, completion or reschedule. */
 export const UNDO_MS = 5000;

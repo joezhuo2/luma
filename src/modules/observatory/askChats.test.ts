@@ -36,7 +36,7 @@ vi.mock("@/lib/native/vaultNative", async (importOriginal) => {
   };
 });
 
-const { ALL_TOPICS, chatTitle, deleteChat, listChats, loadChat, newChat, parseChat, renameChatScope, saveChat, serializeChat } = await import("./askChats");
+const { ALL_TOPICS, chatTitle, deleteChat, isOnSite, listChats, loadChat, newChat, parseChat, renameChatScope, saveChat, serializeChat, SIGNAL_CHATS } = await import("./askChats");
 const { setObservatoryChatStore } = await import("./settings");
 
 const KEY = "luna-observatory-ask-chats";
@@ -71,6 +71,20 @@ describe("ask chats", () => {
     expect(raw).toContain("- [1] Book, p. 3");
     expect(parseFrontmatter(raw).data).toMatchObject({ type: "observatory-chat", title: "What is a limit?", pinned: false });
     expect(parseChat("# just a note")).toBeNull();
+  });
+
+  it("lists each chat of The Signal on its own site, and older ones where they belong", async () => {
+    const turns = [{ role: "user" as const, text: "Hi" }, { role: "assistant" as const, text: "Hello", steps: [{ kind: "thought" as const, text: "Greet" }] }];
+    const ids = new Map<string, string>();
+    for (const site of ["x", "linkedin", "instagram", undefined] as const) {
+      const chat = { ...newChat(SIGNAL_CHATS), title: site ?? "old", turns, ...(site && { site }) };
+      ids.set(chat.id, site ?? "old");
+      expect(parseChat(serializeChat(chat))).toMatchObject({ turns, ...(site && { site }) });
+      await saveChat("Signal", chat);
+    }
+    const heads = await listChats("Signal", SIGNAL_CHATS);
+    const on = (site: "x" | "linkedin" | "instagram") => heads.filter((h) => isOnSite(h, site)).map((h) => ids.get(h.id)).sort();
+    expect([on("x"), on("linkedin"), on("instagram")]).toEqual([["old", "x"], ["linkedin", "old"], ["instagram"]]);
   });
 
   it("titles a chat from its first question without the quote", () => {

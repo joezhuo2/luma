@@ -1,7 +1,7 @@
 import { readText, writeText } from "@/lib/data/stored";
 import { useCallback, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { apiRequest, shouldRetry } from "@/lib/data/apiRequest";
 import { deletesEvent, isPendingDelete, scheduleDelete } from "@/lib/calendar/pendingEventDeletes";
 import { perfSettings } from "@/lib/settings/perfSettings";

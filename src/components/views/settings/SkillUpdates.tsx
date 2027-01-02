@@ -1,5 +1,5 @@
 import { Download, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { SkeletonLines } from "@/components/ui/dashboard-skeletons";
 import { IconButton } from "@/components/ui/icon-button";
 import { useAgentSkills, useUpdateSkills, type AgentSkill } from "@/lib/ai/ai";

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/app/toast";
 import { apiRequest, apiResponse } from "@/lib/data/apiRequest";
 import { browserDesk, type BrowserApp, type BrowserEvent, type BrowserRule } from "@/lib/ai/claudeBrowser";
 
@@ -193,7 +193,7 @@ export interface ClaudeRunInput {
   once?: boolean;
 }
 
-export type ClaudeRunEvent = { type: "step" | "text" | "done"; text: string } | { type: "file"; path: string };
+export type ClaudeRunEvent = { type: "step" | "text" | "thought" | "done"; text: string } | { type: "tool"; id: string; name: string; text: string; sub?: true } | { type: "failed"; id: string } | { type: "file"; path: string };
 
 export const streamRun = (input: ClaudeRunInput, onEvent: (e: ClaudeRunEvent) => void, signal?: AbortSignal, chat?: string) => streamEvents("/api/ai/run", input, onEvent, signal, chat);
 
